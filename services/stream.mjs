@@ -75,7 +75,7 @@ export class StreamService {
       try {
         const v = this.views.get(id);
         const changed = !previous || v.revision !== previous.revision || v.source !== previous.source || v.history?.status !== previous.status && v.source === 'history';
-        const liveRevision = v.source === 'live' ? this.views.live.store?.revision : null;
+        const liveRevision = v.source === 'live' ? this.views.liveRevision(v) : null;
         const liveChanged = v.source === 'live' && (liveRevision !== previous?._liveRevision || this.views.live.connection?.state !== previous?._connection);
         const needsState = force || changed || liveChanged || v.playing && this.now() - lastStateAt >= 100 || this.now() - lastStateAt >= 2000;
         if (!needsState) return;

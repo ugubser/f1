@@ -63,6 +63,10 @@ WebSocket protocol: [docs/STREAMING.md](docs/STREAMING.md). REST remains the con
 
 Legacy unversioned endpoints and the former SSE stream are removed. There is no unauthenticated API or silent data-source substitution.
 
+## TV delay for live timing
+
+Live timing reaches the app before the TV picture: F1 TV typically runs about 30 seconds behind. In live mode, set **TV DELAY** below the map (−5/−1/+1/+5 buttons or type seconds, 0–300 in 0.1 s steps) until the cars and the timing tower line up with your TV. Everything in the view shifts together: positions, 3D cameras, timing tower, race control, radio and status. Nothing appears before your TV shows it. The server keeps the last five minutes of the feed, so adjustments apply at once in either direction. Right after connecting, a delayed view counts down until it has enough buffered data. The delay is a view setting (`PATCH /views/{id}` `{"liveDelayMs":30000}`), and the browser remembers your last value for the next visit.
+
 ## 3D track and camera windows
 
 The map panel is a tiled grid: the 2D map plus up to four 3D camera tiles (**+ 3D camera**). Each tile has its own mode and target car, and any tile can be maximized. Camera configuration is a view setting saved through `PATCH /views/{id}` (`settings.cameras`), so native clients share it. Maximize/layout is local.

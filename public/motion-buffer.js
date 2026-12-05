@@ -4,11 +4,13 @@ export class MotionBuffer {
   constructor({now=()=>performance.now(),wall=Date.now,maxGap=5000,liveDelay=300}={}) {
     this.staleAfter=2000;this.now=now;this.offset=wall()-now();this.maxGap=maxGap;this.liveDelay=liveDelay;this.reset();
   }
-  reset(){this.epoch=null;this.source=null;this.anchor=null;this.points=new Map();this.telemetryRows=new Map();this.until=null;this.latest=null;this.liveAnchor=null;this.connected=false;this.receivedPackets=0;}
+  reset(){this.epoch=null;this.source=null;this.anchor=null;this.points=new Map();this.telemetryRows=new Map();this.until=null;this.latest=null;this.liveAnchor=null;this.connected=false;this.receivedPackets=0;this.delay=0;}
   setOffset(offset){if(Number.isFinite(offset))this.offset=offset;}
   state(state){
     if(state.rendering){this.maxGap=state.rendering.maxGapMs;this.staleAfter=state.rendering.staleAfterMs;this.liveDelay=state.rendering.liveBufferMs;}
     if(this.epoch!==state.motionEpoch){this.reset();this.epoch=state.motionEpoch;this.source=state.source;}
+    // A delayed live view (TV sync) runs its clock delayMs behind real time; sample age is measured on that clock.
+    this.delay=state.source==='live'&&Number.isFinite(state.playback?.delayMs)?state.playback.delayMs:0;
     if(!this.anchor||this.anchor.time===null&&state.playback.time!==null)
       this.anchor={...state.playback,serverTime:state.serverTime};
     this.connected=true;
@@ -42,7 +44,7 @@ export class MotionBuffer {
   location(driverNumber,at=this.now()){
     const time=this.time(at).time,points=this.points.get(driverNumber);
     if(time===null||!points?.length)return null;
-    const age=this.source==='live'?at+this.offset-points.at(-1)[0]:0;if(age>this.maxGap)return null;
+    const age=this.source==='live'?at+this.offset-this.delay-points.at(-1)[0]:0;if(age>this.maxGap)return null;
     const i=upperBound(points,time)-1;if(i<0)return null;
     const a=points[i],b=points[i+1];if(time-a[0]>this.maxGap)return null;
     if(!b||b[0]-a[0]>this.maxGap)return {x:a[1],y:a[2],z:zOf(a),stale:time>a[0]+this.staleAfter||age>this.staleAfter};

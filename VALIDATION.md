@@ -1,3 +1,18 @@
+# Live TV delay — 26 November 2026
+
+Branch `feature/live-delay` (owner decision D9). No real F1 session was running, so live checks used a test-only harness: the real server and real `F1LiveClient`, with a mock F1 socket replaying recorded Monza 2024 (session 9590) positions, laps and race control at 1× on wall-clock time. No F1 connection was made.
+
+- **Exactness:** a 20 s delayed view matched the real-time view at the same earlier instant for every car: 0.00 m worst difference over 5,080 comparisons (254 instants, compared with the real-time snapshots just before and after each instant).
+- **Timing:** with 30 s set before connecting, the delayed view showed its first positions 30.1 s after connect; its clock stayed 29,994–29,999 ms behind real time. No event newer than the delayed clock ever appeared (90 polls).
+- **Changing the delay:** 30→10 s and 10→45 s applied in 3–5 ms with cars present immediately; −1, 300001 and 2.5 are rejected. A new delay replays at most 30 s from a checkpoint: about 20 ms at race-scale volume (20 cars, 25 min, 45k messages), against 220 ms when replaying the whole 5-minute window.
+- **Browser (headless Chromium):** buttons and typed values apply, the status counts down ("It starts in 25 s") and then reads "Shown 30 s behind live timing", +1 s applies instantly, the value survives a reload, there is no horizontal scroll at 390 px, and no page errors.
+- **Explicit disconnect** shows at once in the delayed view.
+- **Tests:** 160 automated tests pass (from 151).
+- **Deployed to microserver** (27 November 2026) as `releases/530cfab-live-delay-20261127`, built from commit 530cfab plus this uncommitted working tree. The previous release is kept for rollback. 160/160 tests pass on Node 22.23.2. UI returns 200, `.env` 404 and the API 401 without a token. An authenticated check on the server accepted `liveDelayMs` 30000, rejected 300001, and the snapshot clock ran 30 s behind.
+- **Not verified:** a real F1 live session, and the actual offset of your TV source (set by eye).
+
+---
+
 # 3D track and camera windows — 20 November 2026
 
 Branch `feature/3d-cameras`. Milestones M0–M6 are in [DECISION.md](DECISION.md). All checks use real Monza 2024 data (session 9590) through isolated loopback servers with random per-run tokens. No F1 connection was made.

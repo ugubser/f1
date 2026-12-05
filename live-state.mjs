@@ -27,11 +27,21 @@ export function mergePatch(target,patch,time,stamps,prefix=''){
   }
   return target;
 }
+// Position.z arrives as base64 raw-deflate JSON. Decoding once lets the live
+// client hand the same decoded patch to the real-time and delayed states.
+export function decodePosition(patch){return JSON.parse(inflateRawSync(Buffer.from(patch,'base64'),{maxOutputLength:16*1024*1024}).toString('utf8'));}
 const entries=value=>Object.entries(value||{}).filter(([key])=>!forbidden.has(key));
 const integer=value=>Number.isInteger(Number(value))&&value!==null&&value!==''?Number(value):null;
 export class LiveState{
   constructor(){this.reset();}
   reset(){this.raw={};this.stamps=new Map();this.points=new Map();this.lapStarts=new Map();this.pendingLaps=[];this.laps=[];this.reference=null;this.events=new Map();this.updatedAt=null;this.sessionEpoch=null;this.revision=0;}
+  // Independent copy for a time-shifted view. Point samples, events and the
+  // reference lap are never mutated in place, so their entries can be shared.
+  clone(){
+    const c=new LiveState();
+    Object.assign(c,{raw:structuredClone(this.raw),stamps:new Map(this.stamps),points:new Map([...this.points].map(([k,v])=>[k,v.slice()])),lapStarts:new Map([...this.lapStarts].map(([k,v])=>[k,{...v}])),pendingLaps:this.pendingLaps.map(p=>({...p})),laps:[...this.laps],reference:this.reference,events:new Map(this.events),updatedAt:this.updatedAt,sessionEpoch:this.sessionEpoch,revision:this.revision});
+    return c;
+  }
   fieldTime(path){return this.stamps.get(path)??null;}
   apply(topic,patch,timestamp,{snapshot=false}={}){
     if(!LIVE_TOPICS.includes(topic))return;
@@ -42,7 +52,7 @@ export class LiveState{
       this.reset();this.sessionEpoch=time;
     }
     if(topic==='Position.z'){
-      const decoded=JSON.parse(inflateRawSync(Buffer.from(patch,'base64'),{maxOutputLength:16*1024*1024}).toString('utf8'));
+      const decoded=typeof patch==='string'?decodePosition(patch):patch;
       for(const sample of Object.values(decoded.Position||{})){
         const date=Date.parse(sample.Timestamp);if(!Number.isFinite(date))continue;
         for(const [number,p] of entries(sample.Entries)){

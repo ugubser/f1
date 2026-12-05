@@ -28,6 +28,8 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 - **D7 Live mode: same code, verified only against history.** The 3D views use the same API stream, so they work live once a reference lap exists. Live 3D behaviour is documented as unverified.
 - **D8 Git: feature branch, one verified commit per milestone.** Work happens on `feature/3d-cameras`. Nothing is pushed and no PR is opened unless the owner asks.
 
+- **D9 Live TV delay (26 November 2026).** Live timing runs ahead of the TV picture (about 30 s on F1 TV, measured by the owner in a qualifying and a race). A live view can be shown up to 300 s behind live timing, set in seconds by hand to match the TV. The whole view shifts (positions, timing, events and status), so nothing appears before the TV shows it. The delay is a per-view setting changed through REST (`liveDelayMs`), like every other setting; the browser only remembers the viewer's last value. Explicit connect/disconnect requests apply immediately.
+
 ## Engineering decisions (made autonomously)
 
 - **E1 One WebGL renderer with scissor viewports.** All camera tiles share one scene and one GPU context. Each tile renders its own camera into its own rectangle, which avoids duplicating geometry and the browser's limit on WebGL contexts.

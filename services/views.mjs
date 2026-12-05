@@ -4,11 +4,12 @@ import {liveTimingAt} from '../domain/live.mjs';
 import {telemetryDrivers, telemetryWindow} from '../domain/telemetry.mjs';
 import {HistoryService, makeGeometry} from './history.mjs';
 import {ApiError, invalid, objectBody, positiveId} from '../api-errors.mjs';
+import {MAX_LIVE_DELAY_MS} from '../live-delay.mjs';
 
 const kinds = ['control','pit','radio'];
 export const cameraModes = ['orbit','birdseye','onboard','chase','trackside','director'];
 const defaultCameras = () => [{id: 'cam-1', mode: 'chase', driver: null, position: null, target: null, fov: 55, hud: true}];
-const defaults = () => ({selectedDriver: null, selectedTurn: null, notifications: [...kinds], overlays: {sectors: true, turns: true, names: false}, cameras: defaultCameras()});
+const defaults = () => ({selectedDriver: null, selectedTurn: null, notifications: [...kinds], overlays: {sectors: true, turns: true, names: false}, cameras: defaultCameras(), liveDelayMs: 0});
 const vector = (value, name) => {
   if (value === null) return null;
   objectBody(value, ['x','y','z']);
@@ -50,16 +51,19 @@ export class ViewService {
   prune() { for (const [id,v] of this.views) if (this.now() - v.touched > this.idleMs) this.remove(id); }
   get(id) { this.prune(); const v = this.views.get(id); if (!v) throw new ApiError(404, 'VIEW_NOT_FOUND', 'This view has expired or the server restarted. Create a new view.'); v.touched = this.now(); return v; }
   remove(id) { const v = this.views.get(id); if (!v) return; this.history.release(v.history); this.views.delete(id); }
+  // Live views may be shown later than real time to line up with a delayed TV picture (D9).
+  liveDelay(v) { return v.source === 'live' ? v.liveDelayMs : 0; }
+  liveRevision(v) { const delay = this.liveDelay(v); if (delay && this.live.shifted) { const s = this.live.shifted(delay); return `${s.state.revision}/${s.connection.state}`; } return this.live.store?.revision; }
   currentTime(v) {
     const d = v.history;
-    if (v.source === 'live') return this.now();
+    if (v.source === 'live') return this.now() - v.liveDelayMs;
     if (!d || d.start === null) return null;
     const value = (v.time ?? d.start) + (v.playing ? Math.max(0, this.clock() - v.anchor) * v.speed : 0);
     return Math.min(d.end, Math.max(d.start, value));
   }
   pause(v) { v.motionRevision++; if (v.source === 'history') v.time = this.currentTime(v); v.anchor = this.clock(); v.playing = false; }
   patch(id, body) {
-    objectBody(body, ['source','raceId','selectedDriver','selectedTurn','notifications','overlays','cameras']); const v = this.get(id);
+    objectBody(body, ['source','raceId','selectedDriver','selectedTurn','notifications','overlays','cameras','liveDelayMs']); const v = this.get(id);
     if (body.source !== undefined && !['history','live'].includes(body.source)) throw invalid('source must be history or live.');
     const nextSource = body.source ?? v.source;
     if (body.raceId !== undefined) { positiveId(body.raceId); if (!Number.isInteger(body.raceId)) throw invalid('raceId must be an integer.'); if (nextSource !== 'history') throw invalid('raceId requires a historical view.'); }
@@ -68,6 +72,7 @@ export class ViewService {
     if (body.notifications !== undefined && (!Array.isArray(body.notifications) || body.notifications.some(k => !kinds.includes(k)) || new Set(body.notifications).size !== body.notifications.length)) throw invalid('Invalid notification categories.');
     if (body.overlays !== undefined) { objectBody(body.overlays, ['sectors','turns','names']); if (Object.values(body.overlays).some(v => typeof v !== 'boolean')) throw invalid('Overlay settings must be booleans.'); }
     const cameras = body.cameras === undefined ? undefined : cameraSettings(body.cameras);
+    if (body.liveDelayMs !== undefined && (!Number.isInteger(body.liveDelayMs) || body.liveDelayMs < 0 || body.liveDelayMs > MAX_LIVE_DELAY_MS)) throw invalid(`liveDelayMs must be an integer from 0 to ${MAX_LIVE_DELAY_MS}.`);
     if (body.source !== undefined && body.source !== v.source) { this.pause(v); v.source = body.source; v.radio = null; }
     if (body.raceId !== undefined && (+body.raceId !== v.history?.id || ['error','cancelled'].includes(v.history?.status))) {
       this.pause(v); this.history.release(v.history); v.history = this.history.acquire(body.raceId); v.time = null; v.selectedDriver = null; v.selectedTurn = null; v.radio = null;
@@ -76,6 +81,8 @@ export class ViewService {
     if (body.overlays) Object.assign(v.overlays, body.overlays);
     // Camera changes are presentation settings: revision only, never a new motion epoch.
     if (cameras) v.cameras = cameras;
+    // A delay change moves the live clock, so live coordinates start a new motion epoch.
+    if (body.liveDelayMs !== undefined && body.liveDelayMs !== v.liveDelayMs) { if (v.source === 'live') v.motionRevision++; v.liveDelayMs = body.liveDelayMs; v.radio = null; }
     if (body.selectedDriver !== undefined || body.notifications !== undefined) v.radio = null;
     v.revision++; return v;
   }
@@ -109,12 +116,12 @@ export class ViewService {
   }
   async snapshot(id, {geometry = true, eventOffset = 0, eventLimit = 80} = {}) {
     const v = this.get(id), d = v.history, revision = v.revision, source = v.source;
-    const live = v.source === 'live' ? await this.live.snapshot() : null;
+    const delay = this.liveDelay(v), live = v.source === 'live' ? await this.live.snapshot({delayMs: delay}) : null;
     if (!this.views.has(id)) throw new ApiError(404, 'VIEW_NOT_FOUND', 'This view was closed.');
-    if (v.revision !== revision || v.source !== source) return this.snapshot(id, {geometry, eventOffset, eventLimit});
+    if (v.revision !== revision || v.source !== source || this.liveDelay(v) !== delay) return this.snapshot(id, {geometry, eventOffset, eventLimit});
     const time = this.currentTime(v);
     if (v.source === 'history' && d && time === d.end && v.playing) { this.pause(v); v.revision++; }
-    const connected = live?.connection.state === 'streaming' && this.now() - live.updatedAt < 30000;
+    const connected = live?.connection.state === 'streaming' && this.now() - delay - live.updatedAt < 30000;
     const drivers = live?.cars || d?.drivers || [], allEvents = live ? live.events.map(e => ({...e, clipId: e.kind === 'radio' && e.clipAvailable ? Buffer.from(`l:${live.session.key}:${e.id}`).toString('base64url') : null})) : d?.events || [];
     const recent = time === null ? [] : eventsAt(allEvents, time, {window: 60000});
     const ordered = drivers.map(driver => {
@@ -139,12 +146,12 @@ export class ViewService {
     const reference = live?.reference;
     const shape = !geometry ? null : live ? reference ? makeGeometry(reference.points, reference.sectors, null, reference.lap) : null : d?.geometry ?? null;
     const geometryRevision = live ? reference ? `${live.session.key}/${reference.lap.driver_number}/${reference.lap.lap_number}` : 'none' : `${d?.id ?? 'none'}/${d?.geometryRevision ?? 0}`;
-    return {id, motionEpoch: this.motionEpoch(v, live), sequence: ++v.sequence, revision: v.revision, serverTime: this.now(), source: v.source, status: live ? live.connection.state : d?.status ?? 'empty', message: live ? live.connection.message : d?.message ?? 'Choose a race and load the replay.',
+    return {id, motionEpoch: this.motionEpoch(v, live), sequence: ++v.sequence, revision: v.revision, serverTime: this.now(), source: v.source, status: live ? live.connection.state : d?.status ?? 'empty', message: live ? live.connection.message + (delay && live.connection.state === 'streaming' ? ` Shown ${delay / 1000} s behind live timing.` : '') : d?.message ?? 'Choose a race and load the replay.',
       session: live ? live.session : d?.session ? {key: d.id, circuit: d.session.circuit_short_name, name: d.session.session_name, start: d.session.date_start} : null,
       auth: live?.auth ?? null, liveStatus: live ? {session: live.sessionStatus, track: live.trackStatus, updatedAt: live.updatedAt} : null,
-      playback: {time, start: v.source === 'history' ? d?.start ?? null : null, end: v.source === 'history' ? d?.end ?? null : null, playing: v.playing, speed: v.speed, supportedSpeeds: [1,5,10,30,60]},
+      playback: {time, start: v.source === 'history' ? d?.start ?? null : null, end: v.source === 'history' ? d?.end ?? null : null, playing: v.playing, speed: v.speed, supportedSpeeds: [1,5,10,30,60], delayMs: delay},
       rendering: {maxGapMs: 5000, staleAfterMs: 2000, liveBufferMs: 300},
-      settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays}, cameras: v.cameras}, radio: v.radio,
+      settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays}, cameras: v.cameras, liveDelayMs: v.liveDelayMs}, radio: v.radio,
       progress: {completed: d?.completed ?? 0, total: d?.total ?? 0, missingDrivers: d?.errors ?? []}, cars, lap: live ? live.lapCount.CurrentLap ?? null : cars.reduce((max,c) => Math.max(max,c.lap ?? 0),0), totalLaps: live ? live.lapCount.TotalLaps ?? null : d?.laps.length ? Math.max(...d.laps.map(l => l.lap_number)) : null,
       events: {total: events.length, items: events.slice(eventOffset,eventOffset + eventLimit)}, geometryRevision, ...(geometry ? {geometry: shape} : {}), availability: live ? {turns: {status: 'unavailable', message: 'Turn markers are not supplied by the live feed.'}, car_data: {status: 'unavailable', completed: 0, total: 0, missingDrivers: [], message: 'Car telemetry is not supplied for live views.'}} : {...d?.availability}};
   }
@@ -173,9 +180,10 @@ export class ViewService {
       return {epoch, replace, from, until, latest: until, cars, telemetryKey};
     }
     if (snapshot.status !== 'streaming') return replace ? {epoch, replace: true, from: null, until: null, latest: null, cars: []} : null;
-    const cars = []; let latest = null;
-    for (const [driverNumber, points] of this.live.store.points) {
-      const after = replace ? this.now() - 8000 : cursor.drivers.get(driverNumber) ?? this.now() - 8000;
+    const cars = [], delay = this.liveDelay(v), now = this.now() - delay; let latest = null;
+    const store = delay && this.live.shifted ? this.live.shifted(delay).state : this.live.store;
+    for (const [driverNumber, points] of store.points) {
+      const after = replace ? now - 8000 : cursor.drivers.get(driverNumber) ?? now - 8000;
       const index = Math.max(0, upperBound(points, after) - (replace ? 1 : 0));
       const selected = points.slice(index);
       if (selected.length) { cars.push({driverNumber, points: selected}); latest = Math.max(latest ?? -Infinity, selected.at(-1)[0]); }

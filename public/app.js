@@ -20,7 +20,7 @@ function status(text,error=false){ui.status.textContent=text;ui.status.classList
 function fail(error){status(error.message,true);if(error.code==='API_UNAUTHORIZED')lock('Configured access token rejected. Check public/.env and restart the server.');}
 function localStopAudio(){audioRequest?.abort();audioRequest=null;ui['radio-audio'].pause();ui['radio-audio'].removeAttribute('src');ui['radio-audio'].load();if(audioURL)URL.revokeObjectURL(audioURL);audioURL=null;audioClip=null;lastRadioTime=null;ui['radio-player'].hidden=true;}
 function enabled(connected){
-  for(const el of [ui.year,ui.month,ui.track,ui.race,ui.load,ui['mode-history'],ui['mode-live'],ui['show-sectors'],ui['show-turns'],ui['show-names'],ui['events-control'],ui['events-pit'],ui['events-radio'],ui['f1-login']])el.disabled=!connected;
+  for(const el of [ui.year,ui.month,ui.track,ui.race,ui.load,ui['mode-history'],ui['mode-live'],ui['show-sectors'],ui['show-turns'],ui['show-names'],ui['events-control'],ui['events-pit'],ui['events-radio'],ui['f1-login'],ui['live-delay'],...document.querySelectorAll('.delay-step')])el.disabled=!connected;
   for(const el of [ui.play,ui.seek,ui.reset,ui.speed,ui['live-connect'],ui['live-disconnect'],ui['f1-logout']])el.disabled=true;
 }
 function lock(message='Connection closed. Retry to reconnect using the UI configuration.'){
@@ -37,6 +37,17 @@ function command(path,body,method='POST'){
   queue=work;work.catch(error=>{if(own===epoch)fail(error);});return work;
 }
 const patch=body=>command('/views/{view}',body,'PATCH');
+// TV delay: live timing is shown liveDelayMs behind real time so it lines up with a delayed TV picture. The value is a
+// view setting written through REST; the browser only remembers this viewer's last choice (not a credential).
+const DELAY_KEY='f1-replay.liveDelayMs';let delayTimer=null;
+const savedDelay=()=>{try{const v=Number(localStorage.getItem(DELAY_KEY));return Number.isInteger(v)&&v>0&&v<=300000?v:0;}catch{return 0;}};
+function setDelay(seconds){
+  const ms=Math.round(Math.min(300,Math.max(0,Number.isFinite(seconds)?seconds:0))*10)*100;ui['live-delay'].value=String(ms/1000);
+  clearTimeout(delayTimer);delayTimer=setTimeout(()=>{delayTimer=null;try{localStorage.setItem(DELAY_KEY,String(ms));}catch{}if(ms!==state?.settings.liveDelayMs)patch({liveDelayMs:ms});},350);
+}
+ui['live-delay'].onchange=()=>setDelay(parseFloat(ui['live-delay'].value));
+ui['live-delay'].onkeydown=event=>{if(event.key==='Enter')setDelay(parseFloat(ui['live-delay'].value));};
+for(const button of document.querySelectorAll('.delay-step'))button.onclick=()=>setDelay((parseFloat(ui['live-delay'].value)||0)+Number(button.dataset.step));
 const playback=body=>command('/views/{view}/playback',body);
 function authStatus(auth){
   if(!auth)return;
@@ -79,6 +90,7 @@ async function connect(){
     const client=await configuredClient();if(own!==epoch)return;const system=await client.request('/system');if(own!==epoch)return;
     const created=await client.request('/views',{method:'POST',body:{source:'history'}});if(own!==epoch)return;
     api=client;viewId=created.id;lastSequence=0;geometry=null;ui['api-connect'].hidden=true;enabled(true);apply(created);
+    const delay=savedDelay();if(delay)patch({liveDelayMs:delay});
     ui.year.replaceChildren();for(let y=new Date(system.serverTime).getUTCFullYear();y>=2023;y--)ui.year.add(option(y,y));ui.year.value='2024';
     ui.month.replaceChildren(option('','All months'));for(let m=1;m<=12;m++)ui.month.add(option(m,new Date(2024,m-1,1).toLocaleString('en',{month:'long'})));
     await calendar();authStatus(await client.request('/f1/auth'));if(own===epoch)stream(own);
@@ -143,6 +155,7 @@ function apply(snapshot){
   ui.load.disabled=!ui.race.value||state.status==='loading';
   if(!live&&state.playback.start!==null)ui.duration.textContent=duration(state.playback.end-state.playback.start);
   if(live){authStatus(state.auth);ui['live-status'].textContent=state.message;const active=['streaming','waiting','connecting','reconnecting','stale'].includes(state.status);ui['live-connect'].disabled=active||!state.auth?.signedIn;ui['live-disconnect'].disabled=!active;ui['live-track-status'].textContent=[state.liveStatus?.session,state.liveStatus?.track].filter(Boolean).join(' · ');}
+  if(!delayTimer&&document.activeElement!==ui['live-delay'])ui['live-delay'].value=String(settings.liveDelayMs/1000);
   ui.empty.hidden=Boolean(geometry?.points.length);
   ui.empty.querySelector('h3').textContent=state.status==='loading'?'Bringing the field back together.':live?state.status==='waiting'?'Waiting for a live session.':'Waiting for live circuit data.':state.status==='error'?'Could not load this replay.':'A whole race, in your hands.';
   ui.empty.querySelector('p').textContent=state.status==='loading'?`${state.progress.completed}/${state.progress.total} cars ready. First downloads can take a few minutes.`:live?'The map needs a complete clean lap captured after connecting.':state.message;

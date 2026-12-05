@@ -1,7 +1,8 @@
 import {WebSocket} from 'ws';
 import {createHash} from 'node:crypto';
 import {AuthError,TokenStore} from './f1-auth.mjs';
-import {LiveState,LIVE_TOPICS} from './live-state.mjs';
+import {LIVE_TOPICS,decodePosition} from './live-state.mjs';
+import {LiveDelay} from './live-delay.mjs';
 const ORIGIN='https://livetiming.formula1.com';
 const RS='\x1e',LIMIT=20*1024*1024;
 const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -18,16 +19,34 @@ export class SignalRFrames{
 }
 export class F1LiveClient{
   constructor({tokens=new TokenStore(),fetchImpl=fetch,WebSocketImpl=WebSocket,now=Date.now,retryBase=1000}={}){
-    this.tokens=tokens;this.fetch=fetchImpl;this.WebSocket=WebSocketImpl;this.now=now;this.retryBase=retryBase;this.store=new LiveState();this.connection={state:'disconnected',message:'Not connected to F1.'};this.generation=0;this.wanted=false;this.failures=0;
+    this.tokens=tokens;this.fetch=fetchImpl;this.WebSocket=WebSocketImpl;this.now=now;this.retryBase=retryBase;this.delay=new LiveDelay({now:()=>this.now(),connection:{state:'disconnected',message:'Not connected to F1.'}});this.generation=0;this.wanted=false;this.failures=0;
   }
+  // The real-time state is the head of the delay journal. Feed patches, resets and connection
+  // status all go through it, so delayed views (D9) see each of them at their delayed moment.
+  get store(){return this.delay.head.state;}
+  get connection(){return this.delay.head.connection;}
+  set connection(value){const old=this.connection;if(old&&old.state===value.state&&old.message===value.message&&old.retryAt===value.retryAt)return;this.delay.record({type:'connection',connection:value});}
+  ingest(topic,patch,utc,options={}){
+    if(!LIVE_TOPICS.includes(topic))return;
+    const value=topic==='Position.z'&&typeof patch==='string'?decodePosition(patch):patch;
+    this.delay.record({type:'apply',topic,patch:value,utc,snapshot:Boolean(options.snapshot)});
+  }
+  resetStore(){this.delay.record({type:'reset'});}
+  // delayMs=0 is real time; a positive delay returns the time-shifted state and status.
+  shifted(delayMs=0){return delayMs>0?this.delay.view(delayMs):{state:this.store,connection:this.connection};}
   async authStatus(){
     try{const token=await this.tokens.read();if(this.rejectedDigest===digest(token.value))return {signedIn:false,expiresAt:null,message:'F1 rejected the saved sign-in. Sign in again through the app or API.'};return {signedIn:true,expiresAt:token.expiresAt};}
     catch(error){return {signedIn:false,expiresAt:null,message:error.message};}
   }
-  async snapshot(){
+  async snapshot({delayMs=0}={}){
     const auth=await this.authStatus();if(!auth.signedIn&&this.wanted)this.disconnect('auth_required',auth.message);
-    const snapshot=this.store.snapshot();
-    const connection=this.connection.state==='streaming'&&(!snapshot.updatedAt||this.now()-snapshot.updatedAt>30000)?{state:'stale',message:'Connected to F1, but no fresh source data is arriving.'}:this.connection;
+    const shifted=this.shifted(delayMs),snapshot=shifted.state.snapshot();
+    let connection=shifted.connection.state==='streaming'&&(!snapshot.updatedAt||this.now()-delayMs-snapshot.updatedAt>30000)?{state:'stale',message:'Connected to F1, but no fresh source data is arriving.'}:shifted.connection;
+    // Just after connecting (or raising the delay past the connection time) the delayed view has nothing to show yet.
+    if(delayMs>0&&['connecting','reconnecting'].includes(connection.state)&&['streaming','waiting'].includes(this.connection.state)){
+      const wait=this.delay.nextIn(shifted,delayMs);
+      if(wait!==null)connection={...connection,message:`Holding live timing back ${delayMs/1000} s to match your TV. It starts in ${Math.max(1,Math.ceil(wait/1000))} s.`};
+    }
     return {...snapshot,connection,auth};
   }
   async connect(){
@@ -36,11 +55,11 @@ export class F1LiveClient{
     try{
       const token=await this.tokens.read();if(generation!==this.generation||!this.wanted)return;
       if(this.rejectedDigest===digest(token.value))throw new AuthError('F1 rejected the saved sign-in. Sign in again through the app or API.');
-      this.failures=0;this.rejectedDigest=null;this.store.reset();this.attempt();
-    }catch(error){if(generation===this.generation){this.wanted=false;this.connection={state:'auth_required',message:error instanceof AuthError?error.message:'F1 sign-in is unavailable.'};}throw error;}
+      this.failures=0;this.rejectedDigest=null;this.resetStore();this.attempt();this.delay.catchUp();
+    }catch(error){if(generation===this.generation){this.wanted=false;this.connection={state:'auth_required',message:error instanceof AuthError?error.message:'F1 sign-in is unavailable.'};this.delay.catchUp();}throw error;}
   }
   disconnect(state='disconnected',message='Disconnected from F1.'){
-    this.wanted=false;this.generation++;clearTimeout(this.retryTimer);clearInterval(this.watchdog);clearTimeout(this.openTimeout);this.abort?.abort();this.socket?.close();this.socket=null;this.connection={state,message};
+    this.wanted=false;this.generation++;clearTimeout(this.retryTimer);clearInterval(this.watchdog);clearTimeout(this.openTimeout);this.abort?.abort();this.socket?.close();this.socket=null;this.connection={state,message};this.delay.catchUp();
   }
   async attempt(){
     const generation=++this.generation;this.connection={state:this.failures?'reconnecting':'connecting',message:this.failures?'Reconnecting to F1; requesting a fresh snapshot…':'Connecting directly to F1…'};
@@ -74,9 +93,9 @@ export class F1LiveClient{
         this.failed(generation,auth,message);
       };
       const applySnapshot=(result,utc)=>{
-        this.store.reset();
-        if(result.SessionInfo)this.store.apply('SessionInfo',result.SessionInfo,utc,{snapshot:true});
-        for(const topic of LIVE_TOPICS)if(topic!=='SessionInfo'&&result[topic]!=null)this.store.apply(topic,result[topic],utc,{snapshot:true});
+        this.resetStore();
+        if(result.SessionInfo)this.ingest('SessionInfo',result.SessionInfo,utc,{snapshot:true});
+        for(const topic of LIVE_TOPICS)if(topic!=='SessionInfo'&&result[topic]!=null)this.ingest(topic,result[topic],utc,{snapshot:true});
       };
       const updateStatus=()=>{
         const status=this.store.raw.SessionStatus?.Status;
@@ -95,7 +114,7 @@ export class F1LiveClient{
               const utc=message.result?.Heartbeat?.Utc;
               if(!Number.isFinite(Date.parse(utc)))throw Error();
               applySnapshot(message.result,utc);subscribed=true;
-              for(const [topic,patch,time] of queued.sort((a,b)=>Date.parse(a[2])-Date.parse(b[2])))this.store.apply(topic,patch,time);
+              for(const [topic,patch,time] of queued.sort((a,b)=>Date.parse(a[2])-Date.parse(b[2])))this.ingest(topic,patch,time);
               queued.length=0;
               updateStatus();
             }else if(message.type===1&&message.target?.toLowerCase()==='feed'){
@@ -103,7 +122,7 @@ export class F1LiveClient{
               if(!Number.isFinite(Date.parse(utc)))throw Error();
               if(this.now()-connectedAt>30000)this.failures=0;
               if(!subscribed){if(queued.length>=1000)throw Error();queued.push([topic,patch,utc]);continue;}
-              this.store.apply(topic,patch,utc);updateStatus();
+              this.ingest(topic,patch,utc);updateStatus();
             }else if(message.type===7){fail(false,'F1 closed the timing connection.');return;}
           }
         }catch{fail(false,'F1 sent an unsupported timing message.');}

@@ -43,7 +43,13 @@ Each view owns source, historical race, playback clock, speed, selected driver, 
 }
 ```
 
-Set selections to null to clear them. PATCH does not replace omitted settings. `cameras` is the exception inside a PATCH: the supplied array replaces the whole camera list (see below). Switching to live pauses the historical clock; switching back restores its position paused. Switching source does not disconnect the shared feed. Live turn availability stays explicit even if a client requests the turns setting. A new historical race resets driver/turn/radio selection. Invalid patches are rejected before changing state.
+Set selections to null to clear them. PATCH does not replace omitted settings. `liveDelayMs` is described under [Live delay](#live-delay-tv-sync). `cameras` is the exception inside a PATCH: the supplied array replaces the whole camera list (see below). Switching to live pauses the historical clock; switching back restores its position paused. Switching source does not disconnect the shared feed. Live turn availability stays explicit even if a client requests the turns setting. A new historical race resets driver/turn/radio selection. Invalid patches are rejected before changing state.
+
+### Live delay (TV sync)
+
+A live view can be shown behind live timing so it lines up with a delayed TV or streaming picture (owner decision D9): `PATCH /views/{id}` `{"liveDelayMs":30000}`. The value is an integer from 0 (default, real time) to 300000 (five minutes), returned as `settings.liveDelayMs`; `playback.delayMs` is the delay actually applied (always 0 for historical views, which ignore the setting). A delayed view is a time-shifted copy of the whole live feed: `playback.time` is now minus the delay, and timing, positions, coordinates, race control, radio events, session/track status and connection status all show what the server had received at that earlier moment. Nothing newer reaches a delayed view. Explicit `POST /live/connect` and `/live/disconnect` take effect at once in every view.
+
+The server retains the last five minutes of the live feed, so any change inside that window applies immediately in either direction; a change starts a new `motionEpoch`. Right after connecting, a delayed view has nothing to show until the delay has passed: its status stays `connecting` and its message counts down to the start. Each view has its own delay; the server keeps up to four distinct delays at once.
 
 ### Camera windows
 
