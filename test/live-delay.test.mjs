@@ -140,3 +140,37 @@ test('disconnect clears withheld standings, geometry, radio and events in all li
     }
   }finally{views.close();}
 });
+
+test('all open views can stream different delays without rebuilding checkpoints every tick',()=>{
+  const {delay,at}=journal();
+  const views=new ViewService({live:{shifted:ms=>delay.view(ms)}});
+  const active=Array.from({length:views.maxViews},(_,i)=>{
+    const v=views.create({source:'live'});
+    return views.patch(v.id,{liveDelayMs:(i+1)*1000});
+  });
+  at(0);apply(delay,'Position.z',position(0,1),0);
+  at(15000);
+  const copies=active.map(v=>delay.view(v.liveDelayMs));
+  assert.equal(new Set(copies).size,12);
+  for(let tick=0;tick<100;tick++){
+    at(15000+tick*50);
+    for(const [i,v] of active.entries()){
+      views.liveRevision(v);
+      assert.equal(delay.views.get(v.liveDelayMs),copies[i]);
+    }
+  }
+  views.patch(active[0].id,{liveDelayMs:2000});
+  assert.equal(delay.view(2000),copies[1]);
+  views.close();
+});
+
+test('equal-time cache accesses evict the least recently read delay and idle copies expire during trim',()=>{
+  const {delay,at}=journal({maxViews:2,retainMs:10000,checkpointMs:1000,idleMs:500});
+  apply(delay,'Position.z',position(0,1),0);
+  const first=delay.view(2000);
+  delay.view(3000);delay.view(2000);delay.view(4000);
+  assert.equal(delay.views.get(2000),first);
+  assert.equal(delay.views.has(3000),false);
+  at(12000);apply(delay,'Position.z',position(12000,2),12000);
+  assert.equal(delay.views.size,0);
+});

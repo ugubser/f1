@@ -1,3 +1,4 @@
+import {DEFAULT_VIEW_LIMIT} from './services/limits.mjs';
 import {LiveState} from './live-state.mjs';
 // Time-shifted live views (owner decision D9). A TV picture runs tens of seconds
 // behind F1 live timing, so a view can ask to see the live feed `delayMs` later.
@@ -22,7 +23,7 @@ class Shifted {
   }
 }
 export class LiveDelay {
-  constructor({now = Date.now, retainMs = MAX_LIVE_DELAY_MS, checkpointMs = 30000, maxViews = 4, idleMs = 60000, connection = null} = {}) {
+  constructor({now = Date.now, retainMs = MAX_LIVE_DELAY_MS, checkpointMs = 30000, maxViews = DEFAULT_VIEW_LIMIT, idleMs = 60000, connection = null} = {}) {
     this.now = now; this.retainMs = retainMs; this.checkpointMs = checkpointMs; this.maxViews = maxViews; this.idleMs = idleMs;
     this.head = new Shifted(new LiveState(), connection, 0); this.entries = []; this.seq = 0; this.views = new Map();
     this.checkpoints = [{at: -Infinity, ...this.copy(this.head)}];
@@ -45,10 +46,18 @@ export class LiveDelay {
     for (let i = Math.max(0, shifted.seq + 1 - first); i < this.entries.length && this.entries[i].at <= cutoff; i++) shifted.run(this.entries[i]);
   }
   // Keep the newest checkpoint at or before the window start and the journal after it.
+  expire(now) {
+    // Insertion order is access order, including requests at the same millisecond.
+    for (const [delay, s] of this.views) {
+      if (now - s.usedAt <= this.idleMs) break;
+      this.views.delete(delay);
+    }
+  }
   trim(now) {
     const start = now - this.retainMs; let oldest = 0;
     while (oldest + 1 < this.checkpoints.length && this.checkpoints[oldest + 1].at <= start) oldest++;
     if (!oldest) return;
+    this.expire(now);
     for (const [delay, s] of this.views) this.advance(s, now - delay);
     this.checkpoints = this.checkpoints.slice(oldest);
     const keep = this.entries.findIndex(e => e.seq > this.checkpoints[0].seq);
@@ -63,14 +72,14 @@ export class LiveDelay {
   view(delayMs) {
     if (!Number.isInteger(delayMs) || delayMs <= 0 || delayMs > this.retainMs) throw RangeError('Live delay is outside the retained window.');
     const now = this.now(), cutoff = now - delayMs;
-    for (const [delay, s] of this.views) if (now - s.usedAt > this.idleMs) this.views.delete(delay);
+    this.expire(now);
     let shifted = this.views.get(delayMs);
     if (!shifted) {
-      if (this.views.size >= this.maxViews) this.views.delete([...this.views].sort((a,b) => a[1].usedAt - b[1].usedAt)[0][0]);
+      if (this.views.size >= this.maxViews) this.views.delete(this.views.keys().next().value);
       const from = this.checkpoints.findLast(c => c.at <= cutoff) ?? this.checkpoints[0];
       shifted = new Shifted(from.state.clone(), from.connection, from.seq);
-      this.views.set(delayMs, shifted);
-    }
+    } else this.views.delete(delayMs);
+    this.views.set(delayMs, shifted);
     shifted.usedAt = now; this.advance(shifted, cutoff);
     return shifted;
   }

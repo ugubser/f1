@@ -1,3 +1,4 @@
+import {DEFAULT_VIEW_LIMIT} from './limits.mjs';
 import {randomUUID} from 'node:crypto';
 import {positionAt, upperBound, lapAt, tireAt, timingAt, eventsAt} from '../domain/replay.mjs';
 import {liveTimingAt} from '../domain/live.mjs';
@@ -35,7 +36,7 @@ export function cameraSettings(list) {
   });
 }
 export class ViewService {
-  constructor({history = new HistoryService(), live, now = Date.now, clock = () => performance.now(), maxViews = 12, idleMs = 1800000} = {}) {
+  constructor({history = new HistoryService(), live, now = Date.now, clock = () => performance.now(), maxViews = DEFAULT_VIEW_LIMIT, idleMs = 1800000} = {}) {
     this.history = history; this.live = live; this.now = now; this.clock = clock; this.maxViews = maxViews; this.idleMs = idleMs; this.views = new Map();
   }
   create(body) {
