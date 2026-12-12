@@ -328,3 +328,34 @@ export const angleDelta = (from, to) => wrapAngle(to - from);
 // Frame-rate independent exponential damping (presentation only, DECISION.md E4).
 export const damp = (current, target, lambda, dt) => target + (current - target) * Math.exp(-lambda * Math.max(0, dt));
 export const dampAngle = (current, target, lambda, dt) => wrapAngle(current + angleDelta(current, target) * (1 - Math.exp(-lambda * Math.max(0, dt))));
+
+// Blend adjacent road normals instead of stepping from one 2 m sample to
+// the next as the car takes a corner. Positive offsets go to driver right.
+export function placeBesideLine(world, track, index, metres) {
+  if (!metres) return;
+  const {center, ribbon: {tangents}} = track;
+  const [x,,z] = center[index], [tx,tz] = tangents[index];
+  const along = (world.x - x)*tx + (world.z - z)*tz;
+  const j = (index + (along < 0 ? -1 : 1) + center.length) % center.length;
+  const [nx,,nz] = center[j], [ux,uz] = tangents[j];
+  const f = Math.min(1, Math.abs(along) / (Math.hypot(nx-x, nz-z) || 1));
+  const dx = tx+(ux-tx)*f, dz = tz+(uz-tz)*f;
+  const scale = metres / (Math.hypot(dx,dz) || 1);
+  world.x -= dz*scale;
+  world.z += dx*scale;
+}
+
+export const CAR_LENGTH = 5.6, CAR_WIDTH = 2.0;
+// Oriented rectangles are enough for the contact test. Check both cars'
+// axes, including when the cars have different headings through a bend.
+export function carsOverlap(a,b) {
+  const dx = b.world.x-a.world.x, dz = b.world.z-a.world.z;
+  if (dx*dx+dz*dz >= CAR_LENGTH**2+CAR_WIDTH**2 || Math.abs(b.world.y-a.world.y)>2) return false;
+  const angle = b.heading-a.heading, c = Math.abs(Math.cos(angle)), s = Math.abs(Math.sin(angle));
+  const length = (CAR_LENGTH*(1+c)+CAR_WIDTH*s)/2, width = (CAR_WIDTH*(1+c)+CAR_LENGTH*s)/2;
+  for (const heading of [a.heading,b.heading]) {
+    const cos=Math.cos(heading), sin=Math.sin(heading);
+    if (Math.abs(dx*cos-dz*sin)>=length || Math.abs(dx*sin+dz*cos)>=width) return false;
+  }
+  return true;
+}

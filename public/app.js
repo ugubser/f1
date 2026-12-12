@@ -85,6 +85,7 @@ function lock(message = 'Connection closed. Retry to reconnect using the UI conf
   state = null;
   geometry = null;
   lastSequence = 0;
+  ui['lines-option'].hidden = true;
   liveControls.reset();
   radio.stop();
   panels.clear();
@@ -248,6 +249,7 @@ ui.seek.onchange = () => {
       time: state.playback.start + ((state.playback.end - state.playback.start) * +ui.seek.value) / 1000,
     });
 };
+ui['estimated-lines'].onchange = () => patch({overlays: {estimatedLines: ui['estimated-lines'].checked}});
 ui['all-drivers'].onclick = () => patch({selectedDriver: null});
 for (const key of ['sectors', 'turns', 'names'])
   ui['show-' + key].onchange = () => patch({overlays: {[key]: ui['show-' + key].checked}});
@@ -277,6 +279,8 @@ function apply(snapshot) {
     ready = state.status === 'ready',
     settings = state.settings;
   for (const source of ['history', 'live']) ui['mode-' + source].setAttribute('aria-pressed', String(state.source === source));
+  ui['lines-option'].hidden = !Object.hasOwn(settings.overlays, 'estimatedLines');
+  ui['estimated-lines'].checked = Boolean(settings.overlays.estimatedLines);
   ui['history-filters'].hidden = live;
   ui['live-controls'].hidden = !live;
   ui.transport.hidden = live;

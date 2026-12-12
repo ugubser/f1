@@ -1,0 +1,186 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {monzaLines, offsetAt} from '../domain/monza-lines.mjs';
+import {MotionBuffer} from '../public/motion-buffer.js';
+import {placeBesideLine, carsOverlap} from '../public/track3d.js';
+import {HistoryService} from '../services/history.mjs';
+import {ViewService} from '../services/views.mjs';
+import {fixtureLoad, fixtureCircuit, fakeLive, ready, start, session} from './fixtures.mjs';
+
+const samples = (fn, seconds = 20) => Array.from({length: seconds * 4 + 1}, (_, i) => [start + i * 250, fn(i / 4), 0, 50]);
+const race = (...rows) => ({
+  start,
+  end: rows[0].at(-1)[0],
+  points: new Map(rows.map((r, i) => [i + 1, r])),
+  positions: new Map(),
+});
+
+test('grid uses pre-start order only and eases back to the line without a pass', async () => {
+  const d = race(
+    samples((t) => t * 100),
+    samples((t) => t * 100 - 100)
+  );
+  for (const n of [1, 2])
+    d.positions.set(n, [
+      {date: new Date(start).toISOString(), position: n},
+      {date: new Date(start + 500).toISOString(), position: 3 - n},
+    ]);
+  const plan = await monzaLines(d, []);
+  assert.equal(offsetAt(plan.get(1), start), -2.75);
+  assert.equal(offsetAt(plan.get(2), start), 2.75);
+  assert.equal(offsetAt(plan.get(1), start + 8000), 0);
+  assert.equal(await monzaLines({...d, cancelled: true}, []), null);
+});
+
+test('three cars take distinct lanes at a crossing, stable through rewinds and independent of load order', async () => {
+  const d = race(
+    samples((t) => 100 * t),
+    samples((t) => 120 * t - 200),
+    samples((t) => 80 * t + 200)
+  );
+  const before = structuredClone(d.points);
+  const plan = await monzaLines(d, []);
+  assert.deepEqual(d.points, before);
+  const offsets = (t) => [...plan.values()].map((line) => offsetAt(line, start + t));
+  const side = offsets(10000);
+  assert.equal(new Set(side).size, 3);
+  assert.deepEqual(offsets(11000), side);
+  assert.deepEqual(offsets(9000), side);
+  assert.deepEqual(offsets(20000), [0, 0, 0]);
+  assert.deepEqual(await monzaLines({...d, points: new Map([...d.points].reverse())}, []), plan);
+  const line = plan.get(2)[0];
+  const halfway = offsetAt(plan.get(2), (line.begin + line.full) / 2);
+  assert.equal(halfway, line.offset / 2);
+});
+
+test('no pass is inferred from opposite sides of a sample gap', async () => {
+  const d = race(
+    samples((t) => 100 * t),
+    samples((t) => 120 * t - 200).filter(([t]) => Math.abs(t - start - 10000) > 5000)
+  );
+  assert.deepEqual([...(await monzaLines(d, [])).values()], [[], []]);
+});
+
+test('only a stationary pit visit pulls into a box, a drive-through stays on the lane', async () => {
+  const d = race(
+    samples((t) => (t >= 8 && t <= 11 ? 800 : 100 * t)),
+    samples((t) => 100 * t)
+  );
+  const plan = await monzaLines(
+    d,
+    [1, 2].map((driver_number) => ({driver_number, date: new Date(start + 20000).toISOString(), lane_duration: 20}))
+  );
+  assert.equal(offsetAt(plan.get(1), start + 9000), 2.65);
+  assert.equal(offsetAt(plan.get(1), start + 15000), 0);
+  assert.deepEqual(plan.get(2), []);
+});
+
+test('sustained parking requires a real pit path, excluding the imaginary line closing it', async () => {
+  const d = race(samples(() => 0, 40));
+  d.geometry = {
+    pitLane: {
+      points: [
+        [-50, 0],
+        [0, 100],
+        [50, 0],
+      ],
+    },
+  };
+  assert.deepEqual((await monzaLines(d, [])).get(1), []);
+  d.geometry.pitLane.points.splice(1, 1, [0, 0]);
+  assert.equal(offsetAt((await monzaLines(d, [])).get(1), start + 35000), 4.8);
+});
+
+test('positive offsets follow the road to the right, contact uses both headings and elevation', () => {
+  const road = {
+    center: [
+      [0, 0, 0],
+      [2, 0, 0],
+    ],
+    ribbon: {
+      tangents: [
+        [1, 0],
+        [1, 0],
+      ],
+    },
+  };
+  const a = {world: {x: 0, y: 0, z: 0}, heading: 0},
+    b = {world: {...a.world}, heading: 0};
+  placeBesideLine(b.world, road, 0, 3);
+  assert.equal(b.world.z, 3);
+  assert.equal(carsOverlap(a, b), false);
+  b.heading = Math.PI / 2;
+  assert.equal(carsOverlap(a, b), true);
+  assert.equal(carsOverlap(b, a), true);
+  b.world.y = 3;
+  assert.equal(carsOverlap(a, b), false);
+});
+
+test('the Monza overlay is opt-in per view, resets with source and keeps the raw coordinates and clock intact', async (t) => {
+  const base = fixtureLoad();
+  const load = (name, params) => (name === 'sessions' ? [{...session, circuit_short_name: 'Monza'}] : base(name, params));
+  const history = new HistoryService({load, loadCircuit: fixtureCircuit}),
+    views = new ViewService({history, live: fakeLive().live});
+  t.after(() => views.close());
+  const {id} = views.create({source: 'history', raceId: 9590});
+  const other = views.create({source: 'history', raceId: 9590});
+  const initial = await ready(views, id);
+  assert.equal(initial.settings.overlays.estimatedLines, false);
+  const raw = views.coordinates(id, initial);
+  const enable = {overlays: {estimatedLines: true}};
+  assert.throws(() => views.patch(id, {overlays: {estimatedLines: 1}}), /booleans/);
+  assert.throws(() => views.patch(id, {...enable, raceId: 9591}), /Monza/);
+  views.patch(id, enable);
+  const on = await views.snapshot(id),
+    packet = views.coordinates(id, on);
+  assert.notEqual(on.motionEpoch, initial.motionEpoch);
+  assert.deepEqual(on.cars, initial.cars);
+  assert.deepEqual(on.playback, initial.playback);
+  assert.equal((await views.snapshot(other.id)).settings.overlays.estimatedLines, false);
+  assert.deepEqual(
+    packet.cars.map(({lateralMm, ...car}) => car),
+    raw.cars
+  );
+  const motion = new MotionBuffer();
+  motion.state(on);
+  motion.coordinates(packet);
+  assert.equal(motion.pose(1).lateral, -2.75);
+  assert.deepEqual(motion.location(1), {...initial.cars[0].location, z: 0});
+  views.patch(id, {overlays: {estimatedLines: false}});
+  const off = await views.snapshot(id);
+  motion.state(off);
+  assert.equal(motion.coordinates(packet), false);
+  motion.coordinates(views.coordinates(id, off));
+  assert.equal(motion.pose(1).lateral, undefined);
+  views.patch(id, enable);
+  views.patch(id, {source: 'live'});
+  assert.throws(() => views.patch(id, enable), /Monza/);
+  assert.equal((await views.snapshot(id)).settings.overlays.estimatedLines, undefined);
+  views.patch(id, {source: 'history'});
+  assert.equal((await views.snapshot(id)).settings.overlays.estimatedLines, false);
+});
+
+test('aligned hints interpolate only in pose and cannot leak across a long gap or a replacement', () => {
+  const motion = new MotionBuffer({now: () => 0, wall: () => 0});
+  motion.state({
+    motionEpoch: 'one',
+    serverTime: 0,
+    source: 'history',
+    playback: {time: 0, start: 0, end: 10000, speed: 1, playing: true},
+  });
+  const points = [
+    [0, 0, 0, 0],
+    [1000, 10, 0, 0],
+    [9000, 50, 0, 0],
+  ];
+  const send = (lateralMm) =>
+    motion.coordinates({epoch: 'one', replace: true, until: 10000, latest: 10000, cars: [{driverNumber: 4, points, lateralMm}]});
+  for (const bad of [[0], [0, 5001, 0], [0, 0.5, 0]]) assert.throws(() => send(bad), /offsets/);
+  send([0, 3000, -3000]);
+  assert.equal(motion.pose(4, 500).lateral, 1.5);
+  assert.equal(motion.location(4, 500).x, 5);
+  assert.equal(motion.pose(4, 2000).lateral, 3);
+  assert.equal(motion.pose(4, 7000), null);
+  send(undefined);
+  assert.equal(motion.pose(4, 500).lateral, undefined);
+});

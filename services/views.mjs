@@ -1,4 +1,5 @@
 import {DEFAULT_VIEW_LIMIT} from './limits.mjs';
+import {offsetAt} from '../domain/monza-lines.mjs';
 import {randomUUID} from 'node:crypto';
 import {positionAt, upperBound, lapAt, tireAt, timingAt, eventsAt} from '../domain/replay.mjs';
 import {liveTimingAt} from '../domain/live.mjs';
@@ -71,7 +72,12 @@ export class ViewService {
     if (body.selectedDriver !== undefined && body.selectedDriver !== null && (!Number.isInteger(body.selectedDriver) || body.selectedDriver < 1 || body.selectedDriver > 999)) throw invalid('Invalid selectedDriver.');
     if (body.selectedTurn !== undefined && body.selectedTurn !== null && (typeof body.selectedTurn !== 'string' || !/^\d{1,3}[A-Za-z]?$/.test(body.selectedTurn))) throw invalid('Invalid selectedTurn.');
     if (body.notifications !== undefined && (!Array.isArray(body.notifications) || body.notifications.some(k => !kinds.includes(k)) || new Set(body.notifications).size !== body.notifications.length)) throw invalid('Invalid notification categories.');
-    if (body.overlays !== undefined) { objectBody(body.overlays, ['sectors','turns','names']); if (Object.values(body.overlays).some(v => typeof v !== 'boolean')) throw invalid('Overlay settings must be booleans.'); }
+    if (body.overlays !== undefined) { objectBody(body.overlays, ['sectors','turns','names','estimatedLines']); if (Object.values(body.overlays).some(v => typeof v !== 'boolean')) throw invalid('Overlay settings must be booleans.'); }
+    const estimate = body.overlays?.estimatedLines;
+    const changingRace = body.raceId !== undefined && body.raceId !== v.history?.id;
+    if (estimate && (nextSource !== 'history' || changingRace || !v.history?.linePlan)) {
+      throw invalid('Estimated lines require the loaded 2024 Monza race.');
+    }
     const cameras = body.cameras === undefined ? undefined : cameraSettings(body.cameras);
     if (body.liveDelayMs !== undefined && (!Number.isInteger(body.liveDelayMs) || body.liveDelayMs < 0 || body.liveDelayMs > MAX_LIVE_DELAY_MS)) throw invalid(`liveDelayMs must be an integer from 0 to ${MAX_LIVE_DELAY_MS}.`);
     if (body.source !== undefined && body.source !== v.source) { this.pause(v); v.source = body.source; v.radio = null; }
@@ -79,7 +85,9 @@ export class ViewService {
       this.pause(v); this.history.release(v.history); v.history = this.history.acquire(body.raceId); v.time = null; v.selectedDriver = null; v.selectedTurn = null; v.radio = null;
     }
     for (const key of ['selectedDriver','selectedTurn','notifications']) if (body[key] !== undefined) v[key] = body[key];
+    if (estimate !== undefined && estimate !== Boolean(v.overlays.estimatedLines)) v.motionRevision++;
     if (body.overlays) Object.assign(v.overlays, body.overlays);
+    if (nextSource !== 'history' || changingRace || !v.history?.linePlan) delete v.overlays.estimatedLines;
     // Camera changes are presentation settings: revision only, never a new motion epoch.
     if (cameras) v.cameras = cameras;
     // A delay change moves the live clock, so live coordinates start a new motion epoch.
@@ -155,7 +163,7 @@ export class ViewService {
       auth: live?.auth ?? null, liveStatus: live ? {session: live.sessionStatus, track: live.trackStatus, updatedAt: live.updatedAt} : null,
       playback: {time, start: v.source === 'history' ? d?.start ?? null : null, end: v.source === 'history' ? d?.end ?? null : null, playing: v.playing, speed: v.speed, supportedSpeeds: [1,5,10,30,60], delayMs: delay},
       rendering: {maxGapMs: 5000, staleAfterMs: 2000, liveBufferMs: 300},
-      settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays}, cameras: v.cameras, liveDelayMs: v.liveDelayMs}, radio: v.radio && {...v.radio},
+      settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays, ...(d?.linePlan ? {estimatedLines: Boolean(v.overlays.estimatedLines)} : {})}, cameras: v.cameras, liveDelayMs: v.liveDelayMs}, radio: v.radio && {...v.radio},
       progress: {completed: d?.completed ?? 0, total: d?.total ?? 0, missingDrivers: d?.errors.slice() ?? []}, cars, lap: live ? live.lapCount.CurrentLap ?? null : cars.reduce((max,c) => Math.max(max,c.lap ?? 0),0), totalLaps: live ? live.lapCount.TotalLaps ?? null : d?.laps.length ? Math.max(...d.laps.map(l => l.lap_number)) : null,
       events: {total: events.length, items: events.slice(eventOffset,eventOffset + eventLimit)}, geometryRevision, ...(geometry ? {geometry: shape} : {}), availability: live ? {turns: {status: 'unavailable', message: 'Turn markers are not supplied by the live feed.'}, car_data: {status: 'unavailable', completed: 0, total: 0, missingDrivers: [], message: 'Car telemetry is not supplied for live views.'}} : {...d?.availability}};
   }
@@ -178,9 +186,17 @@ export class ViewService {
       if (!replace && (cursor.until >= d.end || cursor.until - time > speed * 1500)) return null;
       const from = replace ? Math.max(d.start, time - 5000) : cursor.until;
       const until = Math.min(d.end, time + Math.max(3000, speed * 2500));
-      const cars = [...d.points].map(([driverNumber, points]) => ({driverNumber,
-        points: points.slice(Math.max(0, upperBound(points, from) - 1), Math.min(points.length, upperBound(points, until) + 1)),
-        ...(wanted.includes(driverNumber) ? {telemetry: telemetryWindow(d.telemetry.get(driverNumber), from, until)} : {})}));
+      const cars = [...d.points].map(([driverNumber, rows]) => {
+        const points = rows.slice(Math.max(0, upperBound(rows, from) - 1), upperBound(rows, until) + 1);
+        const car = {driverNumber, points};
+        if (wanted.includes(driverNumber)) car.telemetry = telemetryWindow(d.telemetry.get(driverNumber), from, until);
+        const plan = v.overlays.estimatedLines && d.linePlan?.get(driverNumber);
+        if (plan?.length) {
+          const offsets = points.map(([t]) => Math.round(offsetAt(plan, t) * 1000));
+          if (offsets.some(Boolean)) car.lateralMm = offsets;
+        }
+        return car;
+      });
       return {epoch, replace, from, until, latest: until, cars, telemetryKey};
     }
     if (snapshot.status !== 'streaming') return replace ? {epoch, replace: true, from: null, until: null, latest: null, cars: []} : null;

@@ -405,6 +405,12 @@ export class CameraGrid {
   }
 
   configureTile(tile, config, carsChanged, cornersChanged) {
+    const estimated = this.state.settings.overlays?.estimatedLines;
+    const note = estimated ? 'ESTIMATED 3D LINES' : 'APPROXIMATE 3D · NOMINAL 12 M TRACK';
+    if (tile.note.textContent !== note) {
+      tile.note.textContent = note;
+      tile.note.classList.toggle('estimated', Boolean(estimated));
+    }
     tile.config = config;
     const modes = MODES.includes(config.mode) ? MODES : [...MODES, config.mode], modeKey = modes.join();
     if (tile.mode.dataset.key !== modeKey) {

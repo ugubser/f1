@@ -45,6 +45,10 @@ Each view owns source, historical race, playback clock, speed, selected driver, 
 
 Set selections to null to clear them. PATCH does not replace omitted settings. `liveDelayMs` is described under [Live delay](#live-delay-tv-sync). `cameras` is the exception inside a PATCH: the supplied array replaces the whole camera list (see below). Switching to live pauses the historical clock; switching back restores its position paused. Switching source does not disconnect the shared feed. Live turn availability stays explicit even if a client requests the turns setting. A new historical race resets driver/turn/radio selection. Invalid patches are rejected before changing state.
 
+### Estimated 3D lines
+
+After loading the 2024 Monza race with geometry, `settings.overlays.estimatedLines` is present and defaults to false. Send `PATCH /views/{id}` with `{"overlays":{"estimatedLines":true}}` to enable lateral hints for this view. Enabling is rejected when unavailable. Switching sources or races clears the choice. A change starts a new motion epoch without seeking or pausing. All positions in the View and the raw WebSocket points remain unchanged. See [streaming](STREAMING.md).
+
 ### Live delay (TV sync)
 
 A live view can be shown behind live timing so it lines up with a delayed TV or streaming picture (owner decision D9): `PATCH /views/{id}` `{"liveDelayMs":30000}`. The value is an integer from 0 (default, real time) to 300000 (five minutes), returned as `settings.liveDelayMs`; `playback.delayMs` is the delay actually applied (always 0 for historical views, which ignore the setting). A delayed view is a time-shifted copy of the whole live feed: `playback.time` is now minus the delay, and timing, positions, coordinates, race control, radio events, session/track status and connection status all show what the server had received at that earlier moment. Nothing newer reaches a delayed view. Explicit `POST /live/connect` and `/live/disconnect` take effect at once in every view.

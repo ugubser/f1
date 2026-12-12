@@ -222,14 +222,20 @@ export function monzaGeometry(T, track) {
   // Main straight, open grid boxes, pit wall and yellow advertising band.
   strip(-103, 345, 6.02, 10, 0.004, 0.004, 0x595858);
   strip(-95, 333, 6.34, 6.55, 0.02, 0.02, white);
-  for (let i = 0; i < 20; i++) {
-    const d = 265 - i * 8,
+  // Grid centres in metres along this session's lap, projected from the
+  // stationary field at lights out. Leave room to the nose of each car.
+  const grid = [
+    268.7, 259.7, 252.4, 245.4, 237, 227, 216.9, 211.8, 203.9, 198.4, 189.3, 182, 171.6, 161.2, 155.1, 145.9, 141.9, 133.3, 125,
+    121.4,
+  ];
+  for (const [i, centre] of grid.entries()) {
+    const d = centre + 3.1,
       z = i % 2 ? 2.75 : -2.75;
     strip(d, d + 0.145, z - 1.52, z + 1.52, 0.023, 0.023, white);
     for (const side of [-1, 1]) strip(d - 1.1, d, z + side * 1.52, z + side * 1.52 + 0.113, 0.022, 0.022, white);
     strip(d - 1.37, d - 1.27, z - 1.2, z + 1.2, 0.026, 0.026, 0xf6c446);
   }
-  strip(268, 268.35, -6, 6, 0.02, 0.02, white);
+  strip(274, 274.35, -6, 6, 0.02, 0.02, white);
   // Keep the barrier clear of the recorded pit entry and exit.
   function barrier(start, end, z, ads = false, fence = true) {
     wall(start, end, z, -1.8, 1.06, concrete);
@@ -244,13 +250,34 @@ export function monzaGeometry(T, track) {
   barrier(520, 796, 13);
   // Multi-storey pit building. Garage colours follow the FIA pit allocation.
   const teams = [0x162347, 0x00bcac, 0xe00b20, 0xff8810, 0x087667, 0x1685dd, 0x145cff, 0x405ad0, 0x57d339, 0xe6e6e6];
-  repeat(-52, 298, 7, (a, b, i) => {
+  // The garage apron follows the pit trace's height, below the main straight.
+  // Box centres are rounded from stationary samples, one per team.
+  const boxes = [-2, 17, 40.8, 60, 81, 102, 123, 145, 166, 186];
+  if (track.pit) {
+    const pitY = track.pit.center[Math.floor(track.pit.center.length / 2)][1];
+    const pitAt = (d, z, h) => {
+      const [x, , w] = at(d, z);
+      return [x, pitY + h, w];
+    };
+    const paint = (d, e, z, w, h, col) =>
+      batch.surface(Math.ceil((e - d) / 2), 1, (u, v) => pitAt(d + (e - d) * u, z + (w - z) * v, h), col);
+    paint(-50, 278, 9.4, 25.1, -0.05, 0x636569);
+    for (const [i, d] of boxes.entries()) {
+      const z = 18.1 + i * 0.4;
+      paint(d - 4.1, d + 4.1, z - 1.65, 24.9, -0.012, 0x5c6065);
+      for (const k of [-1.58, 1.58]) paint(d - 3.7, d + 3.7, z + k, z + k + 0.09, 0, white);
+      for (const k of [-3.6, 3.5]) paint(d + k, d + k + 0.1, z - 1.58, z + 1.65, 0, teams[i]);
+      paint(d - 4, d + 4, 24.2, 24.9, 0, teams[i]);
+    }
+  }
+  repeat(-52, 298, 7, (a, b) => {
     wall(a, b, 25, -4, 4.4, white, atlas.pit);
-    wall(a, b, 24.83, 4, 4.43, teams[Math.floor(i / 5)]);
+    const team = boxes.findIndex((d) => Math.abs((a + b) / 2 - d) < 10.5);
+    wall(a, b, 24.83, 4, 4.43, teams[team] ?? rail);
     wall(a, b, 25, 4.4, 8.42, white, atlas.glass);
     wall(a, b, 26, 8.42, 11.72, white, atlas.glass);
     box(a, 24.8, 5, 0.23, 0.42, 13, cream);
-    if (i % 4 === 0) box(a, 22.8, 6, 0.27, 0.26, 6.6, rail);
+    if (team < 0) box(a, 22.8, 6, 0.27, 0.26, 6.6, rail);
   });
   for (const [y, z, w] of [
     [4.55, 23.8, 4],
@@ -426,8 +453,9 @@ export function monzaScenery(T, track) {
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
+  // Alpha-to-coverage can discard solid panels with a constant atlas UV.
   return new T.Mesh(
     monzaGeometry(T, track),
-    new T.MeshLambertMaterial({map, vertexColors: true, side: T.DoubleSide, alphaTest: 0.46, alphaToCoverage: true})
+    new T.MeshLambertMaterial({map, vertexColors: true, side: T.DoubleSide, alphaTest: 0.46})
   );
 }

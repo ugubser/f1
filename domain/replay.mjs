@@ -20,10 +20,10 @@ export function compactLocations(rows) {
     .sort((a,b) => a[0]-b[0]);
   return points.filter((p,i) => !i || p[0] !== points[i-1][0]);
 }
-// Planar distance from (x,y) to a closed recorded polyline of [t,x,y,...] points.
-export function distanceToPath(path, x, y) {
+// Planar distance from (x,y) to a recorded polyline of [t,x,y,...] points.
+export function distanceToPath(path, x, y, closed = true) {
   let best = Infinity;
-  for (let i = 0; i < path.length; i++) {
+  for (let i = 0; i < path.length - (closed ? 0 : 1); i++) {
     const a = path[i], b = path[(i+1) % path.length], dx = b[1]-a[1], dy = b[2]-a[2];
     const f = Math.max(0, Math.min(1, ((x-a[1])*dx + (y-a[2])*dy) / (dx*dx + dy*dy || 1)));
     best = Math.min(best, Math.hypot(a[1] + f*dx - x, a[2] + f*dy - y));

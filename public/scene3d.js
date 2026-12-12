@@ -1,14 +1,14 @@
 // One shared three.js scene and WebGL renderer for every camera tile (DECISION.md E1). Presentation only:
 // car transforms come from MotionBuffer.pose() (interpolated supplied samples); the track is the approximate
-// dressing from track3d.js (D2: ribbon, kerbs, pit lane, start line, ground). Overlapping cars stay on their recorded
-// line and become ghosts (D1). The 2024 Monza pilot adds scenery and two team liveries.
+// dressing from track3d.js (D2: ribbon, kerbs, pit lane, start line, ground). D1 ghosting remains the default.
+// D13 adds optional API-supplied lateral offsets. The 2024 Monza pilot adds scenery and two team liveries.
 import {monzaScenery} from './monza.js';
 import {monzaRace, pilotTeam} from './livery.js';
 import {carGeometry, carMaterial} from './car-model.js';
 import * as THREE from '/vendor/three.module.js';
-import {buildTrack, ribbon, nearestIndexAround, SESSION_TO_METRES} from './track3d.js';
+import {buildTrack, ribbon, nearestIndexAround, SESSION_TO_METRES, placeBesideLine, carsOverlap} from './track3d.js';
 
-export const CAR_LENGTH = 5.6, CAR_WIDTH = 2.0;
+export {CAR_LENGTH, CAR_WIDTH} from './track3d.js';
 export const SECTOR_COLORS = {1: '#74bdff', 2: '#c5a0ff', 3: '#ffb472'};
 const LABEL_W = 176, LABEL_H = 52, LABEL_DOT_X = 22;
 // Muted dark palette matching the app: deep blue-green zenith, grey-teal horizon (also the fog colour), dark grass.
@@ -435,21 +435,24 @@ export class Scene3D {
       const Y = sampleY !== null && Math.abs(sampleY - trackY) <= 15 ? sampleY : trackY;
       entry.trackY = trackY;
       if (pose.heading !== null) entry.heading = pose.heading;
-      else if (entry.heading === null) { const t = track.ribbon.tangents[near.index]; entry.heading = Math.atan2(-t[1], t[0]); }
-      entry.world.set(X, Y, Z); entry.stale = pose.stale; entry.pitch = Math.max(-0.15, Math.min(0.15, pose.pitch ?? 0));
+      else if (entry.heading === null || pose.lateral) { const t = track.ribbon.tangents[near.index]; entry.heading = Math.atan2(-t[1], t[0]); }
+      // The offset follows the road normal even when stationary. Every camera
+      // and label targets the same shifted pose. The session pose remains raw.
+      const lateral = this.pilot ? pose.lateral ?? 0 : 0;
+      entry.world.set(X, Y, Z);
+      placeBesideLine(entry.world,track,near.index,lateral);
+      entry.stale = pose.stale; entry.pitch = Math.max(-0.15, Math.min(0.15, pose.pitch ?? 0));
       entry.group.position.copy(entry.world); entry.group.rotation.set(0, entry.heading, entry.pitch);
-      entry.label.position.set(X, Y + 1.9, Z);
+      entry.label.position.set(entry.world.x, Y + 1.9, entry.world.z);
       poses.set(n, {driverNumber: n, world: entry.world, heading: entry.heading, pitch: entry.pitch, stale: pose.stale, session: pose, trackY});
       visible++;
     }
-    // D1 ghosting: overlapping bodies (same recorded line) are both drawn semi-transparent; no lateral offset is invented.
+    // Keep D1 ghosting for residual overlaps, including crowded packs and missing estimates.
     const list = this.visibleList || (this.visibleList = []); list.length = 0;
     for (const entry of this.cars.values()) { entry.ghost = false; if (entry.visible) list.push(entry); }
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-      const a = list[i], b = list[j], dx = b.world.x - a.world.x, dz = b.world.z - a.world.z;
-      if (Math.abs(dx) > CAR_LENGTH || Math.abs(dz) > CAR_LENGTH || Math.abs(b.world.y - a.world.y) > 2) continue;
-      const c = Math.cos(a.heading), sn = Math.sin(a.heading), along = dx * c - dz * sn, across = dx * sn + dz * c;
-      if (Math.abs(along) < CAR_LENGTH && Math.abs(across) < CAR_WIDTH) a.ghost = b.ghost = true;
+      const a = list[i], b = list[j];
+      if (carsOverlap(a,b)) a.ghost = b.ghost = true;
     }
     let ghosts = 0;
     for (const entry of list) {

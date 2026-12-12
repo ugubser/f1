@@ -13,7 +13,8 @@
     "dev": "HOST=0.0.0.0 node server.mjs",
     "api:setup": "node api-access.mjs create",
     "api:token": "node api-access.mjs show",
-    "test:stream": "node scripts/benchmark-stream.mjs"
+    "test:stream": "node scripts/benchmark-stream.mjs",
+    "test:lines": "node scripts/check-monza-lines.mjs"
   },
   "engines": {
     "node": ">=22"

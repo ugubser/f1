@@ -1,3 +1,4 @@
+import {monzaLines} from '../domain/monza-lines.mjs';
 import {upstream, circuitMetadata} from '../providers.mjs';
 import {referenceLap, sectorsFromLap, alignCorners, buildEvents, indexIntervals, pitLaneFromStops} from '../domain/replay.mjs';
 import {telemetryStore} from '../domain/telemetry.mjs';
@@ -113,6 +114,10 @@ export class HistoryService {
       if (d.reference) {
         const points = d.reference.points, sectors = sectorsFromLap(points, d.reference.lap);
         d.geometry = makeGeometry(points, sectors, d.circuit, d.reference.lap, pitLaneFromStops(points, sourceData.pit || [], d.points)); d.geometryRevision++;
+      }
+      if (d.id === 9590 && session.circuit_short_name === 'Monza' && d.geometry) {
+        d.linePlan = await monzaLines(d, sourceData.pit || []);
+        if (!active()) return;
       }
       if (!d.points.size) throw Error('No car position data is available for this race.');
       d.status = 'ready'; d.message = `${session.circuit_short_name} ready · ${d.points.size}/${d.total} cars${d.errors.length ? ' · some positions unavailable' : ''}.`;

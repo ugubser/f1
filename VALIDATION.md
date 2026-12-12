@@ -2,6 +2,14 @@
 
 Local branch `feature/visual-fidelity`, based on `dc44e61`. This pass covered historical loading and cache I/O, live ingestion, delayed views, replay clocks, REST and WebSocket state, browser controls and the 2D and 3D renderers. See [decisions D10–D12](DECISION.md) and [artwork notes](docs/ARTWORK.md).
 
+## Optional estimated 3D lines (D13)
+
+- In the [2024 Italian GP grid](https://api.openf1.org/v1/starting_grid?meeting_key=1244), all 20 places matched the pre-start classification. At replay start all centres lay within 9 cm of a line through P1 and P20. [OpenF1 location](https://openf1.org/docs/#location) lacks reliable track width placement. A separate spot check of six cars in the two minutes before qualifying returned only zero coordinates. Garage locations remain unknown.
+- The 30 [Monza pit records](https://api.openf1.org/v1/pit?session_key=9590) had lane durations but no stop durations. Estimate the pull-in from a stationary run of at least 700 ms during the lane visit. Handle extended parking independently when the samples stay near the recorded pit path for 30 seconds. A separate fix uses the recorded exit timestamp and subtracts lane duration for entry. The stationary telemetry fell before the timestamp in the Monza sample.
+- `npm run test:lines` reads the real Monza dataset and compares oriented 5.6 × 2 m footprints at 100 ms intervals using the view service, motion buffer and road normals. At 45,625 instants there were 8,939 overlapping pair samples on the recorded line and 65 with estimates. This counts repeated contacts and parked cars. It measures visual overlap only. Exact passing sides, garage placement and real-world contact cannot be recovered from this data.
+- In Chromium, all 20 grid cars were visible without overlaps. At 13:04:04.767 UTC the centres of cars 4 and 81 were 0.067 m apart with the option off and 3.115 m apart with it on. Map dots were identical in both comparisons. Inspected car 16 at 13:25:03 UTC, checked four concurrent cameras, paused rendering and source reset. The hardware context dropped under GPU memory pressure. These checks used SwiftShader, so they do not establish hardware frame rates.
+- `npm test` passed 189 tests. `npm run test:stream` and `F1_ESTIMATED_LINES=1 npm run test:stream` had zero underruns and zero slow-consumer closures at 1×, 10× and 60×. A separate LAN REST and ticketed WebSocket check confirmed the default, unchanged clock and 20 aligned hint arrays. Historical replay only. No live F1 connection was used.
+
 ## Review results
 
 | Finding | Change and verification |

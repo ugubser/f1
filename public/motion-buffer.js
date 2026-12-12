@@ -24,7 +24,17 @@ export class MotionBuffer {
     if(this.source==='live'&&!this.liveAnchor&&this.latest!==null)this.liveAnchor={time:this.latest-this.liveDelay,receivedAt:at};
     const cutoff=(this.time(at).time??-Infinity)-this.maxGap;
     for(const car of packet.cars){
-      if(car.points)this.points.set(car.driverNumber,mergeRows(this.points.get(car.driverNumber),car.points,cutoff,p=>p.length>=3&&p.every(Number.isFinite),'coordinate sample'));
+      if(car.points){
+        // Keep hints aligned through deduplication, trimming and replacement.
+        // Only pose() reads this private fifth column. location() stays raw.
+        const offsets=car.lateralMm;
+        if(offsets!==undefined && (this.source!=='history'||!Array.isArray(offsets)||offsets.length!==car.points.length||
+          offsets.some(x=>!Number.isInteger(x)||Math.abs(x)>5000)))throw Error('Invalid 3D offsets.');
+        const rows=offsets?car.points.map((p,i)=>[...p,offsets[i]/1000]):car.points;
+        // 3D hints accompany xyz history only. Older xy packets have no hints.
+        const valid=p=>(offsets?p.length===5:p.length===3||p.length===4)&&p.every(Number.isFinite);
+        this.points.set(car.driverNumber,mergeRows(this.points.get(car.driverNumber),rows,cutoff,valid,'coordinate sample'));
+      }
       // Telemetry rows [t,speedKph,gear,rpm,throttlePct,brakePct,drsOpen]: same merge/retention rules, values may be null.
       if(car.telemetry)this.telemetryRows.set(car.driverNumber,mergeRows(this.telemetryRows.get(car.driverNumber),car.telemetry,cutoff,p=>p.length>=7&&Number.isFinite(p[0])&&p.slice(1,7).every(v=>v===null||typeof v==='boolean'||Number.isFinite(v)),'telemetry sample'));
     }
@@ -66,7 +76,10 @@ export class MotionBuffer {
       const a=pathAt(points,lo,hi,time-w),b=pathAt(points,lo,hi,time+w),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
       if(d>=HEADING_MIN_DISTANCE){heading=Math.atan2(dy,dx);pitch=a[2]===null||b[2]===null?null:Math.atan2(b[2]-a[2],d);}
     }
-    return {...location,heading,pitch};
+    const a=points[i], b=points[i+1];
+    const f=b&&b[0]-a[0]<=this.maxGap?(time-a[0])/(b[0]-a[0]):0;
+    const lateral=(a[4]??0)*(1-f)+(b?.[4]??0)*f;
+    return {...location,heading,pitch,...(lateral?{lateral}:{})};
   }
   // Sample-and-hold telemetry: the latest supplied row at or before presentation time, never interpolated or from the future.
   telemetry(driverNumber,at=this.now()){
