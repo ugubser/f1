@@ -665,18 +665,46 @@ p = pt(191, -108, 18.77)
 rod(p - Z * 2, p, 4.18, stone, 36)
 rod(p, p + Z * 0.32, 4.32, plaster, 36)
 rod(p + Z * 0.32, p + Z * 0.4, 4, leaf[1], 36)
-for i in range(9):
-    c = pt(164 + 6 * i, -85, 18.5)
-    rod(c - Z * 4, c + Z * 11, 0.078, chrome)
-    for j in range(8):
-        a = c + X * j * 0.35 + Y * (sin(j * 0.88) * 0.27) + Z * (10.9 - j * 0.05)
-        b = c + X * (j + 1) * 0.35 + Y * (sin((j + 1) * 0.88) * 0.27) + Z * (10.85 - j * 0.05)
-        for k in range(2):
-            poly(
-                [a - Z * k * 0.84, b - Z * k * 0.84, b - Z * (k + 1) * 0.84, a - Z * (k + 1) * 0.84],
-                white if k else red,
-            )
-flush("Les Spélugues   •   terraces, island & flags")
+flush("Les Spélugues   •   terraces & island")
+
+
+def animated_batch(name, kind, motion):
+    # The Godot baker preserves these two per-point values through cell splitting.
+    assert len(motion) == len(verts)
+    ob = flush(name)
+    ob["motion"] = kind
+    attr = ob.data.attributes.new("motion", "FLOAT2", "POINT")
+    attr.data.foreach_set("vector", [value for pair in motion for value in pair])
+
+
+def flags(poles, name, width):
+    for c in poles:
+        rod(c - Z * 2, c + Z * 0.16, 0.045, chrome)
+        rod(c + Z * 0.15, c + Z * 0.24, 0.07, chrome, 8, 0.03)
+    flush(name + " poles")
+    motion = []
+    for c in poles:
+
+        def cloth(j, k):
+            x = j / 24
+            z = k / 8
+            motion.append((x, z))
+            return c + X * (width * x) + Y * (sin(x * 7) * x * 0.19) - Z * width * (0.6 * z + 0.09 * x)
+
+        for j in range(24):
+            for k in range(8):
+                poly(
+                    [cloth(j, k), cloth(j + 1, k), cloth(j + 1, k + 1), cloth(j, k + 1)],
+                    white if k >= 4 else red,
+                )
+    animated_batch(name, "Flags", motion)
+
+
+fairmont = [pt(164 + 6 * i, -85, 29.4) for i in range(9)]
+for c in fairmont:
+    rod(c - Z * 14.9, c - Z * 2, 0.078, chrome)
+flush("Fairmont masts")
+flags(fairmont, "Fairmont colours", 2.8)
 
 group("08   /   Port Hercule")
 
@@ -758,9 +786,15 @@ for k, (x, y, dx, dy, angle, n, length) in enumerate(
     a = pt(x, y, 0.04)
     b = pt(x + dx * (n - 1), y + dy * (n - 1), 0.04)
     span(a, b, 4.5, 1.65, stone)
+    flush("Quay   •   " + str(k + 1))
+    pivots = []
     for j in range(n):
-        yacht(x + dx * j, y + dy * j, az(angle + uniform(-0.05, 0.05)), length + uniform(-7, 3))
-    flush("Moorings   •   " + str(k + 1))
+        u = az(angle + uniform(-0.05, 0.05))
+        size = length + uniform(-7, 3)
+        yacht(x + dx * j, y + dy * j, u, size)
+        center = pt(x + dx * j, y + dy * j) + u * (size * 0.5)
+        pivots.extend([(center.x, -center.y)] * (len(verts) - len(pivots)))
+    animated_batch("Moorings   •   " + str(k + 1), "Yachts", pivots)
 # Layered façades of the embankment below the Beau Rivage climb.
 for i, j in [
     (1860, 1910),
@@ -786,10 +820,61 @@ for i in range(1452, 1794, 32):
 flush("Beau Rivage   •   Quai des États-Unis")
 
 
+# Independent seed keeps the survey, planting and liveries stable as the crowd evolves.
+fans = Random(2340)
+skin = [mat("Skin " + str(i), c) for i, c in enumerate(["6c402e", "ad6644", "d89161", "f1b58a", "ffcca3"])]
+
+
+def spectator(q, u, v, shirt, hair, motion):
+    phase = fans.uniform(0.0, 6.28)
+    tone = fans.choice(skin)
+    height = fans.uniform(0.91, 1.08)
+    shoulder = q + Z * (0.43 * height) - v * 0.065
+    head = shoulder + Z * 0.21 - v * 0.042
+
+    # Tapered seated silhouette, with a short neck and a cap or hair.
+    def oval(p, w, d):
+        return [p + u * (w * cos(j * pi / 3)) + v * (d * sin(j * pi / 3)) for j in range(6)]
+
+    solid(oval(q, 0.17, 0.13), oval(shoulder, 0.216, 0.116), shirt)
+    rod(shoulder, head, 0.066, tone, 5)
+    rod(head - Z * 0.112, head + Z * 0.065, 0.084, tone, 6, 0.115)
+    cap = fans.random() < 0.43
+    rod(head + Z * 0.051, head + Z * 0.14, 0.124, shirt if cap else hair, 6, 0.083)
+    if cap:
+        box(head + Z * 0.058 - v * 0.103, 0.175, 0.154, 0.022, shirt, u)
+    if fans.random() < 0.39:
+        box(head - v * 0.095, 0.192, 0.036, 0.052, black, u)
+    trousers = fans.choice([iron, blue, slate, stone])
+    for side in [-1, 1]:
+        hip = q + u * side * 0.09
+        knee = hip - v * 0.34 + Z * 0.025
+        ankle = knee - Z * 0.43 - v * 0.049
+        rod(hip, knee, 0.104, trousers, 4, 0.077)
+        rod(knee, ankle, 0.072, trousers, 4, 0.05)
+        box(ankle - v * 0.058, 0.129, 0.218, 0.092, fans.choice([black, white]), u)
+    # Lean from the waist while keeping the seat and feet still.
+    for point in verts[len(motion) :]:
+        motion.append((phase, -min(1.0, max(0, (point[2] - q.z) / 0.43))))
+    for side in [-1, 1]:
+        joint = shoulder + u * side * 0.176
+        wave = fans.random() < 0.135
+        elbow = joint + u * side * 0.055 - v * 0.12 + Z * (0.24 if wave else -0.245)
+        hand = elbow - v * 0.08 + Z * 0.30 if wave else q - v * 0.28 + u * side * 0.084 + Z * 0.095
+        rod(joint, elbow, 0.072, shirt, 5, 0.053)
+        rod(elbow, hand, 0.053, tone, 5, 0.035)
+        rod(hand, hand + Z * 0.09, 0.049, tone, 5, 0.043)
+        # Positive weights identify raised arms. The shoulder stays attached.
+        for point in verts[len(motion) :]:
+            weight = max(0, point[2] - joint.z) if wave else 0
+            motion.append((phase, weight if weight else -1))
+
+
 def stands(i, side, rows, length):
     u = heading(i)
     v = -left(u) * side
-    start = at(i, side * (19 if i==120 else 9))
+    start = at(i, side * (19 if i == 120 else 9))
+    people = []
     for j in range(rows):
         p = start + v * (j * 0.86) + Z * (1.5 + j * 0.49)
         box(p, length, 0.86, 0.58, steel, u)
@@ -797,14 +882,30 @@ def stands(i, side, rows, length):
         for k in range(int(length / 0.61)):
             if k % 24 < 3 or rng.random() < 0.14:
                 continue
-            q = p + u * (k * 0.61 - length * 0.5) + Z * 0.8
-            box(q, 0.4, 0.36, 0.56, choice([red, black, white, blue, white, azure, stucco[0], ivory]), u)
-            box(q + Z * 0.44, 0.22, 0.22, 0.26, choice([cedar, stone, ivory, black]), u)
+            q = p + u * (k * 0.61 - length * 0.5) + Z * 0.52
+            shirt = choice([red, black, white, blue, white, azure, stucco[0], ivory])
+            people.append((q, shirt, choice([cedar, stone, ivory, black])))
     for k in range(0, length, 4):
         a = start + u * (k - length * 0.5)
         rod(a - Z, p + u * (k - length * 0.5), 0.18, steel)
         rod(a + v * (rows - 1) * 0.86 - Z * 4, p + u * (k - length * 0.5), 0.14, steel)
     flush("Tribune   •   " + str(i))
+    poles = [p + u * k + v * 0.37 + Z * 3.7 for k in range(-length // 2 + 3, length // 2, 8)]
+    for c in poles:
+        rod(c - Z * 3.9, c - Z * 2, 0.052, chrome)
+    flags(poles, "Tribune colours " + str(i), 2.05)
+    motion = []
+    for q, shirt, hair in people:
+        spectator(q, u, v, shirt, hair, motion)
+    animated_batch("Spectators " + str(i), "Fans", motion)
+    # A much lighter silhouette for cameras on the far side of the harbour.
+    for q, shirt, hair in people:
+        box(q + Z * 0.2, 0.41, 0.3, 0.54, shirt, u)
+        box(q + Z * 0.64 - v * 0.09, 0.224, 0.219, 0.275, hair, u)
+    far = flush("Distant spectators " + str(i))
+    far["distant_crowd"] = True
+    far.hide_render = True
+    far.hide_set(True)
 
 
 for args in [

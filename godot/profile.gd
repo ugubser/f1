@@ -15,7 +15,17 @@ func description(view) -> String:
 	elif view.race.api.active:
 		layout = "Map"
 	var dimensions: Vector2i = view.get_window().size
-	return "%s · %s · %d × %d" % [layout, view.PROFILES[view.profile], dimensions.x, dimensions.y]
+	var motion := "animated" if view.scenery.enabled else "static"
+	return (
+		"%s · %s · %d × %d · %s"
+		% [
+			layout,
+			view.PROFILES[view.profile],
+			dimensions.x,
+			dimensions.y,
+			motion if layout != "Map" else "2D"
+		]
+	)
 
 
 func start(view):

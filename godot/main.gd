@@ -12,8 +12,9 @@ var race := preload("res://replay/field.gd").new()
 var screens = race.screens
 var tour_camera := camera
 var preferences := "user://viewer.cfg"
+var scenery := preload("res://scenery.gd").new()
 var benchmark := preload("res://profile.gd").new()
-var presets: Array
+var presets: Array[Dictionary] = []
 var landmarks: Array
 var path := PackedVector3Array()
 var preset := 0
@@ -36,7 +37,24 @@ func vec(a: Array) -> Vector3:
 
 func _ready():
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/monaco.json"))
-	presets = data.cameras
+	for i in data.cameras.size():
+		var source: Array = data.cameras[i]
+		var p: Array = source[1]
+		var pose := Transform3D(Basis(vec(p[0]), vec(p[1]), vec(p[2])).orthonormalized(), vec(p[3]))
+		presets.append(
+			{"title": source[0].substr(4), "pose": pose, "fov": source[2], "radius": RADII[i]}
+		)
+	for detail in scenery.DETAILS:
+		var eye: Vector3 = detail[1]
+		var pose := Transform3D(Basis.IDENTITY, eye).looking_at(detail[2])
+		presets.append(
+			{
+				"title": detail[0],
+				"pose": pose,
+				"fov": detail[3],
+				"radius": eye.distance_to(detail[2])
+			}
+		)
 	landmarks = data.landmarks
 	for p in data.path:
 		path.append(vec(p))
@@ -53,7 +71,8 @@ func _ready():
 	race.setup(path, data.pit)
 	get_tree().auto_accept_quit = false
 	select_view(0)
-	screens.setup(tour_camera, preferences)
+	screens.setup(tour_camera, preferences, presets.size())
+	scenery.setup(city, screens.config.get_value("viewer", "scenery", true))
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
 		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")
@@ -152,13 +171,10 @@ func select_view(index: int):
 	playing = false
 	free = false
 	touring = false
-	var p: Array = presets[preset][1]
-	camera.transform = Transform3D(
-		Basis(vec(p[0]), vec(p[1]), vec(p[2])).orthonormalized(), vec(p[3])
-	)
-	camera.fov = presets[preset][2]
+	camera.transform = presets[preset].pose
+	camera.fov = presets[preset].fov
 	camera.near = 1.0 if preset == 5 else 0.09
-	radius = RADII[preset]
+	radius = presets[preset].radius
 	apply_quality()
 	store_camera()
 	hud.queue_redraw()
@@ -294,6 +310,17 @@ func act(action: String):
 			playing = not playing
 		"speed":
 			speed = (speed + 1) % SPEEDS.size()
+		"details":
+			var first := RADII.size()
+			select_view(
+				first if preset < first else first + (preset - first + 1) % scenery.DETAILS.size()
+			)
+		"scenery":
+			scenery.set_enabled(not scenery.enabled)
+			screens.config.set_value("viewer", "scenery", scenery.enabled)
+			store_camera()
+			screens.remember()
+			screens.dirty = true
 		"quality":
 			set_quality((profile + 1) % PROFILES.size())
 		"help":
@@ -350,7 +377,7 @@ func zoom(factor: float):
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.keycode
-		if key >= KEY_1 and key <= KEY_6 and (not race.api.active or race.native):
+		if key >= KEY_1 and key <= KEY_9 and (not race.api.active or race.native):
 			select_view(key - KEY_1)
 		var commands := {
 			KEY_LEFT: "prev",
@@ -360,6 +387,7 @@ func _unhandled_input(event):
 			KEY_H: "hide",
 			KEY_SLASH: "help",
 			KEY_G: "quality",
+			KEY_N: "scenery",
 			KEY_T: "speed",
 			KEY_B: "race",
 			KEY_C: "camera",
@@ -450,3 +478,4 @@ func _process(delta):
 			or previous_time != race.time
 		):
 			hud.queue_redraw()
+	scenery.update(self, delta)

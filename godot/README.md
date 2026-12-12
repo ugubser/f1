@@ -1,6 +1,12 @@
-# F1 Replay in Godot · 0.4.5
+# F1 Replay in Godot · 0.5.0
 
 The viewer starts offline above Fairmont. Choose **Sessions** to browse completed races by season and circuit. The API supplies the list from 2023 through the current year. Monte Carlo 2024 opens the native Monaco scene. Other races and live timing use their own 2D map and standings. A map needs a reference lap from that session. The offline circuit tour lasts about 137 seconds at 1×.
+
+### See the scenery move
+
+Choose **Scenery** on the offline screen to cycle through the Fairmont flags (**7**), Port Hercule moorings (**8**) and Tabac grandstand (**9**). The fixed viewpoints and free camera have ambient motion as soon as you open them. The palms at Fairmont (**1**) are a good place to see the wind. Toggle motion with **N** or **Settings → Scenery motion**. The preference defaults to on and is saved locally.
+
+During the circuit tour the animation follows the tour timeline. During Monaco replay it follows the server-timed position buffer across all cameras, including at high playback speeds. Pause, change viewpoints or seek back to check that the same timestamp gives the same scenery. Flags, trees, spectators, water and boats are illustrative. They carry no information about the actual race, wind, marshal signals or spectator reactions.
 
 ### Try four cameras
 
@@ -42,6 +48,8 @@ To use the local Node server, start it as described in the [project README](../R
 | J / K | Seek back or forward five race seconds |
 | L | Toggle server-estimated 3D lines where supplied |
 | 1–6 | Fairmont, Hôtel de Paris, Port Hercule, Galerie, Spélugues and the aerial view |
+| 7 / 8 / 9 | Fairmont flags / moored yachts / Tabac spectators |
+| N | Toggle scenery motion |
 | Drag, Shift + drag | Orbit or pan |
 | Pinch, two-finger scroll or wheel | Dolly in or out |
 | W A S D, Q E, Shift | Fly, move down or up, increase speed |
@@ -56,7 +64,7 @@ The viewer maps the session’s horizontal coordinates into the same local frame
 
 ## What to review
 
-Check **Settings** for version 0.4.5 and the configured backend. On the M1 Ultra, start in **Auto**. During playback press **P** and select **Profile for 10 seconds**. After a one-second warmup the viewer measures wall-clock frame intervals and reopens Settings with average FPS, median and 95th percentile frame times. Repeat on the same section at the same resolution with Single, Grid and Focus. For a steady 60 FPS, look for frame times near 16.7 ms. The free camera can pass through scenery.
+Check **Settings** for version 0.5.0 and the configured backend. On the M1 Ultra, start in **Auto**. During playback press **P** and select **Profile for 10 seconds**. After a one-second warmup the viewer measures wall-clock frame intervals and reopens Settings with average FPS, median and 95th percentile frame times. Repeat on the same section at the same resolution with Single, Grid and Focus. To isolate animation cost, choose Balanced, record one run, toggle **N** and repeat. The profile identifies whether motion was enabled. For a steady 60 FPS, look for frame times near 16.7 ms. The free camera can pass through scenery.
 
 The Mobile renderer targets Metal on macOS. Auto budgets roughly 1080p for the 3D scene while leaving controls sharp. It samples frame rate every 2.5 seconds and reduces resolution below 52 FPS, then recovers above 56 FPS. It can also drop 2× MSAA. Eco lowers the pixel budget, vegetation range and shadow distance. High allows a larger render target, 4× MSAA and distant vegetation. The 60 FPS cap is a target. The original tour was reviewed on Apple silicon. Replay performance still needs a Mac check.
 
@@ -67,9 +75,9 @@ The Mobile renderer targets Metal on macOS. Auto budgets roughly 1080p for the 3
 | G1 · Monaco environment | **Reviewed on Mac.** Compare six saved views with the [Blender study](../blender/monaco/README.md), fly freely and scrub the inspection tour. |
 | G2 · Historical replay | **Implemented.** Authenticate with the existing API, obtain a single-use stream ticket and render Monaco's field. Check play, pause, seek, reconnect and missing samples against the web client. |
 | G3 · Driver cameras | **Implemented.** Compare onboard, chase, trackside and overhead views at matching race timestamps. |
-| G4 · Multiple views | **Implemented.** One to four synchronized panes, driver selection, telemetry and local preferences. M1 Ultra frame times remain to be measured. |
-| G4.5 · Native interface | **Implemented.** Browse seasons and circuits, open replay or live timing, inspect settings and run a frame profile. Real upstream live behaviour remains to be checked during a session. |
-| G5 · Scenery animation | Add local visual motion and check its cost and behaviour during pauses. |
+| G4 · Multiple views | **Reviewed on Mac.** One to four synchronized panes, driver selection, telemetry and local preferences. M1 Ultra frame times remain to be measured. |
+| G4.5 · Native interface | **Reviewed on Mac.** Browse seasons and circuits, open replay or live timing, inspect settings and run a frame profile. Real upstream live behaviour remains to be checked during a session. |
+| G5 · Scenery animation | **Implemented for Monaco.** Check flags, foliage, moorings, water and crowds at rest and during playback. Apple silicon frame times remain to be measured. |
 | G6 · Las Vegas | Validate the same asset pipeline at night. |
 | G7 · Browser companion | Verify synchronized control of a shared replay view from the browser. |
 | G8 · Remaining tracks | Expand after the performance and alignment checks pass. |
@@ -91,9 +99,11 @@ cp "$work/monaco.json" godot/art/
 godot --path godot --script tests/smoke.gd -- "$work"
 ```
 
-The extractor converts Blender coordinates to east, up and south in metres. It exports six cameras, the 3,277 camera positions and corner markers. It groups surfaces into 110 m cells, preserves hard edges and encodes the material palette in vertex colours. The baker shares plant meshes across 66 m cells. The two shaders approximate the Blender materials, gallery lighting and water in real time. The scene is an architectural interpretation with simplified buildings, surfaces and lighting. It does not claim survey accuracy.
+The extractor converts Blender coordinates to east, up and south in metres. It exports six cameras, the 3,277 camera positions and corner markers. It groups surfaces into 110 m cells, preserves hard edges and encodes the material palette in vertex colours. The baker shares plant meshes across 66 m cells. Blender point attributes store local cloth coordinates, yacht pivots and spectator movement weights. The baker maps them to mesh UVs, then sets matching boundaries at 85 metres for the detailed and distant crowds. Three additional close-ups are defined in the native viewer. The shaders approximate the Blender materials, gallery lighting and water in real time. The scene is an architectural interpretation with simplified buildings, surfaces and lighting. It does not claim survey accuracy.
 
-Commit the packed scene and metadata together. Keep the intermediate triangle stream and test captures outside Git. The same smoke test without capture arguments runs headlessly with `godot --headless --path godot --script tests/smoke.gd`. Use a rendering driver to check all 969 instance transforms and capture the six views and road-level tour.
+Commit the packed scene and metadata together. Keep the intermediate triangle stream and test captures outside Git. The same smoke test without capture arguments runs headlessly with `godot --headless --path godot --script tests/smoke.gd`. Use a rendering driver to check all 969 instance transforms and capture the nine views and road-level tour.
+
+Run `godot --path godot --script tests/scenery.gd` with a graphics driver to check rendered pixels at identical, changed and rewound animation times, and with motion disabled. The test also renders the same four cameras with both settings and reports draw calls and frame times. The short sample is a regression check. Use the ten-second in-app profile on your own GPU to judge playback performance.
 
 ## Test replay and rebuild the cars
 

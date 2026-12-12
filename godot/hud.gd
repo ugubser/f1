@@ -1,7 +1,7 @@
 extends "res://dashboard.gd"
 const ROWS := [
 	["B   /   C", "Race or tour, cycle race camera"],
-	["1 – 6   /   ←  →", "Viewpoints, previous or next driver"],
+	["1 – 9   /   ←  →", "Viewpoints, previous or next driver"],
 	["F", "Jump to Fairmont at 0:44.5"],
 	["J   /   K   /   L", "Seek ±5 s, toggle estimated lines"],
 	["Drag", "Orbit the focus point"],
@@ -11,7 +11,7 @@ const ROWS := [
 	["V   /   Tab", "Change layout, select camera"],
 	["X   /   M", "Expand pane, toggle map"],
 	["O   /   P", "Sessions, settings and profile"],
-	["F11", "Toggle full screen"],
+	["F11   /   N", "Full screen, scenery motion"],
 	["Space   /   T", "Play or pause, change speed"],
 	["R   /   H", "Reset viewpoint, hide controls"],
 	["G   /   Esc", "Change quality, close this guide"],
@@ -87,6 +87,7 @@ func draw_tour():
 		Rect2(584, 31, 152, 46),
 		"Settings   v" + ProjectSettings.get_setting("application/config/version")
 	)
+	chip("details", Rect2(746, 31, 166, 46), "Scenery   7 – 9")
 	var length := minf(w - 56, 1000)
 	var start := (w - length) / 2
 	var y := size.y - 72
@@ -104,8 +105,8 @@ func draw_tour():
 			2,
 			true
 		)
-	var title: String = view.presets[view.preset][0].substr(4)
-	var eyebrow := "VIEWPOINT    %02d / 06" % (view.preset + 1)
+	var title: String = view.presets[view.preset].title
+	var eyebrow := "VIEWPOINT    %02d / %02d" % [view.preset + 1, view.presets.size()]
 	if view.touring:
 		title = view.tour_location()
 		eyebrow = "TOUR    " + ("PLAYING" if view.playing else "PAUSED")

@@ -45,7 +45,7 @@ def bake():
     meshes = defaultdict(list)
     cameras = []
     for obj in scene.objects:
-        if obj.hide_render:
+        if obj.hide_render and not obj.get("distant_crowd"):
             continue
         if obj.type == "CAMERA" and obj.name[:2] != "07":
             cameras.append([obj.name, pose(obj), np.degrees(obj.data.angle).item()])
@@ -124,7 +124,12 @@ def bake():
             normals = raw / np.maximum(areas[:, None], 1e-9)
             centers = points.mean(axis=1)
             water = obj.name == "Méditerranée"
-            if water or repeated:
+            kind = obj.get("motion")
+            if kind:
+                motion = field(m.attributes["motion"].data, "vector", 2, "<f4")
+                assert len(motion) == len(pos) and np.isfinite(motion).all()
+
+            if water or repeated or kind == "Fans" or obj.get("distant_crowd"):
                 cells = np.zeros((len(points), 2), dtype=int)
             else:
                 cells = np.floor(centers[:, [0, 2]] / 110).astype(int)
@@ -165,10 +170,12 @@ def bake():
                     if repeated
                     else "Lettering"
                     if obj.type == "FONT"
-                    else "City"
+                    else "Seats"
+                    if obj.get("distant_crowd")
+                    else kind or "City"
                 )
                 meta = json.dumps(
-                    [label, [pose(o) for o in objects] if repeated else []]
+                    [label, [pose(o) for o in objects] if repeated else [], bool(kind)]
                 ).encode()
                 f.write(struct.pack("<I", len(meta)))
                 f.write(meta)
@@ -179,6 +186,8 @@ def bake():
                     remap.astype("<i4"),
                 ):
                     write_array(f, a)
+                if kind:
+                    write_array(f, motion[verts[unique]])
             evaluated.to_mesh_clear()
     print("Wrote", dest)
 

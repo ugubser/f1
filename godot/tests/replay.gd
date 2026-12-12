@@ -66,6 +66,7 @@ func run():
 		api.command({"action": "seek", "time": roundi(base + t * 1000)})
 		await wait_for_state()
 		check(absf(race.time - base - t * 1000) < 0.1, "Unexpected seek time")
+		check(is_equal_approx(viewer.scenery.seconds, float(t)), "Scenery drift on seek")
 		for n in race.markers:
 			var raw = motion.cars[n].location
 			if raw != null:
@@ -177,8 +178,26 @@ func run():
 		viewer.act("play")
 		await wait_for_state()
 		var paused: float = race.time
+		var scene_time: float = viewer.scenery.seconds
+		check(
+			is_equal_approx(scene_time, (paused - base) / 1000.),
+			"Wrong scenery phase at %d×" % rate
+		)
+		viewer.select_view(8)
 		await create_timer(0.15).timeout
 		check(race.time == paused, "Position advanced during pause")
+		check(viewer.scenery.seconds == scene_time, "Camera change advanced paused scenery")
+		for mat in viewer.scenery.materials:
+			check(
+				is_equal_approx(mat.get_shader_parameter("scene_seconds"), scene_time),
+				"Material clock drift"
+			)
+	viewer.act("scenery")
+	await process_frame
+	check(
+		not viewer.scenery.enabled and race.time == race.previous_time,
+		"Motion switch affected replay"
+	)
 	var id: String = api.view_path
 	check(
 		not api.receive({"sequence": api.sequence + 2}, Time.get_ticks_msec()),
@@ -257,6 +276,7 @@ func run():
 	)
 	check(screens.cameras[1].transform.is_equal_approx(custom), "Lost free camera pose")
 	check(not viewer.race.api.active, "Auto-connected on launch")
+	check(not viewer.scenery.enabled and screens.presets[2] == 8, "Missing scenery preferences")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(preferences))
 	print("Native Monaco replay checks finished, failures = ", failures)
 	quit(1 if failures else 0)

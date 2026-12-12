@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
 
+uniform float scene_seconds = 0.0;
 varying vec2 p;
 
 void vertex() {
@@ -22,8 +23,8 @@ float swell(vec2 coords) {
 
 void fragment() {
 	// Two irregular trains of ripples. Reduce high frequencies at a distance.
-	float a = swell(p * vec2(0.45, 1.8) + vec2(TIME * 0.47, TIME * 0.74));
-	float b = swell(p * vec2(1.2, 3.7) - vec2(TIME * 0.4, TIME * 1.3));
+	float a = swell(p * vec2(0.45, 1.8) + vec2(scene_seconds * 0.47, scene_seconds * 0.74));
+	float b = swell(p * vec2(1.2, 3.7) - vec2(scene_seconds * 0.4, scene_seconds * 1.3));
 	float fine = 1.0 - smoothstep(0.15, 0.88, length(fwidth(p)));
 	float wave = (a - 0.5) + (b - 0.5) * fine;
 	float strength = 1.0 - smoothstep(0.6, 3.0, length(fwidth(p)));

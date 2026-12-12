@@ -18,6 +18,10 @@ Open `output/MonteCarlo.blend`. The file opens in a fast, solid camera view with
 
 The tour advances one sample per frame at 24 fps for about 137 seconds. It follows a smoothed spatial path at a steady inspection speed, independent of the driver's speed. Timeline markers identify the principal corners. The Outliner groups the terrain, circuit, race barriers, tunnel, city blocks, landmarks, planting, lights and cameras. Collection 03 toggles race barriers, fencing and gantries. Grandstands, paint and other structures remain in their geographic collections.
 
+### Godot scenery
+
+The master includes subdivided red and white flags, seated spectators and individually anchored yachts. Meshes with a `motion` property have a two-component point attribute for the native shaders. Keep this attribute when editing or splitting those meshes. The hidden distant spectator objects provide simplified geometry for the native viewer. The [Godot guide](../../godot/README.md#rebuild-the-art) describes conversion and playback. In Blender the scenery holds its rest pose during the camera tour.
+
 ## Reference pass
 
 - [Normal-day drive](https://www.youtube.com/watch?v=oTJaih4W19U) provided street-level references. Look at 1:07–1:42 for Casino Square and the changing frontage, 1:56–2:17 for the descent, 2:30–2:54 for the open tunnel bays, and 3:19–4:25 for the harbour and the last sector.

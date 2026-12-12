@@ -32,7 +32,14 @@ func run():
 		quit(1)
 		return
 	check(viewer.path.size() == 3277, "Incomplete tour")
-	check(viewer.presets.size() == 6, "Missing viewpoint")
+	check(viewer.presets.size() == 9, "Missing viewpoint")
+	var scenery = viewer.scenery
+	check(scenery.enabled, "Scenery disabled by default")
+	var kinds := {}
+	for material in scenery.batches.values():
+		var kind: int = scenery.materials.find(material)
+		kinds[kind] = kinds.get(kind, 0) + 1
+	check(kinds.size() == scenery.TYPES.size() and kinds.get(3) == 8, "Missing animated batches")
 	var trees := 0
 	var invalid := 0
 	for batch in viewer.foliage:
@@ -44,13 +51,23 @@ func run():
 				if not pose.is_finite() or is_zero_approx(pose.basis.determinant()):
 					invalid += 1
 	check(trees == 969 and invalid == 0, "Incomplete planting or missing transforms")
-	for i in 6:
+	for i in viewer.presets.size():
 		press(viewer, KEY_1 + i)
 		check(viewer.preset == i and viewer.camera.transform.is_finite(), "Invalid preset")
 		if not args.is_empty():
 			await RenderingServer.frame_post_draw
 			var image := root.get_texture().get_image()
 			check(image.save_png(args[0] + "/view" + str(i) + ".png") == OK, "Screenshot failed")
+	press(viewer, KEY_N)
+	viewer._process(0.1)
+	check(not scenery.enabled and scenery.seconds < 0, "Motion switch")
+	for batch in scenery.batches:
+		check(batch.material_override == null, "Static mode kept an animated material")
+	press(viewer, KEY_N)
+	viewer._process(0.1)
+	var ambient: float = scenery.seconds
+	viewer._process(0.1)
+	check(scenery.seconds > ambient, "Fixed camera animation")
 	press(viewer, KEY_RIGHT)
 	check(viewer.preset == 0, "Preset wraparound")
 	var original: Transform3D = viewer.camera.transform
@@ -83,6 +100,16 @@ func run():
 	check(not viewer.playing and is_equal_approx(viewer.distance, 2.5), "Pause")
 	viewer.seek(1208)
 	check(viewer.tour_location() == "Fairmont", "Blender marker is out of sync")
+	viewer._process(0.4)
+	var phase: float = scenery.seconds
+	check(is_equal_approx(phase, 1208. / viewer.TOUR_RATE), "Seek did not set tour time")
+	viewer._process(0.2)
+	check(scenery.seconds == phase, "Paused tour drift")
+	viewer.seek(1320)
+	viewer._process(0.2)
+	viewer.seek(1208)
+	viewer._process(0.2)
+	check(scenery.seconds == phase, "Rewinding did not restore tour time")
 	if not args.is_empty():
 		await RenderingServer.frame_post_draw
 		check(

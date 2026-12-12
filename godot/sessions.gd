@@ -124,6 +124,8 @@ func _input(event):
 		view.open_session(int(hit.get_slice("/", 1)))
 	elif hit.begins_with("quality/"):
 		view.set_quality(int(hit.get_slice("/", 1)))
+	elif hit == "scenery":
+		view.act("scenery")
 	elif hit == "profile":
 		close()
 		view.benchmark.start(view)
@@ -260,6 +262,12 @@ func draw_settings(at: Vector2):
 		),
 		15,
 		MUTED
+	)
+	chip(
+		"scenery",
+		Rect2(at + Vector2(439, 337), Vector2(193, 42)),
+		"Scenery motion   " + ("ON" if view.scenery.enabled else "OFF"),
+		view.scenery.enabled
 	)
 	var ready: bool = (
 		not api.active or (api.loaded and (api.live or api.motion.state.playback.playing))

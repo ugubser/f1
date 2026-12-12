@@ -18,7 +18,8 @@ func add_batch(
 	normals: PackedVector3Array,
 	colors: PackedColorArray,
 	indices: PackedInt32Array,
-	transforms: Array
+	transforms: Array,
+	motion: PackedVector2Array
 ):
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -26,6 +27,8 @@ func add_batch(
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
+	if not motion.is_empty():
+		arrays[Mesh.ARRAY_TEX_UV] = motion
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, mat)
@@ -91,9 +94,27 @@ func _initialize():
 			normals,
 			colors,
 			indices,
-			meta[1]
+			meta[1],
+			read_array(file).to_vector2_array() if meta[2] else PackedVector2Array()
 		)
 	print("Baking ", root.get_child_count(), " draws")
+	# Pair the two meshes by spatial centre, independent of Blender export order.
+	# Both ranges measure camera distance from the same bounding box.
+	var crowds := root.find_children("Fans*", "MeshInstance3D", false)
+	var seats := root.find_children("Seats*", "MeshInstance3D", false)
+	assert(crowds.size() == 8 and seats.size() == crowds.size())
+	for crowd in crowds:
+		var bounds: AABB = crowd.get_aabb().grow(0.8)
+		var matched := false
+		for seat in seats:
+			if seat.get_aabb().get_center().distance_to(bounds.get_center()) < 1.0:
+				seat.custom_aabb = bounds
+				crowd.custom_aabb = bounds
+				crowd.visibility_range_end = 85
+				seat.visibility_range_begin = 85
+				matched = true
+				break
+		assert(matched)
 	var packed := PackedScene.new()
 	var err := packed.pack(root)
 	if err == OK:

@@ -23,7 +23,7 @@ var pending := false
 var arrangement := []
 
 
-func setup(tour: Camera3D, preferences: String):
+func setup(tour: Camera3D, preferences: String, preset_count: int):
 	file = preferences
 	if file:
 		config.load(file)
@@ -48,7 +48,7 @@ func setup(tour: Camera3D, preferences: String):
 		var mode = config.get_value(key, "mode", modes[i])
 		if mode in MODES:
 			modes[i] = mode
-		presets[i] = clampi(config.get_value(key, "preset", 0), 0, 5)
+		presets[i] = clampi(config.get_value(key, "preset", 0), 0, preset_count - 1)
 		var pose = config.get_value(key, "pose", tour.transform)
 		fixed[i] = config.get_value(key, "fixed", false)
 		cam.transform = pose if pose is Transform3D and pose.is_finite() else tour.transform
