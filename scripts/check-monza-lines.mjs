@@ -14,7 +14,7 @@ try {
   assert.equal(d.points.size, 20);
   const track = buildTrack(d.geometry);
   const motion = new MotionBuffer({now: () => 0, wall: () => 0});
-  views.patch(id, {overlays: {estimatedLines: true}});
+  assert.equal((await views.snapshot(id)).settings.overlays.estimatedLines, true);
   views.playback(id, {action: 'speed', speed: 60});
   const cars = [...d.points.keys()].map((n) => ({n}));
   let recorded = 0,

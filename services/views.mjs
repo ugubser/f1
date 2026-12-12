@@ -12,6 +12,9 @@ const kinds = ['control','pit','radio'];
 export const cameraModes = ['orbit','birdseye','onboard','chase','trackside','director'];
 const defaultCameras = () => [{id: 'cam-1', mode: 'chase', driver: null, position: null, target: null, fov: 55, hud: true}];
 const defaults = () => ({selectedDriver: null, selectedTurn: null, notifications: [...kinds], overlays: {sectors: true, turns: true, names: false}, cameras: defaultCameras(), liveDelayMs: 0});
+// Plans arrive asynchronously. Store only the per-view choice and default to
+// estimates once the loaded historical race can supply them.
+const estimatesEnabled = v => v.source === 'history' && Boolean(v.history?.linePlan) && (v.overlays.estimatedLines ?? true);
 const vector = (value, name) => {
   if (value === null) return null;
   objectBody(value, ['x','y','z']);
@@ -85,7 +88,7 @@ export class ViewService {
       this.pause(v); this.history.release(v.history); v.history = this.history.acquire(body.raceId); v.time = null; v.selectedDriver = null; v.selectedTurn = null; v.radio = null;
     }
     for (const key of ['selectedDriver','selectedTurn','notifications']) if (body[key] !== undefined) v[key] = body[key];
-    if (estimate !== undefined && estimate !== Boolean(v.overlays.estimatedLines)) v.motionRevision++;
+    if (estimate !== undefined && estimate !== estimatesEnabled(v)) v.motionRevision++;
     if (body.overlays) Object.assign(v.overlays, body.overlays);
     if (nextSource !== 'history' || changingRace || !v.history?.linePlan) delete v.overlays.estimatedLines;
     // Camera changes are presentation settings: revision only, never a new motion epoch.
@@ -163,7 +166,7 @@ export class ViewService {
       auth: live?.auth ?? null, liveStatus: live ? {session: live.sessionStatus, track: live.trackStatus, updatedAt: live.updatedAt} : null,
       playback: {time, start: v.source === 'history' ? d?.start ?? null : null, end: v.source === 'history' ? d?.end ?? null : null, playing: v.playing, speed: v.speed, supportedSpeeds: [1,5,10,30,60], delayMs: delay},
       rendering: {maxGapMs: 5000, staleAfterMs: 2000, liveBufferMs: 300},
-      settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays, ...(d?.linePlan ? {estimatedLines: Boolean(v.overlays.estimatedLines)} : {})}, cameras: v.cameras, liveDelayMs: v.liveDelayMs}, radio: v.radio && {...v.radio},
+      settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays, ...(d?.linePlan ? {estimatedLines: estimatesEnabled(v)} : {})}, cameras: v.cameras, liveDelayMs: v.liveDelayMs}, radio: v.radio && {...v.radio},
       progress: {completed: d?.completed ?? 0, total: d?.total ?? 0, missingDrivers: d?.errors.slice() ?? []}, cars, lap: live ? live.lapCount.CurrentLap ?? null : cars.reduce((max,c) => Math.max(max,c.lap ?? 0),0), totalLaps: live ? live.lapCount.TotalLaps ?? null : d?.laps.length ? Math.max(...d.laps.map(l => l.lap_number)) : null,
       events: {total: events.length, items: events.slice(eventOffset,eventOffset + eventLimit)}, geometryRevision, ...(geometry ? {geometry: shape} : {}), availability: live ? {turns: {status: 'unavailable', message: 'Turn markers are not supplied by the live feed.'}, car_data: {status: 'unavailable', completed: 0, total: 0, missingDrivers: [], message: 'Car telemetry is not supplied for live views.'}} : {...d?.availability}};
   }
@@ -190,7 +193,7 @@ export class ViewService {
         const points = rows.slice(Math.max(0, upperBound(rows, from) - 1), upperBound(rows, until) + 1);
         const car = {driverNumber, points};
         if (wanted.includes(driverNumber)) car.telemetry = telemetryWindow(d.telemetry.get(driverNumber), from, until);
-        const plan = v.overlays.estimatedLines && d.linePlan?.get(driverNumber);
+        const plan = snapshot.settings.overlays.estimatedLines && d.linePlan?.get(driverNumber);
         if (plan?.length) {
           const offsets = points.map(([t]) => Math.round(offsetAt(plan, t) * 1000));
           if (offsets.some(Boolean)) car.lateralMm = offsets;

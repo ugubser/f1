@@ -8,7 +8,7 @@ const schemas = {
   Login: object({email:{type:'string',minLength:1,maxLength:320},password:{type:'string',format:'password',writeOnly:true,minLength:1,maxLength:4096}}),
   Auth: object({signedIn:{type:'boolean'},expiresAt:nullable('number'),signingIn:{type:'boolean'},message:{type:'string'}},['signedIn']),
   Source: {type:'string',enum:['history','live']},
-  Overlays: object({sectors:{type:'boolean'},turns:{type:'boolean'},names:{type:'boolean'},estimatedLines:{type:'boolean',description:'Optional estimated sideways placement in 3D, available for supported loaded historical races only.'}},[]),
+  Overlays: object({sectors:{type:'boolean'},turns:{type:'boolean'},names:{type:'boolean'},estimatedLines:{type:'boolean',description:'Estimated sideways placement in 3D. Enabled by default on supported loaded historical races only.'}},[]),
   Vector3: {...object({x:{type:'number',minimum:-1e7,maximum:1e7},y:{type:'number',minimum:-1e7,maximum:1e7},z:{type:'number',minimum:-1e7,maximum:1e7}}),description:'Session coordinate units (about 0.1 m, approximate).'},
   CameraMode: {type:'string',enum:['orbit','birdseye','onboard','chase','trackside','director']},
   Camera: object({id:{type:'string',pattern:'^[a-z0-9-]{1,16}$'},mode:ref('CameraMode'),driver:{type:['integer','null'],minimum:1,maximum:999,description:'Target car; null follows settings.selectedDriver, else the P1 car'},position:{oneOf:[ref('Vector3'),{type:'null'}],description:'Camera eye; required for trackside, optional for orbit'},target:{oneOf:[ref('Vector3'),{type:'null'}],description:'Fixed look-at for orbit/trackside; null aims at the target car'},fov:{type:'number',minimum:15,maximum:110,description:'Vertical degrees'},hud:{type:'boolean'}}),

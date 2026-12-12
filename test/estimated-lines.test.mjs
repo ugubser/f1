@@ -116,7 +116,7 @@ test('positive offsets follow the road to the right, contact uses both headings 
   assert.equal(carsOverlap(a, b), false);
 });
 
-test('the Monza overlay is opt-in per view, resets with source and keeps the raw coordinates and clock intact', async (t) => {
+test('estimated lines start on and can be disabled per view without changing positions or the clock', async (t) => {
   const base = fixtureLoad();
   const load = (name, params) => (name === 'sessions' ? [{...session, circuit_short_name: 'Monza'}] : base(name, params));
   const history = new HistoryService({load, loadCircuit: fixtureCircuit}),
@@ -124,40 +124,70 @@ test('the Monza overlay is opt-in per view, resets with source and keeps the raw
   t.after(() => views.close());
   const {id} = views.create({source: 'history', raceId: 9590});
   const other = views.create({source: 'history', raceId: 9590});
-  const initial = await ready(views, id);
-  assert.equal(initial.settings.overlays.estimatedLines, false);
-  const raw = views.coordinates(id, initial);
-  const enable = {overlays: {estimatedLines: true}};
-  assert.throws(() => views.patch(id, {overlays: {estimatedLines: 1}}), /booleans/);
-  assert.throws(() => views.patch(id, {...enable, raceId: 9591}), /historical race/);
-  views.patch(id, enable);
-  const on = await views.snapshot(id),
-    packet = views.coordinates(id, on);
-  assert.notEqual(on.motionEpoch, initial.motionEpoch);
-  assert.deepEqual(on.cars, initial.cars);
-  assert.deepEqual(on.playback, initial.playback);
-  assert.equal((await views.snapshot(other.id)).settings.overlays.estimatedLines, false);
-  assert.deepEqual(
-    packet.cars.map(({lateralMm, ...car}) => car),
-    raw.cars
-  );
+  const on = await ready(views, id);
+  assert.equal(on.settings.overlays.estimatedLines, true);
+  const packet = views.coordinates(id, on);
   const motion = new MotionBuffer();
   motion.state(on);
   motion.coordinates(packet);
   assert.equal(motion.pose(1).lateral, -2.75);
-  assert.deepEqual(motion.location(1), {...initial.cars[0].location, z: 0});
+  assert.deepEqual(motion.location(1), {...on.cars[0].location, z: 0});
+
+  const enable = {overlays: {estimatedLines: true}};
+  assert.throws(() => views.patch(id, {overlays: {estimatedLines: 1}}), /booleans/);
+  assert.throws(() => views.patch(id, {...enable, raceId: 9591}), /historical race/);
+  views.patch(id, enable);
+  assert.equal((await views.snapshot(id)).motionEpoch, on.motionEpoch);
   views.patch(id, {overlays: {estimatedLines: false}});
   const off = await views.snapshot(id);
+  assert.equal(off.settings.overlays.estimatedLines, false);
+  assert.notEqual(off.motionEpoch, on.motionEpoch);
+  assert.deepEqual(off.cars, on.cars);
+  assert.deepEqual(off.playback, on.playback);
+  assert.equal((await views.snapshot(other.id)).settings.overlays.estimatedLines, true);
+  const raw = views.coordinates(id, off);
+  assert.deepEqual(packet.cars.map(({lateralMm, ...car}) => car), raw.cars);
   motion.state(off);
   assert.equal(motion.coordinates(packet), false);
-  motion.coordinates(views.coordinates(id, off));
+  motion.coordinates(raw);
   assert.equal(motion.pose(1).lateral, undefined);
+  views.patch(id, {overlays: {names: true}});
+  assert.equal((await views.snapshot(id)).settings.overlays.estimatedLines, false);
   views.patch(id, enable);
+  const again = await views.snapshot(id);
+  assert.notEqual(again.motionEpoch, off.motionEpoch);
+  assert.deepEqual(views.coordinates(id, again).cars, packet.cars);
+});
+
+test('estimated lines reset on race and source switches and stay absent when unavailable', async (t) => {
+  const base = fixtureLoad();
+  const load = (name, params) => name === 'sessions'
+    ? [{...session, session_key: Number(params.session_key), year: params.session_key === '9592' ? 2022 : 2024}]
+    : base(name, params);
+  const history = new HistoryService({load, loadCircuit: fixtureCircuit});
+  const views = new ViewService({history, live: fakeLive().live});
+  t.after(() => views.close());
+  const {id} = views.create({source: 'history'});
+  const disable = {overlays: {estimatedLines: false}};
+  const enable = {overlays: {estimatedLines: true}};
+  assert.equal((await views.snapshot(id)).settings.overlays.estimatedLines, undefined);
+  views.patch(id, {raceId: 9590});
+  assert.equal((await ready(views, id)).settings.overlays.estimatedLines, true);
+  views.patch(id, disable);
   views.patch(id, {source: 'live'});
   assert.throws(() => views.patch(id, enable), /historical race/);
   assert.equal((await views.snapshot(id)).settings.overlays.estimatedLines, undefined);
   views.patch(id, {source: 'history'});
-  assert.equal((await views.snapshot(id)).settings.overlays.estimatedLines, false);
+  assert.equal((await views.snapshot(id)).settings.overlays.estimatedLines, true);
+  views.patch(id, disable);
+  views.patch(id, {raceId: 9591});
+  assert.equal((await ready(views, id)).settings.overlays.estimatedLines, true);
+  views.patch(id, {raceId: 9592});
+  const unsupported = await ready(views, id);
+  assert.equal(unsupported.status, 'ready');
+  assert.equal(unsupported.settings.overlays.estimatedLines, undefined);
+  assert.ok(views.coordinates(id, unsupported).cars.every(car => !('lateralMm' in car)));
+  assert.throws(() => views.patch(id, enable), /historical race/);
 });
 
 test('aligned hints interpolate only in pose and cannot leak across a long gap or a replacement', () => {

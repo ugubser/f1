@@ -25,7 +25,7 @@ try{
  const hud=deadline+120000;while(ready.availability.car_data?.status==='loading'&&Date.now()<hud){await new Promise(r=>setTimeout(r,500));ready=await api('/views/'+view.id);}
  const telemetry=ready.availability.car_data;
  const others=ready.cars.map(c=>c.driverNumber).filter(n=>n!==81).slice(0,4);
- await patch('/views/'+view.id,{...(process.env.F1_ESTIMATED_LINES==='1'?{overlays:{estimatedLines:true}}:{}),selectedDriver:81,cameras:others.map((driver,i)=>({id:'cam-'+(i+1),mode:i%2?'chase':'onboard',driver}))});
+ await patch('/views/'+view.id,{...(process.env.F1_ESTIMATED_LINES==='0'?{overlays:{estimatedLines:false}}:{}),selectedDriver:81,cameras:others.map((driver,i)=>({id:'cam-'+(i+1),mode:i%2?'chase':'onboard',driver}))});
  for(const speed of [1,10,60]){
   await api('/views/'+view.id+'/playback',{action:'seek',time:ready.playback.start+(ready.playback.end-ready.playback.start)*.4});
   await api('/views/'+view.id+'/playback',{action:'speed',speed});

@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101315"><title>F1 / Race Replay</title><link rel="stylesheet" href="/style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101315"><title>F1 Replay</title><link rel="stylesheet" href="/style.css"></head>
 <body>
-<header><a class="brand" href="/" aria-label="Race replay home"><span class="brand-icon">↗</span> F1 <span class="brand-light">/ REPLAY</span></a><span class="header-note"><i></i> HISTORICAL DATA LAB</span><span class="tag">OPENF1</span></header>
+<header>
+<h1><a class="brand" href="/"><span>F1</span> Replay</a></h1>
+<div class="source-switch" role="group" aria-label="Data source"><button id="mode-history" aria-pressed="true">Replay</button><button id="mode-live" aria-pressed="false">Live F1</button></div>
+</header>
 <main>
-<section class="intro"><div><p class="eyebrow">THE RACE. AT YOUR PACE.</p><h1>Back on track<span>.</span></h1><p class="subtitle">Every driver. Every lap. A different perspective on race day.</p></div><div class="mode"><span class="pulse"></span> REPLAY MODE <small>Recorded positions · no live feed</small></div></section>
-<div class="source-switch" role="group" aria-label="Data source"><button id="mode-history" aria-pressed="true">Historical replay</button><button id="mode-live" aria-pressed="false">Live F1</button><span id="source-caption">Recorded races · OpenF1</span></div>
 <section id="live-controls" class="live-controls" hidden aria-label="Direct F1 connection"><div class="live-actions"><div><p class="eyebrow">DIRECT F1 LIVE TIMING</p><p id="live-status" role="status" aria-live="polite">Connect to the server first.</p><p id="live-auth" class="source-note"></p></div><button id="live-connect" class="primary" disabled>Connect to F1</button><button id="live-disconnect" class="text-button" disabled>Disconnect</button><button id="f1-logout" class="text-button" disabled>Sign out of F1</button></div><form id="f1-form" class="access-form"><label>F1 ACCOUNT EMAIL<input id="f1-email" type="email" autocomplete="username" required></label><label>PASSWORD<input id="f1-password" type="password" autocomplete="current-password" required></label><button id="f1-login" class="primary">Sign in to F1</button></form><p class="source-note">Sign-in goes through this server to F1. Your password is never saved. Only the server keeps the subscription token. Connecting to the live feed is a separate action.</p></section>
 <section id="history-filters" class="filters" aria-label="Race selection">
 <label>SEASON<select id="year"></select></label><label>MONTH<select id="month"><option value="">All months</option></select></label><label class="track-filter">CIRCUIT<select id="track"><option value="">All circuits</option></select></label><label class="race-filter">RACE<select id="race"><option value="">Loading calendar…</option></select></label><button id="load" class="primary" disabled>Load race <span>↗</span></button>

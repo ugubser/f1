@@ -86,7 +86,7 @@ The target car is the tile's driver, else the selected driver, else P1. Onboard,
 
 **Try the cameras.** Start with Bahrain 2023 for a floodlit grid, Monaco 2024 for a bird’s-eye view of the harbour, Monza 2024 for Ferrari’s race-specific colours or Madrid 2026 for the 22-car field. Maximize Orbit to inspect the paint or switch to Chase for a lap. Pause to move a camera around a frozen scene. Idle cameras and the map stop drawing.
 
-**Estimate 3D lines** appears above the map when a historical race has usable data. It starts off and resets on source or race changes. Toggle it while paused at the Monza 2024 start to compare the staggered grid. Follow Norris (4) through the first 31 seconds or watch Leclerc (16) stop around 21:29. The 3D views share the same estimates. Overlapping cars can still become transparent. The 2D map, session coordinates, timing and classification stay unchanged.
+**Estimate 3D lines** appears above the map when a historical race has usable data. It starts on. Turn it off for recorded positions in 3D. Switching sources or races restores the default. Toggle it while paused at the Monza 2024 start to compare the staggered grid. Follow Norris (4) through the first 31 seconds or watch Leclerc (16) stop around 21:29. The 3D views share the same estimates. Overlapping cars can still become transparent. The 2D map, session coordinates, timing and classification stay unchanged.
 
 OpenF1 positions do not reliably reveal passing sides, pit boxes or track edges. The scenery uses one geographic snapshot per venue across seasons. Building details, lighting, temporary structures, some sponsor lettering and team bodywork are approximate. See the [artwork sources and limits](docs/ARTWORK.md) and [decisions](DECISION.md).
 

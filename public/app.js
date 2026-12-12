@@ -2,7 +2,7 @@ import {configuredClient} from './connection.js';
 import {renderLoop} from './render-loop.js';
 import {MotionBuffer} from './motion-buffer.js';
 import {CameraGrid} from './camera-grid.js';
-import {node, duration} from './format.js';
+import {duration} from './format.js';
 import {createTrackMap} from './track-map.js';
 import {createLiveControls} from './live-controls.js';
 import {createRadioPlayer} from './radio-player.js';
@@ -285,13 +285,6 @@ function apply(snapshot) {
   ui['live-controls'].hidden = !live;
   ui.transport.hidden = live;
   ui['live-clock'].hidden = !live;
-  ui['source-caption'].textContent = live ? 'F1 subscription · direct connection' : 'Recorded races · OpenF1';
-  const badge = document.querySelector('.mode');
-  badge.replaceChildren(
-    node('span', 'pulse'),
-    document.createTextNode(live ? 'LIVE F1 MODE' : 'REPLAY MODE'),
-    node('small', '', live ? 'Direct F1 timing' : 'Recorded positions')
-  );
   document.querySelector('.map-corner').firstChild.textContent = live ? 'F1 LIVE POSITIONS ' : 'POSITION REPLAY ';
   document.querySelector('.notifications-heading .eyebrow').textContent = live
     ? 'EVENT TIMES IN UTC · LIVE FEED'
