@@ -438,7 +438,7 @@ export class Scene3D {
       else if (entry.heading === null || pose.lateral) { const t = track.ribbon.tangents[near.index]; entry.heading = Math.atan2(-t[1], t[0]); }
       // The offset follows the road normal even when stationary. Every camera
       // and label targets the same shifted pose. The session pose remains raw.
-      const lateral = this.pilot ? pose.lateral ?? 0 : 0;
+      const lateral = pose.lateral ?? 0;
       entry.world.set(X, Y, Z);
       placeBesideLine(entry.world,track,near.index,lateral);
       entry.stale = pose.stale; entry.pitch = Math.max(-0.15, Math.min(0.15, pose.pitch ?? 0));

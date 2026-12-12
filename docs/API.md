@@ -47,7 +47,7 @@ Set selections to null to clear them. PATCH does not replace omitted settings. `
 
 ### Estimated 3D lines
 
-After loading the 2024 Monza race with geometry, `settings.overlays.estimatedLines` is present and defaults to false. Send `PATCH /views/{id}` with `{"overlays":{"estimatedLines":true}}` to enable lateral hints for this view. Enabling is rejected when unavailable. Switching sources or races clears the choice. A change starts a new motion epoch without seeking or pausing. All positions in the View and the raw WebSocket points remain unchanged. See [streaming](STREAMING.md).
+After loading a supported 2023–2026 historical race with geometry, multiple position traces and usable estimates, `settings.overlays.estimatedLines` is present and defaults to false. Send `PATCH /views/{id}` with `{"overlays":{"estimatedLines":true}}` to enable lateral hints for this view. Enabling is rejected when unavailable. Switching sources or races clears the choice. A change starts a new motion epoch without seeking or pausing. All positions in the View and the raw WebSocket points remain unchanged. See [streaming](STREAMING.md).
 
 ### Live delay (TV sync)
 

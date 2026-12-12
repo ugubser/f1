@@ -1,5 +1,5 @@
 import {DEFAULT_VIEW_LIMIT} from './limits.mjs';
-import {offsetAt} from '../domain/monza-lines.mjs';
+import {offsetAt} from '../domain/estimated-lines.mjs';
 import {randomUUID} from 'node:crypto';
 import {positionAt, upperBound, lapAt, tireAt, timingAt, eventsAt} from '../domain/replay.mjs';
 import {liveTimingAt} from '../domain/live.mjs';
@@ -76,7 +76,7 @@ export class ViewService {
     const estimate = body.overlays?.estimatedLines;
     const changingRace = body.raceId !== undefined && body.raceId !== v.history?.id;
     if (estimate && (nextSource !== 'history' || changingRace || !v.history?.linePlan)) {
-      throw invalid('Estimated lines require the loaded 2024 Monza race.');
+      throw invalid('Estimated lines require a loaded historical race with usable position data.');
     }
     const cameras = body.cameras === undefined ? undefined : cameraSettings(body.cameras);
     if (body.liveDelayMs !== undefined && (!Number.isInteger(body.liveDelayMs) || body.liveDelayMs < 0 || body.liveDelayMs > MAX_LIVE_DELAY_MS)) throw invalid(`liveDelayMs must be an integer from 0 to ${MAX_LIVE_DELAY_MS}.`);

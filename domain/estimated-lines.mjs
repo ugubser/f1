@@ -1,4 +1,4 @@
-// Monza 2024 replay only. Lateral offsets are presentation hints, in metres
+// Historical replay only. Lateral offsets are presentation hints, in metres
 // to the driver's right. The underlying samples and race order never change.
 import {setImmediate as yieldToIO} from 'node:timers/promises';
 import {distanceToPath, pitWindow, upperBound} from './replay.mjs';
@@ -24,9 +24,28 @@ export function offsetAt(plan, t) {
   return offset * ease(clamp(weight));
 }
 
+// Select the side away from the start straight using the recorded pit
+// position and the direction of the nearest part of this session's lap.
+function pitSide(road, [, x, y]) {
+  if (!road?.length) return 1;
+  let nearest = 0,
+    distance = Infinity;
+  for (const [i, [, a, b]] of road.entries()) {
+    const d = (a - x) ** 2 + (b - y) ** 2;
+    if (d < distance) {
+      nearest = i;
+      distance = d;
+    }
+  }
+  if (distance < 80 ** 2) return 0;
+  const [, a, b] = road[nearest],
+    [, c, d] = road[(nearest + 1) % road.length];
+  return Math.sign((x - a) * (d - b) - (y - b) * (c - a));
+}
+
 // A pit record alone cannot distinguish a drive-through from a service stop.
-// Look for stationary samples inside the lane window before pulling to the right.
-function boxVisit(points, entry, exit) {
+// Look for stationary samples inside the lane window before pulling towards the garages.
+function boxVisit(points, entry, exit, road) {
   let first = upperBound(points, entry),
     best = 0,
     full,
@@ -42,7 +61,13 @@ function boxVisit(points, entry, exit) {
     }
   }
   if (best < 700) return null;
-  return {begin: Math.max(entry, full - 2300), full, release, end: Math.min(exit, release + 2100), offset: 2.65};
+  return {
+    begin: Math.max(entry, full - 2300),
+    full,
+    release,
+    end: Math.min(exit, release + 2100),
+    offset: 2.65 * pitSide(road, points[upperBound(points, full) - 1]),
+  };
 }
 
 // A car keeps one lane for connected encounters so it cannot switch sides
@@ -53,7 +78,7 @@ function encounter(car, t, following) {
     slot = {first: t, last: t, following, run: car.run, peers: new Map()};
     car.slots.push(slot);
   }
-  slot.last = t;
+  slot.last = Math.max(slot.last, t);
   return slot;
 }
 
@@ -89,7 +114,7 @@ function assign(slots) {
 
 // A retired car may remain on the pit centreline without a completed pit
 // record. Only move it if we have a sustained stationary trace in the lane.
-function parked(rows, path, start) {
+function parked(rows, path, start, road) {
   if (!path.length) return null;
   let first = upperBound(rows, start);
   for (let i = first + 1; i < rows.length; i++) {
@@ -104,15 +129,24 @@ function parked(rows, path, start) {
         Math.hypot(rows[j + 1][1] - x0, rows[j + 1][2] - y0) <= 10
       )
         j++;
-      return {begin: since - 3000, full: since, release: rows[j][0], end: rows[j][0] + 2500, offset: 4.8};
+      return {
+        begin: since - 3000,
+        full: since,
+        release: rows[j][0],
+        end: rows[j][0] + 2500,
+        offset: 4.8 * pitSide(road, rows[first]),
+      };
     }
   }
   return null;
 }
 
-export async function monzaLines(dataset, pits) {
+export async function estimatedLines(dataset, pits) {
   const {points, positions, start, end} = dataset;
   const pitPath = dataset.geometry?.pitLane?.points.map((p) => [0, ...p]) || [];
+  // Assume the outside of the first bend for the pole side. Pole side
+  // and driving lines are always illustrative. A pit starter stays in lane.
+  const poleRight = [9, 14, 22, 61, 65, 70, 144, 149, 152].includes(dataset.session?.circuit_key);
   const cars = [...points]
     .sort(([a], [b]) => a - b)
     .map(([n, rows]) => {
@@ -121,8 +155,8 @@ export async function monzaLines(dataset, pits) {
         .map(pitWindow)
         .filter((p) => Number.isFinite(p.entry) && Number.isFinite(p.exit))
         .sort((a, b) => a.entry - b.entry);
-      const plan = stops.map((p) => boxVisit(rows, p.entry, p.exit)).filter(Boolean);
-      const parking = parked(rows, pitPath, start);
+      const plan = stops.map((p) => boxVisit(rows, p.entry, p.exit, dataset.geometry?.points)).filter(Boolean);
+      const parking = parked(rows, pitPath, start, dataset.geometry?.points);
       if (parking) {
         plan.push(parking);
         stops.push({entry: parking.begin, exit: parking.end});
@@ -130,8 +164,19 @@ export async function monzaLines(dataset, pits) {
       }
       const grid = positions.get(n)?.findLast((p) => Date.parse(p.date) <= start)?.position;
       const slots = [];
-      if (Number.isInteger(grid) && grid >= 1 && grid <= 20) {
-        slots.push({first: start - 1000, last: start + 3600, run: 0, peers: new Map(), grid: grid % 2 ? -GRID : GRID});
+      const startSample = rows[upperBound(rows, start) - 1];
+      const onGrid =
+        startSample &&
+        start - startSample[0] <= 1000 &&
+        (!dataset.geometry?.points?.length || distanceToPath(dataset.geometry.points, startSample[1], startSample[2]) < 70);
+      if (onGrid && Number.isInteger(grid) && grid >= 1 && grid <= 22) {
+        slots.push({
+          first: start - 1000,
+          last: start + 3600,
+          run: 0,
+          peers: new Map(),
+          grid: Boolean(grid % 2) === poleRight ? GRID : -GRID,
+        });
       }
       return {n, rows, stops, plan, slots, index: upperBound(rows, start) - 1, stop: 0, run: 0, valid: false};
     });
