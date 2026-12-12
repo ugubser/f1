@@ -332,7 +332,7 @@ export class CameraGrid {
     this.addButton.disabled = !this.state || list.length >= MAX_CAMERAS;
     this.addButton.hidden = !this.state;
     if (this.scene && this.state) {
-      this.scene.setTrack(this.geometry, this.geometry ? `${this.state.geometryRevision}|${this.geometry.points.length}|${this.geometry.points[0]?.[0]}` : null);
+      this.scene.setTrack(this.geometry, this.geometry ? `${this.state.geometryRevision}|${this.geometry.points.length}|${this.geometry.points[0]?.[0]}` : null, this.state);
       this.scene.syncCars(cars, this.state.settings?.selectedDriver ?? null);
       this.scene.setOverlays(this.state.settings?.overlays);
     }

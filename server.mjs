@@ -18,6 +18,7 @@ import {readUIConfig} from './ui-config.mjs';
 const ROOT = fileURLToPath(new URL('.',import.meta.url));
 // Public static UI files. Add new browser modules here explicitly; nothing else under public/ is served.
 export const publicFiles = {'/':'index.html','/app.js':'app.js','/api-client.js':'api-client.js','/connection.js':'connection.js','/motion-buffer.js':'motion-buffer.js','/style.css':'style.css',
+  '/mesh-batch.js':'mesh-batch.js','/marks.js':'marks.js','/livery.js':'livery.js','/car-model.js':'car-model.js',
   '/track3d.js':'track3d.js','/scene3d.js':'scene3d.js','/cameras3d.js':'cameras3d.js','/camera-grid.js':'camera-grid.js','/hud3d.js':'hud3d.js'};
 function json(req,res,data,status=200) {
   let body = Buffer.from(JSON.stringify(data));

@@ -1,0 +1,13 @@
+# Monza artwork and reference notes
+
+This pilot applies only to the 2024 Italian GP replay (OpenF1 session 9590). It is an original visual reconstruction. No race photographs, maps, game assets, ripped models or commercially sold decal sheets are included.
+
+## Vector sources
+
+The HP, Shell, Ferrari horse, Puma, McLaren, Cisco, Dropbox and Dell paths in `public/marks.js` come from [Simple Icons 16.40.0](https://registry.npmjs.org/simple-icons/-/simple-icons-16.40.0.tgz), from each named SVG under `package/icons`. The collection is distributed under [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md). The original brands retain their respective rights. See the [project disclaimer](https://github.com/simple-icons/simple-icons/blob/develop/DISCLAIMER.md). The paths are recoloured and placed on original panels at runtime. There are no network requests for assets.
+
+## Car references
+
+- [Leclerc at Monza, side view](https://scuderiafans.com/f1-ferrari-has-sf-24-car-found-its-balance-with-aero-updates-introduced-at-monza/) and [front view](https://media.formula1.com/image/upload/c_limit,w_1000,q_auto/v1740000000/trackside-images/2024/F1_Grand_Prix_of_Italy/2169734191.jpg) informed the red wheel covers, black numbers with yellow outlines, pinstripes, white forward-facing wing panels and sponsor placement.
+- [McLaren side](https://cdn-2.motorsport.com/images/amp/0rGm9my2/s1000/lando-norris-mclaren-mcl38-3.jpg), [front](https://media.formula1.com/image/upload/c_limit,w_1200,q_auto/v1740000000/trackside-images/2024/F1_Grand_Prix_of_Italy/2169733531.jpg) and [rear](https://cdn.motorsport.com/images/mgl/Y99kAePY/s1000/oscar-piastri-mclaren.jpg) informed the papaya and carbon panels, multicolour covers and wing lettering.
+- Other sponsor and tyre lettering is typeset by hand. Chrome wheel colours and badges use simple shapes. The two teams share a chassis approximation. Small supplier stickers, driver-specific helmets, individual aerodynamic packages, reflective mirrors and moving suspension are outside this sample. Sign placement and typography are approximate. No official endorsement is implied.

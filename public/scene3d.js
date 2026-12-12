@@ -2,6 +2,8 @@
 // car transforms come from MotionBuffer.pose() (interpolated supplied samples); the track is the approximate
 // dressing from track3d.js (D2: ribbon, kerbs, pit lane, start line, ground). Overlapping cars stay on their recorded
 // line and become ghosts (D1). Cars are low-poly procedural team-coloured models (E5).
+import {monzaRace, pilotTeam} from './livery.js';
+import {carGeometry, carMaterial} from './car-model.js';
 import * as THREE from '/vendor/three.module.js';
 import {buildTrack, ribbon, nearestIndexAround, SESSION_TO_METRES} from './track3d.js';
 
@@ -205,16 +207,26 @@ export class Scene3D {
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(SKY_HORIZON, 300, 3000);
     // Shadowless lighting: hemisphere fill plus one sun.
-    this.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x1b2420, 1.6));
+    this.fill = new THREE.HemisphereLight(0xdfe8ff, 0x1b2420, 1.6); this.scene.add(this.fill);
     const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(0.4, 1, 0.25); this.scene.add(sun);
+    this.sun = sun;
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), skyMaterial()); this.sky.renderOrder = -1000; this.sky.frustumCulled = false;
     this.scene.add(this.sky);
     this.trackGroup = new THREE.Group(); this.carGroup = new THREE.Group(); this.scene.add(this.trackGroup, this.carGroup);
     this.overviewObjects = []; this.sectorSwaps = [];
     this.overlays = {sectors: true};
     this.geometries = carGeometries();
+    this.models = new Map();
     this.textures = {grass: grassTexture(), asphalt: asphaltTexture()};
     this.cockpit = this.createCockpit();
+    const shade = noiseTexture(128,(ctx,n)=>{
+      const fade=ctx.createRadialGradient(64,64,14,64,64,64);
+      fade.addColorStop(0,'#000e');fade.addColorStop(.7,'#000a');fade.addColorStop(1,'#0000');
+      ctx.fillStyle=fade;ctx.fillRect(0,0,n,n);
+    },false);
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(6.8,2.84).rotateX(-Math.PI/2),
+      new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+    this.shadow.position.set(-.16,.045,-.13);
     this.cars = new Map();
     this.track = null; this.trackKey = undefined;
     this.stats = {frames: 0, visibleCars: 0, ghostCars: 0, tiles: 0, lastRenderMs: 0};
@@ -243,9 +255,18 @@ export class Scene3D {
   }
 
   // Rebuild the approximate track when the API geometry (revision) changes. Returns the track3d model or null.
-  setTrack(geometry, key) {
+  setTrack(geometry, key, state) {
+    this.pilot = monzaRace(state);
     if (key === this.trackKey) return this.track;
     this.trackKey = key; this.clearTrack();
+    const sky=this.sky.material.uniforms;
+    sky.top.value=this.pilot?new THREE.Color(0x569be4):SKY_TOP;
+    sky.horizon.value=this.pilot?new THREE.Color(0xe1eafa):SKY_HORIZON;
+    sky.below.value=this.pilot?new THREE.Color(0xa5b599):SKY_BELOW;
+    this.scene.fog.color.copy(sky.horizon.value);
+    this.fill.groundColor.set(this.pilot?0x969184:0x1b2420);
+    this.fill.intensity=this.pilot?1.98:1.6;
+    this.sun.intensity=this.pilot?2.28:1.9;
     const track = geometry ? buildTrack(geometry) : null;
     this.track = track;
     if (!track) return null;
@@ -253,14 +274,14 @@ export class Scene3D {
     const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({color, ...extra});
     const b = track.bounds, margin = 2500, w = b.sizeX + margin * 2, d = b.sizeZ + margin * 2, grass = this.textures.grass.clone();
     grass.repeat.set(w / 40, d / 40); grass.needsUpdate = true;
-    const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(w, d), lambert(0xffffff, {map: grass})));
+    const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(w, d), lambert(this.pilot?new THREE.Color().setRGB(4,4.25,2):0xffffff, {map: grass})));
     ground.rotation.x = -Math.PI / 2; ground.position.set(b.cx, track.groundY - 0.05, b.cz);
     // Grass embankments from the ribbon edges down to the ground (raised sections read as built up, not floating).
-    const bankMaterial = lambert(0xffffff, {vertexColors: true, side: THREE.DoubleSide});
+    const bankMaterial = lambert(this.pilot?new THREE.Color().setRGB(4,4.2,1.8):0xffffff, {vertexColors: true, side: THREE.DoubleSide});
     for (const e of [...track.embankments, ...(track.pit?.embankments || [])]) add(new THREE.Mesh(indexedGeometry(e), bankMaterial));
     // Asphalt ribbon: fine-grain texture along the arc length (speed cue), vertex colours carry the optional sector tint.
     const sectorOf = track.sectors, colorFor = i => sectorOf ? new THREE.Color(SECTOR_COLORS[sectorOf[i]] || '#ffffff') : null;
-    const road = this.surface(track.ribbon, ASPHALT, (i, base, out) => { const c = colorFor(i); if (c) out.copy(base).lerp(c, 0.045); else out.copy(base); });
+    const road = this.surface(track.ribbon, this.pilot?new THREE.Color(0x666568):ASPHALT, (i, base, out) => { const c = colorFor(i); if (c) out.copy(base).lerp(c, 0.045); else out.copy(base); });
     add(new THREE.Mesh(road, lambert(0xffffff, {map: this.textures.asphalt, vertexColors: true})));
     // Edge lines: white, or the sector colour when the sector overlay is on.
     const white = new THREE.Color(0xd5dbd7);
@@ -323,12 +344,13 @@ export class Scene3D {
       if (!entry) {
         const body = new THREE.MeshLambertMaterial({color: 0xffffff}), dark = new THREE.MeshLambertMaterial({color: 0x16191b});
         const group = new THREE.Group(); group.rotation.order = 'YZX';
-        group.add(new THREE.Mesh(this.geometries.body, body), new THREE.Mesh(this.geometries.dark, dark));
+        const shell = new THREE.Mesh(this.geometries.body, body), carbon = new THREE.Mesh(this.geometries.dark, dark);
+        group.add(shell, carbon);
         const label = new THREE.Sprite(new THREE.SpriteMaterial({depthTest: false, depthWrite: false, sizeAttenuation: false, transparent: true, fog: false}));
         label.center.set(LABEL_DOT_X / LABEL_W, 0.5); label.renderOrder = 10;
         group.visible = false; label.visible = false;
         this.carGroup.add(group, label);
-        entry = {driverNumber: car.driverNumber, trackIndex: undefined, group, label, body, dark, key: '', heading: null, opacity: 1, world: new THREE.Vector3(), visible: false, stale: false, ghost: false};
+        entry = {driverNumber: car.driverNumber, trackIndex: undefined, group, shell, carbon, label, body, dark, key: '', heading: null, opacity: 1, world: new THREE.Vector3(), visible: false, stale: false, ghost: false};
         this.cars.set(car.driverNumber, entry);
       }
       if (entry.key !== key) {
@@ -336,11 +358,35 @@ export class Scene3D {
         entry.label.material.map?.dispose(); entry.label.material.map = labelTexture(car.abbreviation || String(car.driverNumber), car.color || '#9aa4a7', selected); entry.label.material.needsUpdate = true;
       }
       entry.abbreviation = car.abbreviation;
+      const team = this.pilot && pilotTeam(car);
+      const variant = team ? team+'-'+car.tire?.compound : null;
+      if (entry.variant !== variant) {
+        this.removeDetail(entry);
+        entry.variant = variant;
+        if (team) {
+          if (!this.models.has(team)) this.models.set(team, carGeometry(THREE,team));
+          const material = carMaterial(THREE,team,car.driverNumber,car.tire?.compound);
+          entry.detail = new THREE.Mesh(this.models.get(team), material);
+          entry.shadow = this.shadow.clone();
+          entry.group.add(entry.detail, entry.shadow);
+          entry.opacity = null;
+        }
+      }
     }
     for (const [n, entry] of this.cars) if (!present.has(n)) this.removeCar(n, entry);
   }
 
+  removeDetail(entry) {
+    if (!entry.detail) return;
+    entry.group.remove(entry.detail,entry.shadow);
+    entry.shadow = null;
+    entry.detail.material.map.dispose(); entry.detail.material.dispose();
+    entry.detail = null;
+    entry.shell.visible = entry.carbon.visible = true;
+  }
+
   removeCar(n, entry) {
+    this.removeDetail(entry);
     this.carGroup.remove(entry.group, entry.label);
     entry.body.dispose(); entry.dark.dispose(); entry.label.material.map?.dispose(); entry.label.material.dispose();
     this.cars.delete(n);
@@ -394,7 +440,8 @@ export class Scene3D {
   setOpacity(entry, opacity) {
     if (entry.opacity === opacity) return;
     const transparent = opacity < 1;
-    for (const m of [entry.body, entry.dark]) {
+    for (const m of [entry.body, entry.dark, entry.detail?.material]) {
+      if (!m) continue;
       m.opacity = opacity;
       if (m.transparent !== transparent) { m.transparent = transparent; m.depthWrite = !transparent; m.needsUpdate = true; }
     }
@@ -438,17 +485,35 @@ export class Scene3D {
       const labelRange = above < 60 ? 700 : Infinity, ego = tile.ego ?? null;
       let restore = null, egoEntry = null;
       for (const entry of this.cars.values()) {
+        if (entry.detail && entry.visible) {
+          const close = entry.world.distanceTo(camera.position) < 90;
+          entry.detail.visible = close;
+          entry.shadow.visible = close && !entry.ghost && !entry.stale;
+          entry.shell.visible = entry.carbon.visible = !close;
+        }
         entry.label.scale.set(sy * LABEL_W / LABEL_H, sy, 1);
         entry.label.visible = entry.visible && entry.driverNumber !== tile.hideLabel && entry.driverNumber !== ego && (labelRange === Infinity || entry.world.distanceTo(camera.position) < labelRange);
         if (tile.carYaw && entry.driverNumber === tile.carYaw.driverNumber && entry.visible) { restore = entry; entry.group.rotation.y = tile.carYaw.yaw; }
         if (ego !== null && entry.driverNumber === ego && entry.visible) { egoEntry = entry; entry.group.visible = false; }
       }
       const cockpit = this.cockpit.group;
-      if (egoEntry) {
+      if (egoEntry?.detail) {
+        // A camera-local copy keeps the driver's own nose and halo stable during yaw damping.
+        const dashboard = this.dashboard ??= new THREE.Mesh(egoEntry.detail.geometry, egoEntry.detail.material);
+        if (!dashboard.parent) this.scene.add(dashboard);
+        dashboard.visible = true; dashboard.matrixAutoUpdate = false;
+        dashboard.geometry = egoEntry.detail.geometry; dashboard.material = egoEntry.detail.material;
+        dashboard.matrix.copy(camera.matrixWorld)
+          .multiply(this.cockpitTransform ??= new THREE.Matrix4().makeRotationX(.155)
+            .multiply(new THREE.Matrix4().makeRotationY(Math.PI/2))
+            .multiply(new THREE.Matrix4().makeTranslation(.29,-1.105,0)));
+        dashboard.matrixWorldNeedsUpdate = true;
+      } else if (egoEntry) {
         cockpit.matrix.copy(camera.matrixWorld); cockpit.matrixWorldNeedsUpdate = true; cockpit.visible = true;
         this.cockpit.body.color.copy(egoEntry.body.color);
       }
       r.render(this.scene, camera);
+      if (this.dashboard) this.dashboard.visible = false;
       cockpit.visible = false;
       if (egoEntry) egoEntry.group.visible = true;
       if (restore) restore.group.rotation.y = restore.heading;
@@ -469,6 +534,8 @@ export class Scene3D {
     this.reset();
     for (const g of [this.geometries.body, this.geometries.dark, this.cockpit.geometries.body, this.cockpit.geometries.dark, this.sky.geometry]) g.dispose();
     for (const m of [this.cockpit.body, this.cockpit.dark, this.sky.material]) m.dispose();
+    disposeObject(this.shadow);
+    for (const g of this.models.values()) g.dispose();
     for (const t of Object.values(this.textures)) t.dispose();
     this.renderer.dispose();
   }
