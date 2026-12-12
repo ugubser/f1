@@ -63,3 +63,17 @@ test('late messages from before a session transition do not refill the new sessi
 test('live positions preserve sub-600ms samples for buffered presentation',()=>{
  const state=new LiveState();initial(state);const samples=[0,100,200,300].map((ms,i)=>({Timestamp:new Date(base+ms).toISOString(),Entries:{16:{X:10+i,Y:20+i,Z:0}}}));state.apply('Position.z',zip({Position:samples}),utc(1));assert.equal(state.points.get(16).length,4);assert.deepEqual(state.points.get(16).map(p=>p[0]),samples.map(s=>Date.parse(s.Timestamp)));
 });
+
+test('a gap timestamp describes the displayed value, never an expired or future comparison',()=>{
+  const car={positionSince:base,timing:{ahead:{unit:'seconds',value:1},leader:{unit:'seconds',value:3},aheadTime:base+1000,leaderTime:base+10000}};
+  const context={position:3,aheadSince:base,leaderSince:base,connected:true};
+  assert.equal(liveTimingAt(car,base+17000,context).sampleTime,base+10000);
+  assert.equal(liveTimingAt(car,base+500,context).sampleTime,null);
+});
+
+test('a late position batch must not import samples from the preceding session',()=>{
+  const state=new LiveState();initial(state);
+  state.apply('SessionInfo',{Key:124},utc(10));
+  state.apply('Position.z',{Position:[9,11].map(t=>({Timestamp:utc(t),Entries:{16:{X:t,Y:20,Z:0}}}))},utc(12));
+  assert.deepEqual(state.points.get(16),[[base+11000,11,20,0]]);
+});

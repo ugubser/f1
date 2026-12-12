@@ -87,3 +87,31 @@ test('invalid camera lists are rejected atomically with explicit errors',async()
   assert.equal(v.selectedDriver,null);assert.equal(v.cameras.length,1);assert.equal(v.revision,1);
  }finally{views.close();}
 });
+
+test('radio snapshots stay immutable for deltas and restarting a finished race clears the clip', async () => {
+  const {views}=setup(), v=views.create({source:'history',raceId:9590});
+  try {
+    const {playback}=await ready(views,v.id);
+    views.playback(v.id,{action:'seek',time:playback.end});
+    const clipId=(await views.snapshot(v.id)).events.items.find(e=>e.kind==='radio').clipId;
+    await views.radio(v.id,{action:'play',clipId});
+    const playing=await views.snapshot(v.id);
+    await views.radio(v.id,{action:'pause'});
+    await views.radio(v.id,{action:'seek',time:3});
+    assert.equal(playing.radio.playing,true);
+    assert.equal(playing.radio.time,0);
+    views.playback(v.id,{action:'play'});
+    const restarted=await views.snapshot(v.id);
+    assert.equal(restarted.playback.time,playback.start);
+    assert.equal(restarted.radio,null);
+  } finally { views.close(); }
+});
+
+test('switching to live does not report loading progress from the paused replay',async()=>{
+  const {views}=setup(),v=views.create({source:'history',raceId:9590});
+  try{
+    await ready(views,v.id);
+    views.patch(v.id,{source:'live'});
+    assert.deepEqual((await views.snapshot(v.id)).progress,{completed:0,total:0,missingDrivers:[]});
+  }finally{views.close();}
+});

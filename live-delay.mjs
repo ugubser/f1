@@ -37,7 +37,7 @@ export class LiveDelay {
   }
   // Explicit connect/disconnect requests take effect for every view at once.
   catchUp() {
-    for (const s of this.views.values()) this.advance(s, Infinity);
+    this.views.clear();
     this.entries = []; this.checkpoints = [{at: -Infinity, ...this.copy(this.head)}];
   }
   advance(shifted, cutoff) {

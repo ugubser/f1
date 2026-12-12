@@ -54,7 +54,7 @@ export class LiveState{
     if(topic==='Position.z'){
       const decoded=typeof patch==='string'?decodePosition(patch):patch;
       for(const sample of Object.values(decoded.Position||{})){
-        const date=Date.parse(sample.Timestamp);if(!Number.isFinite(date))continue;
+        const date=Date.parse(sample.Timestamp);if(!Number.isFinite(date)||(this.sessionEpoch!==null&&date<this.sessionEpoch))continue;
         for(const [number,p] of entries(sample.Entries)){
           if(!Number.isInteger(+number)||!p||![p.X,p.Y,p.Z].every(Number.isFinite)||(p.X===0&&p.Y===0))continue;
           const points=this.points.get(+number)||[];const last=points.at(-1);
@@ -65,9 +65,15 @@ export class LiveState{
         }
       }
     }else{
-      const prior=topic==='TimingData'?structuredClone(this.raw.TimingData?.Lines||{}):null;
+      // Only two scalar fields are compared after merge. Copying the entire timing
+      // tower here also multiplied that cost for every delayed viewer.
+      const prior={};
+      if(topic==='TimingData')for(const [number] of entries(patch?.Lines)){
+        const line=this.raw.TimingData?.Lines?.[number];
+        if(line)prior[number]={InPit:line.InPit,NumberOfLaps:line.NumberOfLaps};
+      }
       this.raw[topic]??={};mergePatch(this.raw[topic],patch,time,this.stamps,topic);
-      if(topic==='TimingData')this.timingChanges(prior,patch.Lines,time,snapshot);
+      if(topic==='TimingData')this.timingChanges(prior,patch?.Lines,time,snapshot);
       if(topic==='RaceControlMessages')this.controlEvents();
       if(topic==='TeamRadio')this.radioEvents();
     }
@@ -85,7 +91,7 @@ export class LiveState{
       if(life&&(line.InPit||patch.PitOut))life.dirty=true;
       if(integer(line.NumberOfLaps)!==null&&line.NumberOfLaps!==old.NumberOfLaps&&this.fieldTime(`TimingData.Lines.${number}.NumberOfLaps`)===time){
         const completed=integer(line.NumberOfLaps),previous=integer(old.NumberOfLaps);
-        if(!snapshot&&life&&previous!==null&&completed===previous+1&&life.number===completed)this.pendingLaps.push({driver,number:completed,start:life.start,end:time,dirty:life.dirty});
+        if(!this.reference&&!snapshot&&life&&previous!==null&&completed===previous+1&&life.number===completed)this.pendingLaps.push({driver,number:completed,start:life.start,end:time,dirty:life.dirty});
         if(!snapshot||!life)this.lapStarts.set(driver,{number:completed+1,start:time,dirty:snapshot||Boolean(line.InPit||patch.PitOut)});
       }
     }
@@ -104,7 +110,7 @@ export class LiveState{
         lap['duration_sector_'+(i+1)]=stamp!==null&&stamp>=pending.start&&stamp<=pending.end+5000?secondsFromF1(line?.Sectors?.[i]?.Value):null;
       }
       const ref=referenceLap(this.points.get(pending.driver)||[],[lap]);
-      if(ref){this.reference={points:ref.points,lap,sectors:sectorsFromLap(ref.points,lap)};pending.done=true;return;}
+      if(ref){this.reference={points:ref.points,lap,sectors:sectorsFromLap(ref.points,lap)};this.pendingLaps=[];return;}
     }
     this.pendingLaps=this.pendingLaps.filter(p=>!p.done&&p.end>this.updatedAt-20*60*1000).slice(-60);
   }

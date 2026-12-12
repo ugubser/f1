@@ -94,7 +94,7 @@ export class ViewService {
     if (body.action === 'seek' && (!Number.isFinite(body.time) || body.time < d.start || body.time > d.end)) throw invalid('Seek time must be UTC milliseconds inside this race.');
     if (body.action === 'speed' && ![1,5,10,30,60].includes(body.speed)) throw invalid('Unsupported playback speed.');
     const wasPlaying = v.playing; this.pause(v);
-    if (body.action === 'play') { if (v.time >= d.end) v.time = d.start; v.playing = true; }
+    if (body.action === 'play') { if (v.time >= d.end) { v.time = d.start; v.radio = null; } v.playing = true; }
     if (body.action === 'seek') { v.time = body.time; v.radio = null; }
     if (body.action === 'reset') { v.time = d.start; v.radio = null; }
     if (body.action === 'speed') { v.speed = body.speed; v.playing = wasPlaying; }
@@ -115,7 +115,7 @@ export class ViewService {
     v.revision++; return v;
   }
   async snapshot(id, {geometry = true, eventOffset = 0, eventLimit = 80} = {}) {
-    const v = this.get(id), d = v.history, revision = v.revision, source = v.source;
+    const v = this.get(id), d = v.source === 'history' ? v.history : null, revision = v.revision, source = v.source;
     const delay = this.liveDelay(v), live = v.source === 'live' ? await this.live.snapshot({delayMs: delay}) : null;
     if (!this.views.has(id)) throw new ApiError(404, 'VIEW_NOT_FOUND', 'This view was closed.');
     if (v.revision !== revision || v.source !== source || this.liveDelay(v) !== delay) return this.snapshot(id, {geometry, eventOffset, eventLimit});
@@ -143,6 +143,9 @@ export class ViewService {
     });
     const filtered = time === null ? [] : eventsAt(allEvents, time, {driver: v.selectedDriver, kinds: v.notifications}).reverse();
     const events = filtered.map(({url,sourceUrl,clipAvailable,...event}) => event);
+    if (live && v.radio && !allEvents.some(event => event.clipId === v.radio.clipId)) {
+      v.radio = null; v.revision++;
+    }
     const reference = live?.reference;
     const shape = !geometry ? null : live ? reference ? makeGeometry(reference.points, reference.sectors, null, reference.lap) : null : d?.geometry ?? null;
     const geometryRevision = live ? reference ? `${live.session.key}/${reference.lap.driver_number}/${reference.lap.lap_number}` : 'none' : `${d?.id ?? 'none'}/${d?.geometryRevision ?? 0}`;
@@ -151,8 +154,8 @@ export class ViewService {
       auth: live?.auth ?? null, liveStatus: live ? {session: live.sessionStatus, track: live.trackStatus, updatedAt: live.updatedAt} : null,
       playback: {time, start: v.source === 'history' ? d?.start ?? null : null, end: v.source === 'history' ? d?.end ?? null : null, playing: v.playing, speed: v.speed, supportedSpeeds: [1,5,10,30,60], delayMs: delay},
       rendering: {maxGapMs: 5000, staleAfterMs: 2000, liveBufferMs: 300},
-      settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays}, cameras: v.cameras, liveDelayMs: v.liveDelayMs}, radio: v.radio,
-      progress: {completed: d?.completed ?? 0, total: d?.total ?? 0, missingDrivers: d?.errors ?? []}, cars, lap: live ? live.lapCount.CurrentLap ?? null : cars.reduce((max,c) => Math.max(max,c.lap ?? 0),0), totalLaps: live ? live.lapCount.TotalLaps ?? null : d?.laps.length ? Math.max(...d.laps.map(l => l.lap_number)) : null,
+      settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays}, cameras: v.cameras, liveDelayMs: v.liveDelayMs}, radio: v.radio && {...v.radio},
+      progress: {completed: d?.completed ?? 0, total: d?.total ?? 0, missingDrivers: d?.errors.slice() ?? []}, cars, lap: live ? live.lapCount.CurrentLap ?? null : cars.reduce((max,c) => Math.max(max,c.lap ?? 0),0), totalLaps: live ? live.lapCount.TotalLaps ?? null : d?.laps.length ? Math.max(...d.laps.map(l => l.lap_number)) : null,
       events: {total: events.length, items: events.slice(eventOffset,eventOffset + eventLimit)}, geometryRevision, ...(geometry ? {geometry: shape} : {}), availability: live ? {turns: {status: 'unavailable', message: 'Turn markers are not supplied by the live feed.'}, car_data: {status: 'unavailable', completed: 0, total: 0, missingDrivers: [], message: 'Car telemetry is not supplied for live views.'}} : {...d?.availability}};
   }
   motionEpoch(v, live) {

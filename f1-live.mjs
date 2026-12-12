@@ -59,7 +59,9 @@ export class F1LiveClient{
     }catch(error){if(generation===this.generation){this.wanted=false;this.connection={state:'auth_required',message:error instanceof AuthError?error.message:'F1 sign-in is unavailable.'};this.delay.catchUp();}throw error;}
   }
   disconnect(state='disconnected',message='Disconnected from F1.'){
-    this.wanted=false;this.generation++;clearTimeout(this.retryTimer);clearInterval(this.watchdog);clearTimeout(this.openTimeout);this.abort?.abort();this.socket?.close();this.socket=null;this.connection={state,message};this.delay.catchUp();
+    this.wanted=false;this.generation++;clearTimeout(this.retryTimer);clearInterval(this.watchdog);clearTimeout(this.openTimeout);this.abort?.abort();this.socket?.close();this.socket=null;
+    // Drop withheld timing before publishing an immediate disconnect to every view.
+    this.resetStore();this.connection={state,message};this.delay.catchUp();
   }
   async attempt(){
     const generation=++this.generation;this.connection={state:this.failures?'reconnecting':'connecting',message:this.failures?'Reconnecting to F1; requesting a fresh snapshot…':'Connecting directly to F1…'};

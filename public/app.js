@@ -133,7 +133,7 @@ async function renderAudio(radio){
   }
 }
 function apply(snapshot){
-  if(snapshot.id!==viewId||snapshot.sequence<=lastSequence)return;lastSequence=snapshot.sequence;if(state?.motionEpoch!==snapshot.motionEpoch){ui.map.dataset.drawnFrames='0';ui.map.dataset.distinctFrames='0';ui.map.dataset.lastDrawTime='';delete ui.map.dataset.renderTime;ui.map.dataset.buffering='true';}state=snapshot;motion.state(snapshot);
+  if(snapshot.id!==viewId||snapshot.sequence<=lastSequence)return;lastSequence=snapshot.sequence;if(state?.motionEpoch!==snapshot.motionEpoch){ui['live-utc'].textContent='--:--:-- UTC';ui.map.dataset.drawnFrames='0';ui.map.dataset.distinctFrames='0';ui.map.dataset.lastDrawTime='';delete ui.map.dataset.renderTime;ui.map.dataset.buffering='true';}state=snapshot;motion.state(snapshot);
   if(Object.hasOwn(snapshot,'geometry')){geometry=snapshot.geometry;if(!geometry){markerKey='';ui['turn-markers'].replaceChildren();ui['turn-directory'].replaceChildren();}}
   const live=state.source==='live',ready=state.status==='ready',settings=state.settings;
   for(const source of ['history','live'])ui['mode-'+source].setAttribute('aria-pressed',String(state.source===source));

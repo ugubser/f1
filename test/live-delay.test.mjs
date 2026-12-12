@@ -114,3 +114,29 @@ test('the motion buffer measures live sample age on the delayed clock',()=>{
   undelayed.coordinates({epoch:'live',replace:true,from:null,until:null,latest:wall-30000,cars:[{driverNumber:2,points:[[wall-30200,10,20],[wall-30000,30,40]]}]});
   assert.equal(undelayed.location(2),null,'without the delay those samples are too old to draw');
 });
+
+test('disconnect clears withheld standings, geometry, radio and events in all live views',async()=>{
+  let clock=base;
+  const live=new F1LiveClient({tokens:{read:async()=>({value:'fixture',expiresAt:base+3600000})},now:()=>clock});
+  const views=new ViewService({live,now:()=>clock}),v=views.create({source:'live'});
+  try{
+    live.connection={state:'streaming',message:'On'};
+    live.ingest('SessionInfo',{Key:1,Path:'fixture/'},utc(0));
+    live.ingest('DriverList',{16:{Tla:'LEC'}},utc(0));
+    live.ingest('TeamRadio',{Captures:{0:{Utc:utc(0),RacingNumber:16,Path:'clip.mp3'}}},utc(0));
+    clock+=31000;
+    views.patch(v.id,{liveDelayMs:30000});
+    const before=await views.snapshot(v.id);
+    await views.radio(v.id,{action:'play',clipId:before.events.items[0].clipId});
+    live.ingest('TimingData',{Lines:{16:{Position:'1'}}},utc(31000));
+    assert.equal((await views.snapshot(v.id)).cars[0].position,null);
+    live.disconnect();
+    for(const liveDelayMs of [30000,0,60000]){
+      views.patch(v.id,{liveDelayMs});
+      const s=await views.snapshot(v.id);
+      assert.equal(s.status,'disconnected');assert.equal(s.session.key,null);
+      assert.equal(s.cars.length,0);assert.equal(s.radio,null);
+      assert.equal(s.geometry,null);assert.equal(s.events.total,0);
+    }
+  }finally{views.close();}
+});
