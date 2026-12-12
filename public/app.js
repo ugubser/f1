@@ -106,7 +106,7 @@ ui['f1-logout'].onclick=()=>command('/f1/auth/logout',{}).then(auth=>{if(auth)au
 for(const action of ['connect','disconnect'])ui['live-'+action].onclick=()=>command('/live/'+action,{}).then(s=>{if(s){authStatus(s.auth);ui['live-status'].textContent=s.connection.message;}}).catch(()=>{});
 for(const source of ['history','live'])ui['mode-'+source].onclick=()=>patch({source});
 ui.year.onchange=()=>{ui.track.value='';calendar();};ui.month.onchange=calendar;ui.track.onchange=calendar;
-ui.load.onclick=()=>{if(ui.race.value)patch({source:'history',raceId:+ui.race.value});};
+ui.load.onclick=()=>{if(!ui.race.disabled&&ui.race.value)patch({source:'history',raceId:+ui.race.value});};
 ui.play.onclick=()=>playback({action:state?.playback.playing?'pause':'play'});ui.reset.onclick=()=>playback({action:'reset'});
 ui.speed.onchange=()=>playback({action:'speed',speed:+ui.speed.value});
 ui.seek.onchange=()=>{if(state?.playback.start!==null)playback({action:'seek',time:state.playback.start+(state.playback.end-state.playback.start)*+ui.seek.value/1000});};
@@ -152,7 +152,7 @@ function apply(snapshot){
   ui['lap-label'].textContent=`${live?'LIVE · ':''}LAP ${state.lap||'—'} / ${state.totalLaps||'—'}`;
   ui['driver-count'].textContent=`${state.cars.length} CARS`;
   ui.play.disabled=ui.seek.disabled=ui.reset.disabled=ui.speed.disabled=!ready||live;ui.play.textContent=state.playback.playing?'Ⅱ':'▶';ui.play.setAttribute('aria-label',state.playback.playing?'Pause replay':'Start replay');ui.speed.value=state.playback.speed;
-  ui.load.disabled=!ui.race.value||state.status==='loading';
+  ui.load.disabled=ui.race.disabled||!ui.race.value||state.status==='loading';
   if(!live&&state.playback.start!==null)ui.duration.textContent=duration(state.playback.end-state.playback.start);
   if(live){authStatus(state.auth);ui['live-status'].textContent=state.message;const active=['streaming','waiting','connecting','reconnecting','stale'].includes(state.status);ui['live-connect'].disabled=active||!state.auth?.signedIn;ui['live-disconnect'].disabled=!active;ui['live-track-status'].textContent=[state.liveStatus?.session,state.liveStatus?.track].filter(Boolean).join(' · ');}
   if(!delayTimer&&document.activeElement!==ui['live-delay'])ui['live-delay'].value=String(settings.liveDelayMs/1000);
