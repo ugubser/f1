@@ -1,4 +1,5 @@
 import {configuredClient} from './connection.js';
+import {renderLoop} from './render-loop.js';
 import {MotionBuffer} from './motion-buffer.js';
 import {CameraGrid,mapTransform,mapProject,mapUnproject} from './camera-grid.js';
 const motion=new MotionBuffer();
@@ -9,7 +10,8 @@ const ctx=ui.map.getContext('2d'),rows=new Map(),dots2d=new Map();
 // placement turn a map click back into session coordinates.
 let mapView=null,mapViewKey=null;
 const mapToSession=(clientX,clientY)=>{if(!mapView)return null;const box=ui.map.getBoundingClientRect();return mapUnproject(mapView,clientX-box.left,clientY-box.top);};
-const grid=new CameraGrid({grid:ui['tile-grid'],mapTile:ui['map-tile'],addButton:ui['add-camera'],motion,onChange:cameras=>patch({cameras}),dots2d,mapToSession});
+const redraw=renderLoop(draw,()=>motion.connected && (state?.playback.playing || state?.source==='live' && state.status==='streaming'));
+const grid=new CameraGrid({redraw,grid:ui['tile-grid'],mapTile:ui['map-tile'],addButton:ui['add-camera'],motion,onChange:cameras=>patch({cameras}),dots2d,mapToSession});
 let api=null,viewId=null,state=null,geometry=null,lastSequence=0,epoch=0,streamAbort=null,queue=Promise.resolve(),markerKey='',audioURL=null,audioClip=null,audioRequest=null,lastRadioTime=null,signingIn=false;
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 const duration=ms=>{const seconds=Math.max(0,Math.floor(ms/1000));return `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;};
@@ -73,11 +75,11 @@ async function stream(own){
   let failures=0;
   while(own===epoch&&api){
     streamAbort=new AbortController();
-    try{await api.stream(viewId,{onState:s=>{if(own===epoch){failures=0;apply(s);}},onCoordinates:p=>{if(own===epoch)motion.coordinates(p);},onClock:offset=>motion.setOffset(offset)},{signal:streamAbort.signal});}
+    try{await api.stream(viewId,{onState:s=>{if(own===epoch){failures=0;apply(s);}},onCoordinates:p=>{if(own===epoch&&motion.coordinates(p))redraw();},onClock:offset=>motion.setOffset(offset)},{signal:streamAbort.signal});}
     catch(error){
       if(own!==epoch||error.name==='AbortError')return;
       if(['API_UNAUTHORIZED','VIEW_NOT_FOUND'].includes(error.code)){lock(error.message);return;}
-      motion.reset();failures++;status('Connection interrupted. Display paused while reconnecting…',true);localStopAudio();
+      motion.reset();redraw();failures++;status('Connection interrupted. Display paused while reconnecting…',true);localStopAudio();
       if(state){state.cars=state.cars.map(c=>({...c,location:null}));for(const el of [ui.play,ui.seek,ui.reset,ui.speed,ui.load])el.disabled=true;}
       if(failures>=5){lock('Connection attempts stopped. Reconnect to the server above.');return;}
       await new Promise(resolve=>setTimeout(resolve,Math.min(10000,1000*2**(failures-1))));
@@ -202,6 +204,12 @@ function draw(){
     else ui['live-utc'].textContent=new Date(t).toISOString().slice(11,19)+' UTC';
     ui.map.dataset.buffering=String(sample.buffering);ui.map.dataset.renderTime=String(t);ui.map.dataset.motionPackets=String(motion.receivedPackets);ui.map.dataset.drawnFrames=String(+(ui.map.dataset.drawnFrames||0)+1);if(ui.map.dataset.lastDrawTime!==String(t)){ui.map.dataset.distinctFrames=String(+(ui.map.dataset.distinctFrames||0)+1);ui.map.dataset.lastDrawTime=String(t);}
   }}
-  grid.frame(at);requestAnimationFrame(draw);
+  grid.frame(at);
 }
-lock('Connecting using UI configuration…');requestAnimationFrame(draw);connect();
+const resize=new ResizeObserver(redraw);
+resize.observe(ui['tile-grid']);resize.observe(ui.map);
+window.addEventListener('resize',redraw);
+window.addEventListener('pageshow',redraw);
+document.addEventListener('visibilitychange',redraw);
+grid.canvas.addEventListener('webglcontextrestored',redraw);
+lock('Connecting using UI configuration…');connect();

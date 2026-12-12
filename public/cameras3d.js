@@ -84,7 +84,7 @@ export class OrbitController extends Controller {
     const move = e => {
       if (!this.drag) return;
       const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y; this.drag.x = e.clientX; this.drag.y = e.clientY;
-      if (dx || dy) this.drag.moved = true;
+      if (dx || dy) { this.drag.moved = true; this.hooks?.redraw?.(); }
       if (this.drag.pan) {
         if (!this.fixed) this.fixed = this.pivot.clone();
         const scale = this.distance * 0.0016, right = new THREE.Vector3(Math.cos(this.azimuth), 0, -Math.sin(this.azimuth)), forward = new THREE.Vector3(-Math.sin(this.azimuth), 0, -Math.cos(this.azimuth));
@@ -94,7 +94,7 @@ export class OrbitController extends Controller {
       }
     };
     const up = () => { if (!this.drag) return; const moved = this.drag.moved; this.drag = null; if (moved) this.commit(); };
-    const wheel = e => { if (fromUi(e)) return; e.preventDefault(); this.distance = Math.max(4, Math.min(8000, this.distance * Math.exp(e.deltaY * 0.0012))); clearTimeout(this.wheelTimer); this.wheelTimer = setTimeout(() => this.commit(), 400); };
+    const wheel = e => { if (fromUi(e)) return; e.preventDefault(); this.hooks?.redraw?.(); this.distance = Math.max(4, Math.min(8000, this.distance * Math.exp(e.deltaY * 0.0012))); clearTimeout(this.wheelTimer); this.wheelTimer = setTimeout(() => this.commit(), 400); };
     const dbl = e => { if (fromUi(e)) return; this.fixed = null; this.hooks?.commit?.({position: null, target: null}); this.appliedKey = JSON.stringify([null, null]); };
     return [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['wheel', wheel, {passive: false}], ['dblclick', dbl], ['contextmenu', e => e.preventDefault()]];
   }
@@ -116,7 +116,7 @@ export class OrbitController extends Controller {
     const {track, target} = context; this.track = track;
     if (this.pendingViewpoint) this.applyViewpoint(track);
     let message;
-    if (this.fixed) this.pivot.lerp(this.fixed, 1 - Math.exp(-12 * dt));
+    if (this.fixed) this.pivot.lerp(this.fixed, context.paused ? 1 : 1 - Math.exp(-12 * dt));
     else if (target) {
       if (!this.initialised || context.jumped) { this.pivot.copy(target.world); this.initialised = true; }
       else this.pivot.copy(target.world);
@@ -140,8 +140,8 @@ export class OrbitController extends Controller {
 export class BirdseyeController extends Controller {
   constructor(fov) { super(fov); this.zoom = 1; this.center = null; }
   inputs() {
-    const wheel = e => { if (fromUi(e)) return; e.preventDefault(); this.zoom = Math.max(1, Math.min(60, this.zoom * Math.exp(-e.deltaY * 0.0015))); };
-    const dbl = e => { if (!fromUi(e)) this.zoom = 1; };
+    const wheel = e => { if (fromUi(e)) return; e.preventDefault(); this.hooks?.redraw?.(); this.zoom = Math.max(1, Math.min(60, this.zoom * Math.exp(-e.deltaY * 0.0015))); };
+    const dbl = e => { if (!fromUi(e)) { this.zoom = 1; this.hooks?.redraw?.(); } };
     return [['wheel', wheel, {passive: false}], ['dblclick', dbl]];
   }
   update(dt, context) {
@@ -149,7 +149,7 @@ export class BirdseyeController extends Controller {
     const fit = Math.max((b.sizeZ / 2 * 1.06 + 25) / tan, (b.sizeX / 2 * 1.06 + 25) / (tan * aspect)), distance = fit / this.zoom;
     const follow = this.zoom > 1.05 && target, desired = this.desired || (this.desired = new THREE.Vector3());
     if (follow) desired.copy(target.world); else desired.set(b.cx, 0, b.cz);
-    if (!this.center || context.jumped) this.center = desired.clone();
+    if (!this.center || context.jumped || context.paused) this.center = desired.clone();
     else { this.center.x = damp(this.center.x, desired.x, 8, dt); this.center.z = damp(this.center.z, desired.z, 8, dt); this.center.y = damp(this.center.y, desired.y, 8, dt); }
     this.camera.position.set(this.center.x, this.center.y + distance, this.center.z);
     this.camera.up.set(0, 0, -1); this.camera.lookAt(this.center.x, this.center.y, this.center.z);
@@ -171,7 +171,7 @@ class DriverController extends Controller {
   follow(dt, context) {
     const {target} = context;
     if (!target) { this.yaw = null; return false; }
-    const snap = this.yaw === null || context.jumped || target.driverNumber !== this.driver;
+    const snap = this.yaw === null || context.paused || context.jumped || target.driverNumber !== this.driver;
     this.driver = target.driverNumber;
     // Per-frame step is capped so one slow frame at high playback speed cannot swing the camera round in a single frame.
     const step = Math.min(0.12, context.replayDt) + 0.15 * dt;
@@ -253,7 +253,7 @@ export class TracksideController extends Controller {
       this.snap = true;
     }
     if (!this.valid) return setFrame(this.frame, false, PLACE_MESSAGE);
-    const maxFov = cfg.fov ?? 55, snap = this.snap || context.jumped;
+    const maxFov = cfg.fov ?? 55, snap = this.snap || context.paused || context.jumped;
     let message = null;
     if (cfg.target) this.rig.look(this.fixedAim, dt, context.replayDt, true, maxFov, false);
     else if (target) this.rig.look(target.world, dt, context.replayDt, snap, maxFov);
@@ -288,7 +288,7 @@ export class DirectorController extends Controller {
   }
   update(dt, context) {
     const {track, target} = context, vantages = this.vantagesFor(track, context.placed || []);
-    this.clock += dt;
+    if (!context.paused) this.clock += dt;
     if (!target) { const f = setFrame(this.frame, this.shot.kind === 'trackside' && this.rig.hasAim, noTargetText(context)); if (f.ok) { this.rig.apply(); f.message += ' Holding the shot.'; } return f; }
     if (context.jumped || target.driverNumber !== this.driver) { this.shot = newShot(); this.driver = target.driverNumber; this.carIndex = undefined; }
     const near = nearestIndexAround(track.center, target.world.x, target.world.z, this.carIndex);
@@ -301,7 +301,7 @@ export class DirectorController extends Controller {
     if (kind === 'trackside') {
       const v = vantages[this.shot.vantage];
       if (cut) this.rig.eye.set(v.world[0], v.world[1], v.world[2]);
-      this.rig.look(target.world, dt, context.replayDt, cut || context.jumped, this.config?.fov ?? 55);
+      this.rig.look(target.world, dt, context.replayDt, cut || context.paused || context.jumped, this.config?.fov ?? 55);
       this.rig.apply(); this.camera = this.rig.camera;
       sub = setFrame(this.frame, true, null, 15); sub.badge = `TV · ${v.label}`;
       return sub;

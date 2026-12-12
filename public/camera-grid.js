@@ -200,7 +200,8 @@ export const hudVisible = (config, frame) => Boolean(config?.hud && frame?.ok &&
 
 export class CameraGrid {
   // mapToSession(clientX, clientY) -> {x, y} session units under that point of the 2D map, or null (inverse of draw()).
-  constructor({grid, mapTile, addButton, motion, onChange, dots2d = null, mapToSession = () => null}) {
+  constructor({grid, mapTile, addButton, motion, onChange, redraw = () => {}, dots2d = null, mapToSession = () => null}) {
+    this.redraw = redraw;
     this.grid = grid; this.mapTile = mapTile; this.addButton = addButton; this.motion = motion; this.onChange = onChange; this.dots2d = dots2d; this.mapToSession = mapToSession;
     this.canvas = element('canvas', 'scene3d'); this.canvas.setAttribute('aria-label', '3D camera views (approximate track)');
     this.canvas.dataset.renderedFrames = '0'; this.canvas.dataset.visibleCars = '0'; this.canvas.dataset.tiles = '0'; this.canvas.dataset.status = 'loading';
@@ -307,6 +308,7 @@ export class CameraGrid {
   closePopovers() { for (const tile of this.tiles.values()) if (!tile.pop.hidden) { tile.pop.hidden = true; tile.settings.setAttribute('aria-expanded', 'false'); } }
 
   refresh() {
+    this.redraw();
     const list = this.state ? this.cameras() : [], ids = new Set(list.map(c => c.id));
     for (const [id, tile] of this.tiles) if (!ids.has(id)) { tile.controller?.detach(); tile.hudView?.dispose(); tile.el.remove(); this.tiles.delete(id); }
     if (this.maximized && this.maximized !== 'map' && !ids.has(this.maximized)) this.maximized = null;
@@ -444,7 +446,7 @@ export class CameraGrid {
       tile.controller?.detach();
       tile.controller = this.modules.createController(config.mode, config.fov);
       tile.controllerMode = config.mode;
-      tile.controller.attach(tile.el, {commit: viewpoint => this.change(tile.id, viewpoint)});
+      tile.controller.attach(tile.el, {redraw: this.redraw, commit: viewpoint => this.change(tile.id, viewpoint)});
     }
     tile.controller?.configure(config);
     if (this.Hud && !tile.hudView) tile.hudView = new this.Hud(tile.el);
@@ -483,6 +485,9 @@ export class CameraGrid {
     const sample = this.motion.time(at), time = sample.time, dt = this.lastAt === null ? 0 : Math.min(0.1, Math.max(0, (at - this.lastAt) / 1000));
     // A presentation-time discontinuity (seek, reset, source change) lets driver cameras snap instead of swinging round.
     const rawReplayDt = time === null || this.lastTime === null ? 0 : (time - this.lastTime) / 1000;
+    // Paused frames are drawn on demand. Apply any camera movement on that
+    // frame instead of relying on subsequent animation frames for damping.
+    const paused = state.source === 'history' && !state.playback.playing;
     const jumped = this.lastTime === null || rawReplayDt < -0.001 || rawReplayDt > Math.max(3, (state.playback?.speed || 1) * 0.5);
     const replayDt = jumped ? 0 : Math.max(0, rawReplayDt);
     this.lastAt = at; if (time !== null) this.lastTime = time;
@@ -500,7 +505,7 @@ export class CameraGrid {
       else {
         const target = pose ? tile.target : null, ctx = tile.context;
         if (target) { target.driverNumber = pose.driverNumber; target.abbreviation = car?.abbreviation; target.world = pose.world; target.heading = pose.heading; target.pitch = pose.pitch; target.stale = pose.stale; }
-        ctx.track = track; ctx.target = target; ctx.targetLabel = car?.abbreviation || (n === null ? '' : '#' + n); ctx.replayDt = replayDt; ctx.jumped = jumped; ctx.aspect = rect.width / Math.max(1, rect.height); ctx.placed = this.placed;
+        ctx.track = track; ctx.target = target; ctx.targetLabel = car?.abbreviation || (n === null ? '' : '#' + n); ctx.replayDt = replayDt; ctx.jumped = jumped; ctx.paused = paused; ctx.aspect = rect.width / Math.max(1, rect.height); ctx.placed = this.placed;
         frame = tile.controller.update(dt, ctx);
       }
       tile.frame = frame;
