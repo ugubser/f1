@@ -4,6 +4,7 @@ from pathlib import Path
 from math import sin, cos, pi, radians
 from random import Random
 import json
+import sys
 import bpy
 from mathutils import Vector as V, Matrix
 
@@ -464,7 +465,7 @@ flush("Ventilation slots   •   tiled gallery   •   luminaires")
 
 
 # Building frontages run left to right as seen from the street.
-def facade(a, b, floors, wall, step=3.12, luxury=False, balcony=True):
+def facade(a, b, floors, wall, step=3.12, luxury=False, balcony=True, terrace=False):
     u = unit(b - a)
     front = -left(u)
     L = (b - a).length
@@ -472,12 +473,18 @@ def facade(a, b, floors, wall, step=3.12, luxury=False, balcony=True):
     w = L / count
     for f in range(floors):
         p = a + Z * (f * step) + front * 0.08
-        span(p + Z * 0.12, p + u * L + Z * 0.12, 1.9 if balcony else 0.43, 0.24, plaster)
+        span(
+            p + Z * 0.12,
+            p + u * L + Z * 0.12,
+            3.68 if terrace else 1.9 if balcony else 0.43,
+            0.24,
+            plaster,
+        )
         if balcony:
             for z in [0.4, 0.92, 1.07]:
                 span(
-                    p + front * 0.89 + Z * z,
-                    p + u * L + front * 0.89 + Z * z,
+                    p + front * (1.69 if terrace else 0.89) + Z * z,
+                    p + u * L + front * (1.69 if terrace else 0.89) + Z * z,
                     0.044,
                     0.055,
                     iron if luxury else steel,
@@ -485,12 +492,27 @@ def facade(a, b, floors, wall, step=3.12, luxury=False, balcony=True):
         for j in range(count):
             c = p + u * (j + 0.5) * w
             box(c + Z * step * 0.47, w * 0.78, 0.11, step * 0.76, choice(glasses), u)
-            box(c + front * 0.09 + Z * step * 0.47, 0.065, 0.09, step * 0.76, plaster, u)
+            box(
+                c + front * 0.09 + Z * step * 0.47, 0.065, 0.09, step * 0.76, plaster, u
+            )
             if balcony:
-                box(c + front * 0.43 + u * (w * 0.5) + Z * (step * 0.5), 0.18, 1, step, wall, u)
+                box(
+                    c
+                    + front * (0.81 if terrace else 0.43)
+                    + u * (w * 0.5)
+                    + Z * (step * 0.5),
+                    0.18,
+                    1.68 if terrace else 1,
+                    step,
+                    wall,
+                    u,
+                )
                 for k in range(1, 6 if luxury else 3):
                     box(
-                        c + front * 0.89 + u * w * (k / (6 if luxury else 3) - 0.5) + Z * 0.67,
+                        c
+                        + front * (1.69 if terrace else 0.89)
+                        + u * w * (k / (6 if luxury else 3) - 0.5)
+                        + Z * 0.67,
                         0.037,
                         0.045,
                         0.83,
@@ -507,7 +529,9 @@ def facade(a, b, floors, wall, step=3.12, luxury=False, balcony=True):
                         plaster,
                         u,
                     )
-                box(c + Z * step * 0.88 + front * 0.13, w * 0.91, 0.48, 0.19, plaster, u)
+                box(
+                    c + Z * step * 0.88 + front * 0.13, w * 0.91, 0.48, 0.19, plaster, u
+                )
                 if rng.random() < 0.3:
                     box(
                         c + Z * step * 0.77 + front * 0.44,
@@ -518,17 +542,21 @@ def facade(a, b, floors, wall, step=3.12, luxury=False, balcony=True):
                         u,
                     )
                 if rng.random() < 0.32:
-                    box(c + front * 0.93 + Z * 0.73, w * 0.44, 0.26, 0.22, terracotta, u)
+                    box(
+                        c + front * 0.93 + Z * 0.73, w * 0.44, 0.26, 0.22, terracotta, u
+                    )
                     box(c + front * 0.93 + Z * 0.9, w * 0.48, 0.3, 0.2, choice(leaf), u)
 
 
-def block(a, b, depth, floors, wall, step=3.12, luxury=False, foundation=12):
+def block(
+    a, b, depth, floors, wall, step=3.12, luxury=False, foundation=12, terrace=False
+):
     u = unit(b - a)
     inward = left(u) * depth
     p = [a, b, b + inward, a + inward]
     H = floors * step
     solid([q - Z * foundation for q in p], [q + Z * H for q in p], wall, stone)
-    facade(a, b, floors, wall, step, luxury)
+    facade(a, b, floors, wall, step, luxury, terrace=terrace)
     for x, y in [(p[1], p[2]), (p[3], p[0])]:
         facade(x, y, floors, wall, step, False, False)
     for v, w in ring(p):
@@ -640,20 +668,18 @@ fronts = [
     pt(x, y, 17.25)
     for x, y in [(135, -79), (171, -79), (201, -80), (216, -86), (222, -97), (226, -122), (225, -149)]
 ]
-for k, (a, b) in enumerate(zip(fronts, fronts[1:])):
+for a, b in zip(fronts, fronts[1:]):
     a, b = b, a
     u = unit(b - a)
-    block(a, b, 23, 5, plaster, 3.57, True)
+    block(a, b, 23, 5, plaster, 3.57, True, terrace=True)
     c = (a + b) * 0.5 + Z * 18.11
     box(c, (a - b).length, 2, 1.3, iron, u)
-    if k == 1:
-        label("F A I R M O N T     •     M O N T E   C A R L O", c - left(u) * 1.04, u, 0.97)
     for j in range(int((a - b).length / 4)):
         q = a + u * (j * 4 + 2) + Z * 19.45 + left(u) * 2
         rod(q - Z * 1.5, q, 0.045, steel)
         rod(q, q + Z * 0.72, 1.91, white, 12, 0.05)
 # Street frontage above the split in the roads, with light blue balconies.
-block(pt(205, -144, 12), pt(198, -132, 12), 17, 10, stucco[4], 3.08, True)
+apartments = block(pt(205, -144, 12), pt(198, -132, 12), 17, 10, stucco[4], 3.08, True)
 block(pt(151, -112, 24), pt(129, -161, 24), 14, 5, ivory, 3.35, True)
 block(pt(145, -211, 20), pt(130, -214, 20), 17, 14, stucco[0], 3.15, True)
 for i in range(1165, 1246):
@@ -666,6 +692,13 @@ rod(p - Z * 2, p, 4.18, stone, 36)
 rod(p, p + Z * 0.32, 4.32, plaster, 36)
 rod(p + Z * 0.32, p + Z * 0.4, 4, leaf[1], 36)
 flush("Les Spélugues   •   terraces & island")
+
+
+sys.path.insert(0, str(root))
+from fairmont import detail
+
+detail(sys.modules[__name__], fronts, apartments)
+sys.path.pop(0)
 
 
 def animated_batch(name, kind, motion):
@@ -1153,6 +1186,8 @@ for a, b, side in turns:
         def tyre(i):
             return delta + side * (0.38 - 1.83 * cos(2 * pi * (i - start) / (end - start)))
 
+        if a == 1183:  # Continuous rubber wear in the Fairmont asphalt shader.
+            continue
         for i in range(start, end):
             rr, ss = tyre(i), tyre(i + 1)
             dz = 0.002 + 0.00068 * k
@@ -1181,7 +1216,13 @@ for i in range(10):
     plant(Palm, pt(214, -104 - i * 2, 16.1), uniform(0.65, 1.2))
 group("10   /   Street furniture & terraces")
 # Balconies at Mirabeau and the terraces overlooking the switchback.
-block(pt(166, -205, 19), pt(134, -210, 19), 17, 7, stucco[2], 3.15, True)
+mirabeau = block(pt(166, -205, 19), pt(134, -210, 19), 17, 7, stucco[2], 3.15, True)
+facade(mirabeau[2], mirabeau[3], 7, stucco[2], 3.15, True)
+# Plant the retaining bank below the hotel entry, at the height of the street.
+for k in range(16):
+    plant(Shrub, pt(165.5, -84 - k * 1.05, 20.12), uniform(1.24, 1.76))
+for k in range(4):
+    plant(Palm, pt(164.6, -85 - k * 4.1, 20.18), uniform(.67, .92))
 flush("Mirabeau   •   terraces")
 group("11   /   Riviera daylight")
 sky = bpy.data.worlds.new("June sky")

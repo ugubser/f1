@@ -2,7 +2,7 @@ extends "res://dashboard.gd"
 const ROWS := [
 	["B   /   C", "Race or tour, cycle race camera"],
 	["1 – 9   /   ←  →", "Viewpoints, previous or next driver"],
-	["F", "Jump to Fairmont at 0:44.5"],
+	["0   /   F", "Ferrari close-up, Fairmont overview"],
 	["J   /   K   /   L", "Seek ±5 s, toggle estimated lines"],
 	["Drag", "Orbit the focus point"],
 	["Shift + drag", "Pan the camera"],

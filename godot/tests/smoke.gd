@@ -40,6 +40,18 @@ func run():
 		var kind: int = scenery.materials.find(material)
 		kinds[kind] = kinds.get(kind, 0) + 1
 	check(kinds.size() == scenery.TYPES.size() and kinds.get(3) == 8, "Missing animated batches")
+	var detailed := 0
+	for obj in viewer.get_node("MonteCarlo").get_children():
+		if obj.name.begins_with("Fairmont"):
+			detailed += 1
+			var surface: ShaderMaterial = obj.material_override
+			for key in ["asphalt", "plaster"]:
+				for suffix in ["", "_normal", "_rough"]:
+					check(
+						surface.get_shader_parameter(key + suffix) is Texture2D,
+						"Missing scanned texture"
+					)
+	check(detailed > 0, "No Fairmont surfaces")
 	var trees := 0
 	var invalid := 0
 	for batch in viewer.foliage:
@@ -50,7 +62,7 @@ func run():
 				var pose := instances.get_instance_transform(i)
 				if not pose.is_finite() or is_zero_approx(pose.basis.determinant()):
 					invalid += 1
-	check(trees == 969 and invalid == 0, "Incomplete planting or missing transforms")
+	check(trees == 989 and invalid == 0, "Incomplete planting or missing transforms")
 	for i in viewer.presets.size():
 		press(viewer, KEY_1 + i)
 		check(viewer.preset == i and viewer.camera.transform.is_finite(), "Invalid preset")
@@ -141,5 +153,15 @@ func run():
 	for i in 4:
 		press(viewer, KEY_G)
 		check(viewer.profile == (i + 1) % 4, "Quality selection")
+		var high: bool = viewer.profile == 3 and viewer.forward_plus
+		check(
+			viewer.env.ssr_enabled == high and viewer.env.ssil_enabled == high,
+			"High renderer features"
+		)
+		if high:
+			for port in viewer.screens.ports:
+				check(
+					port.scaling_3d_scale == 1.0 and viewer.env.ssao_enabled, "Native High profile"
+				)
 	print("Monaco checks completed, failures = ", failures)
 	quit(1 if failures else 0)

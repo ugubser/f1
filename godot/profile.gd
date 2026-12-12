@@ -17,13 +17,14 @@ func description(view) -> String:
 	var dimensions: Vector2i = view.get_window().size
 	var motion := "animated" if view.scenery.enabled else "static"
 	return (
-		"%s · %s · %d × %d · %s"
+		"%s · %s · %d × %d · %s · %s"
 		% [
 			layout,
 			view.PROFILES[view.profile],
 			dimensions.x,
 			dimensions.y,
-			motion if layout != "Map" else "2D"
+			motion if layout != "Map" else "2D",
+			"Forward+" if view.forward_plus else RenderingServer.get_current_rendering_method()
 		]
 	)
 

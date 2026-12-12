@@ -126,6 +126,9 @@ func _input(event):
 		view.set_quality(int(hit.get_slice("/", 1)))
 	elif hit == "scenery":
 		view.act("scenery")
+	elif hit == "profile_fairmont":
+		close()
+		view.act("profile_fairmont")
 	elif hit == "profile":
 		close()
 		view.benchmark.start(view)
@@ -280,7 +283,14 @@ func draw_settings(at: Vector2):
 			true
 		)
 	else:
-		label(at + Vector2(30, 365), "Start playback to measure frame times.", 15, MUTED)
+		label(at + Vector2(30, 365), "Play to profile this view.", 15, MUTED)
+	if view.race.native and api.loaded and not api.busy and api.motion.state.playback.speed == 1:
+		chip(
+			"profile_fairmont",
+			Rect2(at + Vector2(259, 337), Vector2(164, 42)),
+			"Fairmont test",
+			false
+		)
 	if view.benchmark.report:
 		label(at + Vector2(30, 413), view.benchmark.scene, 15, MUTED)
 		label(at + Vector2(30, 441), view.benchmark.report, 16, GREEN, true)

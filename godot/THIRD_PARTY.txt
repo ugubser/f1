@@ -50,6 +50,12 @@ Mapzen terrain tiles on AWS (https://registry.opendata.aws/terrain-tiles/). Heig
 * United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
   courtesy of the U.S. Geological Survey.
 
+Fairmont materials and reflection lighting
+Poly Haven assets released under CC0 1.0 (https://polyhaven.com/license).
+Asphalt 02, 1K diffuse, normal and roughness maps (https://polyhaven.com/a/asphalt_02).
+Rough Plaster 03, 1K diffuse, normal and roughness maps (https://polyhaven.com/a/rough_plaster_03).
+Piazza Bologni, 2K HDR environment (https://polyhaven.com/a/piazza_bologni).
+
 Car paint
 Selected logo paths from Simple Icons (https://simpleicons.org/) 16.40.0 (CC0). Brands retain their respective rights. This project is unofficial and has no affiliation with Formula 1, teams or sponsors.
 

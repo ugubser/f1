@@ -18,4 +18,4 @@ if [ -z "$GODOT" ]; then
     exit 1
 fi
 "$GODOT" --headless --editor --path . --import
-exec "$GODOT" --path .
+exec "$GODOT" --path . "$@"

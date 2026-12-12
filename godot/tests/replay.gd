@@ -80,6 +80,28 @@ func run():
 				race.models[16].position.distance_to(viewer.path[1208]) < 20,
 				"Wrong hairpin alignment"
 			)
+	var sf24 = race.models[16]
+	check(sf24.mesh == race.models[55].mesh, "Different meshes for the two SF-24s")
+	check(
+		sf24.material_override.get_shader_parameter("decals").get_width() == 4096,
+		"Atlas resolution"
+	)
+	check(sf24.material_override != race.models[55].material_override, "Shared race numbers")
+	viewer.act("profile_fairmont")
+	await wait_for_state()
+	check(
+		viewer.benchmark.running and motion.state.playback.playing, "Fairmont profile did not start"
+	)
+	viewer.act("portrait")
+	await wait_for_state()
+	check(
+		race.time == base + 42000 and not motion.state.playback.playing, "Portrait pause and seek"
+	)
+	check(
+		not race.following and viewer.camera.fov == 47 and not viewer.benchmark.running,
+		"Portrait camera"
+	)
+	check(viewer.camera.position.distance_to(sf24.position) < 9, "Missed the Ferrari")
 	viewer.act("fairmont")
 	await wait_for_state()
 	check(race.time == base + 44500 and not race.following, "Fairmont bookmark")

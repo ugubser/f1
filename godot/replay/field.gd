@@ -45,6 +45,11 @@ func setup(path: PackedVector3Array, pit: Array):
 
 
 func build_models():
+	var contact := PlaneMesh.new()
+	contact.size = Vector2(6.4, 2.8)
+	var shade := ShaderMaterial.new()
+	shade.shader = preload("res://art/cars/contact.gdshader")
+	contact.material = shade
 	for pair in TEAMS:
 		var mesh = load("res://art/cars/" + pair + ".res")
 		for number in pair.split("-"):
@@ -53,6 +58,13 @@ func build_models():
 			car.visible = false
 			var paint := ShaderMaterial.new()
 			paint.shader = PAINT
+			paint.set_shader_parameter("sf24", pair == "16-55")
+			var shadow := MeshInstance3D.new()
+			shadow.mesh = contact
+			shadow.position.y = -0.007
+			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			shadow.visibility_range_end = 65
+			car.add_child(shadow)
 			paint.set_shader_parameter("decals", load("res://art/cars/" + number + ".png"))
 			car.material_override = paint
 			models[int(number)] = car

@@ -1,6 +1,16 @@
-# F1 Replay in Godot · 0.5.0
+# F1 Replay in Godot · 0.5.5
 
 The viewer starts offline above Fairmont. Choose **Sessions** to browse completed races by season and circuit. The API supplies the list from 2023 through the current year. Monte Carlo 2024 opens the native Monaco scene. Other races and live timing use their own 2D map and standings. A map needs a reference lap from that session. The offline circuit tour lasts about 137 seconds at 1×.
+
+### Review G5.5 at Fairmont
+
+1. Open **Race replay** for Monaco 2024 with **B**. For the comparison, use the single pane layout. Press **P** and select **High**, then close Settings. Press **0** to pause the field at 0:42 with a trackside view of Leclerc. Press **H** for an unobstructed view.
+2. Drag to orbit the car. **1** restores the overhead view at the same instant. **F** jumps to 0:44.5. **C** returns to the assigned driver. The fixed camera leaves each pane’s driver and telemetry selection intact.
+3. At 1×, open **P** and choose **Fairmont test**. It returns the active lens to the 0:42 bookmark and plays the race. After a one-second warmup it measures ten seconds of frame intervals and shows FPS, median and p95. Playback continues when the report opens. Use the same single pane, window dimensions, quality and scenery motion on both machines. Repeat after shaders have warmed up. Compare frame times against 16.7 ms for 60 FPS. The software renderer used for development cannot predict either GPU’s performance.
+
+The new scenery covers the hairpin. Hotel room layouts, the garden, temporary track furniture, spectators, lighting and vehicle trim are visual estimates. The [hotel terrace view](https://www.senategrandprix.com/uploads/tickets/1/fairmont13.jpg) and [2024 trackside photograph](https://formula1-data.com/media/53088) informed the reconstruction. No photo pixels are part of the meshes or paint. The hotel guests and marshals have fixed poses. G5 motion still drives the existing animated spectators and vegetation.
+
+The local asphalt and masonry shaders use [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [Rough Plaster 03](https://polyhaven.com/a/rough_plaster_03) with colour, OpenGL normal and roughness maps. [Piazza Bologni](https://polyhaven.com/a/piazza_bologni) supplies only the reflection environment. The visible sky remains procedural. All three assets use [Poly Haven’s CC0 licence](https://polyhaven.com/license).
 
 ### See the scenery move
 
@@ -44,6 +54,7 @@ To use the local Node server, start it as described in the [project README](../R
 | F11 | Toggle application full screen |
 | Left or right arrow | Previous or next driver by classification in the race, previous or next viewpoint in the tour |
 | C, or click the camera badge | Chase, onboard and overhead. Returns to chase from a fixed or free view |
+| 0 | Pause at the trackside Ferrari portrait, 42 seconds into Monaco 2024 |
 | F | Pause at Fairmont, 44.5 seconds into the replay |
 | J / K | Seek back or forward five race seconds |
 | L | Toggle server-estimated 3D lines where supplied |
@@ -60,13 +71,13 @@ To use the local Node server, start it as described in the [project README](../R
 
 In race mode, moving the camera leaves playback running. Seeking pauses the API clock. The minimap shows recorded positions, with a white ring around the selected car. Each pane’s speed and gear refer to its assigned driver, including in a fixed view. Telemetry is held only within the API freshness limits. Stale cars turn grey. Missing samples and long gaps hide cars. The follow camera holds its last view if the selected car disappears.
 
-The viewer maps the session’s horizontal coordinates into the same local frame as the Blender survey. Height and heading come from the nearest main road or pit lane segment. Optional estimated offsets apply only to the 3D models and the cameras following them. Recorded points are approximate. Nearby cars can still overlap and buildings or the tunnel roof can obstruct a camera. The car meshes and paint use the browser client’s standard 2024 designs, including individual numbers. They do not cover every special event livery.
+The viewer maps the session’s horizontal coordinates into the same local frame as the Blender survey. Height and heading come from the nearest main road or pit lane segment. Optional estimated offsets apply only to the 3D models and the cameras following them. Recorded points are approximate. Nearby cars can still overlap and buildings or the tunnel roof can obstruct a camera. The cars use the project’s original 2024 designs. For numbers 16 and 55 the native viewer adds a shared detailed SF-24 mesh, individual 4096 × 2048 paint maps and separate surface finishes. Some sponsor marks and race-specific trim remain approximate.
 
 ## What to review
 
-Check **Settings** for version 0.5.0 and the configured backend. On the M1 Ultra, start in **Auto**. During playback press **P** and select **Profile for 10 seconds**. After a one-second warmup the viewer measures wall-clock frame intervals and reopens Settings with average FPS, median and 95th percentile frame times. Repeat on the same section at the same resolution with Single, Grid and Focus. To isolate animation cost, choose Balanced, record one run, toggle **N** and repeat. The profile identifies whether motion was enabled. For a steady 60 FPS, look for frame times near 16.7 ms. The free camera can pass through scenery.
+Check **Settings** for version 0.5.5 and the configured backend. On the M1 Ultra, start in **Auto**. During playback press **P** and select **Profile for 10 seconds**. After a one-second warmup the viewer measures wall-clock frame intervals and reopens Settings with average FPS, median and 95th percentile frame times. Repeat on the same section at the same resolution with Single, Grid and Focus. To isolate animation cost, choose Balanced, record one run, toggle **N** and repeat. The profile identifies whether motion was enabled. For a steady 60 FPS, look for frame times near 16.7 ms. The free camera can pass through scenery.
 
-The Mobile renderer targets Metal on macOS. Auto budgets roughly 1080p for the 3D scene while leaving controls sharp. It samples frame rate every 2.5 seconds and reduces resolution below 52 FPS, then recovers above 56 FPS. It can also drop 2× MSAA. Eco lowers the pixel budget, vegetation range and shadow distance. High allows a larger render target, 4× MSAA and distant vegetation. The 60 FPS cap is a target. The original tour was reviewed on Apple silicon. Replay performance still needs a Mac check.
+The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100% of the render target size, with 4× MSAA, ambient occlusion, screen-space indirect lighting and reflections. These effects depend on what's visible to each camera. **Balanced** retains ambient occlusion. **Auto** targets a 1080p pixel budget, reduces resolution below 52 FPS and recovers above 56 FPS. It drops ambient occlusion and 2× MSAA below 90% adaptive scale. **Eco** lowers the pixel budget, vegetation range and shadow distance. Use `./godot/Run\ Monaco.command --rendering-method mobile` to try the lighter renderer without the Forward+ effects. The 60 FPS cap is a target. Apple silicon and RTX frame times still need measurement.
 
 ## Milestones
 
@@ -78,6 +89,7 @@ The Mobile renderer targets Metal on macOS. Auto budgets roughly 1080p for the 3
 | G4 · Multiple views | **Reviewed on Mac.** One to four synchronized panes, driver selection, telemetry and local preferences. M1 Ultra frame times remain to be measured. |
 | G4.5 · Native interface | **Reviewed on Mac.** Browse seasons and circuits, open replay or live timing, inspect settings and run a frame profile. Real upstream live behaviour remains to be checked during a session. |
 | G5 · Scenery animation | **Implemented for Monaco.** Check flags, foliage, moorings, water and crowds at rest and during playback. Apple silicon frame times remain to be measured. |
+| G5.5 · Fairmont | Review the Ferrari, scanned materials, nearby buildings and street furniture in High. Compare the same short replay on Apple silicon and RTX before expanding. |
 | G6 · Las Vegas | Validate the same asset pipeline at night. |
 | G7 · Browser companion | Verify synchronized control of a shared replay view from the browser. |
 | G8 · Remaining tracks | Expand after the performance and alignment checks pass. |
@@ -101,7 +113,7 @@ godot --path godot --script tests/smoke.gd -- "$work"
 
 The extractor converts Blender coordinates to east, up and south in metres. It exports six cameras, the 3,277 camera positions and corner markers. It groups surfaces into 110 m cells, preserves hard edges and encodes the material palette in vertex colours. The baker shares plant meshes across 66 m cells. Blender point attributes store local cloth coordinates, yacht pivots and spectator movement weights. The baker maps them to mesh UVs, then sets matching boundaries at 85 metres for the detailed and distant crowds. Three additional close-ups are defined in the native viewer. The shaders approximate the Blender materials, gallery lighting and water in real time. The scene is an architectural interpretation with simplified buildings, surfaces and lighting. It does not claim survey accuracy.
 
-Commit the packed scene and metadata together. Keep the intermediate triangle stream and test captures outside Git. The same smoke test without capture arguments runs headlessly with `godot --headless --path godot --script tests/smoke.gd`. Use a rendering driver to check all 969 instance transforms and capture the nine views and road-level tour.
+Commit the packed scene and metadata together. Keep the intermediate triangle stream and test captures outside Git. The same smoke test without capture arguments runs headlessly with `godot --headless --path godot --script tests/smoke.gd`. Use a rendering driver to check all 989 instance transforms and capture the nine views and road-level tour.
 
 Run `godot --path godot --script tests/scenery.gd` with a graphics driver to check rendered pixels at identical, changed and rewound animation times, and with motion disabled. The test also renders the same four cameras with both settings and reports draw calls and frame times. The short sample is a regression check. Use the ten-second in-app profile on your own GPU to judge playback performance.
 
@@ -127,6 +139,16 @@ NODE_PATH="$work/node_modules" node godot/tools/cars.mjs "$work/geometry"
 godot --headless --path godot --script tools/cars.gd -- "$work/geometry"
 godot --headless --editor --path godot --import
 ```
+
+### Cycles reference
+
+With the geometry directory from the car conversion above, run the following command from the repository root. To rebuild only the Ferrari, append `Ferrari` to the Node conversion command and use an empty geometry directory.
+
+```sh
+blender -b blender/monaco/output/MonteCarlo.blend --python-exit-code 1 -P godot/tools/fairmont_cycles.py -- "$work/geometry/16-55.bin" "$work/Fairmont-Cycles.png"
+```
+
+This CPU still puts the shared SF-24 mesh in the captured position of number 16 at 0:42. It uses the same camera and asphalt scan, with the Blender master’s sun and path-traced lighting. It omits the rest of the field, uses a simplified car shader and leaves the master untouched.
 
 ## Optional macOS build
 

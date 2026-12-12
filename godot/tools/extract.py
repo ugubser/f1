@@ -41,6 +41,18 @@ def write_array(f, data):
     f.write(data.tobytes())
 
 
+# Quantized finish IDs for the close-up material, separate from glass and lamps.
+FINISH = {
+    "Aggregate": 0.10,
+    "Limewash": 0.20,
+    "Limestone": 0.20,
+    "Ivory limestone": 0.20,
+    "Galvanised": 0.74,
+    "Stainless steel": 0.74,
+    "Lacquered iron": 0.74,
+}
+
+
 def bake():
     meshes = defaultdict(list)
     cameras = []
@@ -135,6 +147,20 @@ def bake():
                 cells = np.floor(centers[:, [0, 2]] / 110).astype(int)
                 if obj.type == "FONT":
                     cells += 1000
+            # Limit the six-map shader to nearby surfaces. Keep one vertex layout
+            # and the existing spatial culling bins for both sets of triangles.
+            if not (
+                water
+                or repeated
+                or kind
+                or obj.get("distant_crowd")
+                or obj.type == "FONT"
+            ):
+                finishes = np.array([FINISH.get(mtl.name, 0) for mtl in m.materials])
+                nearby = np.linalg.norm(centers[:, [0, 2]] - [191, -108], axis=1) < 68
+                detail = nearby & (finishes[mid] > 0)
+                rgba[detail, 3] = finishes[mid[detail]]
+                cells[detail, 0] += 2000
             # Drop tiny hidden components. Preserve road lines and lettering.
             keep = areas > (1e-6 if obj.type == "FONT" else 0.00015)
             if obj.type == "FONT":
@@ -172,6 +198,8 @@ def bake():
                     if obj.type == "FONT"
                     else "Seats"
                     if obj.get("distant_crowd")
+                    else "Fairmont"
+                    if cells[ids[0], 0] > 1900
                     else kind or "City"
                 )
                 meta = json.dumps(

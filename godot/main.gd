@@ -6,6 +6,8 @@ const SPEEDS := [0.5, 1.0, 2.0]
 const TOUR_RATE := 24.0
 const PROFILES := ["Auto", "Eco", "Balanced", "High"]
 var camera := Camera3D.new()
+var env := Environment.new()
+var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 var sun := DirectionalLight3D.new()
 var hud := Hud.new()
 var race := preload("res://replay/field.gd").new()
@@ -61,7 +63,9 @@ func _ready():
 	var city: Node3D = load("res://art/monaco.scn").instantiate()
 	add_child(city)
 	for mesh in city.get_children():
-		if mesh is MultiMeshInstance3D:
+		if mesh.name.begins_with("Fairmont"):
+			mesh.material_override = preload("res://art/fairmont/stone.tres")
+		elif mesh is MultiMeshInstance3D:
 			foliage.append(mesh)
 	daylight()
 	camera.far = 5500
@@ -85,20 +89,23 @@ func _ready():
 
 
 func daylight():
-	var env := Environment.new()
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("3374c5")
-	sky.sky_horizon_color = Color("cde4f4")
-	sky.sky_curve = 0.28
-	sky.ground_horizon_color = sky.sky_horizon_color
+	var sky := ShaderMaterial.new()
+	sky.shader = preload("res://art/fairmont/daylight.gdshader")
+	sky.set_shader_parameter("courtyard", preload("res://art/fairmont/piazza_bologni_2k.hdr"))
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("deeaff")
-	env.ambient_light_energy = 0.72
+	env.ambient_light_energy = 0.38
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.35
+	env.ssao_light_affect = 0.43
+	env.ssil_intensity = 0.38
+	env.ssr_max_steps = 48
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.1
+	env.tonemap_exposure = 1.02
 	env.tonemap_white = 2.2
 	env.fog_enabled = true
 	env.fog_light_color = Color("bfd9f1")
@@ -109,8 +116,8 @@ func daylight():
 	add_child(world)
 	add_child(sun)
 	sun.look_at(Vector3(-375, -555, 230))
-	sun.light_color = Color("fff3da")
-	sun.light_energy = 1.22
+	sun.light_color = Color("fff3e6")
+	sun.light_energy = 1.45
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
@@ -121,6 +128,12 @@ func apply_quality():
 	var max_height: float = [1080, 800, 1080, 1600][profile]
 	var cap := minf(1.0, max_height / sqrt(float(pixels.x) * pixels.y * 9 / 16))
 	get_viewport().scaling_3d_scale = maxf(0.25, cap * (auto_scale if profile == 0 else 1.0))
+	if forward_plus:
+		env.ssao_enabled = profile >= 2 or (profile == 0 and auto_scale >= 0.9)
+		env.ssil_enabled = profile == 3
+		env.ssr_enabled = profile == 3
+		if profile == 3:
+			get_viewport().scaling_3d_scale = 1.0
 	var samples := Viewport.MSAA_2X
 	if profile == 1 or (profile == 0 and auto_scale < 0.9):
 		samples = Viewport.MSAA_DISABLED
@@ -254,6 +267,25 @@ func open_session(id: int):
 		select_view(preset)
 
 
+func fairmont_portrait(measure: bool):
+	var api = race.api
+	var run: int = api.generation
+	select_view(0)
+	# A fixed trackside lens, framed on the leader's recorded pass at 0:42.
+	camera.position = Vector3(197.847, 19.608, -100.756)
+	var aim := Vector3(190.206, 18.928, -98.203)
+	camera.look_at(aim)
+	camera.fov = 47.0
+	radius = camera.position.distance_to(aim)
+	store_camera()
+	var start := int(race.motion.state.playback.start)
+	await api.command({"action": "seek", "time": start + 42000})
+	if measure and run == api.generation and api.loaded:
+		await api.command({"action": "play"})
+		if run == api.generation and api.loaded and race.motion.state.playback.playing:
+			benchmark.start(self)
+
+
 func act(action: String):
 	if action in ["sessions", "settings"]:
 		hud.menu.open(action)
@@ -261,10 +293,15 @@ func act(action: String):
 	if action == "race":
 		open_session(-1 if race.api.active else 9523)
 		return
-	if action == "fairmont" and race.native and race.api.loaded and not race.api.busy:
-		select_view(0)
-		var start := int(race.motion.state.playback.start)
-		race.api.command({"action": "seek", "time": start + 44500})
+	if action in ["fairmont", "portrait", "profile_fairmont"]:
+		if not race.native or not race.api.loaded or race.api.busy:
+			return
+		if action == "fairmont":
+			select_view(0)
+			var start := int(race.motion.state.playback.start)
+			race.api.command({"action": "seek", "time": start + 44500})
+		else:
+			fairmont_portrait(action == "profile_fairmont")
 		return
 	if action == "fullscreen":
 		get_window().mode = (
@@ -395,6 +432,7 @@ func _unhandled_input(event):
 			KEY_J: "back",
 			KEY_K: "ahead",
 			KEY_F: "fairmont",
+			KEY_0: "portrait",
 			KEY_O: "sessions",
 			KEY_V: "layout",
 			KEY_TAB: "tab",
