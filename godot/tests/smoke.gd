@@ -1,0 +1,117 @@
+extends SceneTree
+## Run with --script tests/smoke.gd. Pass a capture directory after -- with a graphics driver.
+var failures := 0
+
+
+func check(condition: bool, message: String):
+	if not condition:
+		push_error(message)
+		failures += 1
+
+
+func _initialize():
+	run.call_deferred()
+
+
+func press(viewer, code: Key):
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	viewer._unhandled_input(event)
+
+
+func run():
+	var viewer = load("res://main.tscn").instantiate()
+	root.add_child(viewer)
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	var graphics := DisplayServer.get_name() != "headless"
+	if not graphics and not args.is_empty():
+		push_error("Rendering screenshots requires a graphics driver")
+		quit(1)
+		return
+	check(viewer.path.size() == 3277, "Incomplete tour")
+	check(viewer.presets.size() == 6, "Missing viewpoint")
+	var trees := 0
+	var invalid := 0
+	for batch in viewer.foliage:
+		var instances: MultiMesh = batch.multimesh
+		trees += instances.instance_count
+		if graphics:
+			for i in instances.instance_count:
+				var pose := instances.get_instance_transform(i)
+				if not pose.is_finite() or is_zero_approx(pose.basis.determinant()):
+					invalid += 1
+	check(trees == 969 and invalid == 0, "Incomplete planting or missing transforms")
+	for i in 6:
+		press(viewer, KEY_1 + i)
+		check(viewer.preset == i and viewer.camera.transform.is_finite(), "Invalid preset")
+		if not args.is_empty():
+			await RenderingServer.frame_post_draw
+			var image := root.get_texture().get_image()
+			check(image.save_png(args[0] + "/view" + str(i) + ".png") == OK, "Screenshot failed")
+	press(viewer, KEY_RIGHT)
+	check(viewer.preset == 0, "Preset wraparound")
+	var original: Transform3D = viewer.camera.transform
+	var focus: Vector3 = viewer.camera.position - viewer.camera.basis.z * viewer.radius
+	viewer.orbit(Vector2(12, 3))
+	viewer.zoom(0.5)
+	check(
+		(
+			viewer.free
+			and focus.is_equal_approx(
+				viewer.camera.position - viewer.camera.basis.z * viewer.radius
+			)
+		),
+		"Orbit focus drift"
+	)
+	press(viewer, KEY_R)
+	check(viewer.camera.transform.is_equal_approx(original), "Reset drift")
+	for i in viewer.path.size():
+		viewer.seek(i + 0.5)
+		check(viewer.camera.transform.is_finite(), "Invalid camera pose at %d" % i)
+		check(viewer.path[i].distance_to(viewer.path[i - 1]) < 1.1, "Discontinuous path at %d" % i)
+	press(viewer, KEY_SPACE)
+	viewer._process(1.0 / 24)
+	check(is_equal_approx(viewer.distance, 0.5), "Loop continuity")
+	press(viewer, KEY_T)
+	viewer._process(1.0 / 24)
+	check(is_equal_approx(viewer.distance, 2.5), "Double speed")
+	press(viewer, KEY_SPACE)
+	viewer._process(1.0 / 24)
+	check(not viewer.playing and is_equal_approx(viewer.distance, 2.5), "Pause")
+	viewer.seek(1208)
+	check(viewer.tour_location() == "Fairmont", "Blender marker is out of sync")
+	if not args.is_empty():
+		await RenderingServer.frame_post_draw
+		check(
+			root.get_texture().get_image().save_png(args[0] + "/tour.png") == OK,
+			"Tour screenshot failed"
+		)
+		var bar: Rect2 = viewer.hud.buttons.seek
+		var click := InputEventMouseButton.new()
+		click.position = bar.get_center()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = true
+		viewer.hud._input(click)
+		click.pressed = false
+		viewer.hud._input(click)
+		check(is_equal_approx(viewer.distance, 1638) and not viewer.playing, "Tour scrub")
+	press(viewer, KEY_SPACE)
+	viewer.zoom(0.85)
+	check(viewer.free and not viewer.playing and not viewer.touring, "Manual override")
+	# Isolate synthetic frame cadence from shader compilation and screenshot readbacks.
+	viewer.sample_time = 0.0
+	viewer.sample_frames = 0
+	viewer.auto_scale = 1.0
+	for i in 63:
+		viewer.sample_performance(0.04)
+	check(is_equal_approx(viewer.auto_scale, 0.9), "Auto never reduced resolution")
+	for i in 400:
+		viewer.sample_performance(1.0 / 60)
+	check(is_equal_approx(viewer.auto_scale, 1.0), "Auto did not recover")
+	for i in 4:
+		press(viewer, KEY_G)
+		check(viewer.profile == (i + 1) % 4, "Quality selection")
+	print("Monaco checks completed, failures = ", failures)
+	quit(1 if failures else 0)

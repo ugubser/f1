@@ -38,6 +38,8 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 - **D15 Street circuit review.** Start with Monaco, Las Vegas and Singapore. Use race photographs for visual reference and create original geometry and textures. Keep the three-city changes available for review before applying this technique elsewhere. See the [method, photo links and replay times](docs/STREET-CIRCUITS.md).
 - **D16 Compact header and replay default.** Keep the F1 Replay title and source controls in one row. This supersedes the default in D13 and D14. Enable estimated 3D lines whenever a loaded historical race supports them. A viewer can switch them off until changing race or source. Live timing and the 2D map keep the original positions.
 
+- **D17 Native scenery and replay (12 December 2026).** Keep the API, WebSocket server and browser client. Develop a separate Godot 4 client and version the five editable Blender studies on `godot-ui`. Leave the branch unmerged for review. Start with Monaco on a standard Apple silicon Mac. Review the native environment and camera controls first. The inspection camera can follow the Blender path without a server. Race playback will use authenticated, server-timed data under the existing motion policy. See the [native client milestones](godot/README.md#milestones).
+
 ## Engineering decisions (made autonomously)
 
 - **E1 One WebGL renderer with scissor viewports.** All camera tiles share one scene and one GPU context. Each tile renders its own camera into its own rectangle, which avoids duplicating geometry and the browser's limit on WebGL contexts.

@@ -2,6 +2,8 @@
 
 An API-first Formula 1 dashboard with historical OpenF1 replay and direct F1 subscription live timing. The included web UI is a client of the same API intended for native applications.
 
+For the native Apple silicon pilot, see [Monaco in Godot](godot/README.md). The scenery review runs independently of the server.
+
 ## Start locally
 
 Requires Node.js 22 or newer. Server and upstream F1 WebSockets use the pinned `ws` package; browsers use their native WebSocket API.
