@@ -45,7 +45,6 @@ export class LiveDelay {
     const first = this.entries[0]?.seq; if (first === undefined) return;
     for (let i = Math.max(0, shifted.seq + 1 - first); i < this.entries.length && this.entries[i].at <= cutoff; i++) shifted.run(this.entries[i]);
   }
-  // Keep the newest checkpoint at or before the window start and the journal after it.
   expire(now) {
     // Insertion order is access order, including requests at the same millisecond.
     for (const [delay, s] of this.views) {
@@ -53,6 +52,7 @@ export class LiveDelay {
       this.views.delete(delay);
     }
   }
+  // Keep the newest checkpoint at or before the window start and the journal after it.
   trim(now) {
     const start = now - this.retainMs; let oldest = 0;
     while (oldest + 1 < this.checkpoints.length && this.checkpoints[oldest + 1].at <= start) oldest++;

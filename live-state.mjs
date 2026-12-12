@@ -34,12 +34,12 @@ const entries=value=>Object.entries(value||{}).filter(([key])=>!forbidden.has(ke
 const integer=value=>Number.isInteger(Number(value))&&value!==null&&value!==''?Number(value):null;
 export class LiveState{
   constructor(){this.reset();}
-  reset(){this.raw={};this.stamps=new Map();this.points=new Map();this.lapStarts=new Map();this.pendingLaps=[];this.laps=[];this.reference=null;this.events=new Map();this.updatedAt=null;this.sessionEpoch=null;this.revision=0;}
+  reset(){this.raw={};this.stamps=new Map();this.points=new Map();this.lapStarts=new Map();this.pendingLaps=[];this.reference=null;this.events=new Map();this.updatedAt=null;this.sessionEpoch=null;this.revision=0;}
   // Independent copy for a time-shifted view. Point samples, events and the
   // reference lap are never mutated in place, so their entries can be shared.
   clone(){
     const c=new LiveState();
-    Object.assign(c,{raw:structuredClone(this.raw),stamps:new Map(this.stamps),points:new Map([...this.points].map(([k,v])=>[k,v.slice()])),lapStarts:new Map([...this.lapStarts].map(([k,v])=>[k,{...v}])),pendingLaps:this.pendingLaps.map(p=>({...p})),laps:[...this.laps],reference:this.reference,events:new Map(this.events),updatedAt:this.updatedAt,sessionEpoch:this.sessionEpoch,revision:this.revision});
+    Object.assign(c,{raw:structuredClone(this.raw),stamps:new Map(this.stamps),points:new Map([...this.points].map(([k,v])=>[k,v.slice()])),lapStarts:new Map([...this.lapStarts].map(([k,v])=>[k,{...v}])),pendingLaps:this.pendingLaps.map(p=>({...p})),reference:this.reference,events:new Map(this.events),updatedAt:this.updatedAt,sessionEpoch:this.sessionEpoch,revision:this.revision});
     return c;
   }
   fieldTime(path){return this.stamps.get(path)??null;}
@@ -100,7 +100,7 @@ export class LiveState{
   completeReference(){
     if(this.reference)return;
     for(const pending of this.pendingLaps){
-      if(pending.dirty||pending.done)continue;
+      if(pending.dirty)continue;
       const line=this.raw.TimingData?.Lines?.[pending.driver],prefix=`TimingData.Lines.${pending.driver}`;
       const duration=secondsFromF1(line?.LastLapTime?.Value),reported=this.fieldTime(prefix+'.LastLapTime.Value');
       if(!duration||reported===null||Math.abs(reported-pending.end)>5000||Math.abs(duration*1000-(pending.end-pending.start))>3000)continue;
@@ -112,7 +112,7 @@ export class LiveState{
       const ref=referenceLap(this.points.get(pending.driver)||[],[lap]);
       if(ref){this.reference={points:ref.points,lap,sectors:sectorsFromLap(ref.points,lap)};this.pendingLaps=[];return;}
     }
-    this.pendingLaps=this.pendingLaps.filter(p=>!p.done&&p.end>this.updatedAt-20*60*1000).slice(-60);
+    this.pendingLaps=this.pendingLaps.filter(p=>p.end>this.updatedAt-20*60*1000).slice(-60);
   }
   controlEvents(){
     for(const [key,row] of entries(this.raw.RaceControlMessages?.Messages)){
