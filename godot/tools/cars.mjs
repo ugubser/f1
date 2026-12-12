@@ -7,8 +7,11 @@ import {paintLivery} from '../../public/livery.js';
 import {sf24, raceTrim} from './ferrari.mjs';
 import {teamKey} from '../../public/teams.js';
 
-const {createCanvas, Path2D} = createRequire(import.meta.url)('@napi-rs/canvas');
-globalThis.Path2D = Path2D;
+const args = process.argv.slice(2);
+const geometryOnly = args.includes('--geometry-only');
+const [destination, team] = args.filter(arg => arg !== '--geometry-only');
+const canvasKit = geometryOnly ? null : createRequire(import.meta.url)('@napi-rs/canvas');
+if (canvasKit) globalThis.Path2D = canvasKit.Path2D;
 const entry = {
   Ferrari: [16, 55],
   McLaren: [4, 81],
@@ -23,7 +26,7 @@ const entry = {
 };
 const output = new URL('../art/cars/', import.meta.url);
 for (const [teamName, numbers] of Object.entries(entry)) {
-  if (process.argv[3] && teamName !== process.argv[3]) continue;
+  if (team && teamName !== team) continue;
   const ferrari = teamName === 'Ferrari';
   const key = ferrari ? 'ferrari' : teamKey({teamName}, 2024);
   const base = carGeometry(T, key);
@@ -40,10 +43,11 @@ for (const [teamName, numbers] of Object.entries(entry)) {
     size.writeUInt32LE(array.byteLength);
     return [size, Buffer.from(array.buffer)];
   });
-  await writeFile(process.argv[2] + '/' + numbers.join('-') + '.bin', Buffer.concat(data));
+  await writeFile(destination + '/' + numbers.join('-') + '.bin', Buffer.concat(data));
+  if (geometryOnly) continue;
   for (const number of numbers) {
     const width = ferrari ? 4096 : 1024;
-    const canvas = createCanvas(width, width / 2);
+    const canvas = canvasKit.createCanvas(width, width / 2);
     const context = canvas.getContext('2d');
     context.scale(width / 2048, width / 2048);
     paintLivery(context, key, number, null);

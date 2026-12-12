@@ -10,6 +10,9 @@ from mathutils import Vector as V, Matrix
 
 root = Path(__file__).resolve().parent
 out = root / "output"
+# The optional Cycles study has its own cropped master and detailed cast.
+study_dir = Path(sys.argv[-1]).resolve() if sys.argv[-2:-1] == ["--study-base"] else None
+visitors = [] if study_dir else None
 data = json.loads((out / "land.json").read_text())
 rng = Random(1929)
 uniform, choice = rng.uniform, rng.choice
@@ -697,7 +700,7 @@ flush("Les Spélugues   •   terraces & island")
 sys.path.insert(0, str(root))
 from fairmont import detail
 
-detail(sys.modules[__name__], fronts, apartments)
+detail(sys.modules[__name__], fronts, apartments, visitors)
 sys.path.pop(0)
 
 
@@ -1162,7 +1165,9 @@ for j in range(45):
     p = pt(191, -108, 19.96) + az(j * 2.399) * uniform(1.63, 3.61)
     for k in range(6):
         c = p + az(k) * 0.16
-        box(c, 0.16, 0.16, 0.115, choice([white, red, red, stucco[0]]))
+        color = choice([white, red, red, stucco[0]])
+        if not study_dir:
+            box(c, 0.16, 0.16, 0.115, color)
 for j in range(14):
     p = pt(211 + uniform(-2, 5), -108 - j * 1.46, 16)
     plant(Shrub, p, uniform(1.01, 1.92))
@@ -1351,4 +1356,10 @@ bpy.data.texts.load(str(root.parents[1] / "public/credits.html"), internal=True)
 if (root / "README.md").exists():
     bpy.data.texts.load(str(root / "README.md"), internal=True)
 bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=str(out / "MonteCarlo.blend"), compress=True)
+if study_dir:
+    sys.path.insert(0, str(root))
+    from study.base import crop
+
+    crop(scene, visitors, study_dir)
+else:
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "MonteCarlo.blend"), compress=True)

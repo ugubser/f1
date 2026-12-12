@@ -1,5 +1,7 @@
 # Monte Carlo | A circuit in the city
 
+For the standalone G5.6 Ferrari animation and five detailed views of Turn 6, open the [offline comparison](study/review/index.html) or read the [Fairmont close-up guide](study/README.md).
+
 This standalone Blender 4.5 study uses the 2024 Grand Prix layout. It has no dependency on a running replay server, external textures, scripts or add-ons when opened. The master scene and six PNG stills are versioned in the output directory. Intermediate survey files are generated locally.
 
 ## Review

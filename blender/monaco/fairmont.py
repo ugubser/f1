@@ -4,7 +4,7 @@ from math import pi
 from random import Random
 
 
-def detail(site, fronts, apartments):
+def detail(site, fronts, apartments, visitors=None):
     # This seed is local. Editing hotel occupancy must not move a tree elsewhere.
     rand = Random(55)
     box, rod, poly, mat = site.box, site.rod, site.poly, site.mat
@@ -34,6 +34,9 @@ def detail(site, fronts, apartments):
 
     def guest(p, u, marshal=False):
         n = -site.left(u)
+        if visitors is not None:
+            visitors.append([list(p), list(n), marshal])
+            return
         z = Z * rand.uniform(0.92, 1.08)
         shirt = coral if marshal else rand.choice(clothes)
         face = rand.choice(skin)
@@ -194,6 +197,8 @@ def detail(site, fronts, apartments):
         # Follow the steep drop between the incoming and outgoing roads.
         p = at(i, -5.46, 0.831)
         box(p, 0.023, 0.48, 0.017, site.stone, site.heading(i, 1))
+        if visitors is not None:
+            continue
         if i % 2 == 0:
             rosette(at(i, -6.07, 1.06), rand.uniform(0.55, 1.15))
         for j in range(6):
@@ -213,7 +218,7 @@ def detail(site, fronts, apartments):
                     ],
                     flower,
                 )
-    for k in range(24):
+    for k in range(24 if visitors is None else 0):
         rosette(
             site.pt(191, -108, 19.89) + az(k * pi / 12) * 3.16, rand.uniform(0.55, 1.35)
         )
