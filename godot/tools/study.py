@@ -6,6 +6,8 @@ import json
 import sys
 import struct
 import bpy
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -18,9 +20,66 @@ folder = art / "fairmont"
 placements = json.loads((dest / "placements.json").read_text())
 
 
+def ground_trees(instances):
+    """Seat the merged tree rows on the native terrain, including raised beds."""
+    survey = json.loads((dest / "monaco.json").read_text())
+
+    def index(points):
+        tree = KDTree(len(points))
+        for i, (x, _, south) in enumerate(points):
+            tree.insert((x, -south, 0), i)
+        tree.balance()
+        return tree
+
+    road, pit = index(survey["path"]), index(survey["pit"])
+    # The small Fairmont trees share a mesh with the hillside trees. Project
+    # onto their retaining beds too, but never onto a roof, road or barrier.
+    supports = (
+        "Relief   •",
+        "Les Spélugues   •",
+        "Jardins de la Petite Afrique",
+        "Fairmont · terraced walkway",
+    )
+    with bpy.data.libraries.load(str(dest / "native.blend")) as (src, dst):
+        dst.objects = [name for name in src.objects if name.startswith(supports)]
+    surfaces = []
+    for obj in dst.objects:
+        mesh = obj.data
+        surfaces.append(
+            BVHTree.FromPolygons(
+                [obj.matrix_world @ v.co for v in mesh.vertices],
+                [face.vertices[:] for face in mesh.polygons],
+            )
+        )
+    assert any(o.name.startswith("Relief") for o in dst.objects)
+    planted = []
+    for transform in instances:
+        x, height, south = transform[3]
+        scale = transform[2][1]
+        point = (x, -south, 0)
+        # Ignore vertical separation when testing the footprint. The original
+        # hairpin study extends over the downhill road past the camera crop.
+        radius = 0.69 * scale
+        if road.find(point)[2] < 5.4 + radius or pit.find(point)[2] < 3.2 + radius:
+            continue
+        hits = [
+            surface.ray_cast((x, -south, 1000), (0, 0, -1))[0] for surface in surfaces
+        ]
+        floor = max(hit.z for hit in hits if hit is not None)
+        # Keep already embedded roots. Sink the flared base into sloping soil.
+        transform[3][1] = min(height, floor - 0.12 * scale)
+        planted.append(transform)
+    print(
+        f"Planted {len(planted)} of {len(instances)} trees outside the road and pit lane"
+    )
+    return planted
+
+
 def batch(f, label, objects, geometry):
     key = "island_tree_01" if label == "Leaf_canopy" else label.partition("_")[2]
     instances = [pose(o) for o in objects] + placements.pop(key, [])
+    if label == "Leaf_canopy":
+        instances = ground_trees(instances)
     meta = json.dumps([label, instances, True]).encode()
     f.write(struct.pack("<I", len(meta)))
     f.write(meta)

@@ -20,6 +20,39 @@ func press(viewer, code: Key):
 	viewer._unhandled_input(event)
 
 
+# Check the actual packed transforms against the road and the bank after
+# Fairmont. Only a graphical driver retains MultiMesh instance transforms.
+func check_planting(viewer, roots: PackedVector3Array):
+	var road = viewer.race.road
+	var slope := AABB(Vector3(158, 7, -186), Vector3(32, 16, 37))
+	var faces := PackedVector3Array()
+	for item in viewer.get_node("MonteCarlo").get_children():
+		if (
+			item is MeshInstance3D
+			and item.name.begins_with("City")
+			and item.get_aabb().intersects(slope)
+		):
+			faces.append_array(item.mesh.get_faces())
+	var ground := TriangleMesh.new()
+	check(ground.create_from_faces(faces), "Missing bank at Portier")
+	var tested := 0
+	for p in roots:
+		var cell: Vector2i = road.cell_at(p)
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				for i in road.cells.get(cell + Vector2i(x, z), []):
+					var delta: Vector3 = p - road.line[i]
+					var clearance := 5.35 if i < road.main_size else 3.15
+					check(
+						Vector2(delta.x, delta.z).length() >= clearance, "Tree above road at %s" % p
+					)
+		if slope.has_point(p):
+			tested += 1
+			var hit := ground.intersect_segment(p + Vector3.UP * 2.0, p - Vector3.UP * 0.05)
+			check(not hit.is_empty(), "Unsupported tree on the descent at %s" % p)
+	check(tested >= 20, "Missing foliage on the bank after Fairmont")
+
+
 func run():
 	var viewer = load("res://main.tscn").instantiate()
 	viewer.preferences = ""
@@ -70,6 +103,7 @@ func run():
 	var trees := 0
 	var visitors := 0
 	var plants := 0
+	var roots := PackedVector3Array()
 	check(scenery.leaves.size() == 5, "Missing textured planting")
 	var invalid := 0
 	for batch in viewer.get_node("MonteCarlo").get_children():
@@ -105,8 +139,12 @@ func run():
 		if graphics:
 			for i in instances.instance_count:
 				var pose := instances.get_instance_transform(i)
+				if batch.name.begins_with("Leaf_canopy"):
+					roots.append(pose.origin)
 				if not pose.is_finite() or is_zero_approx(pose.basis.determinant()):
 					invalid += 1
+	if graphics:
+		check_planting(viewer, roots)
 	check(visitors >= 490 and plants >= 3961, "Missing Monaco details")
 	check(trees == 82 and invalid == 0, "Incomplete planting or missing transforms")
 	for i in viewer.presets.size():

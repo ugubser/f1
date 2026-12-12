@@ -19,7 +19,10 @@ void vertex() {
 
 void fragment() {
 	vec4 sample_color = texture(foliage, UV);
-	ALPHA = sample_color.a;
+	// The orthographic canopy slices include black cross-sections where the
+	// clip plane cut a branch. Let the adjacent slice show through there.
+	float visible = canopy ? smoothstep(0.001, 0.009, max(max(sample_color.r, sample_color.g), sample_color.b)) : 1.0;
+	ALPHA = sample_color.a * visible;
 	ALPHA_SCISSOR_THRESHOLD = canopy ? 0.29 : 0.42;
 	ALBEDO = sample_color.rgb * (canopy ? 1.22 : 0.92);
 	ROUGHNESS = 0.83;
