@@ -236,6 +236,40 @@ def strip(i, j, r, s, h, k, m):
     poly([at(i, r, h), at(i, s, k), at(j, s, k), at(j, r, h)], m)
 
 
+# Service road control points, hand fitted to session 9523's pit trace and
+# the continuation past Sainte Dévote. The feed has a flat z on this spur.
+# Grade the surface between the surveyed heights at the two junctions.
+controls = [
+    at(2893), pt(-341, 780, 3.32), pt(-349, 770, 3.18), pt(-350, 743, 2.8),
+    pt(-354, 733, 2.7), pt(-369, 719, 2.7), pt(-384, 696, 2.7),
+    pt(-402, 658, 2.7), pt(-417, 616, 2.7), pt(-434, 554, 2.7),
+    pt(-441, 537, 2.7), pt(-454, 515, 2.7), pt(-464, 485, 2.65),
+    pt(-474, 462, 2.63), pt(-478, 424, 2.72), pt(-476, 388, 2.69), pt(-475, 378, 2.75),
+    pt(-472, 357, 3.59), pt(-467, 337, 4.23), pt(-454, 306, 5.12),
+    pt(-442, 283, 6.26), pt(-430, 273, 6.83), at(216), at(226),
+]
+for _ in range(3):
+    controls = [controls[0]] + [p.lerp(q, t) for p, q in zip(controls, controls[1:]) for t in (0.25, 0.75)] + [controls[-1]]
+pit = []
+for p, q in zip(controls, controls[1:]):
+    steps = 1 + int((q - p).length)
+    pit.extend(p.lerp(q, j / steps) for j in range(steps))
+pit.append(controls[-1])
+scene["pit_line"] = [v for p in pit for v in (p.x, p.z, -p.y)]
+
+# Lower the existing terrain bench only where it intersects the new apron.
+from mathutils.kdtree import KDTree
+pit_tree = KDTree(len(pit))
+for i, p in enumerate(pit):
+    pit_tree.insert((p.x, p.y, 0), i)
+pit_tree.balance()
+for vertex in data["ground"]:
+    x, s, h = vertex
+    if x < -300 and 238 < s < 800:
+        _, i, d = pit_tree.find((x, -s, 0))
+        if d < 8:
+            vertex[2] = min(h, pit[i].z - 0.23)
+
 group("01   /   Côte d’Azur")
 mesh(
     "Relief   •   Cap to foothills",
@@ -248,6 +282,30 @@ box(pt(0, 0, -0.94), 18000, 18000, 0.1, sea)
 flush("Méditerranée")
 # Paving, crossfall, the crown of the red-white kerbs and painted lane markings.
 group("02   /   Circuit de Monaco")
+def pit_edge(i, r, h=0):
+    u = unit(pit[min(i+2, len(pit)-1)] - pit[max(0, i-2)])
+    return pit[i] - left(u)*r + Z*h
+
+for i, p in enumerate(pit[:-1]):
+    def lane(a, b, h, mat):
+        poly([pit_edge(i, a, h), pit_edge(i, b, h), pit_edge(i+1, b, h), pit_edge(i+1, a, h)], mat)
+    s = -p.y
+    apron = 480 < s < 722
+    lane(-7.5 if apron else -3.3, 3.3, -0.025, asphalt)
+    for side in (-1, 1):
+        lane(2.58*side, 2.74*side, -0.006, white)
+        if side == 1 and 276 < s < 775 or side == -1 and 478 < s < 770:
+            r = (3.15 if side==1 else 7.25)*side
+            for h, finish in [(0.42, white), (0.92, red if i//6%2 else white)]:
+                span(pit_edge(i,r,h), pit_edge(i+1,r,h), 0.35, 0.98 if h<0.8 else 0.18, finish)
+    if apron:
+        lane(-6.82, -6.6, -0.003, yellow)
+        if i%13==0:
+            lane(-6.6,-3.1,0,white)
+    if 306 < s < 457 and i%4<2:
+        lane(-1.95,-1.8,0.035,yellow)
+flush("Pit lane   •   apron and exit")
+
 turns = [
     (139, 193, 1),
     (672, 821, -1),
@@ -330,6 +388,8 @@ def board(i):
 
 for i in range(N):
     for sign in [-1, 1]:
+        if sign == 1 and (i > 3235 or i < 217 or 2886 < i < 2914):
+            continue
         r = 5.35 * sign
         m = board(i)
         if 1182 <= i <= 1239 and sign < 0:
@@ -372,8 +432,8 @@ flush("Pit wall")
 for i in (68, 333, 723, 1034, 1327, 1930, 2246, 2478, 2760, 3128):
     u = heading(i)
     for sign in (-1, 1):
-        box(at(i, sign * 5.75, 3), 0.8, 0.7, 6, iron, u)
-    box(at(i, 0, 6), 1.6, 13, 1.6, red if i in (723, 2478, 2760) else green, u)
+        box(at(i, sign * (9 if i==68 else 5.75), 3), 0.8, 0.7, 6, iron, u)
+    box(at(i, 0, 6), 1.6, 19 if i==68 else 13, 1.6, red if i in (723, 2478, 2760) else green, u)
     label("M O N T E  -  C A R L O", at(i, 0, 6) - u * 0.83, -left(u), 1.06)
 flush("Timing bridges")
 group("04   /   Galerie du Portier")
@@ -729,7 +789,7 @@ flush("Beau Rivage   •   Quai des États-Unis")
 def stands(i, side, rows, length):
     u = heading(i)
     v = -left(u) * side
-    start = at(i, side * 9)
+    start = at(i, side * (19 if i==120 else 9))
     for j in range(rows):
         p = start + v * (j * 0.86) + Z * (1.5 + j * 0.49)
         box(p, length, 0.86, 0.58, steel, u)
@@ -761,10 +821,19 @@ for args in [
 box(pt(-414, 536, 0.23), 23, 51, 0.28, aqua)
 for k in range(9):
     box(pt(-424 + k * 2.5, 536, 0.39), 0.12, 48, 0.055, blue)
-for i in (3130, 3170, 3210, 3250, 14, 54):
-    a, b = at(i + 19, 17), at(i - 19, 17)
-    block(a, b, 10, 2, white, 4.12)
-    box(at(i, 17, 8.63), 39, 6, 0.5, white, heading(i))
+# Recess garages behind the apron. Keep the through lane clear of the old block.
+for j, s in enumerate(range(523, 691, 8)):
+    k = min(range(len(pit)), key=lambda i: abs(pit[i].y+s))
+    p = pit_edge(k, -12.5)
+    u = unit(pit[k+2]-pit[k-2])
+    front = -left(u)
+    box(p + Z*3.86, 8.12, 9.5, 7.8, white, u)
+    box(p + Z*7.93, 8.18, 10.8, 0.45, white, u)
+    box(p + front*4.81 + Z*2.01, 7.4, 0.12, 3.89, iron, u)
+    box(p + front*4.98 + Z*4.36, 8, 1.38, 0.55, [red, blue, black, azure, yellow][j//2%5], u)
+    box(p + front*4.81 + Z*6.3, 7.61, 0.22, 2.28, glass, u)
+    for side in (-1, 1):
+        box(p + front*4.98 + u*side*3.86 + Z*2.17, 0.32, 0.58, 4.33, steel, u)
 flush("Stade Nautique   •   pit buildings")
 group("09   /   Jardins & pins parasols")
 
@@ -859,7 +928,7 @@ for i, j, step, side, species in [
     (3050, 3140, 12, -1, Pine),
 ]:
     for k in range(i, j, step):
-        p = at(k, side * 8.9, -0.29)
+        p = at(k, side * (20 if k < 151 else 8.9), -0.29)
         plant(species, p, uniform(0.77, 1.25))
         plant(Shrub, p, 1.25)
 for j in range(30):
@@ -891,7 +960,7 @@ for i in range(0, N, 27):
     if 1440 < i < 1830 or 1150 < i < 1260:
         continue
     side = choice([1, -1])
-    p = at(i, side * 6.42, -0.35)
+    p = at(i, side * (18 if i < 218 else 6.42), -0.35)
     if 650 < i < 1070:
         rod(p - Z, p + Z * 4.6, 0.094, iron, 7, 0.068)
         for j in (-1, 0, 1):
@@ -921,7 +990,7 @@ flush("Street lamps   •   Mirabeau")
 # Last bend, pedestrian bridge, podium and the pale stone church below the climb.
 group("10   /   Street furniture & terraces")
 block(pt(-301, 801, 2), pt(-365, 801, 2), 14, 5, stucco[0], 3.46, True)
-block(pt(-352, 759, 1), pt(-320, 759, 1), 9, 2, ivory, 3.29, True)
+block(pt(-343, 759, 1), pt(-320, 759, 1), 9, 2, ivory, 3.29, True)
 label("L A    R A S C A S S E", pt(-335, 760.2, 6), X, 1.01, iron)
 for s in [-1, 1]:
     box(at(3193, s * 6, 3), 2, 1, 6, white, heading(3193))

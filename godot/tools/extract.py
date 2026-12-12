@@ -73,7 +73,8 @@ def bake():
     landmarks = sorted(
         (m.frame - 145, m.name) for m in scene.timeline_markers if m.frame > 145
     )
-    metadata = {"cameras": cams, "path": path, "landmarks": landmarks}
+    pit = np.array(scene["pit_line"]).reshape(-1, 3).round(4).tolist()
+    metadata = {"cameras": cams, "path": path, "landmarks": landmarks, "pit": pit}
     (dest / "monaco.json").write_text(
         json.dumps(metadata, separators=(",", ":")) + "\n"
     )

@@ -2,7 +2,7 @@
 
 An API-first Formula 1 dashboard with historical OpenF1 replay and direct F1 subscription live timing. The included web UI is a client of the same API intended for native applications.
 
-For the native Apple silicon pilot, see [Monaco in Godot](godot/README.md). The scenery review runs independently of the server.
+For the native Apple silicon pilot, see [Monaco in Godot](godot/README.md). The tour runs offline. Race replay connects to the same REST and WebSocket API as the browser.
 
 ## Start locally
 

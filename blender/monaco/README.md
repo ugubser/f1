@@ -28,7 +28,7 @@ The videos were sampled at intervals, with closer sequences at landmarks. No vid
 
 ## Accuracy
 
-This is an architectural approximation for reviewing sightlines. The recorded racing line doubles as the centre of a nominal 10.5 m road. Obstacles are tested along three paths at centre and ±3.2 m. These samples do not certify every road edge. Measured kerb boundaries, photogrammetry, exact building heights and calibrated lens poses are unavailable. The hills, blocks away from the road, boats, stands, lighting, signs and vegetation are illustrative. The single road does not include a driveable pit lane, traffic or race cars.
+This is an architectural approximation for reviewing sightlines. The recorded racing line doubles as the centre of a nominal 10.5 m road. Obstacles are tested along three paths at centre and ±3.2 m. These samples do not certify every road edge. Measured kerb boundaries, photogrammetry, exact building heights and calibrated lens poses are unavailable. The hills, blocks away from the road, boats, stands, lighting, signs and vegetation are illustrative. The revised master includes a pit lane, apron and garages. The route is fitted to the 2024 session’s pit trace and Leclerc’s recorded exit. Its slope is illustrative because the recorded pit altitude is flat. Validation samples the centre and both sides at ±1.1 m. Race cars are rendered separately in Godot. The six original study stills predate the pit revision.
 
 ## Rebuild from the repository root
 

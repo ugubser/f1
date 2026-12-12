@@ -1,0 +1,68 @@
+extends RefCounted
+## Inverse of blender/monaco/survey.mjs for session 9523. World axes are east/up/south.
+const OFFSET := Vector2(-276.44495836, 205.17138711)
+const FIT := Vector2(0.99738807945, 0.02733033445)
+const CELL := 16.0
+var line := PackedVector3Array()
+var cells := {}
+var main_size := 0
+
+
+func _init(tour: PackedVector3Array, pit: Array):
+	main_size = tour.size()
+	for p in tour:
+		line.append(p - Vector3.UP * 1.42)
+	for p in pit:
+		line.append(Vector3(p[0], p[1], p[2]))
+	for index in line.size():
+		var p := line[index]
+		var cell := cell_at(p)
+		if not cells.has(cell):
+			cells[cell] = []
+		cells[cell].append(index)
+
+
+func cell_at(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+
+
+func world(xy: Vector2) -> Vector3:
+	var uv := xy * Vector2(0.1, -0.1) - OFFSET
+	return Vector3(uv.dot(FIT), 0, FIT.cross(uv)) / FIT.length_squared()
+
+
+func shift(i: int, amount: int) -> int:
+	if i < main_size:
+		return posmod(i + amount, main_size)
+	return clampi(i + amount, main_size, line.size() - 1)
+
+
+func tangent(i: int) -> Vector3:
+	return (line[shift(i, 3)] - line[shift(i, -3)]).normalized()
+
+
+func pose(xy: Vector2, lateral: float) -> Transform3D:
+	var pos := world(xy)
+	var cell := cell_at(pos)
+	var best := INF
+	var index := -1
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			for i in cells.get(cell + Vector2i(x, z), []):
+				var d := line[i] - pos
+				var distance := d.x * d.x + d.z * d.z
+				if distance < best:
+					best = distance
+					index = i
+	if index < 0:
+		return Transform3D.IDENTITY
+	# Interpolate road height and orientation only. Keep both recorded horizontal axes.
+	var axis := tangent(index)
+	var fraction := (pos - line[index]).dot(Vector3(axis.x, 0, axis.z))
+	var neighbor := shift(index, 1 if fraction >= 0 else -1)
+	var spacing := line[index].distance_to(line[neighbor])
+	var f := minf(1, absf(fraction) / maxf(0.001, spacing))
+	pos.y = lerpf(line[index].y, line[neighbor].y, f) + 0.032
+	var forward := axis.lerp(tangent(neighbor), f).normalized()
+	var right := forward.cross(Vector3.UP).normalized()
+	return Transform3D(Basis(forward, right.cross(forward), right), pos + right * lateral)

@@ -1,5 +1,5 @@
 extends Node3D
-## Scenery review. The path drives the camera only, never a car or replay clock.
+## Independent offline tour and server-timed Monaco replay.
 const Hud = preload("res://hud.gd")
 const RADII := [40.7, 54.2, 173.0, 20.0, 23.0, 1449.0]
 const SPEEDS := [0.5, 1.0, 2.0]
@@ -8,6 +8,7 @@ const PROFILES := ["Auto", "Eco", "Balanced", "High"]
 var camera := Camera3D.new()
 var sun := DirectionalLight3D.new()
 var hud := Hud.new()
+var race := preload("res://replay/field.gd").new()
 var presets: Array
 var landmarks: Array
 var path := PackedVector3Array()
@@ -44,6 +45,9 @@ func _ready():
 	camera.far = 5500
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	add_child(camera)
+	add_child(race)
+	race.setup(path, data.pit)
+	get_tree().auto_accept_quit = false
 	select_view(0)
 	add_child(hud)
 	hud.setup(self)
@@ -120,7 +124,16 @@ func sample_performance(delta: float):
 		apply_quality()
 
 
+func _notification(what):
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if race.api.active:
+			get_tree().create_timer(1.5).timeout.connect(get_tree().quit)
+			await race.stop()
+		get_tree().quit()
+
+
 func select_view(index: int):
+	race.following = false
 	preset = posmod(index, presets.size())
 	playing = false
 	free = false
@@ -166,6 +179,26 @@ func seek(offset: float):
 
 
 func act(action: String):
+	if action == "fairmont" and race.api.loaded and not race.api.busy:
+		select_view(0)
+		var start := int(race.motion.state.playback.start)
+		race.api.command({"action": "seek", "time": start + 44500})
+		return
+	if action == "race":
+		hud.scrubbing = false
+		select_view(preset)
+		if race.api.active:
+			race.stop()
+		else:
+			race.start()
+		hud.queue_redraw()
+		return
+	if (
+		race.api.active
+		and action in ["prev", "next", "camera", "play", "speed", "lines", "back", "ahead"]
+	):
+		race.act(action)
+		return
 	match action:
 		"prev":
 			select_view(preset - 1)
@@ -189,6 +222,7 @@ func act(action: String):
 
 
 func manual():
+	race.following = false
 	free = true
 	touring = false
 	playing = false
@@ -230,7 +264,13 @@ func _unhandled_input(event):
 			KEY_H: "hide",
 			KEY_SLASH: "help",
 			KEY_G: "quality",
-			KEY_T: "speed"
+			KEY_T: "speed",
+			KEY_B: "race",
+			KEY_C: "camera",
+			KEY_L: "lines",
+			KEY_J: "back",
+			KEY_K: "ahead",
+			KEY_F: "fairmont"
 		}
 		if commands.has(key):
 			act(commands[key])
@@ -277,3 +317,15 @@ func _process(delta):
 		)
 	elif playing:
 		seek(distance + delta * TOUR_RATE * SPEEDS[speed])
+	if race.api.active:
+		var high := camera.position.y >= 160
+		var last_sequence := race.previous_sequence
+		var previous_time := race.time
+		race.update(camera)
+		if race.following:
+			free = false
+			radius = 9.0 if race.mode() == "chase" else (39.0 if race.mode() == "birdseye" else 5.0)
+		if high != (camera.position.y >= 160):
+			apply_quality()
+		if last_sequence != race.previous_sequence or previous_time != race.time:
+			hud.queue_redraw()
