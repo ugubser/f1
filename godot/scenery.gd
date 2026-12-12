@@ -13,6 +13,7 @@ var seconds := -1.0
 var ambient := 0.0
 var materials: Array[ShaderMaterial] = []
 var batches := {}
+var leaves: Array[ShaderMaterial] = []
 
 
 func setup(city: Node3D, animate: bool):
@@ -23,7 +24,15 @@ func setup(city: Node3D, animate: bool):
 			mat.set_shader_parameter("kind", kind)
 		materials.append(mat)
 	for item in city.get_children():
-		var kind := 0 if item is MultiMeshInstance3D else -1
+		if item.name.begins_with("Guest_"):
+			continue
+		if item.name.begins_with("Leaf_"):
+			var leaf: ShaderMaterial = item.multimesh.mesh.surface_get_material(0)
+			if not leaves.has(leaf):
+				leaves.append(leaf)
+			item.extra_cull_margin = 0.15
+			continue
+		var kind := 0 if item is MultiMeshInstance3D or item.name.begins_with("Crown") else -1
 		if kind < 0:
 			for k in range(1, TYPES.size()):
 				if item.name.begins_with(TYPES[k]):
@@ -37,6 +46,8 @@ func setup(city: Node3D, animate: bool):
 
 func set_enabled(value: bool):
 	enabled = value
+	for leaf in leaves:
+		leaf.set_shader_parameter("moving", value)
 	for item in batches:
 		item.material_override = batches[item] if enabled else null
 	seconds = -1.0
@@ -46,6 +57,8 @@ func present(t: float):
 	if not enabled or t < 0.0 or t == seconds:
 		return
 	seconds = t
+	for leaf in leaves:
+		leaf.set_shader_parameter("scene_seconds", seconds)
 	for mat in materials:
 		mat.set_shader_parameter("scene_seconds", seconds)
 

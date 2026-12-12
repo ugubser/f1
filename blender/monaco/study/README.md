@@ -1,6 +1,6 @@
 # Fairmont hairpin · Monaco 2024
 
-[Watch the four-second pass](review/Fairmont.mp4) or open [Fairmont.blend](Fairmont.blend) in Blender 4.5 LTS. The scene includes its textures and keyframes. You can inspect it offline without running Godot, the API or any scripts. This review covers Turn 6 only. The native viewer remains on G5.5.
+[Watch the four-second pass](review/Fairmont.mp4) or open [Fairmont.blend](Fairmont.blend) in Blender 4.5 LTS. The scene includes its textures and keyframes. You can inspect it offline without running Godot, the API or any scripts. This review covers Turn 6 only. The [Godot viewer](../../../godot/README.md) uses real-time versions of these assets from G5.6 onward.
 
 ![Leclerc at the hairpin](review/trackside.png)
 

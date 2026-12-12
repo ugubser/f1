@@ -1,5 +1,6 @@
 extends Node3D
 const Road = preload("res://replay/road.gd")
+const Ferrari = preload("res://replay/ferrari.gd")
 const PAINT = preload("res://art/cars/paint.gdshader")
 const TEAMS := [
 	"16-55", "4-81", "44-63", "1-11", "14-18", "2-23", "10-31", "3-22", "24-77", "20-27"
@@ -18,6 +19,7 @@ var leader := 0
 var api := preload("res://replay/client.gd").new()
 var motion = api.motion
 var road: Road
+var ferrari: Ferrari
 var models := {}
 var markers := {}
 var target := 0
@@ -27,6 +29,7 @@ var following: bool:
 		return native and not screens.fixed[screens.active]
 	set(value):
 		if native:
+			screens.hairpin[screens.active] = false
 			screens.fixed[screens.active] = not value
 			screens.dirty = true
 var shown := 0
@@ -45,13 +48,14 @@ func setup(path: PackedVector3Array, pit: Array):
 
 
 func build_models():
+	ferrari = Ferrari.new(road)
 	var contact := PlaneMesh.new()
 	contact.size = Vector2(6.4, 2.8)
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://art/cars/contact.gdshader")
 	contact.material = shade
 	for pair in TEAMS:
-		var mesh = load("res://art/cars/" + pair + ".res")
+		var mesh = null if pair == "16-55" else load("res://art/cars/" + pair + ".res")
 		for number in pair.split("-"):
 			var car := MeshInstance3D.new()
 			car.mesh = mesh
@@ -67,6 +71,8 @@ func build_models():
 			car.add_child(shadow)
 			paint.set_shader_parameter("decals", load("res://art/cars/" + number + ".png"))
 			car.material_override = paint
+			if pair == "16-55":
+				ferrari.attach(car)
 			models[int(number)] = car
 			add_child(car)
 
@@ -105,6 +111,7 @@ func stop():
 	if native:
 		screens.remember()
 	native = false
+	screens.hairpin.fill(false)
 	screens.suspend()
 	clear_field()
 	await api.stop()
@@ -262,7 +269,18 @@ func update():
 	if native and screens.dirty:
 		for i in screens.count():
 			var car = models.get(driver(i))
-			if not screens.fixed[i] and car and car.visible:
+			if screens.hairpin[i]:
+				var elapsed: float = time - motion.state.playback.start
+				if (
+					elapsed >= 40000
+					and elapsed <= 44000
+					and models[16].visible
+					and not stale.get(16, true)
+				):
+					var aim: Vector3 = models[16].transform * Vector3(0, 0.43, 0)
+					screens.cameras[i].look_at(aim)
+					screens.radii[i] = screens.cameras[i].position.distance_to(aim)
+			elif not screens.fixed[i] and car and car.visible:
 				track(screens.cameras[i], car, screens.modes[i])
 		screens.render()
 
@@ -273,7 +291,7 @@ func update_models(lateral: Dictionary):
 		car.visible = false
 		if not markers.has(n):
 			continue
-		var transform3 := road.pose(markers[n], lateral[n])
+		var transform3 := road.pose(markers[n], lateral[n], ferrari.projections.get(car))
 		if transform3 == Transform3D.IDENTITY:
 			continue
 		car.transform = transform3
@@ -283,6 +301,8 @@ func update_models(lateral: Dictionary):
 		var rubber: String = RUBBER.get(tire.compound if tire != null else "", "111319")
 		car.material_override.set_shader_parameter("compound", Color(rubber))
 		car.material_override.set_shader_parameter("stale", stale[n])
+		if ferrari.axles.has(car):
+			ferrari.present(car, road, Color(rubber), stale[n])
 
 
 func track(camera: Camera3D, car: MeshInstance3D, perspective: String):

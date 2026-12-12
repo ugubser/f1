@@ -11,10 +11,16 @@ void vertex() {
 	if (kind == 0) {
 		// Flex progressively up the trunk. Let long palm fronds move at their tips.
 		vec3 root = MODEL_MATRIX[3].xyz;
-		float crown = smoothstep(0.0, 7.0, VERTEX.y);
-		float tips = smoothstep(0.6, 3.3, length(VERTEX.xz));
+		vec3 offset = VERTEX;
+		if (length(root) < 0.001) {
+			// The detailed hairpin palm is authored in world space.
+			root = vec3(191., 19.16, -108.);
+			offset -= root;
+		}
+		float crown = smoothstep(0.0, 7.0, offset.y);
+		float tips = smoothstep(0.6, 3.3, length(offset.xz));
 		float gust = sin(t * 1.65 + dot(root.xz, vec2(-0.097, 0.041)));
-		float flutter = sin(t * 3.2 + dot(VERTEX.xz, vec2(0.8, 1.1)) + root.z);
+		float flutter = sin(t * 3.2 + dot(offset.xz, vec2(0.8, 1.1)) + root.z);
 		vec3 wind = vec3(0.135, 0.0, -0.057) * (gust + 0.24 * flutter) * crown;
 		VERTEX += wind * mat3(MODEL_MATRIX);
 		VERTEX.y += tips * (0.09 * flutter + 0.07 * gust);

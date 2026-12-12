@@ -65,6 +65,10 @@ func _ready():
 	for mesh in city.get_children():
 		if mesh.name.begins_with("Fairmont"):
 			mesh.material_override = preload("res://art/fairmont/stone.tres")
+		elif mesh.name.begins_with("Guest_"):
+			mesh.visibility_range_end = 110
+		elif mesh.name.begins_with("Leaf_") and not mesh.name.begins_with("Leaf_canopy"):
+			mesh.visibility_range_end = 95
 		elif mesh is MultiMeshInstance3D:
 			foliage.append(mesh)
 	daylight()
@@ -293,10 +297,20 @@ func act(action: String):
 	if action == "race":
 		open_session(-1 if race.api.active else 9523)
 		return
-	if action in ["fairmont", "portrait", "profile_fairmont"]:
+	if action in ["fairmont", "portrait", "profile_fairmont", "hairpin"]:
 		if not race.native or not race.api.loaded or race.api.busy:
 			return
-		if action == "fairmont":
+		if action == "hairpin":
+			# Match lens 06 of the approved Blender study. Preserve pane assignments.
+			select_view(0)
+			camera.position = Vector3(208.5, 36.5, -90.3)
+			camera.look_at(Vector3(190.2, 18.94, -98.21))
+			camera.fov = 23.66
+			screens.hairpin[screens.active] = true
+			race.api.command(
+				{"action": "seek", "time": int(race.motion.state.playback.start) + 40000}
+			)
+		elif action == "fairmont":
 			select_view(0)
 			var start := int(race.motion.state.playback.start)
 			race.api.command({"action": "seek", "time": start + 44500})
@@ -432,6 +446,7 @@ func _unhandled_input(event):
 			KEY_J: "back",
 			KEY_K: "ahead",
 			KEY_F: "fairmont",
+			KEY_Y: "hairpin",
 			KEY_0: "portrait",
 			KEY_O: "sessions",
 			KEY_V: "layout",
@@ -505,6 +520,8 @@ func _process(delta):
 			store_camera()
 			screens.arrange(hud.camera_area(), get_viewport().get_final_transform().get_scale().x)
 		race.update()
+		if race.native and screens.hairpin[screens.active]:
+			radius = screens.radii[screens.active]
 		if race.following:
 			free = false
 			radius = 9.0 if race.mode() == "chase" else (39.0 if race.mode() == "birdseye" else 5.0)

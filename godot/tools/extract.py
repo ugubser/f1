@@ -45,7 +45,12 @@ def write_array(f, data):
 FINISH = {
     "Aggregate": 0.10,
     "Limewash": 0.20,
-    "Limestone": 0.20,
+    "Limestone": 0.35,
+    "Paving": 0.40,
+    "Clay pavers": 0.45,
+    "Washed gravel": 0.50,
+    "Kerb · Vermilion": 0.55,
+    "Kerb · Porcelain": 0.55,
     "Ivory limestone": 0.20,
     "Galvanised": 0.74,
     "Stainless steel": 0.74,
@@ -156,7 +161,13 @@ def bake():
                 or obj.get("distant_crowd")
                 or obj.type == "FONT"
             ):
-                finishes = np.array([FINISH.get(mtl.name, 0) for mtl in m.materials])
+                finishes = np.array(
+                    [FINISH.get(mtl.name.split(".")[0], 0) for mtl in m.materials]
+                )
+                if obj.name.startswith("Les Spélugues"):
+                    for i, mtl in enumerate(m.materials):
+                        if mtl.name.startswith("Foliage"):
+                            finishes[i] = 0.50
                 nearby = np.linalg.norm(centers[:, [0, 2]] - [191, -108], axis=1) < 68
                 detail = nearby & (finishes[mid] > 0)
                 rgba[detail, 3] = finishes[mid[detail]]
@@ -190,7 +201,9 @@ def bake():
                     keys.view("V32").ravel(), return_index=True, return_inverse=True
                 )
                 label = (
-                    "Sea"
+                    "Crown"
+                    if obj.name.startswith("Phoenix ·")
+                    else "Sea"
                     if water
                     else obj.data.name
                     if repeated
@@ -220,4 +233,5 @@ def bake():
     print("Wrote", dest)
 
 
-bake()
+if __name__ == "__main__":
+    bake()

@@ -61,6 +61,21 @@ func run():
 	)
 	var base: float = motion.state.playback.start
 	var first: Vector3 = race.models[16].position
+	var wheel_state := []
+	var left = race.models[16].get_node("FrontL")
+	var right = race.models[16].get_node("FrontR")
+	var rear = race.models[16].get_node("RearL")
+	check(
+		left.get_child(0).mesh == race.models[55].get_node("FrontL/FrontL").mesh,
+		"Unshared Ferrari wheel"
+	)
+	check(
+		(
+			left.get_child(0).material_override
+			!= race.models[55].get_node("FrontL/FrontL").material_override
+		),
+		"Ferrari wheel paint shared"
+	)
 	check(first.distance_to(Vector3(-450.51, 2.73, 520.50)) < 0.2, "Pit lane registration")
 	for t in [15, 42, 60, 600]:
 		api.command({"action": "seek", "time": roundi(base + t * 1000)})
@@ -77,9 +92,37 @@ func run():
 				)
 		if t == 42:
 			check(
+				left.rotation.y > right.rotation.y and right.rotation.y > 0.1,
+				"Expected left lock at Turn 6"
+			)
+			check(is_zero_approx(rear.rotation.y), "Rear upright steers")
+			check(
+				(
+					left.position.y > 0.24
+					and left.position.y < 0.44
+					and not is_equal_approx(left.position.y, 0.316)
+				),
+				"Missing road fit"
+			)
+			check(
+				left.get_child(0).material_override.get_shader_parameter("compound") == Color.WHITE,
+				"Hard compound"
+			)
+			for pivot in [left, right, rear]:
+				wheel_state.append(
+					[
+						pivot.transform,
+						pivot.get_child(0).material_override.get_shader_parameter("spin")
+					]
+				)
+			check(
 				race.models[16].position.distance_to(viewer.path[1208]) < 20,
 				"Wrong hairpin alignment"
 			)
+	check(
+		left.get_child(0).material_override.get_shader_parameter("spin") != wheel_state[0][1],
+		"Static wheel"
+	)
 	var sf24 = race.models[16]
 	check(sf24.mesh == race.models[55].mesh, "Different meshes for the two SF-24s")
 	check(
@@ -102,9 +145,32 @@ func run():
 		"Portrait camera"
 	)
 	check(viewer.camera.position.distance_to(sf24.position) < 9, "Missed the Ferrari")
+	for i in wheel_state.size():
+		var pivot = [left, right, rear][i]
+		check(pivot.transform.is_equal_approx(wheel_state[i][0]), "Wheel pose drift on seek")
+		check(
+			pivot.get_child(0).material_override.get_shader_parameter("spin") == wheel_state[i][1],
+			"Wheel phase drift on seek"
+		)
+	viewer.act("hairpin")
+	await wait_for_state()
+	check(race.time == base + 40000 and not motion.state.playback.playing, "Hairpin cue")
+	var eye: Vector3 = viewer.camera.position
+	for t in [40, 42, 44]:
+		api.command({"action": "seek", "time": roundi(base + t * 1000)})
+		await wait_for_state()
+		var aim: Vector3 = sf24.transform * Vector3(0, 0.43, 0)
+		check(
+			(
+				viewer.camera.position == eye
+				and -viewer.camera.basis.z.dot((aim - eye).normalized()) > 0.9999
+			),
+			"Lost Ferrari during hairpin pan"
+		)
 	viewer.act("fairmont")
 	await wait_for_state()
 	check(race.time == base + 44500 and not race.following, "Fairmont bookmark")
+	check(not race.screens.hairpin.has(true), "Bookmark kept moving lens")
 	viewer.act("camera")
 	await wait_for_state()
 	var stamp: float = race.time

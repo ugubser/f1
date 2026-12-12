@@ -159,6 +159,8 @@ func draw_tile(i: int, rect: Rect2, race, screens):
 	if active and screens.count() > 1 and not screens.enlarged:
 		draw_rect(rect, RED, false, 2)
 	var mode: String = "Fixed" if screens.fixed[i] else screens.TITLES[screens.modes[i]]
+	if screens.hairpin[i]:
+		mode = "Hairpin"
 	var badge := Rect2(p, Vector2(181, 32))
 	box(badge, PANEL, 7)
 	button("tile/%d/camera" % i, badge)

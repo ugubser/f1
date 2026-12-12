@@ -53,16 +53,44 @@ func run():
 					)
 	check(detailed > 0, "No Fairmont surfaces")
 	var trees := 0
+	var visitors := 0
+	var plants := 0
+	check(scenery.leaves.size() == 5, "Missing textured planting")
 	var invalid := 0
-	for batch in viewer.foliage:
+	for batch in viewer.get_node("MonteCarlo").get_children():
+		if not batch is MultiMeshInstance3D:
+			continue
 		var instances: MultiMesh = batch.multimesh
-		trees += instances.instance_count
+		if batch.name.begins_with("Guest_"):
+			visitors += instances.instance_count
+			check(
+				(
+					batch.material_override == null
+					and instances.mesh.surface_get_material(0).albedo_texture is Texture2D
+				),
+				"Guest lost clothing"
+			)
+		elif batch.name.begins_with("Leaf_"):
+			plants += instances.instance_count
+			check(
+				(
+					batch.material_override == null
+					and (
+						instances.mesh.surface_get_material(0).get_shader_parameter("foliage")
+						is Texture2D
+					)
+				),
+				"Plant lost mask"
+			)
+		else:
+			trees += instances.instance_count
 		if graphics:
 			for i in instances.instance_count:
 				var pose := instances.get_instance_transform(i)
 				if not pose.is_finite() or is_zero_approx(pose.basis.determinant()):
 					invalid += 1
-	check(trees == 989 and invalid == 0, "Incomplete planting or missing transforms")
+	check(visitors == 249 and plants == 1492, "Missing Fairmont details")
+	check(trees == 775 and invalid == 0, "Incomplete planting or missing transforms")
 	for i in viewer.presets.size():
 		press(viewer, KEY_1 + i)
 		check(viewer.preset == i and viewer.camera.transform.is_finite(), "Invalid preset")
@@ -73,6 +101,8 @@ func run():
 	press(viewer, KEY_N)
 	viewer._process(0.1)
 	check(not scenery.enabled and scenery.seconds < 0, "Motion switch")
+	for leaf in scenery.leaves:
+		check(not leaf.get_shader_parameter("moving"), "Leaves ignored motion switch")
 	for batch in scenery.batches:
 		check(batch.material_override == null, "Static mode kept an animated material")
 	press(viewer, KEY_N)

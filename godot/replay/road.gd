@@ -8,6 +8,12 @@ var cells := {}
 var main_size := 0
 
 
+class RoadSample:
+	var station: int
+	var neighbor: int
+	var weight: float
+
+
 func _init(tour: PackedVector3Array, pit: Array):
 	main_size = tour.size()
 	for p in tour:
@@ -41,7 +47,7 @@ func tangent(i: int) -> Vector3:
 	return (line[shift(i, 3)] - line[shift(i, -3)]).normalized()
 
 
-func pose(xy: Vector2, lateral: float) -> Transform3D:
+func pose(xy: Vector2, lateral: float, projection: RoadSample = null) -> Transform3D:
 	var pos := world(xy)
 	var cell := cell_at(pos)
 	var best := INF
@@ -62,6 +68,10 @@ func pose(xy: Vector2, lateral: float) -> Transform3D:
 	var neighbor := shift(index, 1 if fraction >= 0 else -1)
 	var spacing := line[index].distance_to(line[neighbor])
 	var f := minf(1, absf(fraction) / maxf(0.001, spacing))
+	if projection:
+		projection.station = index
+		projection.neighbor = neighbor
+		projection.weight = f
 	pos.y = lerpf(line[index].y, line[neighbor].y, f) + 0.032
 	var forward := axis.lerp(tangent(neighbor), f).normalized()
 	var right := forward.cross(Vector3.UP).normalized()

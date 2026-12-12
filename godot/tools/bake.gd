@@ -31,6 +31,12 @@ func add_batch(
 		arrays[Mesh.ARRAY_TEX_UV] = motion
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if kind.begins_with("SF24"):
+		var path := "res://art/cars/" + kind + ".res"
+		if ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS) != OK:
+			push_error("Car conversion failed " + path)
+			quit(1)
+		return
 	mesh.surface_set_material(0, mat)
 	if transforms.is_empty():
 		var obj := MeshInstance3D.new()
@@ -70,33 +76,54 @@ func _initialize():
 		push_error("Bake using a graphics driver. Headless mode discards MultiMesh transforms.")
 		quit(1)
 		return
-	var file := FileAccess.open(OS.get_cmdline_user_args()[0], FileAccess.READ)
-	if not file:
-		quit(1)
-		return
+	var input := OS.get_cmdline_user_args()[0]
 	var root := Node3D.new()
 	root.name = "MonteCarlo"
 	var surface := ShaderMaterial.new()
 	surface.shader = load("res://art/architecture.gdshader")
 	var sea := ShaderMaterial.new()
 	sea.shader = load("res://art/water.gdshader")
-	while file.get_position() < file.get_length():
-		var meta = JSON.parse_string(read_array(file).get_string_from_utf8())
-		var vertices := read_array(file).to_vector3_array()
-		var normals := read_array(file).to_vector3_array()
-		var colors := read_array(file).to_color_array()
-		var indices := read_array(file).to_int32_array()
-		add_batch(
-			root,
-			meta[0],
-			sea if meta[0] == "Sea" else surface,
-			vertices,
-			normals,
-			colors,
-			indices,
-			meta[1],
-			read_array(file).to_vector2_array() if meta[2] else PackedVector2Array()
-		)
+	for path in [input, input.get_base_dir().path_join("study.bin")]:
+		var file := FileAccess.open(path, FileAccess.READ)
+		if not file:
+			push_error("Missing " + path)
+			quit(1)
+			return
+		while file.get_position() < file.get_length():
+			var meta = JSON.parse_string(read_array(file).get_string_from_utf8())
+			var vertices := read_array(file).to_vector3_array()
+			var normals := read_array(file).to_vector3_array()
+			var colors := read_array(file).to_color_array()
+			var indices := read_array(file).to_int32_array()
+			var kind: String = meta[0]
+			var material: Material = sea if kind == "Sea" else surface
+			if kind.begins_with("Leaf_"):
+				var leaves := ShaderMaterial.new()
+				leaves.shader = load("res://art/fairmont/leaves.gdshader")
+				leaves.set_shader_parameter("canopy", kind == "Leaf_canopy")
+				leaves.set_shader_parameter(
+					"foliage", load("res://art/fairmont/" + kind.trim_prefix("Leaf_") + ".png")
+				)
+				material = leaves
+			elif kind.begins_with("Guest_"):
+				var cloth := StandardMaterial3D.new()
+				cloth.albedo_texture = load(
+					"res://art/fairmont/" + kind.trim_prefix("Guest_") + ".jpg"
+				)
+				cloth.roughness = 0.82
+				cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+				material = cloth
+			add_batch(
+				root,
+				meta[0],
+				material,
+				vertices,
+				normals,
+				colors,
+				indices,
+				meta[1],
+				read_array(file).to_vector2_array() if meta[2] else PackedVector2Array()
+			)
 	print("Baking ", root.get_child_count(), " draws")
 	# Pair the two meshes by spatial centre, independent of Blender export order.
 	# Both ranges measure camera distance from the same bounding box.

@@ -1,16 +1,19 @@
-# F1 Replay in Godot · 0.5.5
+# F1 Replay in Godot · 0.5.6
 
 The viewer starts offline above Fairmont. Choose **Sessions** to browse completed races by season and circuit. The API supplies the list from 2023 through the current year. Monte Carlo 2024 opens the native Monaco scene. Other races and live timing use their own 2D map and standings. A map needs a reference lap from that session. The offline circuit tour lasts about 137 seconds at 1×.
 
-### Review G5.5 at Fairmont
+### Review G5.6 at Fairmont
 
 1. Open **Race replay** for Monaco 2024 with **B**. For the comparison, use the single pane layout. Press **P** and select **High**, then close Settings. Press **0** to pause the field at 0:42 with a trackside view of Leclerc. Press **H** for an unobstructed view.
-2. Drag to orbit the car. **1** restores the overhead view at the same instant. **F** jumps to 0:44.5. **C** returns to the assigned driver. The fixed camera leaves each pane’s driver and telemetry selection intact.
-3. At 1×, open **P** and choose **Fairmont test**. It returns the active lens to the 0:42 bookmark and plays the race. After a one-second warmup it measures ten seconds of frame intervals and shows FPS, median and p95. Playback continues when the report opens. Use the same single pane, window dimensions, quality and scenery motion on both machines. Repeat after shaders have warmed up. Compare frame times against 16.7 ms for 60 FPS. The software renderer used for development cannot predict either GPU’s performance.
+2. Press **Y** to cue the [Blender study](../blender/monaco/study/README.md) tracking shot, then **Space**. From 0:40 to 0:44 the active camera pans with Leclerc. Afterwards it holds its last direction as the replay continues. This shortcut seeks all panes together and keeps their telemetry assignments. **0** returns to the portrait.
+3. Drag to orbit the car. **1** restores the overhead view at the same instant. **F** jumps to 0:44.5. **C** returns to the assigned driver. The fixed camera leaves each pane’s driver and telemetry selection intact.
+4. At 1×, open **P** and choose **Fairmont test**. It returns the active lens to the 0:42 bookmark and plays the race. After a one-second warmup it measures ten seconds of frame intervals and shows FPS, median and p95. Playback continues when the report opens. Use the same single pane, window dimensions, quality and scenery motion on both machines. Repeat after shaders have warmed up. Compare frame times against 16.7 ms for 60 FPS. The software renderer used for development cannot predict either GPU’s performance.
 
 The new scenery covers the hairpin. Hotel room layouts, the garden, temporary track furniture, spectators, lighting and vehicle trim are visual estimates. The [hotel terrace view](https://www.senategrandprix.com/uploads/tickets/1/fairmont13.jpg) and [2024 trackside photograph](https://formula1-data.com/media/53088) informed the reconstruction. No photo pixels are part of the meshes or paint. The hotel guests and marshals have fixed poses. G5 motion still drives the existing animated spectators and vegetation.
 
-The local asphalt and masonry shaders use [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [Rough Plaster 03](https://polyhaven.com/a/rough_plaster_03) with colour, OpenGL normal and roughness maps. [Piazza Bologni](https://polyhaven.com/a/piazza_bologni) supplies only the reflection environment. The visible sky remains procedural. All three assets use [Poly Haven’s CC0 licence](https://polyhaven.com/license).
+The native viewer shares the study's kerb, palm, plants, hotel guests, marshals and surface scans. [Sources and licences](../blender/monaco/study/README.md#sources) cover the Poly Haven and Mint assets. The tree uses nine intersecting slices of its canopy, while smaller plants and people use simplified meshes. The renderer uses the existing daylight environment and real-time shadows.
+
+Both Ferraris use the study's articulated geometry with separate paint and current tyre compounds. Steering uses local curvature. Wheel phase comes from the projected road distance with an inside/outside correction. Contact height follows the exported road triangles around Fairmont and the fitted road plane elsewhere. The wheel animation and flattened contact patch are estimates. These details never change the recorded position, lateral hints, or camera target.
 
 ### See the scenery move
 
@@ -55,6 +58,7 @@ To use the local Node server, start it as described in the [project README](../R
 | Left or right arrow | Previous or next driver by classification in the race, previous or next viewpoint in the tour |
 | C, or click the camera badge | Chase, onboard and overhead. Returns to chase from a fixed or free view |
 | 0 | Pause at the trackside Ferrari portrait, 42 seconds into Monaco 2024 |
+| Y | Cue the Fairmont pan at 0:40, then press Space |
 | F | Pause at Fairmont, 44.5 seconds into the replay |
 | J / K | Seek back or forward five race seconds |
 | L | Toggle server-estimated 3D lines where supplied |
@@ -75,7 +79,7 @@ The viewer maps the session’s horizontal coordinates into the same local frame
 
 ## What to review
 
-Check **Settings** for version 0.5.5 and the configured backend. On the M1 Ultra, start in **Auto**. During playback press **P** and select **Profile for 10 seconds**. After a one-second warmup the viewer measures wall-clock frame intervals and reopens Settings with average FPS, median and 95th percentile frame times. Repeat on the same section at the same resolution with Single, Grid and Focus. To isolate animation cost, choose Balanced, record one run, toggle **N** and repeat. The profile identifies whether motion was enabled. For a steady 60 FPS, look for frame times near 16.7 ms. The free camera can pass through scenery.
+Check **Settings** for version 0.5.6 and the configured backend. On the M1 Ultra, start in **Auto**. During playback press **P** and select **Profile for 10 seconds**. After a one-second warmup the viewer measures wall-clock frame intervals and reopens Settings with average FPS, median and 95th percentile frame times. Repeat on the same section at the same resolution with Single, Grid and Focus. To isolate animation cost, choose Balanced, record one run, toggle **N** and repeat. The profile identifies whether motion was enabled. For a steady 60 FPS, look for frame times near 16.7 ms. The free camera can pass through scenery.
 
 The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100% of the render target size, with 4× MSAA, ambient occlusion, screen-space indirect lighting and reflections. These effects depend on what's visible to each camera. **Balanced** retains ambient occlusion. **Auto** targets a 1080p pixel budget, reduces resolution below 52 FPS and recovers above 56 FPS. It drops ambient occlusion and 2× MSAA below 90% adaptive scale. **Eco** lowers the pixel budget, vegetation range and shadow distance. Use `./godot/Run\ Monaco.command --rendering-method mobile` to try the lighter renderer without the Forward+ effects. The 60 FPS cap is a target. Apple silicon and RTX frame times still need measurement.
 
@@ -89,7 +93,8 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G4 · Multiple views | **Reviewed on Mac.** One to four synchronized panes, driver selection, telemetry and local preferences. M1 Ultra frame times remain to be measured. |
 | G4.5 · Native interface | **Reviewed on Mac.** Browse seasons and circuits, open replay or live timing, inspect settings and run a frame profile. Real upstream live behaviour remains to be checked during a session. |
 | G5 · Scenery animation | **Implemented for Monaco.** Check flags, foliage, moorings, water and crowds at rest and during playback. Apple silicon frame times remain to be measured. |
-| G5.5 · Fairmont | Review the Ferrari, scanned materials, nearby buildings and street furniture in High. Compare the same short replay on Apple silicon and RTX before expanding. |
+| G5.5 · Fairmont | Reviewed on Mac. Original scanned surfaces, High rendering and profile. |
+| G5.6 · Fairmont | Approved Blender study integrated. Check the tracking shot and frame timings on Apple silicon. |
 | G6 · Las Vegas | Validate the same asset pipeline at night. |
 | G7 · Browser companion | Verify synchronized control of a shared replay view from the browser. |
 | G8 · Remaining tracks | Expand after the performance and alignment checks pass. |
@@ -104,16 +109,23 @@ Run from the repository root with Blender 4.5 LTS and Godot 4.8 on the path. The
 
 ```sh
 work=$(mktemp -d)
-blender -b blender/monaco/output/MonteCarlo.blend --python-exit-code 1 -P godot/tools/extract.py -- "$work"
+node blender/monaco/survey.mjs
+python3 blender/monaco/land.py
+blender -b --factory-startup --python-exit-code 1 -P blender/monaco/build.py -- --native-base "$work"
+blender -b "$work/native.blend" --python-exit-code 1 -P godot/tools/extract.py -- "$work"
+blender -b blender/monaco/study/Fairmont.blend --python-exit-code 1 -P godot/tools/canopy.py -- "$work"
+blender -b blender/monaco/study/Fairmont.blend --python-exit-code 1 -P godot/tools/study.py -- "$work"
 godot --headless --editor --path godot --import
 godot --path godot --script tools/bake.gd -- "$work/monaco.bin"
 cp "$work/monaco.json" godot/art/
 godot --path godot --script tests/smoke.gd -- "$work"
 ```
 
+Use the [Monaco Python and Node prerequisites](../blender/monaco/README.md#rebuild-from-the-repository-root). The first two commands can be skipped with an up-to-date local land.json. The full native base replaces the original garden props with the approved study assets. The study converter reads the packed textures and local meshes, omitting the baked car animation. It exports the road contact faces to `art/fairmont.json` and a temporary `study.bin` alongside `monaco.bin`. The Godot baker saves the environment and seven SF24 resources. Keep the checked-in texture import metadata for mipmaps.
+
 The extractor converts Blender coordinates to east, up and south in metres. It exports six cameras, the 3,277 camera positions and corner markers. It groups surfaces into 110 m cells, preserves hard edges and encodes the material palette in vertex colours. The baker shares plant meshes across 66 m cells. Blender point attributes store local cloth coordinates, yacht pivots and spectator movement weights. The baker maps them to mesh UVs, then sets matching boundaries at 85 metres for the detailed and distant crowds. Three additional close-ups are defined in the native viewer. The shaders approximate the Blender materials, gallery lighting and water in real time. The scene is an architectural interpretation with simplified buildings, surfaces and lighting. It does not claim survey accuracy.
 
-Commit the packed scene and metadata together. Keep the intermediate triangle stream and test captures outside Git. The same smoke test without capture arguments runs headlessly with `godot --headless --path godot --script tests/smoke.gd`. Use a rendering driver to check all 989 instance transforms and capture the nine views and road-level tour.
+Commit the packed scene and metadata together. Keep the intermediate triangle stream and test captures outside Git. The same smoke test without capture arguments runs headlessly with `godot --headless --path godot --script tests/smoke.gd`. Use a rendering driver to check all 2,516 instance transforms and capture the nine views and road-level tour.
 
 Run `godot --path godot --script tests/scenery.gd` with a graphics driver to check rendered pixels at identical, changed and rewound animation times, and with motion disabled. The test also renders the same four cameras with both settings and reports draw calls and frame times. The short sample is a regression check. Use the ten-second in-app profile on your own GPU to judge playback performance.
 
@@ -129,7 +141,7 @@ npm test
 
 The motion suite checks epoch invalidation, clock synchronization, interpolation, boundary corrections, telemetry freshness and gaps. Integration checks compare REST locations with streamed samples at four timestamps, exercise camera and driver changes, advance the clock at 1×, 10× and 60×, then reconnect with a fresh ticket. They check four separate telemetry streams on one clock, camera preferences across restart, map-only session switching and explicit live connection behaviour.
 
-The 10 shared team meshes and 20 individual paint maps are checked in. To refresh after editing the web model, install the canvas tool in a temporary directory and run the two offline converters.
+The original 10 shared team meshes and 20 individual paint maps are checked in. The viewer uses the articulated SF24 parts for Ferrari. Rebuild the study and native art above after changing the Ferrari mesh. To refresh after editing the web model, install the canvas tool in a temporary directory and run the two offline converters.
 
 ```sh
 work=$(mktemp -d)

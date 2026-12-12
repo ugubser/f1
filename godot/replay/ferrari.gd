@@ -1,0 +1,108 @@
+extends RefCounted
+## Geometry driven by road distance, never by wall time or the previous frame.
+## This makes a seek, a dropped frame and a fourth camera agree on wheel phase.
+const RADIUS := 0.348
+const TILE := 5.0
+var surface := {}
+var axles := {}
+var projections := {}
+var stations := PackedFloat64Array()
+var headings := PackedFloat64Array()
+var lap_size := 0
+
+
+func _init(road):
+	lap_size = road.main_size
+	var distance := 0.0
+	var angle := 0.0
+	for i in road.line.size():
+		if i == lap_size:
+			distance = 0.0
+			angle = 0.0
+		elif i > 0:
+			distance += road.line[i].distance_to(road.line[i - 1])
+			angle += road.tangent(i - 1).signed_angle_to(road.tangent(i), Vector3.UP)
+		stations.append(distance)
+		headings.append(angle)
+	var faces = JSON.parse_string(FileAccess.get_file_as_string("res://art/fairmont.json"))
+	for points in faces:
+		var triangle := PackedVector3Array()
+		var bounds := AABB()
+		for p in points:
+			var v := Vector3(p[0], p[1], p[2])
+			bounds = AABB(v, Vector3.ZERO) if triangle.is_empty() else bounds.expand(v)
+			triangle.append(v)
+		bounds = bounds.grow(0.5)
+		for x in range(floori(bounds.position.x / TILE), floori(bounds.end.x / TILE) + 1):
+			for z in range(floori(bounds.position.z / TILE), floori(bounds.end.z / TILE) + 1):
+				surface.get_or_add(Vector2i(x, z), []).append(triangle)
+
+
+func attach(car: MeshInstance3D):
+	car.mesh = preload("res://art/cars/SF24Chassis.res")
+	var wheels := []
+	for key in ["FrontL", "FrontR", "RearL", "RearR"]:
+		var front: bool = key.begins_with("Front")
+		var side := -1.0 if key.ends_with("L") else 1.0
+		var hub := Vector3(1.74 if front else -1.83, 0.36, side * (0.832 if front else 0.791))
+		var pivot := Node3D.new()
+		pivot.name = key
+		car.add_child(pivot)
+		for part in [key, key + "Guard"] if front else [key]:
+			var mesh := MeshInstance3D.new()
+			mesh.name = part
+			mesh.mesh = load("res://art/cars/SF24" + part + ".res")
+			var paint: ShaderMaterial = car.material_override.duplicate()
+			paint.set_shader_parameter("hub", hub)
+			paint.set_shader_parameter("rolling", part == key)
+			mesh.material_override = paint
+			pivot.add_child(mesh)
+		wheels.append({"hub": hub, "pivot": pivot})
+	axles[car] = wheels
+	projections[car] = preload("res://replay/road.gd").RoadSample.new()
+
+
+func clearance(center: Vector3, down: Vector3) -> float:
+	var cell := Vector2i(floori(center.x / TILE), floori(center.z / TILE))
+	var gap := INF
+	for tri in surface.get(cell, []):
+		var hit = Geometry3D.ray_intersects_triangle(center, down, tri[0], tri[1], tri[2])
+		if hit != null:
+			gap = minf(gap, center.distance_to(hit))
+	# Elsewhere the root already follows the road with 32 mm floor clearance.
+	return gap if gap > 0.2 and gap < 0.55 else 0.392
+
+
+func present(car: MeshInstance3D, road, compound: Color, stale: bool):
+	var location = projections[car]
+	var i: int = location.station
+	var j: int = location.neighbor
+	var f: float = location.weight
+	var s := lerpf(stations[i], stations[j], f)
+	var yaw := lerpf(headings[i], headings[j], f)
+	if absi(i - j) > 1:
+		# The two ends of the lap are adjacent on the road.
+		var last := lap_size - 1
+		var wrap: float = road.line[last].distance_to(road.line[0])
+		s = stations[last] + wrap * (f if i == last else 1.0 - f)
+		yaw = headings[last]
+	var k := lerpf(curvature(road, i), curvature(road, j), f)
+	for axle in axles[car]:
+		var hub: Vector3 = axle.hub
+		var pivot: Node3D = axle.pivot
+		var steer := atan(3.57 * k / maxf(0.42, 1.0 + hub.z * k)) if hub.x > 0 else 0.0
+		pivot.rotation.y = clampf(steer, -0.8, 0.8)
+		pivot.position = hub + Vector3.UP * (RADIUS - clearance(car.transform * hub, -car.basis.y))
+		var phase := -fposmod((s + hub.z * yaw) / RADIUS, TAU)
+		for part in pivot.get_children():
+			part.material_override.set_shader_parameter("spin", phase)
+			part.material_override.set_shader_parameter("compound", compound)
+			part.material_override.set_shader_parameter("stale", stale)
+
+
+func curvature(road, index: int) -> float:
+	var a: int = road.shift(index, -2)
+	var b: int = road.shift(index, 2)
+	var delta: float = road.tangent(a).signed_angle_to(road.tangent(b), Vector3.UP)
+	var span: float = road.line[a].distance_to(road.line[b])
+	return delta / maxf(span, 0.5)

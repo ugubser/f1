@@ -7,6 +7,10 @@ uniform sampler2D asphalt_rough : filter_linear_mipmap_anisotropic, repeat_enabl
 uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D plaster_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D plaster_rough : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D blocks : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D paving : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D brick : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic;
 varying vec3 world;
 varying vec3 axis;
 
@@ -42,6 +46,20 @@ void fragment() {
 		ALBEDO = tint * (0.31 + texture(plaster, uv).rgb * 0.92);
 		ROUGHNESS = 0.42 + texture(plaster_rough, uv).r * 0.55;
 		bump = (texture(plaster_normal, uv).rg * 2.0 - 1.0) * 0.41;
+	} else if (COLOR.a < 0.60) {
+		if (COLOR.a < 0.375) {
+			ALBEDO = texture(blocks, uv * 0.85).rgb * 1.1;
+		} else if (COLOR.a < 0.425) {
+			ALBEDO = texture(paving, uv).rgb * 0.86;
+		} else if (COLOR.a < 0.475) {
+			ALBEDO = texture(brick, uv * 2.0).rgb;
+		} else if (COLOR.a < 0.525) {
+			ALBEDO = texture(gravel, world.xz * 0.94).rgb * 1.2;
+		} else {
+			float wear = texture(asphalt_rough, world.xz * 0.72).r;
+			ALBEDO = tint * (0.45 + 0.68 * wear);
+		}
+		ROUGHNESS = 0.84;
 	} else {
 		ALBEDO = tint;
 		METALLIC = 0.68;

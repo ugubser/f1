@@ -56,6 +56,28 @@ Asphalt 02, 1K diffuse, normal and roughness maps (https://polyhaven.com/a/aspha
 Rough Plaster 03, 1K diffuse, normal and roughness maps (https://polyhaven.com/a/rough_plaster_03).
 Piazza Bologni, 2K HDR environment (https://polyhaven.com/a/piazza_bologni).
 
+Fairmont hairpin study
+The following Poly Haven surfaces and plants are CC0 1.0.
+https://polyhaven.com/a/asphalt_04
+https://polyhaven.com/a/sandstone_blocks_05
+https://polyhaven.com/a/concrete_wall_006
+https://polyhaven.com/a/brick_pavement_02
+https://polyhaven.com/a/gravelly_sand
+https://polyhaven.com/a/island_tree_01
+https://polyhaven.com/a/shrub_02
+https://polyhaven.com/a/shrub_03
+https://polyhaven.com/a/periwinkle_plant
+https://polyhaven.com/a/flower_gazania
+
+Mint figures, CC0 1.0. Simplified and adapted for the terraces and marshals.
+https://mint.gg/free-3d-models/engineer-in-hard-hat
+https://mint.gg/free-3d-models/oil-rig-worker
+https://mint.gg/free-3d-models/middle-aged-man
+https://mint.gg/free-3d-models/man-in-casual-clothes
+https://mint.gg/free-3d-models/woman-in-casual-clothes
+https://mint.gg/free-3d-models/tourist-with-camera
+https://mint.gg/free-3d-models/realistic-young-woman
+
 Car paint
 Selected logo paths from Simple Icons (https://simpleicons.org/) 16.40.0 (CC0). Brands retain their respective rights. This project is unofficial and has no affiliation with Formula 1, teams or sponsors.
 

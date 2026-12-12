@@ -11,7 +11,8 @@ from mathutils import Vector as V, Matrix
 root = Path(__file__).resolve().parent
 out = root / "output"
 # The optional Cycles study has its own cropped master and detailed cast.
-study_dir = Path(sys.argv[-1]).resolve() if sys.argv[-2:-1] == ["--study-base"] else None
+native = sys.argv[-2:-1] == ["--native-base"]
+study_dir = Path(sys.argv[-1]).resolve() if native or sys.argv[-2:-1] == ["--study-base"] else None
 visitors = [] if study_dir else None
 data = json.loads((out / "land.json").read_text())
 rng = Random(1929)
@@ -1356,7 +1357,30 @@ bpy.data.texts.load(str(root.parents[1] / "public/credits.html"), internal=True)
 if (root / "README.md").exists():
     bpy.data.texts.load(str(root / "README.md"), internal=True)
 bpy.context.preferences.filepaths.save_version = 0
-if study_dir:
+if native:
+    # Keep the full tour and animation attributes. Replace the study's static
+    # details here and let the native baker instance the textured assets.
+    for ob in list(scene.objects):
+        x, y, _ = ob.location
+        if (
+            (ob.name.startswith("pine") and 120 < x < 244 and 64 < y < 192)
+            or (ob.name.startswith("shrub") and 118 < x < 250 and 68 < y < 175)
+            or (ob.name.startswith("palm") and abs(x - 191) < 0.1 and abs(y - 108) < 1)
+        ):
+            bpy.data.objects.remove(ob, do_unlink=True)
+    with bpy.data.libraries.load(str(root / "study/Fairmont.blend")) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith((
+            "Fairmont · terraced walkway", "Jardin · rosettes", "Fairmont · painted kerb",
+            "Phoenix · pinnate crown", "Yellow flag · furled",
+        ))]
+    for ob in dst.objects:
+        scene.collection.objects.link(ob)
+        if ob.parent:
+            ob.data.transform(ob.parent.matrix_local @ ob.matrix_local)
+            ob.parent = None
+            ob.matrix_basis.identity()
+    bpy.ops.wm.save_as_mainfile(filepath=str(study_dir / "native.blend"), compress=True)
+elif study_dir:
     sys.path.insert(0, str(root))
     from study.base import crop
 

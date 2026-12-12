@@ -6,10 +6,22 @@ uniform vec3 compound : source_color = vec3(0.08);
 uniform bool stale = false;
 
 uniform bool sf24 = false;
+uniform vec3 hub = vec3(0.0);
+uniform bool rolling = false;
+uniform float spin = 0.0;
 varying vec3 local;
 
 void vertex() {
-	local = VERTEX;
+	if (rolling) {
+		float c = cos(spin);
+		float s = sin(spin);
+		mat2 turn = mat2(vec2(c, s), vec2(-s, c));
+		VERTEX.xy = turn * VERTEX.xy;
+		NORMAL.xy = turn * NORMAL.xy;
+		// Keep the load patch under the hub as the sidewall rotates.
+		VERTEX.y = max(VERTEX.y, -0.348);
+	}
+	local = VERTEX + hub;
 }
 
 void fragment() {
@@ -19,6 +31,9 @@ void fragment() {
 	float aa = clamp(fwidth(radius), 0.6, 10.0);
 	float ring = 1.0 - smoothstep(4.0 - aa, 4.0 + aa, abs(radius - 228.0));
 	paint = mix(paint, compound, ring) * COLOR.rgb;
+	if (sf24 && COLOR.a < 0.75) {
+		paint = COLOR.a < 0.25 ? COLOR.rgb : compound;
+	}
 	ALBEDO = stale ? mix(paint, vec3(0.28), 0.68) : paint;
 	ROUGHNESS = 0.46;
 	SPECULAR = 0.28;
