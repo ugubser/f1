@@ -1,5 +1,6 @@
 // Monza close-up model. +X is forward and +Z is the driver's right.
 // Surfaces are built once per team, shared between drivers and camera tiles.
+import {scheme} from './teams.js';
 import {MeshBatch} from './mesh-batch.js';
 import {paintLivery, panels} from './livery.js';
 
@@ -17,8 +18,10 @@ const profile = (keys, u) => {
   return keys[i].map((x, j) => mix(x, keys[i + 1][j], t - i));
 };
 export function carGeometry(T, team) {
-  const ferrari = team === 'ferrari',
-    paint = ferrari ? 0xdb0820 : 0xff8200;
+  const spec = scheme(team),
+    ferrari = team === 'ferrari',
+    paint = spec.base;
+  const shell = spec.id === 'mclaren' ? carbon : paint;
   const b = new MeshBatch(T, 2048, 1024, [1950, 252]);
   const skin = (name, n, m, fn, flip) => b.surface(n, m, fn, white, panels[name], flip);
   // Rounded rectangular sections [station, centre height, half height, half width, lateral centre].
@@ -55,7 +58,7 @@ export function carGeometry(T, team) {
   ];
   loft(
     nose.map(([x, y, w]) => [x, y * 0.66, y * 0.33, w]),
-    ferrari ? paint : carbon
+    shell
   );
   skin('nose', 10, nose.length - 1, (u, v) => {
     const [x, y, w] = profile(nose, v),
@@ -71,17 +74,17 @@ export function carGeometry(T, team) {
       [0.65, 0.36, 0.27, 0.34],
       [1.3, 0.38, 0.17, 0.235],
     ],
-    ferrari ? paint : carbon
+    shell
   );
   // Exposed cockpit, steering wheel, visor and halo.
   sphere([0.012, 0.627, 0], [0.477, 0.073, 0.285], black);
-  sphere([-0.105, 0.746, 0], [0.168, 0.181, 0.162], ferrari ? 0x282832 : 0xceff27);
+  sphere([-0.105, 0.746, 0], [0.168, 0.181, 0.162], spec.id === 'mclaren' ? 0xceff27 : spec.stripe);
   sphere([-0.049, 0.772, 0], [0.14, 0.084, 0.163], 0x223451);
   b.box([0.29, 0.676, 0], [0.054, 0.151, 0.293], carbon, [0, 0, -0.24]);
   b.box([0.258, 0.7, 0], [0.008, 0.063, 0.114], 0x28404a);
   for (let i = -4; i < 5; i++) b.box([0.249, 0.751, i * 0.014], [0.008, 0.012, 0.01], 0x414650);
   const halo = (p) => [0.56 * Math.cos(p) - 0.021, 0.904 - (0.073 * Math.abs(p)) / pi, 0.346 * Math.sin(p)];
-  for (let i = -16; i < 16; i++) b.rod(halo(i * 0.126), halo((i + 1) * 0.126), 0.031, ferrari ? paint : carbon, 10);
+  for (let i = -16; i < 16; i++) b.rod(halo(i * 0.126), halo((i + 1) * 0.126), 0.031, shell, 10);
   b.rod([0.603, 0.594, 0], halo(0), 0.027, paint);
   // Air intake and shark fin, including the thin tail running into the exhaust.
   loft(
@@ -93,7 +96,7 @@ export function carGeometry(T, team) {
       [-0.52, 0.679, 0.13, 0.173],
       [-0.37, 0.944, 0.135, 0.149],
     ],
-    ferrari ? paint : carbon
+    shell
   );
   sphere([-0.366, 0.956, 0], [0.041, 0.111, 0.127], black);
   b.rod([-0.52, 1.054, 0], [-0.52, 1.184, 0], 0.023, carbon);
@@ -170,6 +173,11 @@ export function carGeometry(T, team) {
       [0.205, 0.633, 0.322, 0.903],
       [0.42, 0.614, 0.443, 0.856],
     ];
+    for (const row of pod) {
+      const curve = Math.sin((row[0] + 1.6) * 1.56);
+      row[1] += curve * (spec.shoulder - 1) * 0.35;
+      row[3] += curve * (spec.shoulder - 1) * 0.24;
+    }
     skin(
       s < 0 ? 'podLeft' : 'pod',
       6,
@@ -201,7 +209,7 @@ export function carGeometry(T, team) {
     sphere([0.402, 0.512, s * 0.561], [0.056, 0.092, 0.248], black);
     b.rod([0.421, 0.616, s * 0.315], [0.421, 0.616, s * 0.816], 0.017, paint);
     b.rod([0.242, 0.526, s * 0.345], [0.363, 0.729, s * 0.642], 0.014, carbon);
-    b.box([0.395, 0.741, s * 0.642], [0.103, 0.069, 0.235], ferrari ? paint : carbon);
+    b.box([0.395, 0.741, s * 0.642], [0.103, 0.069, 0.235], shell);
     b.box([0.342, 0.742, s * 0.642], [0.004, 0.047, 0.197], steel);
     skin('mirror', 1, 1, (u, v) => [0.448, 0.774 - 0.066 * v, s * (0.528 + 0.225 * u)], s > 0);
     skin(
@@ -323,14 +331,18 @@ export function carGeometry(T, team) {
   b.box([-2.59, 0.363, 0], [0.162, 0.164, 0.114], black);
   for (let i = -1; i <= 1; i++)
     for (let j = -2; j <= 2; j++) b.box([-2.675, 0.361 + j * 0.026, i * 0.029], [0.014, 0.019, 0.021], 0xc93325);
-  return b.geometry();
+  const result = b.geometry();
+  if (spec.year === 2026) result.scale(0.965, 1, 0.95);
+  return result;
 }
 
-export function carMaterial(T, team, number, compound) {
+export function carMaterial(T, team, number, compound, resolution = 2048) {
   const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
-  paintLivery(canvas.getContext('2d'), team, number, compound);
+  canvas.width = resolution;
+  canvas.height = resolution / 2;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(resolution / 2048, resolution / 2048);
+  paintLivery(ctx, team, number, compound);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;

@@ -3,7 +3,8 @@
 // dressing from track3d.js (D2: ribbon, kerbs, pit lane, start line, ground). D1 ghosting remains the default.
 // D13 adds optional API-supplied lateral offsets. The 2024 Monza pilot adds scenery and two team liveries.
 import {monzaScenery} from './monza.js';
-import {monzaRace, pilotTeam} from './livery.js';
+import {teamKey} from './teams.js';
+import {monzaRace} from './livery.js';
 import {carGeometry, carMaterial} from './car-model.js';
 import * as THREE from '/vendor/three.module.js';
 import {buildTrack, ribbon, nearestIndexAround, SESSION_TO_METRES, placeBesideLine, carsOverlap} from './track3d.js';
@@ -272,6 +273,7 @@ export class Scene3D {
   setTrack(geometry, key, state) {
     const pilot = Boolean(geometry && monzaRace(state));
     if (key === this.trackKey && this.pilot === pilot) return this.track;
+    this.year = state?.source==='history'?new Date(state.session?.start).getUTCFullYear():null;
     this.pilot = pilot;
     this.trackKey = key; this.clearTrack();
     const sky=this.sky.material.uniforms;
@@ -351,6 +353,9 @@ export class Scene3D {
 
   clearTrack() {
     for (const object of [...this.trackGroup.children]) { disposeObject(object, [this.textures.asphalt]); this.trackGroup.remove(object); }
+    for(const [key,model] of this.models) {
+      if (![...this.cars.values()].some(entry=>entry.detail?.geometry===model)) {model.dispose();this.models.delete(key);}
+    }
     this.overviewObjects = []; this.sectorSwaps = []; this.track = null; this.scenery = null;
   }
 
@@ -378,14 +383,15 @@ export class Scene3D {
         entry.label.material.map?.dispose(); entry.label.material.map = labelTexture(car.abbreviation || String(car.driverNumber), car.color || '#9aa4a7', selected); entry.label.material.needsUpdate = true;
       }
       entry.abbreviation = car.abbreviation;
-      const team = this.pilot && pilotTeam(car);
-      const variant = team ? team+'-'+car.tire?.compound : null;
+      const team = this.track && teamKey(car,this.year,this.pilot);
+      const resolution = selected || this.pilot && ['ferrari','mclaren'].includes(team) ? 2048 : 1024;
+      const variant = team ? team+'-'+car.tire?.compound+'-'+resolution : null;
       if (entry.variant !== variant) {
         this.removeDetail(entry);
         entry.variant = variant;
         if (team) {
           if (!this.models.has(team)) this.models.set(team, carGeometry(THREE,team));
-          const material = carMaterial(THREE,team,car.driverNumber,car.tire?.compound);
+          const material = carMaterial(THREE,team,car.driverNumber,car.tire?.compound,resolution);
           entry.detail = new THREE.Mesh(this.models.get(team), material);
           entry.shadow = this.shadow.clone();
           entry.group.add(entry.detail, entry.shadow);
