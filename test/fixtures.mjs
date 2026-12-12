@@ -4,7 +4,7 @@ export const session={session_key:9590,session_name:'Race',circuit_key:39,circui
 export const drivers=[1,2,3].map(n=>({driver_number:n,full_name:'Fixture Driver '+n,name_acronym:'DR'+n,team_name:'Fixture Team',team_colour:'abcdef'}));
 export const lap={date_start:new Date(start+80000).toISOString(),lap_number:2,lap_duration:80,duration_sector_1:20,duration_sector_2:30,duration_sector_3:30,is_pit_out_lap:false};
 export const points=Array.from({length:241},(_,i)=>[start+i*1000,Math.cos(i/80*2*Math.PI)*100,Math.sin(i/80*2*Math.PI)*100,0]);
-// Driver 2 leaves the fixture line by 60 units (6 m) around its pit record at +100 s.
+// Driver 2 leaves the fixture line by 60 units (6 m) around its pit entry at +100 s.
 const pitOffset=i=>i<96||i>124?0:i===96||i===124?15:i===97||i===123?30:60;
 export const pitPoints=points.map(([t,x,y,z],i)=>{const k=(100+pitOffset(i))/100;return [t,x*k,y*k,z];});
 // Explicit car_data fixture in the compact cache format [t,speed,gear,rpm,throttle,brake,drsCode]
@@ -21,7 +21,7 @@ export function fixtureLoad({fail=[],empty=[],calls=[]}={}){
   if(endpoint==='stints')return drivers.map(d=>({driver_number:d.driver_number,stint_number:1,compound:'HARD',lap_start:1,lap_end:2,tyre_age_at_start:0}));
   if(endpoint==='intervals')return drivers.map((d,i)=>({driver_number:d.driver_number,date:new Date(start+100000).toISOString(),interval:i?1.5:0,gap_to_leader:i*1.5}));
   if(endpoint==='race_control')return [{date:new Date(start+90000).toISOString(),message:'CAR 2 (DR2) INCIDENT',driver_number:2},{date:new Date(start+95000).toISOString(),message:'TRACK CLEAR'}];
-  if(endpoint==='pit')return [{driver_number:2,date:new Date(start+100000).toISOString(),lane_duration:20,lap_number:2}];
+  if(endpoint==='pit')return [{driver_number:2,date:new Date(start+120000).toISOString(),lane_duration:20,lap_number:2}];
   if(endpoint==='team_radio')return [{driver_number:2,date:new Date(start+99000).toISOString(),recording_url:'https://livetiming.formula1.com/static/test/clip.mp3'}];
   return [];
  };

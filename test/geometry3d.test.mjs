@@ -5,7 +5,7 @@ import {HistoryService} from '../services/history.mjs';
 import {ViewService} from '../services/views.mjs';
 import {fixtureLoad,fixtureCircuit,fakeLive,ready,points,pitPoints,start} from './fixtures.mjs';
 const reference=points.slice(80,161),iso=t=>new Date(t).toISOString();
-const pit={driver_number:2,date:iso(start+100000),lane_duration:20,lap_number:2};
+const pit={driver_number:2,date:iso(start+120000),lane_duration:20,lap_number:2};
 test('pit lane is the recorded off-line run around a pit record, joined to the track at both ends',()=>{
  const lane=pitLaneFromStops(reference,[pit],new Map([[2,pitPoints]]));
  assert.equal(lane.driverNumber,2);assert.equal(lane.lap,2);assert.equal(lane.entryTime,start+100000);

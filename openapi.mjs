@@ -26,7 +26,7 @@ const schemas = {
   Events: object({total:{type:'integer'},items:array(ref('Event')),offset:{type:'integer'}},['total','items']),
   Point: {type:'array',prefixItems:[{type:'number',description:'UTC milliseconds'},{type:'number',description:'x'},{type:'number',description:'y'},{type:'number',description:'z'}],minItems:3,maxItems:4},
   Point3: {type:'array',prefixItems:[{type:'number',description:'x'},{type:'number',description:'y'},{type:'number',description:'z'}],minItems:3,maxItems:3},
-  PitLane: {oneOf:[object({points:array(ref('Point3')),driverNumber:{type:'integer'},lap:nullable('integer'),entryTime:{type:'number',description:'Pit record time, UTC milliseconds'}}),{type:'null'}],description:'Recorded pit-stop trace of this session joined to the track at both ends; null when no stop qualifies.'},
+  PitLane: {oneOf:[object({points:array(ref('Point3')),driverNumber:{type:'integer'},lap:nullable('integer'),entryTime:{type:'number',description:'Pit exit minus lane duration, UTC milliseconds'}}),{type:'null'}],description:'Recorded pit-stop trace of this session joined to the track at both ends; null when no stop qualifies.'},
   Scale: object({metresPerUnit:{type:'number'},approximate:{const:true}}),
   Sector: object({number:{type:'integer'},duration:{type:'number'},color:{type:'string'},points:array(ref('Point'))}),
   Corner: {type:'object',properties:{id:{type:'string'},number:{type:'integer'},letter:{type:'string'},name:nullable('string'),x:{type:'number'},y:{type:'number'},angle:{type:'number'},sector:nullable('integer')},required:['id','number','x','y','sector']},

@@ -50,7 +50,7 @@ test('race control attribution handles multiple cars and never mistakes a turn o
   assert.deepEqual(messageDrivers('YELLOW IN TRACK SECTOR 11 AT TURN 8 LAP 27',null),[]);
   assert.deepEqual(messageDrivers('TRACK CLEAR',16),[16]);
 });
-const insights={race_control:[{date:iso(10),driver_number:null,message:'CARS 3 (RIC) AND 27 (HUL) NOTED'},{date:iso(20),message:'YELLOW FLAG'}],pit:[{date:iso(30),driver_number:16,lap_number:2,lane_duration:24.5}],team_radio:[{date:iso(50),driver_number:16,recording_url:'https://livetiming.formula1.com/static/test.mp3'}]};
+const insights={race_control:[{date:iso(10),driver_number:null,message:'CARS 3 (RIC) AND 27 (HUL) NOTED'},{date:iso(20),message:'YELLOW FLAG'}],pit:[{date:iso(54.5),driver_number:16,lap_number:2,lane_duration:24.5}],team_radio:[{date:iso(50),driver_number:16,recording_url:'https://livetiming.formula1.com/static/test.mp3'}]};
 test('driver notifications include track-wide messages but exclude future and other-driver events',()=>{
   const events=buildEvents(insights);
   assert.equal(eventsAt(events,base+9000).length,0);
@@ -83,4 +83,11 @@ test('the uncompleted retirement lap retains the last set without adding tire ag
 test('stationary stop time is labeled separately from time in the pit lane',()=>{
   const events=buildEvents({pit:[{date:iso(30),driver_number:16,lane_duration:22.2,stop_duration:2.1}]});
   assert.equal(events[1].message,'Left pit lane · 22.2s in lane · 2.1s stationary');
+});
+test('Monza lap 15 pit record is the exit timestamp, with no duration exposed at entry',()=>{
+  const date='2024-09-01T13:25:17.176Z';
+  const events=buildEvents({pit:[{date,driver_number:16,lane_duration:24.5,lap_number:15}]});
+  assert.deepEqual(events.map(e=>e.time),[Date.parse('2024-09-01T13:24:52.676Z'),Date.parse(date)]);
+  assert.equal(eventsAt(events,Date.parse(date)-1)[0].message,'Entered pit lane');
+  assert.equal(buildEvents({pit:[{date,driver_number:16}]})[0].message,'Left pit lane');
 });

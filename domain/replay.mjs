@@ -30,6 +30,14 @@ export function distanceToPath(path, x, y) {
   }
   return best;
 }
+// Historical OpenF1 pit rows are stamped on exit. Keep absolute times in
+// integer milliseconds and never infer entry when the duration is missing.
+export function pitWindow(row) {
+  const exit = Date.parse(row.date);
+  const lane = Number.isFinite(row.lane_duration) ? Math.round(row.lane_duration * 1000) : 0;
+  return {entry: lane > 0 ? exit - lane : null, exit, lane};
+}
+
 // Pit-lane geometry is one recorded pit-stop trace of this session: the
 // contiguous run of samples that leaves the reference lap (> threshold units)
 // around a pit record, plus the on-track sample either side so it joins the
@@ -39,7 +47,7 @@ export function distanceToPath(path, x, y) {
 // borrowed. Units are session units (~0.1 m); maxSpeed is units per ms.
 export function pitLaneFromStops(reference, pits, pointsByDriver, {threshold = 40, before = 20000, after = 20000, search = 60000, maxGap = 1500, jump = 250, maxSpeed = 1.667, minSpacing = 5} = {}) {
   if (!(reference?.length > 2)) return null;
-  const stops = pits.map(p => ({driver: p.driver_number, lap: Number.isInteger(p.lap_number) ? p.lap_number : null, entry: Date.parse(p.date), lane: p.lane_duration * 1000}))
+  const stops = pits.map(p => ({driver: p.driver_number, lap: Number.isInteger(p.lap_number) ? p.lap_number : null, ...pitWindow(p)}))
     .filter(s => Number.isInteger(s.driver) && Number.isFinite(s.entry) && Number.isFinite(s.lane) && s.lane > 0).sort((a,b) => a.entry - b.entry || a.driver - b.driver);
   for (const stop of stops) {
     const points = pointsByDriver.get(stop.driver) || [], off = new Map();
@@ -148,9 +156,11 @@ export function buildEvents({race_control=[],pit=[],team_radio=[]}) {
   // A duration is only known after the car leaves the lane. Publish that
   // detail at pit exit, rather than leaking the eventual duration at entry.
   for(const [index,row] of pit.entries()){
-    const entry=Date.parse(row.date),seconds=row.lane_duration;
-    events.push({id:`pit-${index}`,time:entry,kind:'pit',drivers:[row.driver_number],message:'Entered pit lane',lap:row.lap_number});
-    if(Number.isFinite(seconds)&&seconds>0)events.push({id:`pit-exit-${index}`,time:entry+seconds*1000,kind:'pit',drivers:[row.driver_number],message:`Left pit lane · ${seconds.toFixed(1)}s in lane${Number.isFinite(row.stop_duration)?' · '+row.stop_duration.toFixed(1)+'s stationary':''}`,lap:row.lap_number});
+    const {entry,exit,lane}=pitWindow(row);
+    if(entry!==null)events.push({id:`pit-${index}`,time:entry,kind:'pit',drivers:[row.driver_number],message:'Entered pit lane',lap:row.lap_number});
+    const detail=lane>0?` · ${(lane/1000).toFixed(1)}s in lane`:'';
+    const stop=Number.isFinite(row.stop_duration)?` · ${row.stop_duration.toFixed(1)}s stationary`:'';
+    events.push({id:`pit-exit-${index}`,time:exit,kind:'pit',drivers:[row.driver_number],message:'Left pit lane'+detail+stop,lap:row.lap_number});
   }
   for(const [index,row] of team_radio.entries())events.push({id:`radio-${index}`,time:Date.parse(row.date),kind:'radio',drivers:[row.driver_number],message:'Team radio clip',url:safeRadioUrl(row.recording_url)});
   return events.filter(e=>Number.isFinite(e.time)).sort((a,b)=>a.time-b.time||a.id.localeCompare(b.id));
