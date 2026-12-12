@@ -318,6 +318,11 @@ export class CameraGrid {
     const corners = this.geometry?.corners || [], cornerKey = `${this.state?.geometryRevision}|${corners.map(c => c.id).join(',')}`;
     const cornersChanged = cornerKey !== this.cornerKey; this.cornerKey = cornerKey;
     this.placed = list.filter(c => c.mode === 'trackside' && c.position);
+    if (this.scene && this.state) {
+      this.scene.setTrack(this.geometry, this.geometry ? `${this.state.geometryRevision}|${this.geometry.points.length}|${this.geometry.points[0]?.[0]}` : null, this.state);
+      this.scene.syncCars(cars, this.state.settings?.selectedDriver ?? null);
+      this.scene.setOverlays(this.state.settings?.overlays);
+    }
     let previous = this.mapTile;
     for (const config of list) {
       let tile = this.tiles.get(config.id);
@@ -342,11 +347,6 @@ export class CameraGrid {
       : `Placed. Click the map to aim ${this.placing.id} at a fixed point, or follow the car.`;
     this.addButton.disabled = !this.state || list.length >= MAX_CAMERAS;
     this.addButton.hidden = !this.state;
-    if (this.scene && this.state) {
-      this.scene.setTrack(this.geometry, this.geometry ? `${this.state.geometryRevision}|${this.geometry.points.length}|${this.geometry.points[0]?.[0]}` : null, this.state);
-      this.scene.syncCars(cars, this.state.settings?.selectedDriver ?? null);
-      this.scene.setOverlays(this.state.settings?.overlays);
-    }
   }
 
   createTile(id) {
@@ -523,7 +523,7 @@ export class CameraGrid {
       d.rect = rect; d.camera = tile.controller?.camera; d.overview = Boolean(frame.overview); d.hideLabel = frame.hideLabel ?? null; d.carYaw = frame.carYaw ?? null; d.labelPx = frame.labelPx; d.blank = !frame.ok; d.ego = frame.ok ? frame.ego ?? null : null;
       tiles.push(d);
       if (debugTiles) debugTiles.push({id: tile.id, mode: tile.config.mode, target: n, ok: frame.ok, message: frame.message || null, badge: frame.badge || null, ego: d.ego, hud: hudVisible(tile.config, frame), rect: {...rect}, camera: tile.controller ? {position: d.camera.position.toArray(), direction: d.camera.getWorldDirection(this.scratch || (this.scratch = d.camera.position.clone())).toArray(), fov: d.camera.fov} : null,
-        projected: frame.ok ? Object.fromEntries([...poses].map(([k, p]) => [k, scene.project(p.world, d.camera, rect)])) : {}});
+        projected: {}});
     }
     scene.render(tiles, Math.round(box.height)); this.cleared = false;
     // Render diagnostics for automated verification (no credentials or application data beyond counts).
@@ -534,6 +534,11 @@ export class CameraGrid {
     if (this.fps.since === null) this.fps.since = at;
     if (++this.fps.frames && at - this.fps.since >= 1000) { this.fps.value = this.fps.frames * 1000 / (at - this.fps.since); this.fps.frames = 0; this.fps.since = at; ds.fps = this.fps.value.toFixed(1); }
     if (this.debug) {
+      // The renderer updates each projection matrix for the current tile size.
+      // While paused there may be no second frame after a layout change.
+      for (const [i, tile] of debugTiles.entries()) {
+        if (tile.ok) tile.projected = Object.fromEntries([...poses].map(([k, p]) => [k, scene.project(p.world, tiles[i].camera, tile.rect)]));
+      }
       const mapCanvas = this.mapTile.querySelector('canvas'), mr = mapCanvas?.getBoundingClientRect();
       this.debug.last = {at, renderTime: time, buffering: sample.buffering, playback: state.playback, serverCameras: this.serverBacked() ? state.settings.cameras : null, pendingCameras: Boolean(this.pending), placing: this.placing, tiles: debugTiles, corners: (this.geometry?.corners || []).map(c => ({id: c.id, name: c.name, x: c.x, y: c.y})), track: track ? {zMin: track.zMin, bounds: track.bounds, length: track.length, pit: Boolean(track.pit), kerbs: track.kerbs.placed.length} : null,
         cars: [...poses].map(([k, p]) => ({driverNumber: k, session: {x: p.session.x, y: p.session.y, z: p.session.z}, world: p.world.toArray(), trackY: p.trackY, heading: p.heading, stale: p.stale, ghost: scene.cars.get(k)?.ghost})),

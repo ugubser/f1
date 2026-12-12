@@ -111,6 +111,7 @@ ui.year.onchange=()=>{ui.track.value='';calendar();};ui.month.onchange=calendar;
 ui.load.onclick=()=>{if(!ui.race.disabled&&ui.race.value)patch({source:'history',raceId:+ui.race.value});};
 ui.play.onclick=()=>playback({action:state?.playback.playing?'pause':'play'});ui.reset.onclick=()=>playback({action:'reset'});
 ui.speed.onchange=()=>playback({action:'speed',speed:+ui.speed.value});
+ui.seek.onblur=redraw;
 ui.seek.onchange=()=>{if(state?.playback.start!==null)playback({action:'seek',time:state.playback.start+(state.playback.end-state.playback.start)*+ui.seek.value/1000});};
 ui['all-drivers'].onclick=()=>patch({selectedDriver:null});
 for(const key of ['sectors','turns','names'])ui['show-'+key].onchange=()=>patch({overlays:{[key]:ui['show-'+key].checked}});
@@ -195,9 +196,10 @@ function markers(project,w,h){
 }
 function draw(){
   const at=motion.now(),box=ui.map.getBoundingClientRect(),dpr=devicePixelRatio||1,w=box.width,h=box.height;if(ui.map.width!==Math.round(w*dpr)||ui.map.height!==Math.round(h*dpr)){ui.map.width=Math.round(w*dpr);ui.map.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(!geometry?.points.length)mapView=null;
+  dots2d.clear();
   if(state&&geometry?.points.length){const track=geometry.points;if(mapViewKey?.[0]!==geometry||mapViewKey[1]!==w||mapViewKey[2]!==h){mapView=mapTransform(track,w,h);mapViewKey=[geometry,w,h];}const view=mapView,project=(x,y)=>mapProject(view,x,y);ctx.lineJoin='round';ctx.lineCap='round';stroke(track,project,'#0c1012',17,true);stroke(track,project,'#465257',11,true);if(state.settings.overlays.sectors&&geometry.sectors.length)for(const sector of geometry.sectors)stroke(sector.points,project,sector.color,8);else stroke(track,project,'#657174',1,true);markers(project,w,h);
     const [sx,sy]=project(track[0][1],track[0][2]);ctx.fillStyle='#d9e0db';ctx.fillRect(sx-3,sy-3,6,6);ctx.font='9px system-ui';ctx.fillText('S/F',sx+10,sy-10);
-    dots2d.clear();for(const car of [...state.cars].sort((a,b)=>Number(a.selected)-Number(b.selected))){const location=state.source==='live'&&(!car.location||state.status!=='streaming')?null:motion.location(car.driverNumber,at);if(!location)continue;const [x,y]=project(location.x,location.y);dots2d.set(car.driverNumber,[x,y]);ctx.globalAlpha=state.settings.selectedDriver !== null && !car.selected ? .22 : location.stale ? .45 : 1;ctx.fillStyle=car.color;ctx.strokeStyle='#101315';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,car.selected?7:5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='600 9px system-ui';ctx.fillStyle='#f1f5ee';ctx.strokeStyle='#121719';ctx.lineWidth=3;ctx.strokeText(car.abbreviation,x+9,y-7);ctx.fillText(car.abbreviation,x+9,y-7);ctx.globalAlpha=1;}
+    for(const car of [...state.cars].sort((a,b)=>Number(a.selected)-Number(b.selected))){const location=state.source==='live'&&(!car.location||state.status!=='streaming')?null:motion.location(car.driverNumber,at);if(!location)continue;const [x,y]=project(location.x,location.y);dots2d.set(car.driverNumber,[x,y]);ctx.globalAlpha=state.settings.selectedDriver !== null && !car.selected ? .22 : location.stale ? .45 : 1;ctx.fillStyle=car.color;ctx.strokeStyle='#101315';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,car.selected?7:5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='600 9px system-ui';ctx.fillStyle='#f1f5ee';ctx.strokeStyle='#121719';ctx.lineWidth=3;ctx.strokeText(car.abbreviation,x+9,y-7);ctx.fillText(car.abbreviation,x+9,y-7);ctx.globalAlpha=1;}
   }
   if(state){const sample=motion.time(at);if(sample.time!==null){const t=sample.time;
     if(state.source==='history'){ui.elapsed.textContent=duration(t-state.playback.start);if(document.activeElement!==ui.seek)ui.seek.value=(t-state.playback.start)/(state.playback.end-state.playback.start)*1000;ui.clock.textContent='SESSION TIME · '+new Date(t).toISOString().slice(11,19)+' UTC';}

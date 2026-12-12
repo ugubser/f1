@@ -270,8 +270,9 @@ export class Scene3D {
 
   // Rebuild the approximate track when the API geometry (revision) changes. Returns the track3d model or null.
   setTrack(geometry, key, state) {
-    this.pilot = monzaRace(state);
-    if (key === this.trackKey) return this.track;
+    const pilot = Boolean(geometry && monzaRace(state));
+    if (key === this.trackKey && this.pilot === pilot) return this.track;
+    this.pilot = pilot;
     this.trackKey = key; this.clearTrack();
     const sky=this.sky.material.uniforms;
     sky.top.value=this.pilot?new THREE.Color(0x569be4):SKY_TOP;
@@ -397,7 +398,11 @@ export class Scene3D {
 
   removeDetail(entry) {
     if (!entry.detail) return;
-    entry.group.remove(entry.detail,entry.shadow);
+    if (this.dashboard?.material === entry.detail.material) {
+      this.scene.remove(this.dashboard);
+      this.dashboard = null;
+    }
+    entry.group.remove(entry.detail, entry.shadow);
     entry.shadow = null;
     entry.detail.material.map.dispose(); entry.detail.material.dispose();
     entry.detail = null;
