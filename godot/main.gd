@@ -60,10 +60,23 @@ func _ready():
 	landmarks = data.landmarks
 	for p in data.path:
 		path.append(vec(p))
-	var city: Node3D = load("res://art/monaco.scn").instantiate()
+	var city := Node3D.new()
+	city.name = "MonteCarlo"
 	add_child(city)
+	for section in ["coast", "casino", "tunnel", "port", "pits", "props"]:
+		var district: Node3D = load("res://art/monaco/" + section + ".scn").instantiate()
+		for child in district.get_children():
+			child.owner = null
+			child.reparent(city, false)
+		district.free()
+	var fence := ShaderMaterial.new()
+	fence.shader = preload("res://art/monaco/fence.gdshader")
 	for mesh in city.get_children():
-		if mesh.name.begins_with("Fairmont"):
+		if mesh.name.begins_with("Fence"):
+			mesh.material_override = fence
+			mesh.visibility_range_end = 80
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif mesh.name.begins_with("Surfaces"):
 			mesh.material_override = preload("res://art/fairmont/stone.tres")
 		elif mesh.name.begins_with("Guest_"):
 			mesh.visibility_range_end = 110
@@ -80,6 +93,7 @@ func _ready():
 	get_tree().auto_accept_quit = false
 	select_view(0)
 	screens.setup(tour_camera, preferences, presets.size())
+	scenery.gallery(self)
 	scenery.setup(city, screens.config.get_value("viewer", "scenery", true))
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
@@ -297,6 +311,16 @@ func act(action: String):
 	if action == "race":
 		open_session(-1 if race.api.active else 9523)
 		return
+	if action == "details" and race.api.active and not race.native:
+		return
+	if action == "broadcast":
+		if race.native and race.api.loaded:
+			var enable: bool = not screens.broadcast[screens.active]
+			race.following = true
+			screens.broadcast[screens.active] = enable
+			free = false
+			hud.queue_redraw()
+		return
 	if action in ["fairmont", "portrait", "profile_fairmont", "hairpin"]:
 		if not race.native or not race.api.loaded or race.api.busy:
 			return
@@ -447,6 +471,8 @@ func _unhandled_input(event):
 			KEY_K: "ahead",
 			KEY_F: "fairmont",
 			KEY_Y: "hairpin",
+			KEY_U: "broadcast",
+			KEY_I: "details",
 			KEY_0: "portrait",
 			KEY_O: "sessions",
 			KEY_V: "layout",
@@ -520,9 +546,9 @@ func _process(delta):
 			store_camera()
 			screens.arrange(hud.camera_area(), get_viewport().get_final_transform().get_scale().x)
 		race.update()
-		if race.native and screens.hairpin[screens.active]:
+		if race.native and (screens.hairpin[screens.active] or screens.broadcast[screens.active]):
 			radius = screens.radii[screens.active]
-		if race.following:
+		elif race.following:
 			free = false
 			radius = 9.0 if race.mode() == "chase" else (39.0 if race.mode() == "birdseye" else 5.0)
 		if high != (camera.position.y >= 160):

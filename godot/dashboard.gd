@@ -161,6 +161,8 @@ func draw_tile(i: int, rect: Rect2, race, screens):
 	var mode: String = "Fixed" if screens.fixed[i] else screens.TITLES[screens.modes[i]]
 	if screens.hairpin[i]:
 		mode = "Hairpin"
+	elif screens.broadcast[i]:
+		mode = "Broadcast"
 	var badge := Rect2(p, Vector2(181, 32))
 	box(badge, PANEL, 7)
 	button("tile/%d/camera" % i, badge)

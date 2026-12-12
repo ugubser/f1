@@ -270,10 +270,12 @@ for i, p in enumerate(pit):
 pit_tree.balance()
 for vertex in data["ground"]:
     x, s, h = vertex
+    if native and -350 < x < -306 and 745 < s < 776:
+        vertex[2] = min(h, 0.8)
     if x < -300 and 238 < s < 800:
         _, i, d = pit_tree.find((x, -s, 0))
         if d < 8:
-            vertex[2] = min(h, pit[i].z - 0.23)
+            vertex[2] = min(vertex[2], pit[i].z - 0.23)
 
 group("01   /   Côte d’Azur")
 mesh(
@@ -335,7 +337,7 @@ for i in range(N):
         edge = sign * 5.34
         strip(i, i + 1, edge, edge, 0, -4, stone)
         strip(i, i + 1, sign * 4.89, sign * 5, 0.012, 0.012, white)
-        if any(a < i < b and side == sign for a, b, side in turns):
+        if not native and any(a < i < b and side == sign for a, b, side in turns):
             strip(i, i + 1, sign * 4.08, edge, 0.019, 0.116, red if i % 4 < 2 else white)
     if (
         i < 160
@@ -427,7 +429,7 @@ for i in range(N):
                 rr = r - sign * 0.4 if dz > 3.5 else r
                 rod(at(i, rr, dz), at(i + 6, rr, dz), 0.019, steel, 4)
             # Slim woven wire behind the Armco, with open visibility over the harbour.
-            if i % N < 1145 or 1270 < i < 1440 or 1830 < i < 3160:
+            if not native and (i % N < 1145 or 1270 < i < 1440 or 1830 < i < 3160):
                 for j in range(15):
                     p = at(i, r, 1.05).lerp(at(i + 6, r, 1.05), j / 15)
                     span(p + Z * 1.12 - X * 0.006, p + Z * 1.12 + X * 0.006, 0.013, 2.25, iron)
@@ -572,6 +574,8 @@ group("05   /   Condamine & hillside")
 for idx, base, H, d, points in data["houses"]:
     if idx in (8, 43, 27, 6, 9, 15, 16):
         continue
+    # Retain the original random sequence for the surrounding buildings.
+    start_v, start_f = len(verts), len(faces)
     p = [pt(x, y, base) for x, y in points]
     wall = choice(stucco)
     H = max(H, choice([11, 14, 17]) if d > 80 else 7)
@@ -597,6 +601,10 @@ for idx, base, H, d, points in data["houses"]:
                     box(c - Z * 0.97, L, 0.7, 0.21, plaster, u)
                     for k in range(1, int(L / 4)):
                         box(c + u * (4 * k - L * 0.5) + n * 0.08, 0.38, 0.24, 1.83, wall, u)
+    if native and idx == 29:  # Superseded by the detailed La Rascasse terrace.
+        del verts[start_v:]
+        del faces[start_f:]
+        del ids[start_f:]
     if len(verts) > 90000:
         flush("Quartier   •   " + str(idx))
 flush("Terraces")
@@ -746,7 +754,7 @@ flags(fairmont, "Fairmont colours", 2.8)
 group("08   /   Port Hercule")
 
 
-def yacht(x, y, u, L):
+def yacht(x, y, u, L, fixed):
     stern = pt(x, y, -0.84)
     v = left(u)
     W = L * uniform(0.177, 0.235)
@@ -768,6 +776,22 @@ def yacht(x, y, u, L):
             q(a, w * 0.43, h),
         ]
 
+    if native:
+        for side in (-1, 1):
+            for a in (0.15, 0.38, 0.61):
+                base = q(a, side * 0.515, 1.02)
+                rod(base, base + Z * 1.1, 0.19, blue, 8, 0.15)
+                rod(base + Z * 1.1, q(a, side * 0.48, 3.86), 0.024, ivory, 4)
+            box(q(0.15, side * 0.25, 3.69), L * 0.065, W * 0.21, 0.53, white, u)
+            box(q(0.18, side * 0.25, 4.12), 0.28, W * 0.21, 0.54, ivory, u)
+            start = len(verts)
+            anchor = stern + v * side * W * 0.54 + Z * 1.72
+            rod(q(0.04, side * 0.39, 3.54), anchor, 0.047, ivory, 5)
+            fixed.extend(i for i in range(start, len(verts)) if (V(verts[i]) - anchor).length < 0.06)
+            start = len(verts)
+            rod(anchor - Z * 0.05, anchor + Z * 0.32, 0.14, iron, 8)
+            rod(anchor + Z * 0.32, anchor + Z * 0.38, 0.23, iron, 8)
+            fixed.extend(range(start, len(verts)))
     rim = outline(0.022, 1, 1, 3.4)
     solid(outline(0.047, 0.94, 0.81, -1.2), rim, hull, cedar)
     for a, b in ring(rim):
@@ -824,13 +848,16 @@ for k, (x, y, dx, dy, angle, n, length) in enumerate(
     b = pt(x + dx * (n - 1), y + dy * (n - 1), 0.04)
     span(a, b, 4.5, 1.65, stone)
     flush("Quay   •   " + str(k + 1))
-    pivots = []
+    pivots, fixed = [], []
     for j in range(n):
         u = az(angle + uniform(-0.05, 0.05))
         size = length + uniform(-7, 3)
-        yacht(x + dx * j, y + dy * j, u, size)
+        yacht(x + dx * j, y + dy * j, u, size, fixed)
         center = pt(x + dx * j, y + dy * j) + u * (size * 0.5)
         pivots.extend([(center.x, -center.y)] * (len(verts) - len(pivots)))
+    # Zero pivot is reserved for the shore end of the lines and the bollards.
+    for vertex in fixed:
+        pivots[vertex] = (0, 0)
     animated_batch("Moorings   •   " + str(k + 1), "Yachts", pivots)
 # Layered façades of the embankment below the Beau Rivage climb.
 for i, j in [
@@ -945,7 +972,7 @@ def stands(i, side, rows, length):
     far.hide_set(True)
 
 
-for args in [
+tribunes = [
     (2340, 1, 12, 32),
     (2380, 1, 14, 38),
     (2421, 1, 13, 39),
@@ -954,7 +981,8 @@ for args in [
     (2690, -1, 8, 37),
     (2750, -1, 8, 28),
     (120, 1, 8, 32),
-]:
+]
+for args in tribunes:
     stands(*args)
 box(pt(-414, 536, 0.23), 23, 51, 0.28, aqua)
 for k in range(9):
@@ -1129,7 +1157,8 @@ flush("Street lamps   •   Mirabeau")
 group("10   /   Street furniture & terraces")
 block(pt(-301, 801, 2), pt(-365, 801, 2), 14, 5, stucco[0], 3.46, True)
 block(pt(-343, 759, 1), pt(-320, 759, 1), 9, 2, ivory, 3.29, True)
-label("L A    R A S C A S S E", pt(-335, 760.2, 6), X, 1.01, iron)
+if not native:
+    label("L A    R A S C A S S E", pt(-335, 760.2, 6), X, 1.01, iron)
 for s in [-1, 1]:
     box(at(3193, s * 6, 3), 2, 1, 6, white, heading(3193))
 box(at(3193, 0, 6.5), 4, 15, 1.15, white, heading(3193))
@@ -1379,6 +1408,9 @@ if native:
             ob.data.transform(ob.parent.matrix_local @ ob.matrix_local)
             ob.parent = None
             ob.matrix_basis.identity()
+    sys.path.insert(0, str(root))
+    from riviera import Riviera
+    Riviera(sys.modules[__name__]).build(study_dir)
     bpy.ops.wm.save_as_mainfile(filepath=str(study_dir / "native.blend"), compress=True)
 elif study_dir:
     sys.path.insert(0, str(root))

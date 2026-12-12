@@ -17,8 +17,9 @@ void fragment() {
 	ROUGHNESS = mix(0.88, 0.24, glass);
 	SPECULAR = mix(0.15, 0.2, glass);
 	EMISSION = vec3(1.0, 0.76, 0.41) * bulb * 3.0;
-	// Warm bounce in the covered Portier gallery.
-	if (world.x > 64.0 && world.y < 12.6 && world.z > -117.0 && world.z < 184.0) {
-		EMISSION += ALBEDO * vec3(0.72, 0.47, 0.28) * (0.89 + 0.11 * cos((world.x - world.z) * 2.8));
+	// Scuffs and dark seams along the removable concrete barriers.
+	if (bulb < 0.5 && glass < 0.5 && abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.)).y) < 0.24) {
+		float grit = grain(world * vec3(4.0, 38.0, 4.0));
+		ALBEDO *= 1.0 - detail * max(0.0, grit - 0.1) * 0.49;
 	}
 }

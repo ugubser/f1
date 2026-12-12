@@ -24,11 +24,16 @@ The tour advances one sample per frame at 24 fps for about 137 seconds. It follo
 
 The master includes subdivided red and white flags, seated spectators and individually anchored yachts. Meshes with a `motion` property have a two-component point attribute for the native shaders. Keep this attribute when editing or splitting those meshes. The hidden distant spectator objects provide simplified geometry for the native viewer. The [Godot guide](../../godot/README.md#rebuild-the-art) describes conversion and playback. In Blender the scenery holds its rest pose during the camera tour.
 
+The Godot 0.5.9 bake runs [riviera.py](riviera.py) when building the native base. It adds the Casino clock and portico, hotel and café, stepped frontage, road furniture, tunnel fittings, quay, swimming pool, restaurant terrace and garage details. The hand-built restaurant replaces building 29 in the native scene. The bake reuses the [credited study assets](study/README.md#sources) for the visitors and planting. Yacht pivots at zero represent fixed bollards and the shore end of each rope.
+
+The [broadcast director](../../godot/tools/director.py) tests the scene from each candidate mount against targets 64 cm above the road centre and 2.4 m to either side, reduced to 1 m in the pit lane. Rebuild the shot list after changing scenery or the path. The separate road and pit checks in [validate.py](validate.py) test a different property, clearance for the cars themselves.
+
 ## Reference pass
 
 - [Normal-day drive](https://www.youtube.com/watch?v=oTJaih4W19U) provided street-level references. Look at 1:07–1:42 for Casino Square and the changing frontage, 1:56–2:17 for the descent, 2:30–2:54 for the open tunnel bays, and 3:19–4:25 for the harbour and the last sector.
 - [Leclerc's 2024 Monaco pole lap, Formula 1](https://www.youtube.com/watch?v=TmJFVfU1RuI) shows race-weekend enclosure and sightlines. Compare 0:28–0:34 at the hairpin, 0:38–0:44 inside the tunnel and 0:56–1:05 along the water.
 - [Fairmont](https://www.senategrandprix.com/uploads/tickets/1/fairmont13.jpg), [Casino Square](https://www.senategrandprix.com/Race-Viewing-Monaco/salle-empire) and [Tabac](https://f1destinations.com/monaco-grand-prix-k1-k2-k3-grandstands-review/) supply additional angles. See the project's [street circuit references](../../docs/STREET-CIRCUITS.md).
+- The [Casino façade and clock](https://www.obonparis.com/zh/magazine/monaco) and [La Rascasse terrace](https://www.elfinanciero.com.mx/food-and-drink/2022/05/25/gp-de-monaco-la-rascasse-el-bar-en-la-legendaria-curva-de-f1/) guided the original geometry in the native build.
 
 The videos were sampled at intervals, with closer sequences at landmarks. No video, photographic texture, commercial mesh or event logo is bundled. The original models use the proportions, colours and repeated elements visible in these views. The pole lap informed the scenery only. The road uses Hamilton's clean race lap 63 from OpenF1 session 9523.
 

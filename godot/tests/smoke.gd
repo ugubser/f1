@@ -32,9 +32,24 @@ func run():
 		quit(1)
 		return
 	check(viewer.path.size() == 3277, "Incomplete tour")
-	check(viewer.presets.size() == 9, "Missing viewpoint")
+	check(viewer.presets.size() == 14, "Missing viewpoint")
 	var scenery = viewer.scenery
 	check(scenery.enabled, "Scenery disabled by default")
+	check(scenery.guests.size() >= 6, "Missing animated visitors")
+	var pano: Camera3D = viewer.screens.cameras[0]
+	var outside: Camera3D = viewer.screens.cameras[1]
+	pano.position = viewer.path[1700]
+	outside.position = viewer.path[880]
+	scenery.expose(pano)
+	scenery.expose(outside)
+	check(
+		pano.attributes.exposure_multiplier > 1.4 and outside.attributes.exposure_multiplier == 1.,
+		"Pane exposure leaked"
+	)
+	pano.position += Vector3.UP * 15
+	scenery.expose(pano)
+	check(pano.attributes.exposure_multiplier == 1., "Gallery roof affected an overhead camera")
+	check(viewer.race.shots.size() == viewer.race.road.line.size(), "Incomplete shot list")
 	var kinds := {}
 	for material in scenery.batches.values():
 		var kind: int = scenery.materials.find(material)
@@ -42,7 +57,7 @@ func run():
 	check(kinds.size() == scenery.TYPES.size() and kinds.get(3) == 8, "Missing animated batches")
 	var detailed := 0
 	for obj in viewer.get_node("MonteCarlo").get_children():
-		if obj.name.begins_with("Fairmont"):
+		if obj.name.begins_with("Surfaces"):
 			detailed += 1
 			var surface: ShaderMaterial = obj.material_override
 			for key in ["asphalt", "plaster"]:
@@ -51,7 +66,7 @@ func run():
 						surface.get_shader_parameter(key + suffix) is Texture2D,
 						"Missing scanned texture"
 					)
-	check(detailed > 0, "No Fairmont surfaces")
+	check(detailed > 100, "No circuit surfaces")
 	var trees := 0
 	var visitors := 0
 	var plants := 0
@@ -66,7 +81,10 @@ func run():
 			check(
 				(
 					batch.material_override == null
-					and instances.mesh.surface_get_material(0).albedo_texture is Texture2D
+					and (
+						instances.mesh.surface_get_material(0).get_shader_parameter("clothing")
+						is Texture2D
+					)
 				),
 				"Guest lost clothing"
 			)
@@ -89,10 +107,13 @@ func run():
 				var pose := instances.get_instance_transform(i)
 				if not pose.is_finite() or is_zero_approx(pose.basis.determinant()):
 					invalid += 1
-	check(visitors == 249 and plants == 1492, "Missing Fairmont details")
-	check(trees == 775 and invalid == 0, "Incomplete planting or missing transforms")
+	check(visitors >= 490 and plants >= 3961, "Missing Monaco details")
+	check(trees == 82 and invalid == 0, "Incomplete planting or missing transforms")
 	for i in viewer.presets.size():
-		press(viewer, KEY_1 + i)
+		if i < 9:
+			press(viewer, KEY_1 + i)
+		else:
+			press(viewer, KEY_I)
 		check(viewer.preset == i and viewer.camera.transform.is_finite(), "Invalid preset")
 		if not args.is_empty():
 			await RenderingServer.frame_post_draw
@@ -101,7 +122,7 @@ func run():
 	press(viewer, KEY_N)
 	viewer._process(0.1)
 	check(not scenery.enabled and scenery.seconds < 0, "Motion switch")
-	for leaf in scenery.leaves:
+	for leaf in scenery.leaves + scenery.guests:
 		check(not leaf.get_shader_parameter("moving"), "Leaves ignored motion switch")
 	for batch in scenery.batches:
 		check(batch.material_override == null, "Static mode kept an animated material")

@@ -6,6 +6,8 @@ uniform float scene_seconds = 0.0;
 uniform int kind : hint_enum("Foliage", "Flags", "Yachts", "Fans") = 0;
 varying vec3 world;
 
+#include "res://art/monaco/wind.gdshaderinc"
+
 void vertex() {
 	float t = scene_seconds;
 	if (kind == 0) {
@@ -19,7 +21,7 @@ void vertex() {
 		}
 		float crown = smoothstep(0.0, 7.0, offset.y);
 		float tips = smoothstep(0.6, 3.3, length(offset.xz));
-		float gust = sin(t * 1.65 + dot(root.xz, vec2(-0.097, 0.041)));
+		float gust = gust_at(root.xz, t);
 		float flutter = sin(t * 3.2 + dot(offset.xz, vec2(0.8, 1.1)) + root.z);
 		vec3 wind = vec3(0.135, 0.0, -0.057) * (gust + 0.24 * flutter) * crown;
 		VERTEX += wind * mat3(MODEL_MATRIX);
@@ -29,7 +31,7 @@ void vertex() {
 		float x = UV.x;
 		float wave = 8.4 * x - 5.1 * t + VERTEX.x * 0.37 + UV.y * 0.64;
 		float fold = 14.2 * x - 8.7 * t + VERTEX.z * 0.19 - UV.y;
-		float flutter = 0.29 * sin(wave) + 0.085 * sin(fold);
+		float flutter = (0.29 * sin(wave) + 0.085 * sin(fold)) * (1.0 + 0.29 * gust_at(VERTEX.xz, t));
 		VERTEX.z += x * flutter;
 		VERTEX.y += x * (0.105 * cos(wave) + 0.065 * sin(3.1 * t + VERTEX.x));
 		VERTEX.x -= x * x * (0.13 + 0.085 * cos(wave));
@@ -37,15 +39,17 @@ void vertex() {
 		NORMAL = normalize(NORMAL);
 	} else if (kind == 2) {
 		// UV is the hull's waterline pivot in world XZ, shared across spatial cells.
+		float afloat = step(0.01, length(UV)); // Zero pivots stay on the quay.
 		float phase = dot(UV, vec2(-0.21, 0.13));
+		float breeze = gust_at(UV, t);
 		float roll = 0.006 * sin(t * 1.37 + phase);
 		float pitch = 0.004 * sin(t * 0.95 + phase * 0.81);
 		vec3 pivot = vec3(UV.x, -0.84, UV.y);
-		vec3 axis = vec3(pitch, 0.0, roll);
+		vec3 axis = vec3(pitch, 0.0, roll) * afloat;
 		// First-order rotation for a moored hull (maximum angle below half a degree).
 		VERTEX += cross(axis, VERTEX - pivot);
 		NORMAL = normalize(NORMAL + cross(axis, NORMAL));
-		VERTEX.y += 0.092 * sin(1.69 * t + phase) + 0.034 * sin(2.3 * t + phase * 2.3);
+		VERTEX.y += afloat * (0.072 * sin(1.69 * t + phase) + 0.035 * breeze + 0.023 * sin(2.3 * t + phase * 2.3));
 	} else {
 		// One phase per spectator. The raised arm swings about the shoulder.
 		float phase = UV.x;

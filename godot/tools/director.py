@@ -1,0 +1,78 @@
+"""Build a deterministic sequence of trackside shots from the final native scene.
+Run after extract.py. Test the view to both sides of every station in Blender.
+"""
+
+from pathlib import Path
+import json
+import sys
+
+import bpy
+from mathutils import Vector
+
+folder = Path(sys.argv[-1])
+survey = json.loads((folder / "monaco.json").read_text())
+scene = bpy.context.scene
+graph = bpy.context.evaluated_depsgraph_get()
+up = Vector((0, 0, 1))
+shots = []
+
+
+def clear(eye, point):
+    delta = point - eye
+    return not scene.ray_cast(graph, eye, delta.normalized(), distance=delta.length)[0]
+
+
+def direct(path, offset, width):
+    road = [Vector((x, -south, h - offset)) for x, h, south in path]
+    right = [
+        (road[min(i + 1, len(road) - 1)] - road[max(i - 1, 0)]).cross(up).normalized()
+        for i in range(len(road))
+    ]
+    targets = [
+        [p + up * 0.64 + right[i] * x for x in (0, -width, width)]
+        for i, p in enumerate(road)
+    ]
+    start = 0
+    while start < len(road):
+        # Prefer a long incoming shot from just above a barrier, switching sides
+        # across successive cuts. A gantry view can see over a tight switchback.
+        side = -1 if len(shots) % 2 else 1
+        best = start
+        for span in (76, 55, 36, 22, 13, 7, 3, 1):
+            end = min(start + span, len(road))
+            if end <= best:
+                break
+            anchor = min(len(road) - 1, start + int((end - start) * 0.8))
+            tunnel = offset > 0 and 1440 <= anchor <= 1830
+            edge = 4.63 if offset else 1.91
+            for dx, height in [
+                (side * edge, 3.74),
+                (-side * edge, 4.04),
+                (side * edge * 0.8, 8.6),
+                (0, 4.15),
+                (0, 2.9),
+            ]:
+                if tunnel and height > 4.2:
+                    continue
+                eye = road[anchor] + right[anchor] * dx + up * height
+                if not clear(eye, targets[anchor][0]):
+                    continue
+                i = start
+                while i < end and all(clear(eye, t) for t in targets[i]):
+                    i += 1
+                if i > best:
+                    best = i
+                    chosen = eye
+                if best == end:
+                    break
+        assert best > start, start
+        shots.append(
+            [best - start, *[round(x, 4) for x in (chosen.x, chosen.z, -chosen.y)]]
+        )
+        start = best
+
+
+direct(survey["path"], 1.42, 2.4)
+direct(survey["pit"], 0, 1.0)
+print("Broadcast shots", len(shots), "minimum run", min(s[0] for s in shots))
+(folder / "shots.json").write_text(json.dumps(shots, separators=(",", ":")) + "\n")

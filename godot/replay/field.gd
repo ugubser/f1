@@ -21,6 +21,8 @@ var motion = api.motion
 var road: Road
 var ferrari: Ferrari
 var models := {}
+var projections := {}
+var shots := PackedVector3Array()
 var markers := {}
 var target := 0
 var order := []
@@ -30,6 +32,7 @@ var following: bool:
 	set(value):
 		if native:
 			screens.hairpin[screens.active] = false
+			screens.broadcast[screens.active] = false
 			screens.fixed[screens.active] = not value
 			screens.dirty = true
 var shown := 0
@@ -42,6 +45,11 @@ var previous_window := -1
 
 func setup(path: PackedVector3Array, pit: Array):
 	road = Road.new(path, pit)
+	for shot in JSON.parse_string(FileAccess.get_file_as_string("res://art/shots.json")):
+		var eye := Vector3(shot[1], shot[2], shot[3])
+		for i in int(shot[0]):
+			shots.append(eye)
+	assert(shots.size() == road.line.size())
 	api.process_priority = -10
 	add_child(api)
 	add_child(screens)
@@ -73,6 +81,9 @@ func build_models():
 			car.material_override = paint
 			if pair == "16-55":
 				ferrari.attach(car)
+				projections[car] = ferrari.projections[car]
+			else:
+				projections[car] = Road.RoadSample.new()
 			models[int(number)] = car
 			add_child(car)
 
@@ -112,6 +123,7 @@ func stop():
 		screens.remember()
 	native = false
 	screens.hairpin.fill(false)
+	screens.broadcast.fill(false)
 	screens.suspend()
 	clear_field()
 	await api.stop()
@@ -151,7 +163,8 @@ func choose(n: int):
 		return
 	if native:
 		screens.drivers[screens.active] = n
-		following = true
+		if not screens.broadcast[screens.active]:
+			following = true
 		update_selection()
 	else:
 		api.command({"selectedDriver": n}, true)
@@ -280,6 +293,8 @@ func update():
 					var aim: Vector3 = models[16].transform * Vector3(0, 0.43, 0)
 					screens.cameras[i].look_at(aim)
 					screens.radii[i] = screens.cameras[i].position.distance_to(aim)
+			elif screens.broadcast[i] and car and car.visible:
+				direct(i, car)
 			elif not screens.fixed[i] and car and car.visible:
 				track(screens.cameras[i], car, screens.modes[i])
 		screens.render()
@@ -291,7 +306,7 @@ func update_models(lateral: Dictionary):
 		car.visible = false
 		if not markers.has(n):
 			continue
-		var transform3 := road.pose(markers[n], lateral[n], ferrari.projections.get(car))
+		var transform3 := road.pose(markers[n], lateral[n], projections[car])
 		if transform3 == Transform3D.IDENTITY:
 			continue
 		car.transform = transform3
@@ -303,6 +318,21 @@ func update_models(lateral: Dictionary):
 		car.material_override.set_shader_parameter("stale", stale[n])
 		if ferrari.axles.has(car):
 			ferrari.present(car, road, Color(rubber), stale[n])
+
+
+# Fixed trackside mounts and a pan/zoom on the displayed car. No lookahead.
+func direct(i: int, car: MeshInstance3D):
+	var camera := screens.cameras[i]
+	var station: int = projections[car].station
+	var aim := car.transform * Vector3(0, 0.58, 0)
+	camera.position = shots[station]
+	var delta := aim - camera.position
+	screens.radii[i] = delta.length()
+	camera.near = 0.1
+	camera.fov = clampf(rad_to_deg(2.0 * atan(6.6 / (delta.length() + 1.5))), 12.0, 90.0)
+	# An overhead gantry can be directly above the driver.
+	var up := Vector3.UP if absf(delta.normalized().y) < 0.99999 else road.tangent(station)
+	camera.look_at(aim, up)
 
 
 func track(camera: Camera3D, car: MeshInstance3D, perspective: String):

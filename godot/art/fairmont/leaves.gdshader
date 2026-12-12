@@ -6,12 +6,14 @@ uniform bool canopy = false;
 uniform float scene_seconds = 0.0;
 uniform bool moving = true;
 
+#include "res://art/monaco/wind.gdshaderinc"
+
 void vertex() {
 	if (moving) {
 		vec3 anchor = MODEL_MATRIX[3].xyz;
-		float t = scene_seconds + dot(anchor.xz, vec2(-0.097, 0.041));
+		float gust = gust_at(anchor.xz, scene_seconds);
 		float bend = smoothstep(0.0, canopy ? 4.8 : 0.5, VERTEX.y);
-		VERTEX.xz += vec2(0.026, -0.011) * bend * sin(1.6 * t + VERTEX.y * 0.48);
+		VERTEX.xz += vec2(0.026, -0.011) * bend * (gust + 0.25 * sin(3.24 * scene_seconds + VERTEX.y * 0.48));
 	}
 }
 

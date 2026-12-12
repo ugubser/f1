@@ -1,5 +1,5 @@
 extends SceneTree
-## Offline conversion. The runtime loads one packed, compressed scene.
+## Offline conversion. Save independent districts. All cameras share each instance.
 
 
 func vec(a: Array) -> Vector3:
@@ -19,7 +19,8 @@ func add_batch(
 	colors: PackedColorArray,
 	indices: PackedInt32Array,
 	transforms: Array,
-	motion: PackedVector2Array
+	motion: PackedVector2Array,
+	detail_range: float
 ):
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -41,6 +42,7 @@ func add_batch(
 	if transforms.is_empty():
 		var obj := MeshInstance3D.new()
 		obj.mesh = mesh
+		obj.visibility_range_end = detail_range
 		obj.name = kind + str(root.get_child_count())
 		if kind == "Lettering" or kind == "Sea":
 			obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -106,12 +108,12 @@ func _initialize():
 				)
 				material = leaves
 			elif kind.begins_with("Guest_"):
-				var cloth := StandardMaterial3D.new()
-				cloth.albedo_texture = load(
-					"res://art/fairmont/" + kind.trim_prefix("Guest_") + ".jpg"
+				var cloth := ShaderMaterial.new()
+				cloth.shader = load("res://art/monaco/guest.gdshader")
+				cloth.set_shader_parameter(
+					"clothing", load("res://art/fairmont/" + kind.trim_prefix("Guest_") + ".jpg")
 				)
-				cloth.roughness = 0.82
-				cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+				cloth.set_shader_parameter("marshal", kind.contains("engineer"))
 				material = cloth
 			add_batch(
 				root,
@@ -122,7 +124,8 @@ func _initialize():
 				colors,
 				indices,
 				meta[1],
-				read_array(file).to_vector2_array() if meta[2] else PackedVector2Array()
+				read_array(file).to_vector2_array() if meta[2] else PackedVector2Array(),
+				meta[3] if meta.size() > 3 else 0.0
 			)
 	print("Baking ", root.get_child_count(), " draws")
 	# Pair the two meshes by spatial centre, independent of Blender export order.
@@ -142,9 +145,42 @@ func _initialize():
 				matched = true
 				break
 		assert(matched)
-	var packed := PackedScene.new()
-	var err := packed.pack(root)
-	if err == OK:
-		err = ResourceSaver.save(packed, "res://art/monaco.scn", ResourceSaver.FLAG_COMPRESS)
+	# Partition spatial draws after pairing the two crowd meshes. A shared
+	# props scene keeps every MultiMesh based on a single copy of its geometry.
+	var sections := {}
+	for key in ["coast", "casino", "tunnel", "port", "pits", "props"]:
+		var part := Node3D.new()
+		part.name = key
+		sections[key] = part
+	for object in root.get_children():
+		var center: Vector3 = object.get_aabb().get_center()
+		var key := "pits"
+		if object is MultiMeshInstance3D:
+			key = "props"
+		elif object.name.begins_with("Sea") or object.get_aabb().size.length() > 420:
+			key = "coast"
+		elif center.z < 125 and (center.y > 14 or center.z < -110):
+			key = "casino"
+		elif center.x > -130 and center.y < 18:
+			key = "tunnel"
+		elif center.z > 255 and center.x > -447:
+			key = "port"
+		elif center.z < 260:
+			key = "coast"
+		var parent: Node3D = sections[key]
+		object.owner = null
+		object.reparent(parent, false)
+		object.owner = parent
 	root.free()
-	quit(err)
+	var result := OK
+	for key in sections:
+		var packed := PackedScene.new()
+		var err := packed.pack(sections[key])
+		if err == OK:
+			err = ResourceSaver.save(
+				packed, "res://art/monaco/" + key + ".scn", ResourceSaver.FLAG_COMPRESS
+			)
+		if err != OK:
+			result = err
+		sections[key].free()
+	quit(result)

@@ -24,7 +24,7 @@ func _init(road):
 			angle += road.tangent(i - 1).signed_angle_to(road.tangent(i), Vector3.UP)
 		stations.append(distance)
 		headings.append(angle)
-	var faces = JSON.parse_string(FileAccess.get_file_as_string("res://art/fairmont.json"))
+	var faces = JSON.parse_string(FileAccess.get_file_as_string("res://art/road.json"))
 	for points in faces:
 		var triangle := PackedVector3Array()
 		var bounds := AABB()
@@ -62,14 +62,19 @@ func attach(car: MeshInstance3D):
 	projections[car] = preload("res://replay/road.gd").RoadSample.new()
 
 
-func clearance(center: Vector3, down: Vector3) -> float:
+func surface_distance(center: Vector3, down: Vector3) -> float:
 	var cell := Vector2i(floori(center.x / TILE), floori(center.z / TILE))
 	var gap := INF
 	for tri in surface.get(cell, []):
 		var hit = Geometry3D.ray_intersects_triangle(center, down, tri[0], tri[1], tri[2])
 		if hit != null:
 			gap = minf(gap, center.distance_to(hit))
-	# Elsewhere the root already follows the road with 32 mm floor clearance.
+	return gap
+
+
+func clearance(center: Vector3, down: Vector3) -> float:
+	var gap := surface_distance(center, down)
+	# Outside the surveyed ribbon fall back to the fitted plane.
 	return gap if gap > 0.2 and gap < 0.55 else 0.392
 
 

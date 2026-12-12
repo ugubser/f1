@@ -61,6 +61,20 @@ func run():
 	)
 	var base: float = motion.state.playback.start
 	var first: Vector3 = race.models[16].position
+	# Probe directly so a missing road cannot silently use the plane fallback.
+	var misses := 0
+	for index in range(race.road.line.size()):
+		var a: Vector3 = race.road.line[index]
+		var b: Vector3 = race.road.line[race.road.shift(index, 1)]
+		if a == b:
+			continue
+		var side := (b - a).cross(Vector3.UP).normalized()
+		for tire in [-0.83, 0.83]:
+			var center: Vector3 = a.lerp(b, 0.5) + side * tire + Vector3.UP * 0.392
+			var gap: float = race.ferrari.surface_distance(center, Vector3.DOWN)
+			if gap < 0.2 or gap > 0.55:
+				misses += 1
+	check(misses == 0, "Missing road contact at %d wheel samples" % misses)
 	var wheel_state := []
 	var left = race.models[16].get_node("FrontL")
 	var right = race.models[16].get_node("FrontR")
@@ -216,6 +230,42 @@ func run():
 	for n in [16, 81, 55, 4]:
 		check(motion.telemetry.has(n), "Missing camera telemetry %d" % n)
 	var first_pose: Transform3D = screens.cameras[0].transform
+	var other_pose: Transform3D = screens.cameras[1].transform
+	viewer.act("broadcast")
+	await wait_for_state()
+	await process_frame
+	var shot: Transform3D = viewer.camera.transform
+	var subject: Vector3 = sf24.transform * Vector3(0, 0.58, 0)
+	check(screens.broadcast[0] and not screens.broadcast[1], "Broadcast changed the wrong pane")
+	check(shot.origin == race.shots[race.projections[sf24].station], "Broadcast mount")
+	check(-shot.basis.z.dot((subject - shot.origin).normalized()) > 0.9999, "Broadcast aim")
+	check(
+		screens.cameras[1].transform.is_equal_approx(other_pose), "Broadcast moved another camera"
+	)
+	check(
+		motion.state.motionEpoch == clock_epoch and race.time == stamp, "Broadcast changed playback"
+	)
+	api.command({"action": "seek", "time": int(base + 57500)})
+	await wait_for_state()
+	await process_frame
+	check(
+		(
+			viewer.camera.position != shot.origin
+			and viewer.camera.attributes.exposure_multiplier > 1.1
+		),
+		"Missing tunnel cut"
+	)
+	api.command({"action": "seek", "time": int(stamp)})
+	await wait_for_state()
+	await process_frame
+	check(viewer.camera.transform.is_equal_approx(shot), "Broadcast drift after rewind")
+	viewer.act("broadcast")
+	await process_frame
+	await process_frame
+	check(
+		not screens.broadcast.has(true) and viewer.camera.transform.is_equal_approx(first_pose),
+		"Lost chase view"
+	)
 	viewer.activate(1)
 	viewer.act("driver/63")
 	viewer.act("camera")

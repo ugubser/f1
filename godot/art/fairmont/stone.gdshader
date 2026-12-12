@@ -33,11 +33,11 @@ void fragment() {
 		vec2 turned = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * uv * 0.72;
 		vec3 stone = mix(texture(asphalt, uv).rgb, texture(asphalt, turned).rgb, 0.49);
 		vec3 mottling = texture(asphalt, uv.yx * 0.234).rgb;
-		// Two broad contact bands through the apex, fading along both approaches.
-		vec2 delta = world.xz - vec2(191.3, -107.5);
-		float r = length(delta);
-		float line = 1.0 - smoothstep(0.1, 1.02, abs(abs(r - 9.65) - 0.89));
-		line *= smoothstep(-4.0, 5.0, delta.y + delta.x * 0.44);
+		// UV.x spans each road quad, so rubber follows the local bends.
+		float across = (UV.x - 0.5) * 12.8 + 0.13 * sin(world.x * 0.083 + world.z * 0.09);
+		float line = 1.0 - smoothstep(0.12, 0.8, abs(abs(across) - 0.88));
+		float seam = 1.0 - smoothstep(0.0, 0.055 + fwidth(across), abs(abs(across)-3.26));
+		stone *= 1.0 - 0.2 * seam;
 		float wear = line * clamp(0.48 + mottling.r * 3.0, 0.0, 1.0);
 		ALBEDO = (stone * 0.45 + mottling * 0.16 + tint * 0.35) * (1.0 - 0.23 * wear);
 		ROUGHNESS = clamp(texture(asphalt_rough, uv).r * 0.65 + 0.3 - wear * 0.17, 0.46, 0.98);
@@ -57,13 +57,29 @@ void fragment() {
 			ALBEDO = texture(gravel, world.xz * 0.94).rgb * 1.2;
 		} else {
 			float wear = texture(asphalt_rough, world.xz * 0.72).r;
-			ALBEDO = tint * (0.45 + 0.68 * wear);
+			ALBEDO = tint * (0.26 + 0.82 * wear);
 		}
 		ROUGHNESS = 0.84;
+	} else if (COLOR.a < 0.7) {
+		// Recessed blinds and mullions seen through reflective glazing.
+		vec2 room = wall + (INV_VIEW_MATRIX * vec4(VIEW,0.0)).xy * 0.045;
+		float blinds = smoothstep(0.4,0.8, sin(room.y*56.0)) * (1.0-smoothstep(0.025,0.1,fwidth(wall.y)));
+		float curtain = smoothstep(0.66,0.97,abs(sin(room.x*0.93))) * (0.76+0.19*cos(room.x*23.0));
+		float lit = step(0.87, fract(sin(dot(floor(wall / vec2(3.4,3.15)),vec2(71.9,23.4))) * 597.0));
+		ALBEDO = mix(tint * (0.36 + 0.1 * blinds), vec3(0.34,0.29,0.22), curtain*0.56);
+		EMISSION = vec3(0.085, 0.049, 0.017) * lit;
+		ROUGHNESS = 0.14;
+		METALLIC = 0.58;
 	} else {
-		ALBEDO = tint;
+		float scrub = texture(asphalt_rough, uv * 1.24).r;
+		ALBEDO = tint * (0.61 + 0.49 * scrub);
 		METALLIC = 0.68;
-		ROUGHNESS = 0.32;
+		ROUGHNESS = 0.22 + 0.2 * scrub;
+	}
+	// Fade out indirect daylight under the concrete roof, more gently at the open bays.
+	if (world.x > 62.0 && world.y > 5.9 && world.y < 12.5 && world.z > -120.0 && world.z < 188.0) {
+		float roof = smoothstep(-120.,-102.,world.z)*smoothstep(62.,84.,world.x);
+		AO = 1.0 - roof * (0.38 + 0.48 * smoothstep(28., 60., world.z));
 	}
 	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * (tangent * bump.x + up * bump.y));
 }

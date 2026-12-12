@@ -1,6 +1,6 @@
 """Blender 4.5 → intermediate triangle batches for the Godot baker.
 
-Run in Blender with the Monaco master loaded. Preserve the original transforms
+Run in Blender with the native base loaded. Preserve the original transforms
 and split by geographic cell so the engine can reject off-screen geometry.
 """
 
@@ -59,6 +59,7 @@ FINISH = {
 
 
 def bake():
+    contact = []
     meshes = defaultdict(list)
     cameras = []
     for obj in scene.objects:
@@ -152,8 +153,15 @@ def bake():
                 cells = np.floor(centers[:, [0, 2]] / 110).astype(int)
                 if obj.type == "FONT":
                     cells += 1000
-            # Limit the six-map shader to nearby surfaces. Keep one vertex layout
-            # and the existing spatial culling bins for both sets of triangles.
+            # Store the rendered triangulation, including the separate pit apron.
+            road = obj.name.startswith(("Boulevard", "Pit lane", "Grid   •"))
+            if road:
+                ids = [i for i, m in enumerate(m.materials) if m.name == "Aggregate"]
+                contact.extend(
+                    points[np.isin(mid, ids)].astype(float).round(5).tolist()
+                )
+            fence = obj.name.startswith("Mesh fence")
+            # Retain the same cell boundaries for all finishes.
             if not (
                 water
                 or repeated
@@ -168,8 +176,16 @@ def bake():
                     for i, mtl in enumerate(m.materials):
                         if mtl.name.startswith("Foliage"):
                             finishes[i] = 0.50
-                nearby = np.linalg.norm(centers[:, [0, 2]] - [191, -108], axis=1) < 68
-                detail = nearby & (finishes[mid] > 0)
+                for i, mat in enumerate(m.materials):
+                    if mat.name.startswith("Render "):
+                        finishes[i] = 0.20
+                    elif obj.name.startswith("Kerb blocks") or (
+                        road and mat.name == "Porcelain"
+                    ):
+                        finishes[i] = 0.55
+                    elif mat.name.startswith("Glazing"):
+                        finishes[i] = 0.65
+                detail = finishes[mid] > 0
                 rgba[detail, 3] = finishes[mid[detail]]
                 cells[detail, 0] += 2000
             # Drop tiny hidden components. Preserve road lines and lettering.
@@ -201,7 +217,9 @@ def bake():
                     keys.view("V32").ravel(), return_index=True, return_inverse=True
                 )
                 label = (
-                    "Crown"
+                    "Fence"
+                    if fence
+                    else "Crown"
                     if obj.name.startswith("Phoenix ·")
                     else "Sea"
                     if water
@@ -211,12 +229,32 @@ def bake():
                     if obj.type == "FONT"
                     else "Seats"
                     if obj.get("distant_crowd")
-                    else "Fairmont"
+                    else "Surfaces"
                     if cells[ids[0], 0] > 1900
                     else kind or "City"
                 )
+                # Parametric cross-section for road wear and woven fence fabric.
+                uv = None
+                if road or fence:
+                    vertex = verts[unique]
+                    section = vertex % 4
+                    lateral = np.isin(section, [1, 2]).astype(float)
+                    longitudinal = vertex // 4 + (section >= 2)
+                    if fence:
+                        longitudinal = vertex // 8 + (section >= 2)
+                    uv = np.column_stack((lateral, longitudinal)).astype("<f4")
+                limit = 0
+                if obj.name.startswith("Middle "):
+                    limit = 250
+                elif obj.name.startswith(("Rail fixings", "Post fittings")):
+                    limit = 120
                 meta = json.dumps(
-                    [label, [pose(o) for o in objects] if repeated else [], bool(kind)]
+                    [
+                        label,
+                        [pose(o) for o in objects] if repeated else [],
+                        bool(kind) or uv is not None,
+                        limit,
+                    ]
                 ).encode()
                 f.write(struct.pack("<I", len(meta)))
                 f.write(meta)
@@ -229,7 +267,11 @@ def bake():
                     write_array(f, a)
                 if kind:
                     write_array(f, motion[verts[unique]])
+                elif uv is not None:
+                    write_array(f, uv)
             evaluated.to_mesh_clear()
+    assert len(contact) == 2 * (len(path) + len(pit) - 1), len(contact)
+    (dest / "road.json").write_text(json.dumps(contact, separators=(",", ":")) + "\n")
     print("Wrote", dest)
 
 

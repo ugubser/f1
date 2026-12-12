@@ -4,6 +4,8 @@ render_mode cull_disabled;
 uniform float scene_seconds = 0.0;
 varying vec2 p;
 
+#include "res://art/monaco/wind.gdshaderinc"
+
 void vertex() {
 	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
@@ -26,13 +28,17 @@ void fragment() {
 	float a = swell(p * vec2(0.45, 1.8) + vec2(scene_seconds * 0.47, scene_seconds * 0.74));
 	float b = swell(p * vec2(1.2, 3.7) - vec2(scene_seconds * 0.4, scene_seconds * 1.3));
 	float fine = 1.0 - smoothstep(0.15, 0.88, length(fwidth(p)));
-	float wave = (a - 0.5) + (b - 0.5) * fine;
+	float wave = ((a - 0.5) + (b - 0.5) * fine) * (1.0 + 0.24 * gust_at(p, scene_seconds));
 	float strength = 1.0 - smoothstep(0.6, 3.0, length(fwidth(p)));
 	float depth = swell(p * 0.033);
 	vec3 sea = mix(vec3(0.02, 0.24, 0.33), vec3(0.04, 0.47, 0.52), depth);
 	sea += wave * strength * vec3(0.09, 0.16, 0.19);
 	ALBEDO = OUTPUT_IS_SRGB ? sea : pow(max(sea, vec3(0.0)), vec3(2.2));
-	NORMAL = normalize(NORMAL + vec3((a-0.5)*0.32, wave*0.27, 0.0) * strength);
+	vec3 slope = vec3((a-0.5)*0.32, 0.0, wave*0.27) * strength;
+	NORMAL = normalize(mat3(VIEW_MATRIX) * (vec3(0.,1.,0.) + slope));
+	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0., 1.), 4.);
+	ALBEDO = mix(ALBEDO, vec3(0.34, 0.49, 0.63), edge * 0.51);
+	SPECULAR = 0.73;
 	METALLIC = 0.12;
-	ROUGHNESS = 0.23;
+	ROUGHNESS = mix(0.19, 0.32, b);
 }

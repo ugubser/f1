@@ -1,7 +1,7 @@
 extends "res://dashboard.gd"
 const ROWS := [
-	["B   /   C", "Race or tour, cycle race camera"],
-	["1 – 9   /   ←  →", "Viewpoints, previous or next driver"],
+	["B   /   C   /   U", "Race, cycle camera, broadcast"],
+	["1 – 9   /   I", "Viewpoints, cycle scenery"],
 	["0   /   F   /   Y", "Ferrari close-up, overview, hairpin pan"],
 	["J   /   K   /   L", "Seek ±5 s, toggle estimated lines"],
 	["Drag", "Orbit the focus point"],
@@ -87,7 +87,7 @@ func draw_tour():
 		Rect2(584, 31, 152, 46),
 		"Settings   v" + ProjectSettings.get_setting("application/config/version")
 	)
-	chip("details", Rect2(746, 31, 166, 46), "Scenery   7 – 9")
+	chip("details", Rect2(746, 31, 166, 46), "Scenery   I")
 	var length := minf(w - 56, 1000)
 	var start := (w - length) / 2
 	var y := size.y - 72

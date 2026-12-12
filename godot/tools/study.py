@@ -15,8 +15,13 @@ art = Path(__file__).resolve().parents[1] / "art"
 folder = art / "fairmont"
 
 
+placements = json.loads((dest / "placements.json").read_text())
+
+
 def batch(f, label, objects, geometry):
-    meta = json.dumps([label, [pose(o) for o in objects], True]).encode()
+    key = "island_tree_01" if label == "Leaf_canopy" else label.partition("_")[2]
+    instances = [pose(o) for o in objects] + placements.pop(key, [])
+    meta = json.dumps([label, instances, True]).encode()
     f.write(struct.pack("<I", len(meta)))
     f.write(meta)
     # One indexed surface per rigid part, even where Blender used several materials.
@@ -156,27 +161,6 @@ def district(f):
             )
 
 
-def contact():
-    triangles = []
-    for obj in scene.objects:
-        if not obj.name.startswith("Boulevard"):
-            continue
-        mesh = obj.data
-        mesh.calc_loop_triangles()
-        for face in mesh.loop_triangles:
-            if mesh.materials[face.material_index].name.startswith("Turn 6"):
-                triangles.append(
-                    [
-                        (axes @ mesh.vertices[i].co).round(5).tolist()
-                        for i in face.vertices
-                    ]
-                )
-    assert triangles
-    (art / "fairmont.json").write_text(
-        json.dumps(triangles, separators=(",", ":")) + "\n"
-    )
-
-
 for image in bpy.data.images:
     if image.name.startswith(
         (
@@ -188,7 +172,7 @@ for image in bpy.data.images:
         )
     ):
         (folder / image.name).write_bytes(image.packed_file.data)
-contact()
 with (dest / "study.bin").open("wb") as stream:
     ferrari(stream)
     district(stream)
+    assert not placements, list(placements)
