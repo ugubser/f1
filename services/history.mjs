@@ -1,6 +1,6 @@
 import {estimatedLines} from '../domain/estimated-lines.mjs';
 import {upstream, circuitMetadata} from '../providers.mjs';
-import {referenceLap, sectorsFromLap, alignCorners, buildEvents, indexIntervals, pitLaneFromStops} from '../domain/replay.mjs';
+import {upperBound, referenceLap, sectorsFromLap, alignCorners, buildEvents, indexIntervals, pitLaneFromStops} from '../domain/replay.mjs';
 import {telemetryStore} from '../domain/telemetry.mjs';
 import {ApiError, positiveId} from '../api-errors.mjs';
 
@@ -111,15 +111,31 @@ export class HistoryService {
       for (const driver of drivers) d.stints.set(driver.driver_number, (sourceData.stints || []).filter(s => s.driver_number === driver.driver_number));
       d.intervals = indexIntervals(sourceData.intervals || []);
       d.events = buildEvents(sourceData).map(event => ({...event, clipId: event.kind === 'radio' && event.url ? Buffer.from(`h:${d.id}:${event.id}`).toString('base64url') : null}));
+      let geometry = null;
       if (d.reference) {
         const points = d.reference.points, sectors = sectorsFromLap(points, d.reference.lap);
-        d.geometry = makeGeometry(points, sectors, d.circuit, d.reference.lap, pitLaneFromStops(points, sourceData.pit || [], d.points)); d.geometryRevision++;
+        geometry = makeGeometry(points, sectors, d.circuit, d.reference.lap, pitLaneFromStops(points, sourceData.pit || [], d.points));
       }
       if (session.session_name === 'Race' && session.year >= 2023 && session.year <= 2026 &&
-          d.geometry && d.points.size >= 2 && d.end - d.start <= 6 * 3600000) {
-        d.linePlan = await estimatedLines(d, sourceData.pit || []);
+          geometry && d.points.size >= 2 && d.end - d.start <= 6 * 3600000) {
+        d.linePlan = await estimatedLines({...d, geometry}, sourceData.pit || []);
         if (!active()) return;
         if (![...d.linePlan.values()].some(plan => plan.length)) d.linePlan = null;
+        // Draw static grid markings only for a recognisable standing start.
+        const boxes = [];
+        for (const [driver, plan] of d.linePlan || []) {
+          const grid = plan.find(segment => segment.grid)?.grid;
+          if (!grid) continue;
+          const rows = d.points.get(driver);
+          const [, x, y] = rows[upperBound(rows, d.start) - 1];
+          boxes.push({x, y, offset: grid});
+        }
+        if (boxes.length >= 10) geometry.gridBoxes = boxes;
+      }
+      // Publish once so a client never builds a partial scene while hints are loading.
+      if (geometry) {
+        d.geometry = geometry;
+        d.geometryRevision++;
       }
       if (!d.points.size) throw Error('No car position data is available for this race.');
       d.status = 'ready'; d.message = `${session.circuit_short_name} ready · ${d.points.size}/${d.total} cars${d.errors.length ? ' · some positions unavailable' : ''}.`;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {HistoryService} from '../services/history.mjs';
 import {ViewService} from '../services/views.mjs';
 import {MotionBuffer} from '../public/motion-buffer.js';
-import {buildTrack, nearestIndexAround, placeBesideLine, carsOverlap} from '../public/track3d.js';
+import {buildTrack, nearestIndexAround, roadContact, placeBesideLine, carsOverlap} from '../public/track3d.js';
 
 const views = new ViewService({history: new HistoryService(), clock: () => 0, now: () => 0});
 const {id, history: d} = views.create({source: 'history', raceId: 9590});
@@ -32,14 +32,15 @@ try {
         const p = motion.pose(car.n, (t - start) / 60);
         if (!p) continue;
         const world = {x: p.x * 0.1, y: (p.z - track.zMin) * 0.1, z: -p.y * 0.1};
-        car.index = nearestIndexAround(track.center, world.x, world.z, car.index).index;
+        const near = nearestIndexAround(track.center, world.x, world.z, car.index);
+        car.index = near.index;
+        const contact = roadContact(track, world.x, world.z, near);
         const trackY = track.center[car.index][1];
-        if (!Number.isFinite(p.z) || Math.abs(world.y - trackY) > 15) world.y = trackY;
-        const [tx, tz] = track.ribbon.tangents[car.index];
-        const tangent = Math.atan2(-tz, tx);
-        car.raw = {world, heading: p.heading ?? car.raw?.heading ?? tangent};
-        car.shift = {world: {...world}, heading: p.heading ?? (p.lateral ? tangent : car.shift?.heading ?? tangent)};
-        placeBesideLine(car.shift.world, track, car.index, p.lateral);
+        if (contact.road === track.pit || near.distance <= track.width / 2) world.y = contact.height + 0.012;
+        else if (!Number.isFinite(p.z) || Math.abs(world.y - trackY) > 15) world.y = trackY;
+        car.raw = {world, heading: p.heading ?? contact.heading};
+        car.shift = {world: {...world}, heading: car.raw.heading};
+        placeBesideLine(car.shift.world, contact.road, contact.index, p.lateral);
         for (const other of visible) {
           if (carsOverlap(car.raw, other.raw)) recorded++;
           if (carsOverlap(car.shift, other.shift)) {

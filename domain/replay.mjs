@@ -85,6 +85,9 @@ export function referenceLap(points, laps) {
     const start = Date.parse(lap.date_start), end = start + lap.lap_duration*1000;
     const path = points.filter(p => p[0]>=start && p[0]<=end);
     if (path.length < 25 || path.at(-1)[0]-path[0][0] < lap.lap_duration*850 || path.some((p,i)=>i && p[0]-path[i-1][0]>5000)) continue;
+    // A frozen position feed can still carry fresh timestamps and altitude
+    // (Hungary 2026). Reject it before joining isolated fixes into a track.
+    if (path.filter((p,i)=>i && p[1]===path[i-1][1] && p[2]===path[i-1][2]).length > path.length/2) continue;
     const xs=path.map(p=>p[1]), ys=path.map(p=>p[2]);
     const span=Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));
     const gap=Math.hypot(path[0][1]-path.at(-1)[1],path[0][2]-path.at(-1)[2]);

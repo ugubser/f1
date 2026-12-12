@@ -178,6 +178,17 @@ export async function estimatedLines(dataset, pits) {
           grid: Boolean(grid % 2) === poleRight ? GRID : -GRID,
         });
       }
+      // A red-flag restart can begin in the pit lane. Don't treat the
+      // queue as a passing pack until it rejoins the circuit.
+      if (!onGrid && startSample && dataset.geometry?.points?.length) {
+        let exit = start;
+        for (let i = upperBound(rows, start); i < rows.length && rows[i][0] < start + 180000; i++) {
+          const [t, x, y] = rows[i];
+          exit = t;
+          if (distanceToPath(dataset.geometry.points, x, y) < 60) break;
+        }
+        if (exit > start) stops.unshift({entry: start, exit});
+      }
       return {n, rows, stops, plan, slots, index: upperBound(rows, start) - 1, stop: 0, run: 0, valid: false};
     });
   // Scan the whole recorded lap sequence once per shared dataset, independent

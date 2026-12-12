@@ -1,13 +1,15 @@
 // One shared three.js scene and WebGL renderer for every camera tile (DECISION.md E1). Presentation only:
 // car transforms come from MotionBuffer.pose() (interpolated supplied samples); the track is the approximate
 // dressing from track3d.js (D2: ribbon, kerbs, pit lane, start line, ground). D1 ghosting remains the default.
-// D13 adds optional API-supplied lateral offsets. The 2024 Monza pilot adds scenery and two team liveries.
+// D13 and D14 add optional lateral hints, local venue scenery and seasonal team liveries.
+import {venueFor} from './venue.js';
+import {venueMeshes} from './circuit-scene.js';
 import {monzaScenery} from './monza.js';
 import {teamKey} from './teams.js';
 import {monzaRace} from './livery.js';
 import {carGeometry, carMaterial} from './car-model.js';
 import * as THREE from '/vendor/three.module.js';
-import {buildTrack, ribbon, nearestIndexAround, SESSION_TO_METRES, placeBesideLine, carsOverlap} from './track3d.js';
+import {buildTrack, ribbon, nearestIndexAround, SESSION_TO_METRES, placeBesideLine, roadContact, carsOverlap} from './track3d.js';
 
 export {CAR_LENGTH, CAR_WIDTH} from './track3d.js';
 export const SECTOR_COLORS = {1: '#74bdff', 2: '#c5a0ff', 3: '#ffb472'};
@@ -199,10 +201,21 @@ const asphaltTexture = (rubber = false) => noiseTexture(rubber ? 512 : 256, (c, 
 });
 function skyMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: {top: {value: SKY_TOP}, horizon: {value: SKY_HORIZON}, below: {value: SKY_BELOW}},
+    uniforms: {daylight:{value:0},top: {value: SKY_TOP}, horizon: {value: SKY_HORIZON}, below: {value: SKY_BELOW}},
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 below; varying vec3 vDir;
-      void main(){ float h = normalize(vDir).y; vec3 c = h > 0.0 ? mix(horizon, top, pow(min(1.0, h * 2.2), 0.6)) : mix(horizon, below, min(1.0, -h * 6.0));
+    fragmentShader: `uniform float daylight; uniform vec3 top; uniform vec3 horizon; uniform vec3 below; varying vec3 vDir;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(113.47,71.23)))*1547.87);}
+      float noise(vec2 p){
+        vec2 v=floor(p),t=fract(p);t=t*t*(3.-2.*t);
+        return mix(mix(hash(v),hash(v+vec2(1,0)),t.x),mix(hash(v+vec2(0,1)),hash(v+1.),t.x),t.y);
+      }
+      void main(){ vec3 dir=normalize(vDir);float h = dir.y; vec3 c = h > 0.0 ? mix(horizon, top, pow(min(1.0, h * 2.2), 0.6)) : mix(horizon, below, min(1.0, -h * 6.0));
+        if(daylight>0.0 && h>0.02){
+          vec2 p=dir.xz/(h+.035)*1.7;
+          float clouds=noise(p)*.52+noise(p*2.3)*.27+noise(p*5.1)*.14+noise(p*11.)*.07;
+          c=mix(c,vec3(1.,.965,.92),smoothstep(.48,.78,clouds)*.69*smoothstep(.04,.25,h));
+          c+=vec3(1.,.92,.78)*pow(max(0.,dot(dir,normalize(vec3(.4,.6,.25)))),80.)*.42;
+        }
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -211,7 +224,8 @@ function skyMaterial() {
 }
 
 export class Scene3D {
-  constructor(canvas) {
+  constructor(canvas, redraw = () => {}) {
+    this.redraw=redraw;
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'});
     this.renderer.autoClear = false;
@@ -272,34 +286,39 @@ export class Scene3D {
   // Rebuild the approximate track when the API geometry (revision) changes. Returns the track3d model or null.
   setTrack(geometry, key, state) {
     const pilot = Boolean(geometry && monzaRace(state));
-    if (key === this.trackKey && this.pilot === pilot) return this.track;
-    this.year = state?.source==='history'?new Date(state.session?.start).getUTCFullYear():null;
+    const year=state?.source==='history'?new Date(state.session?.start).getUTCFullYear():null;
+    if (key === this.trackKey && this.pilot === pilot && Object.is(this.year,year)) return this.track;
+    this.year = year;
     this.pilot = pilot;
     this.trackKey = key; this.clearTrack();
+    const venue=geometry && venueFor(state),night=venue?.light==='night',dusk=venue?.light==='dusk';
     const sky=this.sky.material.uniforms;
-    sky.top.value=this.pilot?new THREE.Color(0x569be4):SKY_TOP;
-    sky.horizon.value=this.pilot?new THREE.Color(0xe1eafa):SKY_HORIZON;
-    sky.below.value=this.pilot?new THREE.Color(0xa5b599):SKY_BELOW;
+    sky.daylight.value=venue&&!night?1:0;
+    sky.top.value=venue?new THREE.Color(night?0x05091b:dusk?0x444d97:0x5398e7):SKY_TOP;
+    sky.horizon.value=venue?new THREE.Color(night?0x303453:dusk?0xffb587:0xd7e8fb):SKY_HORIZON;
+    sky.below.value=venue?new THREE.Color(night?0x212435:0xabb4a3):SKY_BELOW;
     this.scene.fog.color.copy(sky.horizon.value);
-    this.fill.groundColor.set(this.pilot?0x969184:0x1b2420);
-    this.fill.intensity=this.pilot?1.98:1.6;
-    this.sun.intensity=this.pilot?2.28:1.9;
-    const track = geometry ? buildTrack(geometry) : null;
+    this.fill.groundColor.set(venue?0x969184:0x1b2420);
+    this.fill.intensity=venue?1.98:1.6;
+    this.sun.intensity=night?1.58:venue?2.28:1.9;
+    this.sun.color.set(dusk?0xffc697:night?0xc9e3ff:0xffffff);
+    const track = geometry ? buildTrack(geometry,{width:venue?.width}) : null;
     this.track = track;
     if (!track) return null;
     const add = (object, overview = false) => { this.trackGroup.add(object); if (overview) this.overviewObjects.push(object); return object; };
     const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({color, ...extra});
     const b = track.bounds, margin = 2500, w = b.sizeX + margin * 2, d = b.sizeZ + margin * 2, grass = this.textures.grass.clone();
     grass.repeat.set(w / 40, d / 40); grass.needsUpdate = true;
-    const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(w, d), lambert(this.pilot?new THREE.Color().setRGB(4,4.25,2):0xffffff, {map: grass})));
+    const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(w, d), lambert(venue?new THREE.Color().setRGB(4,4.25,2):0xffffff, {map: grass})));
     ground.rotation.x = -Math.PI / 2; ground.position.set(b.cx, track.groundY - 0.05, b.cz);
     // Grass embankments from the ribbon edges down to the ground (raised sections read as built up, not floating).
-    const bankMaterial = lambert(this.pilot?new THREE.Color().setRGB(4,4.2,1.8):0xffffff, {vertexColors: true, side: THREE.DoubleSide});
+    const bankTint=venue && (venue.street || venue.land==='sand') ? new THREE.Color().setRGB(5.5,4,6) : new THREE.Color().setRGB(4,4.2,1.8);
+    const bankMaterial = lambert(venue?bankTint:0xffffff, {vertexColors: true, side: THREE.DoubleSide});
     for (const e of [...track.embankments, ...(track.pit?.embankments || [])]) add(new THREE.Mesh(indexedGeometry(e), bankMaterial));
     // Asphalt ribbon: fine-grain texture along the arc length (speed cue), vertex colours carry the optional sector tint.
     const sectorOf = track.sectors, colorFor = i => sectorOf ? new THREE.Color(SECTOR_COLORS[sectorOf[i]] || '#ffffff') : null;
-    const road = this.surface(track.ribbon, this.pilot?new THREE.Color(0x666568):ASPHALT, (i, base, out) => { const c = colorFor(i); if (c) out.copy(base).lerp(c, 0.045); else out.copy(base); });
-    const pavement = this.pilot ? asphaltTexture(true) : this.textures.asphalt;
+    const road = this.surface(track.ribbon, venue?new THREE.Color(0x666568):ASPHALT, (i, base, out) => { const c = colorFor(i); if (c) out.copy(base).lerp(c, 0.045); else out.copy(base); });
+    const pavement = venue ? asphaltTexture(true) : this.textures.asphalt;
     add(new THREE.Mesh(road, lambert(0xffffff, {map: pavement, vertexColors: true})));
     // Edge lines: white, or the sector colour when the sector overlay is on.
     const white = new THREE.Color(0xd5dbd7);
@@ -324,9 +343,26 @@ export class Scene3D {
       const pitOutline = new THREE.BufferGeometry().setFromPoints(track.pit.center.map(p => new THREE.Vector3(p[0], p[1] + 0.3, p[2])));
       add(new THREE.Line(pitOutline, new THREE.LineBasicMaterial({color: 0x6f7c7f, fog: false})), true);
     }
-    if (this.pilot) {
+    if (venue?.id===39) {
       this.scenery = add(monzaScenery(THREE,track));
       this.scenery.material.clippingPlanes = [this.sightLine];
+    }
+    if (venue) {
+      // Load only this venue. A late import may outlive a source switch.
+      track.scenery='loading';
+      import('./circuits/'+venue.id+'.js').then(({default:data})=>{
+        if (this.track!==track) return;
+        const meshes=venueMeshes(THREE,track,data,venue,this.sightLine);
+        if (!meshes) {track.scenery='unaligned';return;}
+        add(meshes.land);
+        this.scenery=add(meshes.detail);
+        ground.position.y=-400;
+        track.scenery='ready';
+        track.fitError=meshes.error;
+      }).catch(error=>{
+        track.scenery='unavailable';
+        console.warn('Unable to render venue scenery',error);
+      }).finally(()=>{if(this.track===track)this.redraw();});
     }
     this.applySectors();
     return track;
@@ -433,20 +469,22 @@ export class Scene3D {
       entry.group.visible = entry.label.visible = entry.visible;
       if (!pose) continue;
       const s = SESSION_TO_METRES, X = pose.x * s, Z = -pose.y * s;
-      // Height: the sample's own z. Samples without z, or with a z far from the nearby recorded track height
-      // (e.g. a source default of 0), sit on the reference centerline height instead of floating or sinking.
+      // Seat replay cars on the local mesh. Keep the raw session height
+      // available to the map, camera placement tools and diagnostics.
       const near = nearestIndexAround(track.center, X, Z, entry.trackIndex), trackY = track.center[near.index][1];
       entry.trackIndex = near.index;
       const sampleY = Number.isFinite(pose.z) ? (pose.z - track.zMin) * s : null;
-      const Y = sampleY !== null && Math.abs(sampleY - trackY) <= 15 ? sampleY : trackY;
+      const contact=roadContact(track,X,Z,near);
+      const onRoad=this.year && (contact.road===track.pit || near.distance<=track.width/2);
+      const Y = onRoad ? contact.height+.012 : sampleY !== null && Math.abs(sampleY - trackY) <= 15 ? sampleY : trackY;
       entry.trackY = trackY;
       if (pose.heading !== null) entry.heading = pose.heading;
-      else if (entry.heading === null || pose.lateral) { const t = track.ribbon.tangents[near.index]; entry.heading = Math.atan2(-t[1], t[0]); }
+      else if (entry.heading === null || pose.lateral || onRoad) entry.heading=contact.heading;
       // The offset follows the road normal even when stationary. Every camera
       // and label targets the same shifted pose. The session pose remains raw.
       const lateral = pose.lateral ?? 0;
       entry.world.set(X, Y, Z);
-      placeBesideLine(entry.world,track,near.index,lateral);
+      placeBesideLine(entry.world,contact.road,contact.index,lateral);
       entry.stale = pose.stale; entry.pitch = Math.max(-0.15, Math.min(0.15, pose.pitch ?? 0));
       entry.group.position.copy(entry.world); entry.group.rotation.set(0, entry.heading, entry.pitch);
       entry.label.position.set(entry.world.x, Y + 1.9, entry.world.z);

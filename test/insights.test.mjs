@@ -91,3 +91,13 @@ test('Monza lap 15 pit record is the exit timestamp, with no duration exposed at
   assert.equal(eventsAt(events,Date.parse(date)-1)[0].message,'Entered pit lane');
   assert.equal(buildEvents({pit:[{date,driver_number:16}]})[0].message,'Left pit lane');
 });
+
+test('a fresh timestamp with a frozen XY trace cannot win reference lap selection',()=>{
+ const rows=Array.from({length:200},(_,i)=>{
+   const a=(i<100?Math.floor(i/10)*10:i)*Math.PI/50;
+   return [i*500,Math.cos(a)*100,Math.sin(a)*100,i];
+ });
+ const laps=[2,3].map((lap_number,i)=>({lap_number,date_start:new Date(i*50000).toISOString(),lap_duration:49+i*.5}));
+ assert.equal(referenceLap(rows,laps).lap.lap_number,3);
+ assert.equal(referenceLap(rows,laps.slice(0,1)),null);
+});

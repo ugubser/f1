@@ -203,3 +203,20 @@ test('a 22-car grid can use the opposite pole side and left-side garages', async
   const pits = [{driver_number: 1, date: new Date(start + 20000).toISOString(), lane_duration: 20}];
   assert.equal(offsetAt((await estimatedLines(left, pits)).get(1), start + 9000), -2.65);
 });
+
+test('a pit-lane restart does not turn a stationary queue into an overtake', async () => {
+  const d = race(
+    samples(() => 0),
+    samples(() => 0)
+  );
+  d.geometry = {
+    points: [
+      [0, 0, 150],
+      [1, 200, 150],
+      [2, 400, 150],
+    ],
+  };
+  d.positions.set(1, [{date: new Date(start).toISOString(), position: 1}]);
+  const plan = await estimatedLines(d, []);
+  assert.deepEqual([...plan.values()], [[], []]);
+});

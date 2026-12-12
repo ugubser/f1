@@ -8,7 +8,11 @@ const white = 0xffffff,
   dark = 0x242c35,
   rail = 0x808b91,
   cream = 0xeae9e2;
-const atlas = {
+export const atlas = {
+  facade: [788, 220, 224, 141],
+  lit: [788, 368, 224, 141],
+  ground: [1550, 786, 224, 224],
+  sponsor: [1830, 913, 210, 96],
   glass: [8, 8, 512, 194],
   crowd: [8, 218, 768, 300],
   pit: [536, 8, 368, 194],
@@ -29,7 +33,7 @@ function random(seed) {
   };
 }
 
-export function sceneryTexture(c) {
+export function sceneryTexture(c, venue) {
   const rand = random(39);
   const rect = (x, y, w, h, col) => {
     c.fillStyle = col;
@@ -53,6 +57,55 @@ export function sceneryTexture(c) {
     c.fillText(s, x, y, w);
   };
   rect(0, 0, 2048, 1024, 'white');
+  for (const name of ['facade', 'lit'])
+    draw(name, (w, h) => {
+      const night = name === 'lit';
+      rect(0, 0, w, h, night ? '#303445' : '#e5e0d9');
+      for (let y = 0; y < 6; y++)
+        for (let x = 0; x < 9; x++) {
+          const i = x * 25,
+            j = y * 24;
+          rect(i + 3, j + 4, 19, 16, night ? (rand() < 0.32 ? '#ffe5a8' : '#202c47') : rand() < 0.3 ? '#48637c' : '#688195');
+          rect(i + 3, j + 4, 19, 3, '#17233088');
+          rect(i + 11, j + 5, 1, 16, '#c3ccd0');
+          rect(i, j + 20, 25, 2, night ? '#484e61' : '#9fa6ad');
+        }
+    });
+  draw('ground', (w, h) => {
+    rect(0, 0, w, h, '#efefef');
+    for (let j = 0; j < 14000; j++) rect(rand() * w, rand() * h, 2, 2, 'rgba(36,30,20,' + rand() * 0.18 + ')');
+  });
+  draw('sponsor', (w, h) => {
+    const [bg, logo, fg] = {
+      2: ['#162234', 'workday', '#fff'],
+      7: ['#015638', 'ROLEX', '#ffdf72'],
+      9: ['#c32229', 'Lenovo', '#fff'],
+      10: ['#103661', 'QANTAS', '#fff'],
+      14: ['#125a30', 'ROLEX', '#ffd332'],
+      19: ['#16224b', 'Red Bull', '#ffe742'],
+      22: ['#d00a23', 'MONACO', '#fff'],
+      23: ['#043965', 'MSC', '#fff'],
+      46: ['#eee', 'HONDA', '#ec1631'],
+      49: ['#711036', 'QATAR AIRWAYS', '#fff'],
+      55: ['#ff6500', 'ZANDVOORT', '#fff'],
+      61: ['#172e5e', 'SINGAPORE', '#f7c46c'],
+      65: ['#066037', 'Heineken', '#fff'],
+      70: ['#0b2438', 'ETIHAD', '#e2bc75'],
+      144: ['#2b487b', 'BAKU', '#fff'],
+      150: ['#750736', 'QATAR AIRWAYS', '#fff'],
+      151: ['#0e2d5f', 'MIAMI', '#46f6c9'],
+      152: ['#170f3d', 'LAS VEGAS', '#ee469c'],
+      153: ['#102450', 'MADRING', '#fff'],
+    }[venue?.id] || ['#006f59', 'aramco', '#fff'];
+    rect(0, 0, w, h, bg);
+    text(logo, w / 2, 51, 49, 195, fg);
+  });
+  if (venue)
+    draw('club', (w, h) => {
+      rect(0, 0, w, h, '#11182a');
+      rect(0, 0, 38, h, '#' + venue.accent.toString(16).padStart(6, '0'));
+      text(venue.name.toUpperCase(), w / 2, 79, 74, w - 120, '#fff', 'italic 900');
+    });
   draw('glass', (w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, '#152537');
@@ -106,11 +159,12 @@ export function sceneryTexture(c) {
     rect(119, 30, 13, 23, '#dc0c1d');
     text('I R E L L I', 290, 82, 73, 301, '#dc0c1d', '1000');
   });
-  draw('club', (w, h) => {
-    rect(0, 0, w, h, '#193846');
-    text('AUTODROMO NAZIONALE  MONZA', w / 2, 55, 66, w - 52, 'white', 'italic bold');
-    for (const [i, col] of ['#008756', 'white', '#eb2331'].entries()) rect((i * w) / 3, h - 9, w / 3, 9, col);
-  });
+  if (!venue)
+    draw('club', (w, h) => {
+      rect(0, 0, w, h, '#193846');
+      text('AUTODROMO NAZIONALE  MONZA', w / 2, 55, 66, w - 52, 'white', 'italic bold');
+      for (const [i, col] of ['#008756', 'white', '#eb2331'].entries()) rect((i * w) / 3, h - 9, w / 3, 9, col);
+    });
   draw('clock', (w, h) => {
     rect(0, 0, w, h, '#004933');
     text('ROLEX', w / 2, 96, 45, 176, '#ffd448', 'bold');

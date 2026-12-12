@@ -1,3 +1,11 @@
+# Replay circuits and cars for 2023–2026 — 12 December 2026
+
+- `npm test` passed 222 tests. The suite builds all 26 venue packs offline and checks registration, geometry integrity and rendering budgets. A regression test rejects reference laps with a majority of repeated positions. A 2026 Hungaroring candidate had only 26 distinct positions in 315 samples.
+- `npm run test:venues` passed 93 races on 26 circuits. This uses the historical cache and downloads missing laps and locations. It selects a clean lap per race, loads the venue through the same lookup as the client and checks both new scenery layers against boxes extending 3.2 m around the recorded centre samples, 0.28 to 3 m above the road. This excludes pit lanes, car-to-car contact, outer road edges and the original separate Monza meshes. The RMS difference between sampled alignment outlines and laps ranged from 3.67 to 11.41 m. This measures registration residuals, not geographic accuracy.
+- Chromium drew the 41 team and year combinations (10, 10, 10, 11) and a chase view for each venue. Full replay checks covered Sakhir 2023, Monaco and Monza 2024, Spa 2025 and Madrid 2026. Four concurrent cameras worked after changing races during a deliberately delayed scenery load. These software-rendered checks do not measure GPU frame rates or verify live F1 sessions.
+- `npm run test:lines` counted 8,937 recorded and 72 estimated overlapping car pairs over 45,625 Monza samples after fitting car height to the road. A continuing overlap counts at each sample. Timing, the 2D map and recorded coordinates remain independent of these illustrative offsets.
+- `npm run test:stream` with and without `F1_ESTIMATED_LINES=1` had zero underruns and slow-consumer closures at 1×, 10× and 60×. Independent REST and ticketed WebSocket checks on the LAN preview confirmed estimates initially off, an unchanged replay clock on opt-in and aligned lateral hint arrays for 20 Monza and 21 Madrid cars at the start.
+
 # Code review and Monza pilot — 12 December 2026
 
 Local branch `feature/visual-fidelity`, based on `dc44e61`. This pass covered historical loading and cache I/O, live ingestion, delayed views, replay clocks, REST and WebSocket state, browser controls and the 2D and 3D renderers. See [decisions D10–D12](DECISION.md) and [artwork notes](docs/ARTWORK.md).

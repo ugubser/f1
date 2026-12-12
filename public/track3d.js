@@ -294,7 +294,7 @@ export function buildTrack(geometry, {width = TRACK_WIDTH, pitWidth = PIT_WIDTH,
     const pitClear = clearanceFor(paths, lane);
     pit.embankments = [embankment(pit.ribbon.left, pit.ribbon.tangents, 1, groundY, {closed: false, clearance: pitClear}), embankment(pit.ribbon.right, pit.ribbon.tangents, -1, groundY, {closed: false, clearance: pitClear})];
   }
-  return {mapper, zMin: mapper.zMin, width, center, ribbon: road, embankments,
+  return {mapper, zMin: mapper.zMin, width, center, ribbon: road, embankments, gridBoxes: geometry.gridBoxes || [],
     sectors: sectorIndices(center, geometry.sectors, mapper),
     kerbs: kerbs(center, corners, {width}), start: startLine(center, {width}), pit, bounds: box, groundY, length};
 }
@@ -358,4 +358,20 @@ export function carsOverlap(a,b) {
     if (Math.abs(dx*cos-dz*sin)>=length || Math.abs(dx*sin+dz*cos)>=width) return false;
   }
   return true;
+}
+
+// Seat the tyres on the interpolated road mesh. A stationary driver in the
+// pits faces the lane, which can turn back on itself beside the main road.
+export function roadContact(track,x,z,near){
+  let road=track,index=near.index;
+  if(track.pit && near.distance>2) {
+    const lane=nearestIndex(track.pit.center,x,z);
+    if(lane.distance<near.distance && lane.distance<5) {road=track.pit;index=lane.index;}
+  }
+  const [a,h,b]=road.center[index], [tx,tz]=road.ribbon.tangents[index];
+  const along=(x-a)*tx+(z-b)*tz, n=road.center.length, next=index+(along<0?-1:1);
+  const [u,y,w]=road.center[road===track?(next+n)%n:Math.max(0,Math.min(n-1,next))];
+  const f=Math.min(1,Math.abs(along)/(Math.hypot(u-a,w-b)||1));
+  const height=h+(y-h)*f-(road===track?0:.02);
+  return {road,index,height,heading:Math.atan2(-tz,tx)};
 }

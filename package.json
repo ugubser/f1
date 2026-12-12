@@ -14,6 +14,7 @@
     "api:setup": "node api-access.mjs create",
     "api:token": "node api-access.mjs show",
     "test:stream": "node scripts/benchmark-stream.mjs",
+    "test:venues": "node scripts/check-venues.mjs",
     "test:lines": "node scripts/check-monza-lines.mjs"
   },
   "engines": {

@@ -227,7 +227,7 @@ export class CameraGrid {
     addButton.onclick = () => this.add();
     Promise.all([import('./scene3d.js'), import('./cameras3d.js')]).then(([scene, cameras]) => {
       this.modules = cameras;
-      try { this.scene = new scene.Scene3D(this.canvas); this.canvas.dataset.status = 'ready'; }
+      try { this.scene = new scene.Scene3D(this.canvas,()=>this.redraw()); this.canvas.dataset.status = 'ready'; }
       catch { this.error = '3D view unavailable: WebGL could not start in this browser.'; this.canvas.dataset.status = 'error'; }
       this.refresh();
     }).catch(() => { this.error = '3D view unavailable: the three.js module could not be loaded.'; this.canvas.dataset.status = 'error'; this.refresh(); });
@@ -406,7 +406,7 @@ export class CameraGrid {
 
   configureTile(tile, config, carsChanged, cornersChanged) {
     const estimated = this.state.settings.overlays?.estimatedLines;
-    const note = estimated ? 'ESTIMATED 3D LINES' : 'APPROXIMATE 3D · NOMINAL 12 M TRACK';
+    const note = estimated ? 'ESTIMATED 3D LINES' : 'APPROXIMATE 3D · RECORDED LINE';
     if (tile.note.textContent !== note) {
       tile.note.textContent = note;
       tile.note.classList.toggle('estimated', Boolean(estimated));
@@ -535,6 +535,7 @@ export class CameraGrid {
     // Render diagnostics for automated verification (no credentials or application data beyond counts).
     ds.renderedFrames = String(scene.stats.frames); ds.visibleCars = String(scene.stats.visibleCars); ds.ghostCars = String(scene.stats.ghostCars);
     ds.tiles = String(tiles.length); ds.track = track ? 'ready' : 'none';
+    ds.scenery=track?.scenery??'none';
     if (this.debug) ds.modes = visible.map(t => t.config.mode).join(',');
     ds.renderMs = scene.stats.lastRenderMs.toFixed(1); if (time !== null) ds.renderTime = String(time); else delete ds.renderTime;
     if (this.fps.since === null) this.fps.since = at;
