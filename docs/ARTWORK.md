@@ -12,6 +12,14 @@ The HP, Shell, Ferrari horse, Puma, McLaren, Cisco, Dropbox and Dell paths in `p
 - [McLaren side](https://cdn-2.motorsport.com/images/amp/0rGm9my2/s1000/lando-norris-mclaren-mcl38-3.jpg), [front](https://media.formula1.com/image/upload/c_limit,w_1200,q_auto/v1740000000/trackside-images/2024/F1_Grand_Prix_of_Italy/2169733531.jpg) and [rear](https://cdn.motorsport.com/images/mgl/Y99kAePY/s1000/oscar-piastri-mclaren.jpg) informed the papaya and carbon panels, multicolour covers and wing lettering.
 - Other sponsor and tyre lettering is typeset by hand. Chrome wheel colours and badges use simple shapes. The two teams share a chassis approximation. Small supplier stickers, driver-specific helmets, individual aerodynamic packages, reflective mirrors and moving suspension are outside this sample. Sign placement and typography are approximate. No official endorsement is implied.
 
+| Team | Sourced vector marks | Typeset or drawn for the pilot |
+| --- | --- | --- |
+| Ferrari | HP, Shell, Ferrari horse, Puma | Santander, ZCG, AWS, Ray-Ban, CEVA Logistics, Peroni, Richard Mille, Palantir, HCLSoftware, VGW Play, V-Power |
+| McLaren | McLaren, Cisco, Dell, Dropbox | Chrome, OKX, VELO, DP World, DeWalt, Richard Mille, Hilton |
+| Both | — | Pirelli and P Zero sidewalls, race numbers and compound rings |
+
+The wheel faces are static. The cockpit lamps are unlit. Use the telemetry HUD for recorded values. One car mesh per team is shared between camera tiles and drivers. Each driver has a separate texture that changes with tyre compound. The renderer uses the detailed car within 90 m of a camera and for its onboard view.
+
 ## Circuit references
 
 - [FIA circuit map and pit lane drawing, pages 2–3](https://www.fia.com/sites/default/files/decision-document/2024%20Italian%20Grand%20Prix%20-%20Event%20Notes%20-%20Circuit%20Map%2C%20Pit%20Lane%20Drawing%20and%20Red%20Zones.pdf) for the separate timing and grid lines, pit side, garage order and pit entry and exit.

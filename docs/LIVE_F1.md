@@ -10,7 +10,7 @@ Select Live F1, enter your F1 email/password, and click Sign in to F1. This invo
 
 Only status/expiry reaches clients. The application bearer token and F1 subscription token are distinct. The web browser keeps the application token in memory only; F1 tokens stay server-side. Native clients should keep application tokens in their OS credential store.
 
-Sign-in does not automatically connect to F1. Click Connect to F1, or `POST /api/v1/live/connect` with `{}`. Connection/entitlement results arrive through the view stream or `GET /api/v1/live`. Disconnect retains sign-in; Sign out of F1 cancels pending sign-ins, disconnects and removes the saved token. No refresh token is available in the implemented flow, so repeat the UI/API login after expiry. Unexpected additional verification is an explicit error; no alternative login or anonymous source is attempted.
+Sign-in does not automatically connect to F1. Click Connect to F1, or `POST /api/v1/live/connect` with `{}`. Connection/entitlement results arrive through the view stream or `GET /api/v1/live`. Disconnect clears live session data in every view and retains sign-in. Sign out of F1 cancels pending sign-ins, disconnects and removes the saved token. No refresh token is available in the implemented flow, so repeat the UI/API login after expiry. Unexpected additional verification is an explicit error; no alternative login or anonymous source is attempted.
 
 The previous terminal account commands remain optional manual maintenance tools; neither web nor native workflows depend on them.
 

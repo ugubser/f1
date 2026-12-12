@@ -26,7 +26,7 @@ Choose a race and **Load race**. First downloads can take several minutes; repea
 
 Select **Live F1**. Enter your F1 email/password in the form and click **Sign in to F1**. The UI submits them to `/api/v1/f1/auth/login`, authenticated with your application bearer token. The server forwards them to F1's identity provider, verifies the returned subscription token and saves only that token privately outside the repository. No password is saved or returned. The UI clears its password input on submission.
 
-Click **Connect to F1** to connect. Signing in, starting the app or selecting Live F1 does not connect automatically. **Disconnect** stops the shared connection and retains sign-in. **Sign out of F1** cancels pending sign-ins, disconnects and removes the saved token. The implemented F1 flow has no refresh token: sign in again through the same form/API after expiry. Unexpected additional verification is an explicit error.
+Click **Connect to F1** to connect. Signing in, starting the app or selecting Live F1 does not connect automatically. **Disconnect** stops the shared connection and immediately clears live standings, radio and session data for all viewers, including those using TV delay. It retains sign-in. **Sign out of F1** cancels pending sign-ins, disconnects and removes the saved token. The implemented F1 flow has no refresh token: sign in again through the same form/API after expiry. Unexpected additional verification is an explicit error.
 
 Every client shares this one F1 account and live feed. Each client has an independent view: selecting historical replay or closing a view does not disconnect other clients. Historical replay requires no F1 sign-in.
 
@@ -82,7 +82,11 @@ The map panel is a tiled grid: the 2D map plus up to four 3D camera tiles (**+ 3
 
 The target car is the tile's driver, else the selected driver, else P1. Onboard, chase and director follow shots show a telemetry HUD (speed, gear, rpm, throttle, brake, DRS) from OpenF1 `car_data`, which loads in the background after the race is ready. HUD values are the latest recorded sample, never interpolated, and missing values show "—".
 
-The 3D track is **approximate**. Only a centerline is recorded, so the circuit is a nominal 12 m ribbon on the recorded elevated reference lap. Kerbs sit at aligned turn markers, and the pit lane comes from a recorded pit stop of that session. There are no barriers or scenery. OpenF1 snaps every car to one line, so side-by-side cars overlap. Overlapping cars are drawn semi-transparent rather than moved. Positions use the same buffered samples and gap rules as the 2D map. See [DECISION.md](DECISION.md).
+The 3D track is **approximate**. Only a centerline is recorded, so the circuit is a nominal 12 m ribbon on the recorded elevated reference lap. Kerbs sit at aligned turn markers, and the pit lane comes from a recorded pit stop of that session. OpenF1 snaps every car to one line, so side-by-side cars overlap. Overlapping cars are drawn semi-transparent rather than moved. Positions use the same buffered samples and gap rules as the 2D map. See [DECISION.md](DECISION.md).
+
+**Try the Monza pilot.** Load the 2024 Italian Grand Prix replay and choose Leclerc (16), Sainz (55), Norris (4) or Piastri (81). Maximize an Orbit camera and zoom in for the livery. Use Chase or Onboard on the pit straight for the pit building, grandstands and gantries. You can pause to inspect the scene and move the camera. The map and cameras stop drawing while idle.
+
+Only this race has custom scenery and the four detailed cars. Distant views and other entries use the original simplified cars. Both teams share an approximate chassis. Some lettering is typeset and small decals are missing. See the [artwork sources and limits](docs/ARTWORK.md).
 
 three.js is an exact-pinned npm dependency, served from `node_modules` at `/vendor/three.module.js` only (no CDN). `?debug3d` exposes a read-only presentation snapshot on `window.__f1Debug3d` for automated browser checks.
 

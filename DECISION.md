@@ -30,6 +30,10 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 
 - **D9 Live TV delay (26 November 2026).** Live timing runs ahead of the TV picture (about 30 s on F1 TV, measured by the owner in a qualifying and a race). A live view can be shown up to 300 s behind live timing, set in seconds by hand to match the TV. The whole view shifts (positions, timing, events and status), so nothing appears before the TV shows it. The delay is a per-view setting changed through REST (`liveDelayMs`), like every other setting; the browser only remembers the viewer's last value. Explicit connect/disconnect requests apply immediately.
 
+- **D10 Monza visual pilot (12 December 2026).** Start with the 2024 Italian GP replay, Ferrari and McLaren. Use public references and freely reusable assets only. Keep camera controls and isolate car geometry, liveries and scenery in their own modules. D2 and E5 remain the default outside the pilot. See [artwork notes](docs/ARTWORK.md).
+- **D11 Live disconnect and performance (12 December 2026).** An explicit disconnect clears the shared live session immediately, including delayed views. Pause the map and camera render loop when idle. Support a different cached TV delay for every open view.
+- **D12 Review scope (12 December 2026).** Fix reproduced bugs and make small tested changes. The owner also approved measuring and improving race-cache compression and separating login, stream handling, team radio and map rendering in the browser.
+
 ## Engineering decisions (made autonomously)
 
 - **E1 One WebGL renderer with scissor viewports.** All camera tiles share one scene and one GPU context. Each tile renders its own camera into its own rectangle, which avoids duplicating geometry and the browser's limit on WebGL contexts.

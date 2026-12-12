@@ -1,3 +1,39 @@
+# Code review and Monza pilot — 12 December 2026
+
+Local branch `feature/visual-fidelity`, based on `dc44e61`. This pass covered historical loading and cache I/O, live ingestion, delayed views, replay clocks, REST and WebSocket state, browser controls and the 2D and 3D renderers. See [decisions D10–D12](DECISION.md) and [artwork notes](docs/ARTWORK.md).
+
+## Review results
+
+| Finding | Change and verification |
+| --- | --- |
+| Disconnect could expose withheld live standings | Clear the shared session before publishing disconnect. Tests check standings, radio, events and geometry at zero and positive delays. The saved sign-in remains available. |
+| Session boundaries and gap timestamps | Reject older position samples crossing a session boundary. Use the timestamps of displayed gaps and exclude future timestamps. |
+| Mutating objects in old snapshots could hide changes from the stream | Isolate radio state and the list of missing drivers. Clear old radio selections on replay restart and hide historical progress in live mode. |
+| Invalid calendar selection while loading or after a request failed | Disable loading until the calendar has a valid selection. Checked the control during an intentionally delayed calendar request. |
+| Old radio responses could override a newer seek or reopened clip | Apply the latest state after download, reject aborted responses and support explicit retry after media errors. Tested with deferred responses. |
+| Paused map and camera tiles kept redrawing | Schedule one frame on input, new data or layout changes. Reuse the scene track for camera placement. Verify frame counts and interaction below. |
+| Many different delays caused repeated feed reconstruction | Keep at most one copy per distinct delay up to the default 12-view limit. Expire idle copies and evict by access order. Twelve fixture views retained their copies over 100 rounds spaced 50 ms apart. This trades more memory at high concurrency for less CPU. |
+| Every timing update cloned the field and the reference lap queue kept growing | Capture two prior scalar values for affected drivers. Retire pending laps after selecting a reference. |
+| Synchronous cache compression could block live updates | Use asynchronous gzip and gunzip with 128 KiB chunks. Existing files remain readable. JSON serialization and parsing still run on the main thread. |
+| Browser responsibilities were concentrated in one file | The application coordinates snapshots and commands. Separate modules own live controls, stream retries, radio playback, driver and event panels, map rendering and 3D artwork. The API contract and camera controls are unchanged. |
+
+## Verification
+
+- `npm test` passed all 180 tests on Node 24.16.0. This includes authentication, live fixtures, state deltas, playback, browser module tests, cache compatibility and geometry limits.
+- `npm run test:stream` used an isolated loopback API and real Monza 2024 data at 1×, 10× and 60×. Each run had 373 distinct position frames, no buffer underruns and no slow-consumer closures.
+- In headless Chromium at 1920×1050 on an RTX 4090, the app reported about 60 fps with 20 cars, the map and four camera tiles. In a paused single-camera view the 3D and map frame counters held at 15 and 7 for 2.6 seconds. Four paused cameras also stopped rendering over 2.4 seconds. Wheel zoom, drag, resize, driver selection, turn selection, a 30.1 s delay, switching to live and returning to the replay passed without page errors. Sign-in used an intercepted test response with fixture input.
+- Inspected Ferrari 16 and McLaren 4 from both sides, onboard and chase. The circuit mesh has 66,854 triangles. A sampling check of vertices and triangle centres 0.2–1.9 m above the recorded road found minimum horizontal distances of 6.87 m from the reference line and 3.07 m from the pit path after moving a bridge support. This sampling check can miss intersections between samples.
+- Cache experiment used the 20 largest local gzip files, read and rewritten sequentially into scratch storage. Median results across three runs with a 1 ms timer are below. The worst timer gap fell most during writes, with a small increase in total write time. These local timings include filesystem and JSON work.
+
+| Cache operation | Previous batch | New batch | Previous worst timer gap | New worst timer gap |
+| --- | ---: | ---: | ---: | ---: |
+| Read | 106.5 ms | 104.8 ms | 8.8 ms | 7.4 ms |
+| Write | 387.3 ms | 409.8 ms | 25.4 ms | 7.7 ms |
+
+A real live session, real F1 credentials, lower-end GPUs, mobile devices and the microserver were outside this verification. The browser and timing measurements are local observations. Art direction and landmark placement need owner review before extending coverage.
+
+---
+
 # Live TV delay — 26 November 2026
 
 Branch `feature/live-delay` (owner decision D9). No real F1 session was running, so live checks used a test-only harness: the real server and real `F1LiveClient`, with a mock F1 socket replaying recorded Monza 2024 (session 9590) positions, laps and race control at 1× on wall-clock time. No F1 connection was made.
