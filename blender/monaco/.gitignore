@@ -1,0 +1,11 @@
+# Keep the Blender master and six full-resolution review stills.
+output/*
+!output/MonteCarlo.blend
+!output/view-0001.png
+!output/view-0025.png
+!output/view-0049.png
+!output/view-0073.png
+!output/view-0097.png
+!output/view-0121.png
+__pycache__/
+*.blend1

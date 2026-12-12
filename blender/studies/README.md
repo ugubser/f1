@@ -1,0 +1,70 @@
+# Four circuits | 2024 architectural studies
+
+Each city has a standalone Blender 4.5 LTS scene. Start with the six still cameras or inspect a complete lap. No add-on, external texture, replay server or downloaded footage is required. No changes to the replay application are required.
+
+## Reviewing a scene
+
+Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
+
+| Frame | Singapore | Las Vegas | Miami | Baku |
+| ---: | --- | --- | --- | --- |
+| 1 | Anderson Bridge | Sphere | Stadium | Castle climb |
+| 25 | Singapore Flyer | Paris Las Vegas | Yacht club | Street-level climb |
+| 49 | Marina Bay Sands | Strip at road level | Start straight | Maiden Tower |
+| 73 | Fullerton | High Roller | Freeway chicane | Seafront |
+| 97 | Sheares viaduct | Bellagio | Marina bend | Old City |
+| 121 | Marina Bay | Circuit overview | Autodrome | Caspian shore |
+| 145 to end | 5008 | 6299 | 5494 | 6106 |
+
+The camera travels at one spatial sample per frame, approximately one metre, at 24 fps and 1.42 m above the road. Its speed is constant for inspection. Colour and lighting appear in the renders. The Outliner groups geography, the racing surface, fencing, lighting, buildings, plantings, grandstands, landmarks and cameras. Hide collection 03 to inspect the scene without fencing, boards and gantries.
+
+## Footage and observations
+
+The reference pass sampled frames across each video and looked more closely at selected sectors. The models, materials and signs were constructed locally. No pixels or audio from the reference clips are included.
+
+- **Singapore.** [Norris's 2024 pole lap](https://www.youtube.com/watch?v=3fbDRMmLtbA) at 0:51–0:57 shows the floodlights and bridge enclosure. [The Marina Bay walk](https://www.youtube.com/watch?v=ZxvQeV6aABA) shows the elevated roads around 9:50, the wheel around 16:10 and the pit complex around 22:30. The bridge has nine trussed portals. The SkyPark, three curved slabs, Esplanade roofs and Flyer are separate meshes.
+- **Las Vegas.** [Russell's 2024 pole lap](https://www.youtube.com/watch?v=7N_GVP_CUqA) around 0:29–0:41 shows the pink walls, painted apron and change of direction near the Sphere. [The 2024 Strip walk](https://www.youtube.com/watch?v=_nx4A3k8a34) shows resort lighting around 24:38 and the Sphere around 1:00:20. The LED pattern is an original static design. The lattice tower, marquee, observation wheel and fountain jets are geometric.
+- **Miami.** [Verstappen's 2024 pole lap](https://www.youtube.com/watch?v=rweng8ZTfm4) around 0:54–1:02 shows the chicane below the freeway. [The stadium drone flight](https://www.youtube.com/watch?v=VWlrAV-lS14) at 0:11, 0:51 and 1:21–1:31 shows the roof opening, palm graphics and marina arrangement. The cyan surround is painted and the boats are dry-docked.
+- **Baku.** [Leclerc's 2024 pole lap](https://www.youtube.com/watch?v=XJLzhPCVNaE) around 0:41–0:59 shows the transition from the divided road to the Old City. [The pre-race walking guide](https://www.youtube.com/watch?v=gR_PyAgelvI) at 0:02, 0:42–0:50 and 1:06 shows Government House, round battlements, balconies and the waterfront. The adjacent straights and castle corridor use narrower road profiles.
+
+The project also holds [additional Singapore and Las Vegas photo references](../../docs/STREET-CIRCUITS.md).
+
+## Spatial data and limits
+
+OpenF1 provided the clean race laps used for registration. The video drivers may differ from the road reference.
+
+| Venue | OpenF1 session | Reference lap | Camera samples |
+| --- | ---: | --- | ---: |
+| Singapore | 9606 | Daniel Ricciardo 60 | 4,864 |
+| Las Vegas | 9644 | Lando Norris 50 | 6,155 |
+| Miami | 9507 | Oscar Piastri 43 | 5,350 |
+| Baku | 9598 | Lando Norris 42 | 5,962 |
+
+These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.
+
+The validator reloads each file, checks the seven camera bindings and samples the road, forward clearance and headroom at the centre and 3.2 m either side. These tests cover the inspection path. They do not check every surface or establish surveyed dimensions.
+
+## Rebuilding
+
+Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, and Blender 4.5 LTS. Run the first two commands at the repository root. The survey reads the project cache and can fetch missing historical data through the history service. Rebuilding replaces generated scenes. Save manual changes separately.
+
+```sh
+node blender/studies/survey.mjs
+python3 blender/studies/land.py
+cd blender/studies
+for city in Singapore LasVegas Miami Baku
+do
+  blender -b --factory-startup --python-exit-code 1 -P build.py -- "$city" || exit 1
+  file="output/$city/$city.blend"
+  blender -b "$file" --python-exit-code 1 -P ../monaco/validate.py || exit 1
+  blender -b "$file" --python-exit-code 1 -P ../monaco/render.py -- 80 12 1 25 49 73 97 121 || exit 1
+done
+```
+
+The last script takes resolution percentage, Cycles samples and frames. The offline builder reuses procedural modelling techniques from the [Monaco study](../monaco/README.md).
+
+## Credits
+
+[OpenF1](https://openf1.org/) supplied the race geometry. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via OpenFreeMap and OpenMapTiles. The adapted databases are available under ODbL 1.0 in the project’s public/circuits directory as 61.js, 152.js, 151.js and 144.js. Mapzen terrain tiles on AWS provide 64 m elevation samples. Tomislav Bacinger’s F1 Circuits supplies the MIT registration outlines. Full [licence notices](../../public/credits.html) and these review notes are embedded as text in each Blender file.
+
+Run `node gallery.mjs` from this directory with FFmpeg installed to regenerate the offline gallery in `output/Review.html` from the 24 versioned PNGs.
