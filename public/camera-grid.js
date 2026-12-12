@@ -133,7 +133,7 @@ export function straightAhead(track, index, {max = 900, tolerance = 0.3} = {}) {
   return max;
 }
 
-export const DIRECTOR = Object.freeze({minShot: 3, maxShot: 12, followShot: 6, recede: 80, longStraight: 350, followEvery: 3});
+export const DIRECTOR = Object.freeze({minShot: 3, maxShot: 12, followShot: 6, recede: 80, longStraight: 350, followEvery: 3, maxRecede: 400});
 
 // One deterministic director step (pure; mutates and returns `shot`). Times are presentation wall-clock seconds.
 // shot: {kind:'none'|'trackside'|'chase'|'onboard', vantage:index|-1, started, count, sinceFollow}
@@ -153,7 +153,16 @@ export function directorStep(shot, vantages, {now, carS, length, straight}, rule
   };
   if (shot.kind === 'none') return cut();
   const age = now - shot.started;
-  if (age < rules.minShot) return shot;
+  // At 10–60× a three-second hold can leave the car kilometres away.
+  // Follow it until the next cut instead of cycling rapidly through posts.
+  if (age < rules.minShot) {
+    const view = shot.kind === 'trackside' && vantages[shot.vantage];
+    if (view && arcDelta(view.s,carS,length) > rules.maxRecede) {
+      shot.kind = 'chase'; shot.vantage = -1; shot.started = now;
+      shot.count++; shot.sinceFollow = 0;
+    }
+    return shot;
+  }
   if (shot.kind === 'trackside') {
     const v = vantages[shot.vantage];
     if (!v) return cut();
@@ -504,6 +513,8 @@ export class CameraGrid {
         tile.hudView.update(o.visible && n !== null ? this.motion.telemetry(n, at) : null, car ?? null, o);
       }
       const d = tile.descriptor;
+      const following = !tile.config.target && ['trackside','orbit','director'].includes(tile.config.mode);
+      d.tracked = following && !frame.follow ? n : null;
       d.rect = rect; d.camera = tile.controller?.camera; d.overview = Boolean(frame.overview); d.hideLabel = frame.hideLabel ?? null; d.carYaw = frame.carYaw ?? null; d.labelPx = frame.labelPx; d.blank = !frame.ok; d.ego = frame.ok ? frame.ego ?? null : null;
       tiles.push(d);
       if (debugTiles) debugTiles.push({id: tile.id, mode: tile.config.mode, target: n, ok: frame.ok, message: frame.message || null, badge: frame.badge || null, ego: d.ego, hud: hudVisible(tile.config, frame), rect: {...rect}, camera: tile.controller ? {position: d.camera.position.toArray(), direction: d.camera.getWorldDirection(this.scratch || (this.scratch = d.camera.position.clone())).toArray(), fov: d.camera.fov} : null,

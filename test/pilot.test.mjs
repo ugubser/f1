@@ -39,3 +39,24 @@ test('both close-up cars fit the ghosting footprint, rest on the road and render
     g.dispose();
   }
 });
+
+import {station,monzaGeometry} from '../public/monza.js';
+import {buildTrack} from '../public/track3d.js';
+test('Monza stations follow elevation, place the pits to the right and wrap at the control line',()=>{
+  const t={length:100,center:[[0,2,0],[50,6,0]],ribbon:{tangents:[[1,0],[1,0]]}};
+  assert.deepEqual(station(t,25,14,3),[25,7,14]);
+  assert.deepEqual(station(t,-25,14,3),station(t,75,14,3));
+  assert.deepEqual(station(t,100),station(t,0));
+});
+test('scenery has finite, indexed geometry in one batch even without pit data or markers',()=>{
+  const points=Array.from({length:256},(_,i)=>{
+    const angle=2*Math.PI*i/256;
+    return [i*250,9200*Math.cos(angle),9200*Math.sin(angle),40*Math.sin(angle)];
+  });
+  const g=monzaGeometry(T,buildTrack({points}));
+  for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite));
+  assert.ok(g.attributes.uv.array.every(n=>n>=0&&n<=1));
+  assert.ok(g.index.array.every(n=>n<g.attributes.position.count));
+  assert.ok(g.index.count/3<80000);assert.equal(g.groups.length,0);
+  g.dispose();
+});

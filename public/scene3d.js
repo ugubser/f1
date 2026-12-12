@@ -1,7 +1,8 @@
 // One shared three.js scene and WebGL renderer for every camera tile (DECISION.md E1). Presentation only:
 // car transforms come from MotionBuffer.pose() (interpolated supplied samples); the track is the approximate
 // dressing from track3d.js (D2: ribbon, kerbs, pit lane, start line, ground). Overlapping cars stay on their recorded
-// line and become ghosts (D1). Cars are low-poly procedural team-coloured models (E5).
+// line and become ghosts (D1). The 2024 Monza pilot adds scenery and two team liveries.
+import {monzaScenery} from './monza.js';
 import {monzaRace, pilotTeam} from './livery.js';
 import {carGeometry, carMaterial} from './car-model.js';
 import * as THREE from '/vendor/three.module.js';
@@ -180,9 +181,19 @@ const grassTexture = () => noiseTexture(256, (c, n) => {
   for (let y = 0; y < n; y += 64) { c.fillStyle = 'rgba(255,255,255,.025)'; c.fillRect(0, y, n, 32); }
   for (let k = 0; k < 5000; k++) { const v = r(); c.fillStyle = v < 0.5 ? 'rgba(12,20,14,.28)' : 'rgba(80,104,74,.16)'; c.fillRect(r() * n, r() * n, 1 + r() * 2, 1 + r() * 2); }
 });
-const asphaltTexture = () => noiseTexture(256, (c, n) => {
+const asphaltTexture = (rubber = false) => noiseTexture(rubber ? 512 : 256, (c, n) => {
   const r = rng(11); c.fillStyle = '#d4d4d4'; c.fillRect(0, 0, n, n);
   for (let k = 0; k < 14000; k++) { const v = 185 + r() * 70 | 0; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(r() * n, r() * n, 1, 1); }
+  if (rubber) {
+    const g = c.createLinearGradient(0, 0, 0, n);
+    for (const [y,a] of [[0,.04],[.28,.02],[.42,.165],[.5,.08],[.58,.165],[.71,.02],[1,.04]])
+      g.addColorStop(y,'rgba(18,17,21,'+a+')');
+    c.fillStyle=g; c.fillRect(0,0,n,n);
+    for(let i=0;i<170;i++){
+      c.fillStyle='rgba(29,24,28,'+r()*.055+')';
+      c.fillRect(0,n*(.3+.4*r()),n,1+2*r());
+    }
+  }
   for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(110,110,110,.07)'; c.fillRect(0, r() * n, n, 2 + r() * 4); }
 });
 function skyMaterial() {
@@ -203,6 +214,9 @@ export class Scene3D {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'});
     this.renderer.autoClear = false;
+    this.renderer.localClippingEnabled = true;
+    this.sightLine = new THREE.Plane();
+    this.sightAxis = new THREE.Vector3();
     this.renderer.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(SKY_HORIZON, 300, 3000);
@@ -282,7 +296,8 @@ export class Scene3D {
     // Asphalt ribbon: fine-grain texture along the arc length (speed cue), vertex colours carry the optional sector tint.
     const sectorOf = track.sectors, colorFor = i => sectorOf ? new THREE.Color(SECTOR_COLORS[sectorOf[i]] || '#ffffff') : null;
     const road = this.surface(track.ribbon, this.pilot?new THREE.Color(0x666568):ASPHALT, (i, base, out) => { const c = colorFor(i); if (c) out.copy(base).lerp(c, 0.045); else out.copy(base); });
-    add(new THREE.Mesh(road, lambert(0xffffff, {map: this.textures.asphalt, vertexColors: true})));
+    const pavement = this.pilot ? asphaltTexture(true) : this.textures.asphalt;
+    add(new THREE.Mesh(road, lambert(0xffffff, {map: pavement, vertexColors: true})));
     // Edge lines: white, or the sector colour when the sector overlay is on.
     const white = new THREE.Color(0xd5dbd7);
     for (const edge of [track.ribbon.left, track.ribbon.right]) {
@@ -305,6 +320,10 @@ export class Scene3D {
       for (const [from, to] of track.pit.edgeRuns) for (const edge of [track.pit.ribbon.left, track.pit.ribbon.right]) add(new THREE.Mesh(indexedGeometry(ribbon(edge.slice(from, to + 1), 0.22, {closed: false, lift: 0.01})), pitLine));
       const pitOutline = new THREE.BufferGeometry().setFromPoints(track.pit.center.map(p => new THREE.Vector3(p[0], p[1] + 0.3, p[2])));
       add(new THREE.Line(pitOutline, new THREE.LineBasicMaterial({color: 0x6f7c7f, fog: false})), true);
+    }
+    if (this.pilot) {
+      this.scenery = add(monzaScenery(THREE,track));
+      this.scenery.material.clippingPlanes = [this.sightLine];
     }
     this.applySectors();
     return track;
@@ -331,7 +350,7 @@ export class Scene3D {
 
   clearTrack() {
     for (const object of [...this.trackGroup.children]) { disposeObject(object, [this.textures.asphalt]); this.trackGroup.remove(object); }
-    this.overviewObjects = []; this.sectorSwaps = []; this.track = null;
+    this.overviewObjects = []; this.sectorSwaps = []; this.track = null; this.scenery = null;
   }
 
   // Create / refresh per-driver car objects from state.cars (team colour, abbreviation, selection).
@@ -511,6 +530,16 @@ export class Scene3D {
       } else if (egoEntry) {
         cockpit.matrix.copy(camera.matrixWorld); cockpit.matrixWorldNeedsUpdate = true; cockpit.visible = true;
         this.cockpit.body.color.copy(egoEntry.body.color);
+      }
+      if (this.scenery) {
+        // Keep foreground trees and grandstands out of tracking shots. Only
+        // the scenery is clipped, so the entire field and road remain visible.
+        const focus = this.cars.get(tile.tracked);
+        if (focus?.visible) {
+          const axis = this.sightAxis.subVectors(focus.world,camera.position).normalize();
+          this.sightLine.setFromNormalAndCoplanarPoint(axis,focus.world);
+          this.sightLine.constant += 3;
+        } else this.sightLine.setComponents(0,1,0,1000);
       }
       r.render(this.scene, camera);
       if (this.dashboard) this.dashboard.visible = false;

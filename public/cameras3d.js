@@ -265,7 +265,7 @@ export class TracksideController extends Controller {
 
 // Auto TV director: follows the target car, cutting between generated trackside vantage points (and this view's
 // placed trackside cameras) with the vantage the car is approaching, plus occasional chase/onboard shots on long
-// straights. Deterministic and presentation-only (see camera-math.js directorStep); no race rules.
+// straights. Deterministic and presentation-only (see camera-grid.js directorStep); no race rules.
 export class DirectorController extends Controller {
   constructor(fov) {
     super(fov);
@@ -280,7 +280,7 @@ export class DirectorController extends Controller {
     const key = placed.map(c => `${c.id}:${c.position?.x},${c.position?.y},${c.position?.z}`).join('|');
     if (track !== this.track || key !== this.vantageKey) {
       if (track !== this.track) this.generated = generateVantages(track);
-      this.track = track; this.vantageKey = key;
+      this.track = track; this.vantageKey = key; this.lastVantage = -1; this.rig.hasAim = false;
       this.vantages = [...this.generated, ...placed.map(c => placedVantage(track, c)).filter(Boolean)].sort((a, b) => a.s - b.s);
       this.shot = newShot();
     }

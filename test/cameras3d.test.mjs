@@ -149,3 +149,12 @@ test('grid helpers: layout tokens, camera target fallback and HUD visibility', (
   assert.equal(hudVisible({hud: true}, {ok: true, follow: false}), false, 'trackside / orbit shots carry no HUD');
   assert.equal(hudVisible({hud: true}, {ok: false, follow: true}), false);
 });
+
+test('a fast replay switches to a stable follow shot when it outruns a trackside post',()=>{
+  const shot=newShot(),posts=[{s:100},{s:470},{s:800}];
+  const update=(now,carS)=>directorStep(shot,posts,{now,carS,length:5761,straight:()=>0});
+  assert.equal(update(0,0).kind,'trackside');
+  assert.equal(update(.2,160).kind,'trackside');
+  assert.equal(update(.9,750).kind,'chase');
+  assert.equal(update(1.2,1010).kind,'chase');
+});
