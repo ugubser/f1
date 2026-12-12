@@ -11,8 +11,10 @@ const RUBBER := {
 	"INTERMEDIATE": "2ada68",
 	"WET": "2582ff"
 }
-const MODES := ["chase", "onboard", "birdseye"]
-const TITLES := {"chase": "Chase", "onboard": "Onboard", "birdseye": "Overhead"}
+var screens := preload("res://replay/screens.gd").new()
+var native := false
+var stale := {}
+var leader := 0
 var api := preload("res://replay/client.gd").new()
 var motion = api.motion
 var road: Road
@@ -20,12 +22,16 @@ var models := {}
 var markers := {}
 var target := 0
 var order := []
-var following := false
+var following: bool:
+	get:
+		return native and not screens.fixed[screens.active]
+	set(value):
+		if native:
+			screens.fixed[screens.active] = not value
+			screens.dirty = true
 var shown := 0
 var time := -1.0
 var first_load := false
-var instruments := []
-var stale := false
 var previous_time := -1.0
 var previous_sequence := -1
 var previous_window := -1
@@ -35,6 +41,7 @@ func setup(path: PackedVector3Array, pit: Array):
 	road = Road.new(path, pit)
 	api.process_priority = -10
 	add_child(api)
+	add_child(screens)
 
 
 func build_models():
@@ -52,19 +59,27 @@ func build_models():
 			add_child(car)
 
 
-func start():
-	if models.is_empty():
-		build_models()
-	following = true
-	first_load = true
-	api.start()
+func start(id := 9523):
+	native = id == 9523
+	first_load = id != 0
+	if native:
+		if models.is_empty():
+			build_models()
+		for i in 4:
+			if not models.has(screens.drivers[i]):
+				screens.drivers[i] = 0
+		var driver: int = screens.drivers[screens.active]
+		api.start(id, screens.settings(), driver if driver else null)
+	else:
+		api.start(id)
 
 
 func clear_field():
 	for car in models.values():
 		car.visible = false
 	markers.clear()
-	instruments = []
+	stale.clear()
+	leader = 0
 	order = []
 	target = 0
 	shown = 0
@@ -75,33 +90,72 @@ func clear_field():
 
 
 func stop():
-	following = false
+	if native:
+		screens.remember()
+	native = false
+	screens.suspend()
 	clear_field()
 	await api.stop()
 
 
 func mode() -> String:
-	return motion.state.settings.cameras[0].mode if api.loaded else "chase"
+	return screens.modes[screens.active]
+
+
+func driver(i: int) -> int:
+	return screens.drivers[i] if screens.drivers[i] else leader
+
+
+func change_layout(index: int):
+	if not native or not api.loaded:
+		return
+	screens.layout = index
+	screens.enlarged = false
+	screens.active = mini(screens.active, screens.count() - 1)
+	# A null driver resolves to selectedDriver on the API. Pin each pane independently.
+	if screens.count() > 1:
+		for i in screens.count():
+			if not screens.drivers[i] and leader:
+				screens.drivers[i] = leader
+	update_selection()
+
+
+func update_selection():
+	target = driver(screens.active)
+	screens.dirty = true
+	screens.remember()
+	screens.sync(api)
+
+
+func choose(n: int):
+	if not api.loaded or not motion.cars.has(n):
+		return
+	if native:
+		screens.drivers[screens.active] = n
+		following = true
+		update_selection()
+	else:
+		api.command({"selectedDriver": n}, true)
 
 
 func act(action: String):
-	if not api.loaded or api.busy:
+	if not api.loaded:
 		return
 	var p: Dictionary = motion.state.playback
-	match action:
-		"prev", "next":
-			if order.is_empty():
-				return
+	if action in ["prev", "next"]:
+		if not order.is_empty():
 			var i := order.find(target) + (1 if action == "next" else -1)
-			following = true
-			api.command({"selectedDriver": order[posmod(i, order.size())]}, true)
-		"camera":
-			var index := posmod(MODES.find(mode()) + 1, MODES.size()) if following else 0
-			following = true
-			api.command(
-				{"cameras": [{"id": "cam-1", "mode": MODES[index], "fov": [55, 68, 55][index]}]},
-				true
-			)
+			choose(order[posmod(i, order.size())])
+		return
+	if action == "camera" and native:
+		var index := (screens.MODES.find(mode()) + 1) % screens.MODES.size() if following else 0
+		screens.modes[screens.active] = screens.MODES[index]
+		following = true
+		update_selection()
+		return
+	if api.live or api.busy:
+		return
+	match action:
 		"play":
 			api.command({"action": "pause" if p.playing else "play"})
 		"speed":
@@ -129,7 +183,7 @@ func act(action: String):
 
 
 func seek(fraction: float):
-	if not api.loaded:
+	if not api.loaded or api.live:
 		return
 	var p: Dictionary = motion.state.playback
 	api.command({"action": "seek", "time": roundi(lerpf(p.start, p.end, fraction))})
@@ -146,62 +200,80 @@ func refresh_order():
 				return a < b
 			return pb == null or (pa != null and pa < pb)
 	)
+	leader = 0
+	for n in order:
+		if motion.cars[n].position == 1:
+			leader = n
+			break
 	var selected = motion.state.settings.selectedDriver
-	target = int(selected) if selected != null else 0
-	if selected == null:
-		for n in order:
-			if motion.cars[n].position == 1:
-				target = n
-				break
+	target = driver(screens.active) if native else (int(selected) if selected != null else leader)
 
 
-func update(camera: Camera3D):
+func update():
 	if not api.loaded:
 		if previous_sequence >= 0:
+			screens.pending = native
 			clear_field()
 		return
 	if first_load:
 		first_load = false
 		api.command({"action": "speed", "speed": 1})
+	if native and screens.pending and not api.busy:
+		screens.sync(api)
 	time = motion.time_ms(Time.get_ticks_msec())
 	if (
-		time != previous_time
+		api.live
+		or time != previous_time
 		or previous_sequence != motion.state.sequence
 		or previous_window != motion.window_version
 	):
+		if previous_sequence != motion.state.sequence:
+			refresh_order()
 		previous_time = time
 		previous_sequence = motion.state.sequence
 		previous_window = motion.window_version
-		refresh_order()
 		markers.clear()
-		stale = false
+		stale.clear()
+		var lateral := {}
 		shown = 0
-		for n in models:
-			var car: MeshInstance3D = models[n]
+		for n in motion.cars:
 			var sample: Dictionary = motion.sample(n, time)
-			car.visible = false
-			if sample.is_empty() or not motion.cars.has(n):
-				continue
-			var transform3 := road.pose(sample.xy, sample.lateral)
-			if transform3 == Transform3D.IDENTITY:
-				continue
-			if n == target:
-				stale = sample.stale
-			car.transform = transform3
-			car.visible = true
-			shown += 1
-			markers[n] = road.world(sample.xy)
-			var tire = motion.cars[n].tire
-			var rubber: String = RUBBER.get(tire.compound if tire != null else "", "111319")
-			car.material_override.set_shader_parameter("compound", Color(rubber))
-			car.material_override.set_shader_parameter("stale", sample.stale)
-		instruments = motion.instruments(target, time)
-	if following and markers.has(target):
-		track(camera, models[target])
+			if not sample.is_empty():
+				markers[n] = sample.xy
+				stale[n] = sample.stale
+				lateral[n] = sample.lateral
+		if native:
+			update_models(lateral)
+			screens.dirty = true
+		else:
+			shown = markers.size()
+	if native and screens.dirty:
+		for i in screens.count():
+			var car = models.get(driver(i))
+			if not screens.fixed[i] and car and car.visible:
+				track(screens.cameras[i], car, screens.modes[i])
+		screens.render()
 
 
-func track(camera: Camera3D, car: MeshInstance3D):
-	var config: Dictionary = motion.state.settings.cameras[0]
+func update_models(lateral: Dictionary):
+	for n in models:
+		var car: MeshInstance3D = models[n]
+		car.visible = false
+		if not markers.has(n):
+			continue
+		var transform3 := road.pose(markers[n], lateral[n])
+		if transform3 == Transform3D.IDENTITY:
+			continue
+		car.transform = transform3
+		car.visible = true
+		shown += 1
+		var tire = motion.cars[n].tire
+		var rubber: String = RUBBER.get(tire.compound if tire != null else "", "111319")
+		car.material_override.set_shader_parameter("compound", Color(rubber))
+		car.material_override.set_shader_parameter("stale", stale[n])
+
+
+func track(camera: Camera3D, car: MeshInstance3D, perspective: String):
 	var forward := car.basis.x
 	var up := car.basis.y
 	var pos := car.position
@@ -211,13 +283,13 @@ func track(camera: Camera3D, car: MeshInstance3D):
 			2
 			* atan(
 				(
-					tan(deg_to_rad(config.fov) * 0.5)
+					tan(deg_to_rad(68 if perspective == "onboard" else 55) * 0.5)
 					* camera.get_viewport().get_visible_rect().size.aspect()
 				)
 			)
 		)
 	)
-	match config.mode:
+	match perspective:
 		"onboard":
 			camera.position = pos + forward * 0.88 + up * 1.12
 			camera.look_at(camera.position + forward * 20 - up * 1.65)

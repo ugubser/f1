@@ -1,5 +1,5 @@
 extends Node
-## A private historical view. Credentials live only in memory and never follow redirects.
+## A private API view. Credentials live only in memory and never follow redirects.
 const VIEWS := "/api/v1/views"
 const DEFAULT_ORIGIN := "https://f1.tribecans.com"
 var motion := preload("res://replay/motion.gd").new()
@@ -19,6 +19,8 @@ var next_ping := 0
 var last_packet := 0
 var generation := 0
 var loaded := false
+var race_id := 9523
+var live := false
 
 
 func valid_origin(value: String) -> bool:
@@ -58,20 +60,14 @@ func request(method: HTTPClient.Method, path: String, data: Dictionary = {}) -> 
 	return parsed if parsed is Dictionary else {}
 
 
-func start():
-	if active:
-		return
-	active = true
-	generation += 1
+func authenticate() -> bool:
 	var run := generation
-	error = ""
-	status = "Connecting…"
 	origin = OS.get_environment("F1_API_URL").trim_suffix("/")
 	if origin.is_empty():
 		origin = DEFAULT_ORIGIN
 	if not valid_origin(origin):
-		fail("Use HTTPS or a loopback API address.")
-		return
+		error = "Use HTTPS or a loopback API address."
+		return false
 	token = (
 		OS.get_environment("F1_API_TOKEN")
 		if OS.has_environment("F1_API_URL") and not OS.get_environment("F1_API_URL").is_empty()
@@ -80,14 +76,32 @@ func start():
 	if token.is_empty():
 		var config := await request(HTTPClient.METHOD_GET, "/ui-config.json")
 		if run != generation:
-			return
+			return false
 		token = config.get("apiToken", "")
 	if token.is_empty():
-		fail("Cannot reach API configuration. Check the network or F1_API_URL.")
+		error = "Cannot reach API configuration. Check the network or F1_API_URL."
+		return false
+	return true
+
+
+func start(id := 9523, cameras := [], selected = null):
+	if active:
 		return
+	active = true
+	race_id = id
+	live = id == 0
+	generation += 1
+	var run := generation
+	error = ""
+	status = "Connecting…"
+	if not await authenticate():
+		if run == generation:
+			fail(error)
+		return
+	var options := {"source": "live"} if live else {"source": "history", "raceId": id}
 	var create_origin := origin
 	var create_token := token
-	var view := await request(HTTPClient.METHOD_POST, VIEWS, {"source": "history", "raceId": 9523})
+	var view := await request(HTTPClient.METHOD_POST, VIEWS, options)
 	if run != generation:
 		# The user may have returned to the tour while the server created this view.
 		if view.has("id") and create_origin == origin and create_token == token:
@@ -97,6 +111,14 @@ func start():
 		fail("Cannot create a view. Check API access and available views.")
 		return
 	view_path = VIEWS + "/" + view.id
+	var settings := await request(
+		HTTPClient.METHOD_PATCH, view_path, {"cameras": cameras, "selectedDriver": selected}
+	)
+	if run != generation:
+		return
+	if not matches_view(settings):
+		fail("Cannot configure this session.")
+		return
 	open_stream(run)
 
 
@@ -130,7 +152,7 @@ func command(data: Dictionary, settings := false):
 	if run != generation:
 		return
 	busy = false
-	if not result.has("motionEpoch") or not motion.snapshot(result, Time.get_ticks_msec()):
+	if not matches_view(result) or not motion.snapshot(result, Time.get_ticks_msec()):
 		reconnect()
 
 
@@ -176,6 +198,14 @@ func stop():
 		await request(HTTPClient.METHOD_DELETE, previous)
 
 
+func matches_view(data: Dictionary) -> bool:
+	if data.get("id") != view_path.get_file() or not data.has("motionEpoch"):
+		return false
+	if live:
+		return data.source == "live"
+	return data.source == "history" and (data.session == null or data.session.key == race_id)
+
+
 func receive(packet: Dictionary, now: int) -> bool:
 	if packet.get("type") == "pong":
 		motion.pong(packet.sentAt, now, packet.serverTime)
@@ -185,7 +215,7 @@ func receive(packet: Dictionary, now: int) -> bool:
 	sequence += 1
 	match packet.type:
 		"snapshot":
-			if packet.state.id != view_path.get_file() or not motion.snapshot(packet.state, now):
+			if not matches_view(packet.state) or not motion.snapshot(packet.state, now):
 				return false
 			deadline = 0
 			attempts = 0
@@ -231,8 +261,12 @@ func _process(_delta):
 	if motion.state.is_empty():
 		return
 	var state := motion.state
+	if live:
+		loaded = state.status == "streaming"
+		status = state.status.capitalize()
+		return
 	if state.status == "error":
-		fail("Monaco could not load. Return to the tour and retry.")
+		fail("Race could not load. Return to the tour and retry.")
 		return
 	loaded = state.status == "ready"
 	if loaded:

@@ -1,8 +1,14 @@
-# Monaco in Godot
+# F1 Replay in Godot · 0.4.5
 
-Open **Race replay** or press **B** for the 2024 Monaco Grand Prix. The race opens paused at 1× with the camera behind the leader. Press **F** to jump to the Fairmont hairpin at 0:44.5. Press the right arrow to follow Piastri, **C** for his onboard camera and **Space** to start. The first positions in this session are already in and around the pit lane. The start of the API timeline does not show the original lights-out sequence.
+The viewer starts offline above Fairmont. Choose **Sessions** to browse completed races by season and circuit. The API supplies the list from 2023 through the current year. Monte Carlo 2024 opens the native Monaco scene. Other races and live timing use their own 2D map and standings. A map needs a reference lap from that session. The offline circuit tour lasts about 137 seconds at 1×.
 
-The viewer starts offline above Fairmont. The separate circuit tour lasts about 137 seconds at 1×. It never moves a race car.
+### Try four cameras
+
+1. Choose **Race replay** for Monaco 2024. The replay opens paused at 1×. On first use you follow the leader. The earliest samples already show cars near the pit lane.
+2. Choose the fourth layout icon for a grid, or the fifth for one large pane and three smaller panes. Click the fourth pane and press **F**. All four panes jump to 0:44.5, with the selected camera overlooking Fairmont.
+3. Click a pane, then a driver in the standings or a dot on the map. Click the pane’s driver badge to cycle chase, onboard and overhead. Press **Space** to play.
+4. Double-click a pane or use its corner button to expand it. Repeat to restore the layout. The cameras share the same replay time, world and field. Hidden panes stop rendering. Each pane can also hold a fixed or manually positioned camera.
+5. The app saves the layout, driver choices, perspectives, camera poses, map visibility and graphics profile in Godot’s local `user://viewer.cfg`. Playback, live connections and credentials are never restored from this file.
 
 ## Try it on a Mac
 
@@ -17,15 +23,21 @@ git pull --ff-only
 
 You can also double-click **Run Monaco.command** in Finder or import [project.godot](project.godot) into Godot and press **Run Project**. The launcher accepts a `GODOT` environment variable pointing to a custom Godot executable. The packed scene is checked in. You only need the editor and this checkout when using the existing server.
 
-Race mode defaults to `https://f1.tribecans.com`. It obtains the same application credential as the web client from that origin’s `/ui-config.json`, creates its own historical view and uses a single-use WebSocket ticket. No F1 login is involved. Switching back to the tour closes the view. A cold server cache may take several minutes to load.
+Race mode defaults to `https://f1.tribecans.com`. It obtains the same application credential as the web client from that origin’s `/ui-config.json`, creates a private view and uses a single-use WebSocket ticket. Historical replay needs no F1 login. Switching sessions or returning to the tour closes only this client’s view. A cold server cache may take several minutes to load.
+
+**Open live view** joins the existing feed, including when it is idle. **Connect to F1** explicitly requests an upstream connection using the server’s saved sign-in. For initial sign-in or renewed verification use the existing web interface. Leaving live timing keeps the shared connection running. Live data must be streaming and fresh for positions to appear. The native live view has no TV delay control or car telemetry.
 
 To use the local Node server, start it as described in the [project README](../README.md) and run `F1_API_URL=http://127.0.0.1:3000 ./godot/Run\ Monaco.command`. Custom remote origins require HTTPS. An explicit `F1_API_URL` can be paired with an application token supplied via `F1_API_TOKEN` instead of the UI bootstrap. Keep credentials out of this repository and command history.
 
 | Control | Action |
 | --- | --- |
-| B | Open the race or return to the offline tour |
+| O / P | Sessions / Settings, including version, server status, GPU, graphics and frame timing |
+| B | Open Monaco 2024 or return to the offline tour |
+| V / Tab | Cycle layouts / select next pane |
+| X / M | Expand selected pane / toggle map and standings |
+| F11 | Toggle application full screen |
 | Left or right arrow | Previous or next driver by classification in the race, previous or next viewpoint in the tour |
-| C, or click the driver name | Chase, onboard and overhead. Returns to chase from a fixed or free view |
+| C, or click the camera badge | Chase, onboard and overhead. Returns to chase from a fixed or free view |
 | F | Pause at Fairmont, 44.5 seconds into the replay |
 | J / K | Seek back or forward five race seconds |
 | L | Toggle server-estimated 3D lines where supplied |
@@ -38,15 +50,15 @@ To use the local Node server, start it as described in the [project README](../R
 | G or the quality button | Cycle Auto, Eco, Balanced and High |
 | H, ?, Esc | Toggle the interface, open the control guide, restore the interface |
 
-In race mode, moving the camera leaves playback running. Seeking pauses the API clock. The minimap shows recorded positions, with a red marker for the target. The counter shows displayed cars out of the field. Telemetry is held only within the API freshness limits. Stale cars turn grey. Missing samples and long gaps hide cars. The follow camera holds its last view if the selected car disappears.
+In race mode, moving the camera leaves playback running. Seeking pauses the API clock. The minimap shows recorded positions, with a white ring around the selected car. Each pane’s speed and gear refer to its assigned driver, including in a fixed view. Telemetry is held only within the API freshness limits. Stale cars turn grey. Missing samples and long gaps hide cars. The follow camera holds its last view if the selected car disappears.
 
 The viewer maps the session’s horizontal coordinates into the same local frame as the Blender survey. Height and heading come from the nearest main road or pit lane segment. Optional estimated offsets apply only to the 3D models and the cameras following them. Recorded points are approximate. Nearby cars can still overlap and buildings or the tunnel roof can obstruct a camera. The car meshes and paint use the browser client’s standard 2024 designs, including individual numbers. They do not cover every special event livery.
 
 ## What to review
 
-Start in **Auto** with the window at its default size. Try the hairpin, harbour and aerial view, then switch to full screen and repeat. Use the FPS indicator to compare those views after a few seconds. The most useful feedback is the chip, display resolution, frame rate and a location where motion or geometry looks wrong. The free camera can pass through scenery.
+Check **Settings** for version 0.4.5 and the configured backend. On the M1 Ultra, start in **Auto**. During playback press **P** and select **Profile for 10 seconds**. After a one-second warmup the viewer measures wall-clock frame intervals and reopens Settings with average FPS, median and 95th percentile frame times. Repeat on the same section at the same resolution with Single, Grid and Focus. For a steady 60 FPS, look for frame times near 16.7 ms. The free camera can pass through scenery.
 
-The Mobile renderer targets Metal on macOS. Auto budgets roughly 1080p for the 3D scene while leaving controls sharp. It samples frame rate every 2.5 seconds and reduces resolution below 43 FPS, then recovers above 56 FPS. It can also drop 2× MSAA. Eco lowers the pixel budget, vegetation range and shadow distance. High allows a larger render target, 4× MSAA and distant vegetation. The 60 FPS cap is a target. The original tour was reviewed on Apple silicon. Replay performance still needs a Mac check.
+The Mobile renderer targets Metal on macOS. Auto budgets roughly 1080p for the 3D scene while leaving controls sharp. It samples frame rate every 2.5 seconds and reduces resolution below 52 FPS, then recovers above 56 FPS. It can also drop 2× MSAA. Eco lowers the pixel budget, vegetation range and shadow distance. High allows a larger render target, 4× MSAA and distant vegetation. The 60 FPS cap is a target. The original tour was reviewed on Apple silicon. Replay performance still needs a Mac check.
 
 ## Milestones
 
@@ -54,8 +66,9 @@ The Mobile renderer targets Metal on macOS. Auto budgets roughly 1080p for the 3
 | --- | --- |
 | G1 · Monaco environment | **Reviewed on Mac.** Compare six saved views with the [Blender study](../blender/monaco/README.md), fly freely and scrub the inspection tour. |
 | G2 · Historical replay | **Implemented.** Authenticate with the existing API, obtain a single-use stream ticket and render Monaco's field. Check play, pause, seek, reconnect and missing samples against the web client. |
-| G3 · Driver cameras | **Implemented for a single view.** Compare onboard, chase, trackside and overhead views at matching race timestamps. |
-| G4 · Multiple views | Profile up to four synchronized windows on Apple silicon. |
+| G3 · Driver cameras | **Implemented.** Compare onboard, chase, trackside and overhead views at matching race timestamps. |
+| G4 · Multiple views | **Implemented.** One to four synchronized panes, driver selection, telemetry and local preferences. M1 Ultra frame times remain to be measured. |
+| G4.5 · Native interface | **Implemented.** Browse seasons and circuits, open replay or live timing, inspect settings and run a frame profile. Real upstream live behaviour remains to be checked during a session. |
 | G5 · Scenery animation | Add local visual motion and check its cost and behaviour during pauses. |
 | G6 · Las Vegas | Validate the same asset pipeline at night. |
 | G7 · Browser companion | Verify synchronized control of a shared replay view from the browser. |
@@ -84,7 +97,7 @@ Commit the packed scene and metadata together. Keep the intermediate triangle st
 
 ## Test replay and rebuild the cars
 
-Run these from the repository root. The integration test starts a disposable loopback server, uses the existing cache or fetches real historical data, and closes the view. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
+Run these from the repository root. The integration test starts a disposable loopback server, uses cached or newly fetched Monaco and Monza data, exercises a test-only live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
 
 ```sh
 godot --headless --path godot --script tests/motion.gd
@@ -92,7 +105,7 @@ node godot/tests/replay.mjs
 npm test
 ```
 
-The motion suite checks epoch invalidation, clock synchronization, interpolation, boundary corrections, telemetry freshness and gaps. Integration checks compare REST locations with streamed samples at four timestamps, exercise camera and driver changes, advance the clock at 1×, 10× and 60×, then reconnect with a fresh ticket.
+The motion suite checks epoch invalidation, clock synchronization, interpolation, boundary corrections, telemetry freshness and gaps. Integration checks compare REST locations with streamed samples at four timestamps, exercise camera and driver changes, advance the clock at 1×, 10× and 60×, then reconnect with a fresh ticket. They check four separate telemetry streams on one clock, camera preferences across restart, map-only session switching and explicit live connection behaviour.
 
 The 10 shared team meshes and 20 individual paint maps are checked in. To refresh after editing the web model, install the canvas tool in a temporary directory and run the two offline converters.
 

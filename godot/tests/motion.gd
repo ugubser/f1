@@ -84,6 +84,46 @@ func _initialize():
 	m.snapshot(jump, 2000)
 	m.coordinates(refill, 2000)
 	check(m.points.is_empty() and m.telemetry.is_empty(), "Old epoch repopulated window")
+	var live := {
+		"source": "live",
+		"session": {"key": 300},
+		"motionEpoch": "stream",
+		"sequence": 5,
+		"status": "streaming",
+		"serverTime": 1000000,
+		"cars": [{"driverNumber": 4, "location": {"x": 24, "y": 5}}],
+		"playback": {"time": 970000, "delayMs": 30000},
+		"rendering": {"maxGapMs": 5000, "staleAfterMs": 2000, "liveBufferMs": 300}
+	}
+	m.snapshot(live, 100)
+	check(
+		m.coordinates(
+			{
+				"epoch": "stream",
+				"replace": true,
+				"until": null,
+				"latest": 970000,
+				"cars": [{"driverNumber": 4, "points": [[969500, 20, 5, 0], [970000, 25, 5, 0]]}]
+			},
+			100
+		),
+		"Live packet"
+	)
+	check(m.time_ms(100) == 969700 and m.sample(4, 969700, 100).xy.x == 22, "Live buffer")
+	check(m.time_ms(900) == 970000 and m.sample(4, 970000, 2700).stale, "Capped live clock")
+	check(m.sample(4, 970000, 5200).is_empty(), "Delayed live position too old")
+	m.cars[4].location = null
+	check(m.sample(4, 970000, 200).is_empty(), "Authoritative hidden position")
+	live = live.duplicate(true)
+	live.sequence = 6
+	live.motionEpoch = "disconnected"
+	live.status = "disconnected"
+	live.cars = []
+	m.snapshot(live, 300)
+	check(
+		m.time_ms(300) == -1 and m.points.is_empty() and m.cars.is_empty(),
+		"Stale live data on disconnect"
+	)
 	api.free()
 	print("Native motion checks finished, failures = ", failures)
 	quit(1 if failures else 0)

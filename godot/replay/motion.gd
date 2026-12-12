@@ -10,6 +10,8 @@ var offset_ms := 0.0
 var best_rtt := INF
 var buffering := true
 var window_version := 0
+var live_anchor := -1.0
+var live_received := 0.0
 
 
 func reset():
@@ -23,6 +25,7 @@ func clear_window():
 	points.clear()
 	telemetry.clear()
 	coverage = -1
+	live_anchor = -1
 	buffering = true
 
 
@@ -34,7 +37,7 @@ func pong(sent: float, received: float, server: float):
 
 
 func snapshot(data: Dictionary, now: float) -> bool:
-	if data.source != "history" or (data.session != null and data.session.key != 9523):
+	if data.source not in ["history", "live"]:
 		return false
 	if not state.is_empty() and data.sequence <= state.sequence:
 		return true
@@ -47,6 +50,8 @@ func snapshot(data: Dictionary, now: float) -> bool:
 	else:
 		# The same epoch can be returned by a selection PATCH while playing.
 		data.playback = state.playback
+	if not data.has("geometry") and data.get("geometryRevision") == state.get("geometryRevision"):
+		data.geometry = state.get("geometry")
 	state = data
 	cars.clear()
 	for car in data.cars:
@@ -78,6 +83,12 @@ func delta(message: Dictionary) -> bool:
 
 
 func time_ms(now: float) -> float:
+	if state.get("source") == "live":
+		if live_anchor < 0 or state.status != "streaming":
+			return -1
+		var live_target := live_anchor + maxf(0, now - live_received)
+		buffering = live_target > coverage
+		return minf(live_target, coverage)
 	if state.is_empty() or state.playback.time == null:
 		return -1
 	var p: Dictionary = state.playback
@@ -94,15 +105,26 @@ func coordinates(packet: Dictionary, now: float) -> bool:
 		return true
 	if packet.replace:
 		clear_window()
-	if packet.until == null:
-		return true
-	coverage = packet.until
 	window_version += 1
+	if state.source == "live":
+		if state.status != "streaming" or packet.latest == null:
+			return true
+		coverage = maxf(coverage, packet.latest)
+		if live_anchor < 0:
+			live_anchor = coverage - state.rendering.liveBufferMs
+			live_received = now
+	elif packet.until != null:
+		coverage = packet.until
+	else:
+		return true
 	var cutoff := time_ms(now) - float(state.rendering.maxGapMs)
 	for car in packet.cars:
 		var number := int(car.driverNumber)
 		var hints: Array = car.get("lateralMm", [])
-		if car.has("lateralMm") and hints.size() != car.points.size():
+		if (
+			car.has("lateralMm")
+			and (state.source != "history" or hints.size() != car.points.size())
+		):
 			return false
 		var rows: Array = car.points
 		for i in rows.size():
@@ -161,7 +183,7 @@ func instruments(number: int, t: float) -> Array:
 	return rows[i]
 
 
-func sample(number: int, t: float) -> Dictionary:
+func sample(number: int, t: float, now := Time.get_ticks_msec()) -> Dictionary:
 	var rows: Array = points.get(number, [])
 	var i := preceding(rows, t)
 	if i < 0:
@@ -169,7 +191,12 @@ func sample(number: int, t: float) -> Dictionary:
 	var a: Array = rows[i]
 	var gap: float = state.rendering.maxGapMs
 	var age: float = t - a[0]
-	if age > gap:
+	var live_age := 0.0
+	if state.source == "live":
+		if state.status != "streaming" or cars.get(number, {}).get("location") == null:
+			return {}
+		live_age = now + offset_ms - state.playback.delayMs - rows.back()[0]
+	if age > gap or live_age > gap:
 		return {}
 	var b: Array = rows[i + 1] if i + 1 < rows.size() else a
 	var blend: bool = b[0] > a[0] and b[0] - a[0] <= gap
@@ -177,5 +204,9 @@ func sample(number: int, t: float) -> Dictionary:
 	return {
 		"xy": Vector2(lerpf(a[1], b[1], f), lerpf(a[2], b[2], f)),
 		"lateral": lerpf(a[4], b[4], f),
-		"stale": not blend and age > state.rendering.staleAfterMs
+		"stale":
+		(
+			(not blend and age > state.rendering.staleAfterMs)
+			or live_age > state.rendering.staleAfterMs
+		)
 	}

@@ -1,5 +1,5 @@
 extends Node3D
-## Independent offline tour and server-timed Monaco replay.
+## Offline tour, server-timed multiview replay and live timing.
 const Hud = preload("res://hud.gd")
 const RADII := [40.7, 54.2, 173.0, 20.0, 23.0, 1449.0]
 const SPEEDS := [0.5, 1.0, 2.0]
@@ -9,6 +9,10 @@ var camera := Camera3D.new()
 var sun := DirectionalLight3D.new()
 var hud := Hud.new()
 var race := preload("res://replay/field.gd").new()
+var screens = race.screens
+var tour_camera := camera
+var preferences := "user://viewer.cfg"
+var benchmark := preload("res://profile.gd").new()
 var presets: Array
 var landmarks: Array
 var path := PackedVector3Array()
@@ -49,6 +53,11 @@ func _ready():
 	race.setup(path, data.pit)
 	get_tree().auto_accept_quit = false
 	select_view(0)
+	screens.setup(tour_camera, preferences)
+	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
+	get_window().title = (
+		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")
+	)
 	add_child(hud)
 	hud.setup(self)
 	get_viewport().size_changed.connect(apply_quality)
@@ -88,6 +97,7 @@ func daylight():
 
 
 func apply_quality():
+	screens.dirty = true
 	var pixels := get_window().size
 	var max_height: float = [1080, 800, 1080, 1600][profile]
 	var cap := minf(1.0, max_height / sqrt(float(pixels.x) * pixels.y * 9 / 16))
@@ -98,6 +108,9 @@ func apply_quality():
 	elif profile == 3:
 		samples = Viewport.MSAA_4X
 	get_viewport().msaa_3d = samples
+	for port in screens.ports:
+		port.msaa_3d = samples
+		port.scaling_3d_scale = get_viewport().scaling_3d_scale
 	sun.directional_shadow_max_distance = [140, 70, 140, 260][profile]
 	for instance in foliage:
 		instance.visibility_range_end = (
@@ -116,7 +129,7 @@ func sample_performance(delta: float):
 	sample_frames = 0
 	sample_time = 0
 	var previous := auto_scale
-	if fps < 43:
+	if fps < 52:
 		auto_scale = maxf(0.66, auto_scale - 0.1)
 	elif fps > 56:
 		auto_scale = minf(1.0, auto_scale + 0.05)
@@ -126,6 +139,7 @@ func sample_performance(delta: float):
 
 func _notification(what):
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		store_camera()
 		if race.api.active:
 			get_tree().create_timer(1.5).timeout.connect(get_tree().quit)
 			await race.stop()
@@ -146,6 +160,7 @@ func select_view(index: int):
 	camera.near = 1.0 if preset == 5 else 0.09
 	radius = RADII[preset]
 	apply_quality()
+	store_camera()
 	hud.queue_redraw()
 
 
@@ -178,19 +193,89 @@ func seek(offset: float):
 	hud.queue_redraw()
 
 
+func store_camera():
+	if race.native:
+		screens.radii[screens.active] = radius
+		screens.presets[screens.active] = preset
+
+
+func use_camera():
+	camera = screens.cameras[screens.active] if race.native else tour_camera
+	if race.native:
+		preset = screens.presets[screens.active]
+		radius = screens.radii[screens.active]
+	apply_quality()
+	hud.queue_redraw()
+
+
+func activate(i: int):
+	if not race.native or i == screens.active or i >= screens.count():
+		return
+	store_camera()
+	screens.active = i
+	use_camera()
+	if race.api.loaded:
+		race.update_selection()
+
+
+func open_session(id: int):
+	hud.visible = true
+	store_camera()
+	hud.scrubbing = false
+	hud.clean = false
+	hud.help_open = false
+	hud.menu.close()
+	if race.api.active:
+		race.stop()
+	playing = false
+	free = false
+	touring = false
+	get_viewport().disable_3d = id >= 0
+	if id >= 0:
+		race.start(id)
+	use_camera()
+	if id < 0:
+		select_view(preset)
+
+
 func act(action: String):
-	if action == "fairmont" and race.api.loaded and not race.api.busy:
+	if action in ["sessions", "settings"]:
+		hud.menu.open(action)
+		return
+	if action == "race":
+		open_session(-1 if race.api.active else 9523)
+		return
+	if action == "fairmont" and race.native and race.api.loaded and not race.api.busy:
 		select_view(0)
 		var start := int(race.motion.state.playback.start)
 		race.api.command({"action": "seek", "time": start + 44500})
 		return
-	if action == "race":
-		hud.scrubbing = false
-		select_view(preset)
-		if race.api.active:
-			race.stop()
+	if action == "fullscreen":
+		get_window().mode = (
+			Window.MODE_WINDOWED
+			if get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+			else Window.MODE_FULLSCREEN
+		)
+		return
+	if action.begins_with("driver/"):
+		race.choose(int(action.get_slice("/", 1)))
+		return
+	if action == "layout":
+		action = "layout/%d" % ((screens.layout + 1) % screens.NAMES.size())
+	if action.begins_with("layout/") and race.native:
+		store_camera()
+		race.change_layout(int(action.get_slice("/", 1)))
+		use_camera()
+		return
+	if action == "tab":
+		activate((screens.active + 1) % screens.count())
+	if action in ["dock", "expand"] and race.native:
+		if action == "dock":
+			screens.dock = not screens.dock
+			screens.remember()
 		else:
-			race.start()
+			screens.enlarged = not screens.enlarged
+		screens.dirty = true
 		hud.queue_redraw()
 		return
 	if (
@@ -210,15 +295,26 @@ func act(action: String):
 		"speed":
 			speed = (speed + 1) % SPEEDS.size()
 		"quality":
-			profile = (profile + 1) % PROFILES.size()
-			apply_quality()
+			set_quality((profile + 1) % PROFILES.size())
 		"help":
 			hud.help_open = not hud.help_open
 		"reset":
-			select_view(preset)
+			if not race.api.active or race.native:
+				select_view(preset)
 		"hide":
-			hud.visible = not hud.visible
+			if race.native:
+				hud.clean = not hud.clean
+			elif not race.api.active:
+				hud.visible = not hud.visible
 	hud.queue_redraw()
+
+
+func set_quality(value: int):
+	profile = value
+	screens.config.set_value("viewer", "quality", profile)
+	store_camera()
+	screens.remember()
+	apply_quality()
 
 
 func manual():
@@ -254,7 +350,7 @@ func zoom(factor: float):
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.keycode
-		if key >= KEY_1 and key <= KEY_6:
+		if key >= KEY_1 and key <= KEY_6 and (not race.api.active or race.native):
 			select_view(key - KEY_1)
 		var commands := {
 			KEY_LEFT: "prev",
@@ -270,14 +366,26 @@ func _unhandled_input(event):
 			KEY_L: "lines",
 			KEY_J: "back",
 			KEY_K: "ahead",
-			KEY_F: "fairmont"
+			KEY_F: "fairmont",
+			KEY_O: "sessions",
+			KEY_V: "layout",
+			KEY_TAB: "tab",
+			KEY_X: "expand",
+			KEY_M: "dock",
+			KEY_F11: "fullscreen",
+			KEY_P: "settings"
 		}
 		if commands.has(key):
 			act(commands[key])
 		if key == KEY_ESCAPE:
+			if screens.enlarged and not hud.clean and not hud.help_open:
+				act("expand")
+			hud.clean = false
 			hud.help_open = false
 			hud.visible = true
 			hud.queue_redraw()
+	elif race.api.active and not race.native:
+		return
 	elif event is InputEventMouseMotion:
 		if (
 			event.button_mask & MOUSE_BUTTON_MASK_RIGHT
@@ -300,13 +408,18 @@ func _unhandled_input(event):
 
 
 func _process(delta):
-	sample_performance(delta)
+	benchmark.tick(self)
+	if (
+		not race.api.active
+		or (race.native and race.api.loaded and race.motion.state.playback.playing)
+	):
+		sample_performance(delta)
 	var movement := Vector3(
 		int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
 		int(Input.is_physical_key_pressed(KEY_E)) - int(Input.is_physical_key_pressed(KEY_Q)),
 		int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))
 	)
-	if movement:
+	if movement and not hud.menu.page and (not race.api.active or race.native):
 		translate_view(
 			(
 				camera.basis
@@ -315,17 +428,25 @@ func _process(delta):
 				* (70 if Input.is_key_pressed(KEY_SHIFT) else 12)
 			)
 		)
-	elif playing:
+	elif playing and not hud.menu.page:
 		seek(distance + delta * TOUR_RATE * SPEEDS[speed])
 	if race.api.active:
 		var high := camera.position.y >= 160
+		var last_shown := race.shown
 		var last_sequence := race.previous_sequence
 		var previous_time := race.time
-		race.update(camera)
+		if race.native:
+			store_camera()
+			screens.arrange(hud.camera_area(), get_viewport().get_final_transform().get_scale().x)
+		race.update()
 		if race.following:
 			free = false
 			radius = 9.0 if race.mode() == "chase" else (39.0 if race.mode() == "birdseye" else 5.0)
 		if high != (camera.position.y >= 160):
 			apply_quality()
-		if last_sequence != race.previous_sequence or previous_time != race.time:
+		if (
+			last_shown != race.shown
+			or last_sequence != race.previous_sequence
+			or previous_time != race.time
+		):
 			hud.queue_redraw()

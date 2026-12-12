@@ -22,6 +22,7 @@ func press(viewer, code: Key):
 
 func run():
 	var viewer = load("res://main.tscn").instantiate()
+	viewer.preferences = ""
 	root.add_child(viewer)
 	await process_frame
 	var args := OS.get_cmdline_user_args()

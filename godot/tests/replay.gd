@@ -4,6 +4,7 @@ var viewer
 var race
 var api
 var failures := 0
+var preferences := "user://test-%d.cfg" % OS.get_process_id()
 
 
 func _initialize():
@@ -23,6 +24,7 @@ func wait_for_state(timeout := 10000):
 		not api.loaded
 		or race.first_load
 		or api.busy
+		or (race.native and race.screens.pending)
 		or race.time < 0
 		or race.shown == 0
 		or api.motion.coverage < 0
@@ -41,6 +43,7 @@ func run():
 		quit(1)
 		return
 	viewer = load("res://main.tscn").instantiate()
+	viewer.preferences = preferences
 	root.add_child(viewer)
 	race = viewer.race
 	api = race.api
@@ -96,6 +99,63 @@ func run():
 	viewer.act("camera")
 	await wait_for_state()
 	check(race.following and race.mode() == "chase" and race.time == stamp, "Return to chase")
+	viewer.act("driver/16")
+	await wait_for_state()
+	var screens = viewer.screens
+	var clock_epoch: String = motion.state.motionEpoch
+	for layout in [1, 2, 3, 4]:
+		viewer.act("layout/%d" % layout)
+		await wait_for_state()
+		check(
+			(
+				screens.tiles.size() == screens.COUNTS[layout]
+				and motion.state.settings.cameras.size() == screens.count()
+			),
+			"Camera count"
+		)
+		for i in screens.count():
+			check(
+				screens.tiles[i].has_area() and screens.ports[i].world_3d == root.world_3d,
+				"World duplication"
+			)
+			for other in range(i):
+				check(not screens.tiles[i].intersects(screens.tiles[other]), "Pane overlap")
+	check(motion.state.motionEpoch == clock_epoch and race.time == stamp, "Layout changed playback")
+	var limit := Time.get_ticks_msec() + 7000
+	while motion.telemetry.size() < 4 and Time.get_ticks_msec() < limit:
+		await process_frame
+	for n in [16, 81, 55, 4]:
+		check(motion.telemetry.has(n), "Missing camera telemetry %d" % n)
+	var first_pose: Transform3D = screens.cameras[0].transform
+	viewer.activate(1)
+	viewer.act("driver/63")
+	viewer.act("camera")
+	await wait_for_state()
+	check(
+		(
+			screens.drivers == [16, 63, 55, 4]
+			and motion.state.settings.cameras[1].driver == 63
+			and race.mode() == "birdseye"
+		),
+		"Independent camera changes"
+	)
+	viewer.select_view(0)
+	viewer.orbit(Vector2(20, 0))
+	var custom: Transform3D = viewer.camera.transform
+	viewer.act("expand")
+	await process_frame
+	await process_frame
+	check(
+		screens.tiles[1].size.x > 1200 and not screens.tiles[0].has_area(), "Expanded wrong camera"
+	)
+	viewer.act("expand")
+	viewer.act("tab")
+	await wait_for_state()
+	check(
+		screens.cameras[0].transform.is_equal_approx(first_pose) and screens.fixed[1],
+		"Moved another camera"
+	)
+	check(motion.state.geometry.points.size() > 10, "Geometry lost on PATCH")
 	var epoch: String = motion.state.motionEpoch
 	viewer.act("lines")
 	await wait_for_state()
@@ -103,6 +163,7 @@ func run():
 		not motion.state.settings.overlays.estimatedLines and motion.state.motionEpoch != epoch,
 		"Lines toggle"
 	)
+	check(motion.state.geometry.points.size() > 10, "Geometry lost after epoch change")
 	for rate in [1, 10, 60]:
 		api.command({"action": "speed", "speed": rate})
 		await wait_for_state()
@@ -127,7 +188,75 @@ func run():
 	check(motion.points.is_empty() and motion.state.is_empty(), "Old stream retained")
 	await wait_for_state()
 	check(api.view_path == id and motion.points.size() > 0, "Reconnect lost the view")
+	viewer.act("sessions")
+	limit = Time.get_ticks_msec() + 20000
+	while viewer.hud.menu.races.is_empty() and Time.get_ticks_msec() < limit:
+		await process_frame
+	check(
+		viewer.hud.menu.races.any(func(item): return item.session_key == 9523),
+		"Missing Monaco in picker"
+	)
+	check(api.view_path == id, "Catalog interrupted replay")
+	viewer.open_session(9590)
+	await wait_for_state(200000)
+	check(
+		not race.native and race.motion.state.session.key == 9590 and screens.tiles.is_empty(),
+		"2D switch"
+	)
+	check(
+		not race.models[16].visible and race.motion.state.geometry.points.size() > 10,
+		"Wrong geometry or car leak"
+	)
+	viewer.act("driver/4")
+	await wait_for_state()
+	check(race.target == 4 and api.motion.state.settings.selectedDriver == 4, "2D selection")
+	if OS.get_environment("F1_TEST_LIVE_FIXTURE") == "1":
+		viewer.open_session(0)
+		limit = Time.get_ticks_msec() + 5000
+		while api.motion.state.is_empty() and Time.get_ticks_msec() < limit:
+			await process_frame
+		check(
+			(
+				api.live
+				and not api.loaded
+				and api.status == "Disconnected"
+				and race.markers.is_empty()
+			),
+			"Joining started a live connection or retained old cars"
+		)
+		viewer.act("sessions")
+		limit = Time.get_ticks_msec() + 5000
+		while not viewer.hud.menu.live_status and Time.get_ticks_msec() < limit:
+			await process_frame
+		await viewer.hud.menu.connect_live()
+		await wait_for_state()
+		check(
+			api.live and not race.native and race.shown == 1 and race.target == 4,
+			"Live fixture missing"
+		)
+		check(
+			motion.state.geometry == null and motion.telemetry.is_empty(),
+			"Live inherited historical geometry or telemetry"
+		)
 	await race.stop()
 	check(not api.active and race.shown == 0 and motion.cars.is_empty(), "Replay cleanup")
+	viewer.queue_free()
+	await process_frame
+	viewer = load("res://main.tscn").instantiate()
+	viewer.preferences = preferences
+	root.add_child(viewer)
+	screens = viewer.screens
+	check(
+		(
+			screens.layout == 4
+			and screens.active == 2
+			and screens.fixed[1]
+			and screens.drivers[1] == 63
+		),
+		"Preferences missing"
+	)
+	check(screens.cameras[1].transform.is_equal_approx(custom), "Lost free camera pose")
+	check(not viewer.race.api.active, "Auto-connected on launch")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(preferences))
 	print("Native Monaco replay checks finished, failures = ", failures)
 	quit(1 if failures else 0)
