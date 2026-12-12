@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {circuits, venueFor, alignVenue} from '../public/venue.js';
 import {buildTrack, roadContact, nearestIndex} from '../public/track3d.js';
+import {streetLayout, lightStreet, replacedBuilding} from '../public/street-layout.js';
 import {buildVenue} from '../public/circuit-scene.js';
 import {publicFiles} from '../server.mjs';
 import * as T from 'three';
@@ -73,7 +74,11 @@ for (const venue of circuits)
     const result = buildVenue(T, track, data, venue);
     assert.ok(result);
     assert.ok(result.buildings > 0);
-    for (const g of [result.land, result.detail]) {
+    const special = [22, 61, 152].includes(venue.id);
+    assert.equal(Boolean(result.street), special);
+    assert.equal(result.lamps.length > 0, venue.id === 61 || venue.id === 152);
+    assert.ok(result.lamps.every(Number.isFinite));
+    for (const g of [result.land, result.detail, result.street].filter(Boolean)) {
       assert.ok(g.index.count > 0 && g.index.count / 3 < 75000);
       for (const a of Object.values(g.attributes)) {
         assert.equal(a.count, g.attributes.position.count);
@@ -84,3 +89,37 @@ for (const venue of circuits)
       g.dispose();
     }
   });
+
+test('landmark anchors use whichever session start and scale are loaded', () => {
+  const points = [
+    [102, 0, 200],
+    [110, 0, 200],
+    [120, 0, 200],
+    [130, 0, 200],
+  ];
+  const track = {length: 48, center: points};
+  const site = {project: (x, z) => [x + 1360, z - 292]};
+  assert.equal(streetLayout(track, site, 61).bridge, 24);
+  assert.equal(streetLayout({...track, center: [...points.slice(1), points[0]]}, site, 61).bridge, 12);
+  assert.equal(streetLayout(track, site, 39), null);
+});
+
+test('replacement geometry removes the Sphere window block without losing nearby buildings', () => {
+  const footprint = [-160, -1259, -79, -1348, 8, -1259, -79, -1174];
+  assert.equal(replacedBuilding(152, 112, footprint), true);
+  assert.equal(replacedBuilding(152, 15, footprint), false);
+  assert.equal(replacedBuilding(61, 112, footprint), false);
+});
+
+test('tunnel road is shaded only inside its portals and keeps sector tint', () => {
+  const track = {center: Array(10), length: 100};
+  const color = (n) => new T.Float32BufferAttribute(new Float32Array(60).fill(n), 3);
+  const plain = color(1),
+    tinted = color(0.7);
+  lightStreet(track, {portal: 20, exit: 70}, {plain, tinted});
+  assert.equal(plain.getX(2), 1);
+  assert.equal(plain.getX(18), 1);
+  assert.ok(plain.getX(8) < 0.6);
+  assert.ok(Math.abs(tinted.getX(8) - plain.getX(8) * 0.7) < 1e-6);
+  assert.equal(tinted.getX(8), tinted.getX(9));
+});

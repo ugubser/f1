@@ -2,6 +2,8 @@
 
 ## Circuit scenery for 2023–2026
 
+See the [street circuit photo references, replay times and reconstruction method](STREET-CIRCUITS.md) for Monaco, Las Vegas and Singapore.
+
 Each of the 26 local venue files combines three geographic sources. [Full credits and licence notices](../public/credits.html) are also available through the app footer.
 
 - Building footprints, roads, water and vegetation come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/). The adapted database is available under ODbL 1.0. The November 2026 vector tiles were cropped to the vicinity of each circuit, simplified and converted to local metres. Tree locations are sampled within mapped areas.

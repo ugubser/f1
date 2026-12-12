@@ -3,6 +3,7 @@
 // dressing from track3d.js (D2: ribbon, kerbs, pit lane, start line, ground). D1 ghosting remains the default.
 // D13 and D14 add optional lateral hints, local venue scenery and seasonal team liveries.
 import {venueFor} from './venue.js';
+import {lightStreet} from './street-layout.js';
 import {venueMeshes} from './circuit-scene.js';
 import {monzaScenery} from './monza.js';
 import {teamKey} from './teams.js';
@@ -293,9 +294,10 @@ export class Scene3D {
     this.trackKey = key; this.clearTrack();
     const venue=geometry && venueFor(state),night=venue?.light==='night',dusk=venue?.light==='dusk';
     const sky=this.sky.material.uniforms;
+    const cityNight=venue?.id===61||venue?.id===152;
     sky.daylight.value=venue&&!night?1:0;
-    sky.top.value=venue?new THREE.Color(night?0x05091b:dusk?0x444d97:0x5398e7):SKY_TOP;
-    sky.horizon.value=venue?new THREE.Color(night?0x303453:dusk?0xffb587:0xd7e8fb):SKY_HORIZON;
+    sky.top.value=venue?new THREE.Color(cityNight?0x01030a:night?0x05091b:dusk?0x444d97:0x5398e7):SKY_TOP;
+    sky.horizon.value=venue?new THREE.Color(cityNight?0x191929:night?0x303453:dusk?0xffb587:0xd7e8fb):SKY_HORIZON;
     sky.below.value=venue?new THREE.Color(night?0x212435:0xabb4a3):SKY_BELOW;
     this.scene.fog.color.copy(sky.horizon.value);
     this.fill.groundColor.set(venue?0x969184:0x1b2420);
@@ -318,6 +320,7 @@ export class Scene3D {
     // Asphalt ribbon: fine-grain texture along the arc length (speed cue), vertex colours carry the optional sector tint.
     const sectorOf = track.sectors, colorFor = i => sectorOf ? new THREE.Color(SECTOR_COLORS[sectorOf[i]] || '#ffffff') : null;
     const road = this.surface(track.ribbon, venue?new THREE.Color(0x666568):ASPHALT, (i, base, out) => { const c = colorFor(i); if (c) out.copy(base).lerp(c, 0.045); else out.copy(base); });
+    const roadColors=this.sectorSwaps.at(-1);
     const pavement = venue ? asphaltTexture(true) : this.textures.asphalt;
     add(new THREE.Mesh(road, lambert(0xffffff, {map: pavement, vertexColors: true})));
     // Edge lines: white, or the sector colour when the sector overlay is on.
@@ -354,6 +357,7 @@ export class Scene3D {
         if (this.track!==track) return;
         const meshes=venueMeshes(THREE,track,data,venue,this.sightLine);
         if (!meshes) {track.scenery='unaligned';return;}
+        lightStreet(track,meshes.layout,roadColors);
         add(meshes.land);
         this.scenery=add(meshes.detail);
         ground.position.y=-400;

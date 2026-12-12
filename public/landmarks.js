@@ -56,17 +56,65 @@ export function landmarks(m, track, site, v) {
     }
   }
   function yacht(a, b, l, angle) {
-    const [x, z] = site.project(a, b),
-      p = [x, -0.1, z];
-    if (site.nearest(x, z).dist < l * 0.7) return;
-    const pos = (d, y) => offset(p, d * Math.cos(angle), y, -d * Math.sin(angle));
-    block(pos(0, 1), [l, l * 0.09, l * 0.25], white, angle);
-    block(pos(0, l * 0.075), [l * 0.88, 0.6, l * 0.257], dark, angle);
+    const [x, z] = site.project(a, b);
+    if (site.nearest(x, z).dist < l * 0.68) return;
+    const dx = Math.cos(angle) * l,
+      dz = -Math.sin(angle) * l;
+    const p = (u, h, t = 0) => [x + u * dx - t * dz, l * h - 0.24, z + u * dz + t * dx];
+    const hull = [
+      [-0.5, 0.111],
+      [-0.18, 0.124],
+      [0.26, 0.109],
+      [0.42, 0.065],
+      [0.52, 0],
+    ];
+    for (const side of [-1, 1])
+      for (let i = 1; i < hull.length; i++) {
+        const [s, w] = hull[i - 1],
+          [t, r] = hull[i];
+        const a = p(s, 0.085, w * side),
+          b = p(t, 0.085, r * side);
+        m.quad(a, b, p(t, -0.02, r * side * 0.76), p(s, -0.02, w * side * 0.76), white);
+        m.quad(a, b, p(t, 0.085), p(s, 0.085), 0xcaa27e);
+        m.quad(
+          p(s, 0.041, w * side * 0.96),
+          p(t, 0.041, r * side * 0.96),
+          p(t, 0.026, r * side * 0.94),
+          p(s, 0.026, w * side * 0.94),
+          dark
+        );
+      }
+    block(p(-0.48, 0.045), [l * 0.03, l * 0.09, l * 0.22], white, angle);
     for (let j = 0; j < 3; j++) {
-      block(pos(-l * 0.08, l * (0.11 + j * 0.065)), [l * (0.73 - j * 0.17), l * 0.053, l * 0.202], white, angle);
-      block(pos(-l * 0.08, l * (0.127 + j * 0.065)), [l * (0.74 - j * 0.17), l * 0.02, l * 0.21], 0x28526a, angle);
+      const h = 0.088 + j * 0.055,
+        w = 0.102 - j * 0.012,
+        s = -0.39 + j * 0.08,
+        t = 0.33 - j * 0.086;
+      for (const side of [-1, 1]) {
+        const r = side * w;
+        m.quad(p(s, h, r), p(t, h, r), p(t - 0.039, h + 0.047, r), p(s + 0.038, h + 0.047, r), 0x214457);
+        for (let k = 0; k < 4; k++) {
+          const u = s + ((t - s) * k) / 4;
+          m.quad(
+            p(u, h, r * 1.01),
+            p(u + 0.013, h, r * 1.01),
+            p(u + 0.05, h + 0.05, r * 1.01),
+            p(u + 0.038, h + 0.05, r * 1.01),
+            white
+          );
+        }
+      }
+      block(p((s + t) / 2, h + 0.05), [l * (t - s + 0.04), 0.014 * l, 2.18 * w * l], white, angle);
+      block(p(s + 0.025, h + 0.022), [0.03 * l, 0.045 * l, 2 * w * l], dark, angle);
     }
-    m.rod(pos(-3, 2), pos(-3, l * 0.51), 0.14, white);
+    m.rod(p(-0.06, 0.22), p(-0.105, 0.39), 0.19, white, 5);
+    m.rod(p(-0.08, 0.32, -0.065), p(-0.08, 0.32, 0.065), 0.13, grey, 4);
+    for (const side of [-1, 1])
+      m.append(new T.IcosahedronGeometry(l * 0.024, 0).translate(...p(-0.08, 0.28, side * 0.037)), white);
+    // Stern flag and bathing platform.
+    block(p(-0.505, 0.024), [l * 0.06, 0.18, l * 0.19], 0xb48d65, angle);
+    m.rod(p(-0.48, 0.07), p(-0.48, 0.17), 0.053, grey, 4);
+    m.quad(p(-0.48, 0.17), p(-0.55, 0.164), p(-0.55, 0.126), p(-0.48, 0.13), red);
   }
   function palms(start, end, side) {
     for (let d = start; d < end; d += 23) {
@@ -83,37 +131,19 @@ export function landmarks(m, track, site, v) {
   }
   switch (v.id) {
     case 22: {
-      // Port Hercule, the tunnel's gallery and its line of ceiling lights.
-      for (let i = 0; i < 12; i++) yacht(-353 + i * 21, 371 - i * 4, 34 - (i % 4) * 3, 1.32);
-      for (let i = 0; i < 12; i++) yacht(-332, 424 + i * 22, 32 + (i % 3) * 4, 0.11);
-      for (let d = 1430; d < 1900; d += 9) {
-        const p = (u, z, h) => at(d + u, z, h);
-        m.quad(p(0, -8, 6.7), p(9, -8, 6.7), p(9, 8, 6.7), p(0, 8, 6.7), 0x45464a);
-        m.quad(p(0, 7, 6.7), p(9, 7, 6.7), p(9, 7, -1), p(0, 7, -1), 0x868380);
-        m.quad(p(0, -7, 6.7), p(1, -7, 6.7), p(1, -7, -1), p(0, -7, -1), grey);
-        for (const z of [-4, 4]) m.quad(p(0, z, 6.55), p(7, z, 6.55), p(7, z + 0.34, 6.55), p(0, z + 0.34, 6.55), 0xfff7df);
-      }
+      // Stern-to berths at the north quay, Tabac and the two piers.
+      for (let j = 0; j < 19; j++) yacht(-350 + j * 13, 324 - j * 1.65, 42 - (j % 4) * 3, -1.52);
+      for (let j = 0; j < 8; j++) yacht(-388 + j * 0.6, 337 + j * 12, 35 + (j % 3) * 3, 0.08);
+      for (let j = 0; j < 15; j++) yacht(-301 + j * 1.3, 454 + j * 13, 42 - (j % 5) * 3, 0.1);
+      for (let j = 0; j < 11; j++) yacht(-190, 493 + j * 15, 49 - (j % 4) * 4, Math.PI);
       break;
     }
-    case 152: {
-      const p = local(-78, -1263, 48);
-      dome(p, [78, 70, 78], 0xee7f23);
-      for (const dx of [-24, 24]) {
-        dome(offset(p, dx, 10, 69), [11, 16, 9], white);
-        dome(offset(p, dx, 10, 75), [6, 10, 6], dark);
-      }
-      const q = local(-986, -283);
-      for (const a of [-1, 1]) for (const b of [-1, 1]) m.rod(offset(q, a * 27, 0, b * 27), offset(q, 0, 141, 0), 3.5, 0xb88749);
-      for (const h of [24, 61, 119]) block(offset(q, 0, h, 0), [65 - h * 0.44, 5, 65 - h * 0.44], 0xebbb64);
+    case 152:
+      palms(3930, 4920, -18);
+      palms(4140, 4930, 17);
       break;
-    }
     case 46:
       wheel(local(-210, -350), 39, 0.18);
-      break;
-    case 61:
-      wheel(local(-140, 191), 69, 1.05);
-      for (let i = 0; i < 3; i++) block(local(-930 + 120 * i, 1130, 86), [76, 195, 42], 0x5379a2, 0.1);
-      dome(local(-810, 1130, 190), [212, 13, 51], 0xc3c6d2);
       break;
     case 9: {
       const p = local(305, -380);

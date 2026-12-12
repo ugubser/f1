@@ -9,6 +9,7 @@ const white = 0xffffff,
   rail = 0x808b91,
   cream = 0xeae9e2;
 export const atlas = {
+  water: [1028, 788, 496, 218],
   facade: [788, 220, 224, 141],
   lit: [788, 368, 224, 141],
   ground: [1550, 786, 224, 224],
@@ -232,6 +233,17 @@ export function sceneryTexture(c, venue) {
             'rgb(' + (22 + light * 0.81) + ',' + (47 + light) + ',' + (20 + light * 0.39) + ')'
           );
         }
+      }
+    });
+  // The city circuits use this part of the atlas for water instead of gravel.
+  if ([22, 61, 152].includes(venue?.id))
+    draw('water', (w, h) => {
+      const noise = random(872);
+      rect(0, 0, w, h, '#c6d3e6');
+      for (let i = 0; i < 6500; i++) {
+        const x = noise() * w,
+          y = noise() * h;
+        rect(x, y, 2 + noise() * 22, noise() * 2, noise() < 0.5 ? '#52698544' : '#ffffff66');
       }
     });
 }

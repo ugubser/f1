@@ -1,5 +1,6 @@
 // Site meshes share one atlas and draw call. Points in a venue pack are
 // metres east and south. The fitted transform never changes the track.
+import {replacedBuilding} from './street-layout.js';
 import {MeshBatch} from './mesh-batch.js';
 import {atlas} from './monza.js';
 export class Landscape extends MeshBatch {
@@ -141,7 +142,13 @@ export function surroundings(batch, track, data, fit, v, random) {
     for (const p of points) {
       batch.positions.push(p.x, y, p.y);
       batch.colors.push(t.r, t.g, t.b);
-      batch.uv.push((region?.[0] ?? 1812) / 2048, 1 - (region?.[1] ?? 882) / 1024);
+      if (region) {
+        const [x, z, w, h] = region;
+        batch.uv.push(
+          (x + w * Math.max(0, Math.min(1, 0.5 + (p.x - track.bounds.cx) / 5600))) / 2048,
+          1 - (z + h * Math.max(0, Math.min(1, 0.5 + (p.y - track.bounds.cz) / 5600))) / 1024
+        );
+      } else batch.uv.push(1812 / 2048, 1 - 882 / 1024);
     }
     for (const [a, b, c] of triangles) batch.indices.push(start + a, start + c, start + b);
   }
@@ -181,13 +188,21 @@ export function surroundings(batch, track, data, fit, v, random) {
         const index = j * size + i;
         grid[index][1] = Math.min(grid[index][1], level - 1);
       }
-    surface(rings, level, 0x288ba3);
+    const city = [22, 61, 152].includes(v.id);
+    surface(rings, level, city ? (v.id === 22 ? 0x257896 : 0x122b41) : 0x288ba3, city ? atlas.water : null);
   }
   // Build the terrain after the shoreline has adjusted its heights.
   for (let j = 1; j < size; j++)
     for (let i = 1; i < size; i++) {
       const k = j * size + i;
-      batch.quad(grid[k - size - 1], grid[k - size], grid[k], grid[k - 1], land, atlas.ground);
+      batch.quad(
+        grid[k - size - 1],
+        grid[k - size],
+        grid[k],
+        grid[k - 1],
+        v.id === 152 || v.id === 61 ? 0x333341 : land,
+        atlas.ground
+      );
     }
   for (const [width, points] of data.roads) {
     for (let i = 2; i < points.length; i += 2) {
@@ -218,6 +233,7 @@ export function surroundings(batch, track, data, fit, v, random) {
   }
   let buildings = 0;
   for (const [height, outline] of data.buildings) {
+    if (replacedBuilding(v.id, height, outline)) continue;
     const r = ring(outline);
     if (r.length < 3) continue;
     let min = Infinity,
@@ -241,7 +257,10 @@ export function surroundings(batch, track, data, fit, v, random) {
     buildings++;
     const h = Math.min(230, height),
       top = max + h;
-    const color = [0xf4efde, 0xd9dbd9, 0xc7d5df, 0xf5d7b9, 0xf0efeb][Math.floor(random() * 5)];
+    const color =
+      v.id === 61 || v.id === 152
+        ? [0x889dc5, 0xd4c6b6, 0x949dce, 0xd3bbc1, 0xd9d5ce][Math.floor(random() * 5)]
+        : [0xf4efde, 0xd9dbd9, 0xc7d5df, 0xf5d7b9, 0xf0efeb][Math.floor(random() * 5)];
     for (let i = 0; i < r.length; i++) {
       const a = r[i],
         b = r[(i + 1) % r.length];

@@ -36,8 +36,9 @@ function checkClearance(track, meshes) {
   }
   const tri = new T.Triangle(),
     box = new T.Box3();
-  for (const name of ['land', 'detail']) {
+  for (const name of ['land', 'detail', 'street']) {
     const g = meshes[name];
+    if (!g) continue;
     for (let j = 0; j < g.index.count; j += 3) {
       tri.setFromAttributeAndIndices(g.attributes.position, ...g.index.array.subarray(j, j + 3));
       const {a, b, c} = tri;

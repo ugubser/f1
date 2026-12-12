@@ -1,3 +1,10 @@
+# Street circuit detail review — 12 December 2026
+
+- `npm test` passed 225 tests. The street layers pass the same index, UV, finite-value and triangle checks as the other meshes. Tests cover the session-relative anchors, replacement of the Sphere footprint and preservation of sector tint through the tunnel.
+- `npm run test:venues` passed all 93 historical race checks across 26 venues after including the new street layer in the clearance scan. The check found a 2026 Las Vegas panel cutting across the inside of a bend. The panel builder now subdivides the wall and omits sections without clearance.
+- Loaded the 2024 Monaco, Las Vegas and Singapore races in Chromium with software WebGL. Each supplied 20 cars. Checked source changes, estimated-line opt-in, Orbit, Chase, Bird's-eye and seeking. A separate LAN API check created and deleted independent views and sought to all eight [review points](docs/STREET-CIRCUITS.md).
+- For comparison, rendered the same 2024 lap samples, camera positions and lenses against the previous renderer at `b7a6363` and the new artwork. These are controlled single-car views. The corridor test omits the pits and outer edges. Physical GPU performance and live sessions were not tested.
+
 # Replay circuits and cars for 2023–2026 — 12 December 2026
 
 - `npm test` passed 222 tests. The suite builds all 26 venue packs offline and checks registration, geometry integrity and rendering budgets. A regression test rejects reference laps with a majority of repeated positions. A 2026 Hungaroring candidate had only 26 distinct positions in 315 samples.

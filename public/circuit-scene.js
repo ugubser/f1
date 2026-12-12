@@ -2,6 +2,9 @@ import {atlas, station, sceneryTexture} from './monza.js';
 import {Landscape, surroundings} from './landscape.js';
 import {alignVenue} from './venue.js';
 import {nearestIndex} from './track3d.js';
+import {streetLayout} from './street-layout.js';
+import {streetGeometry} from './street-scenes.js';
+import {streetTexture} from './street-textures.js';
 import {landmarks} from './landmarks.js';
 
 const white = 0xfafafa,
@@ -37,7 +40,7 @@ const stands = {
   152: [-0.13, 0.36, -0.75, 0.93],
   153: [0.08, -0.25, 0.57, -0.83],
 };
-function furniture(batch, track, site, v) {
+function furniture(batch, track, site, v, layout, lamps) {
   const at = (...args) => station(track, ...args);
   const {length: L, center, width} = track;
   const wall = (a, b, z, lo, hi, col, tex) => batch.quad(at(a, z, hi), at(b, z, hi), at(b, z, lo), at(a, z, lo), col, tex);
@@ -118,6 +121,9 @@ function furniture(batch, track, site, v) {
       if (v.id === 39 && home) continue;
       if (!open(d, out, Math.abs(out) - 1.7) || !open(e, out, Math.abs(out) - 1.7)) continue;
       if (!open(d, (edge + out) / 2, radius - 0.3)) continue;
+      if (v.id === 22 && ((d >= layout.portal - 3 && d < layout.exit) || (side === -1 && Math.abs(d - layout.hairpin) < 26)))
+        continue;
+      if (v.id === 22 && side === 1 && d >= layout.hairpin - 40 && e <= layout.hairpin + 30) continue;
       const board = (i % 23 < 8 || home) && !inner;
       wall(d, e, out, -1.8, 1.13, board ? carbon : steel);
       if (board)
@@ -131,9 +137,12 @@ function furniture(batch, track, site, v) {
           Math.floor(i / 23) % 2 ? atlas.sponsor : atlas.banner
         );
       else for (const h of [0.22, 0.53, 0.84]) wall(d, e, out - 0.04 * side, h, h + 0.083, 0x4c555a);
+      if (v.id === 22 && Math.abs(d - layout.hairpin) < 55) continue;
       wall(d, e, out, 1.13, 3.95, white, atlas.fence);
       if (i % 4 === 0 && Math.abs(bend) < 0.12) wall(d, d + 0.095, out, 0, 4.15, steel);
-      if (night && i % 9 === 0) {
+      if (v.id === 61 && Math.abs(d - layout.bridge) < 45) continue;
+      if (night && i % (v.id === 61 ? 4 : v.id === 152 ? 5 : 9) === 0) {
+        if (layout) lamps.push(...at(d, out - side * 1.72, 12.74));
         box(d, out, 6, 0.17, 0.17, 15, steel);
         box(d, out - side * 0.8, 13.37, 0.17, 1.9, 0.12, steel);
         box(d, out - side * 1.55, 13.24, 2.2, 0.9, 0.24, lamp);
@@ -259,9 +268,20 @@ export function buildVenue(T, track, data, v) {
   const land = new Landscape(T),
     detail = new Landscape(T);
   const site = surroundings(land, track, data, fit, v, random);
-  furniture(detail, track, site, v);
+  const layout = streetLayout(track, site, v.id);
+  const lamps = [];
+  furniture(detail, track, site, v, layout, lamps);
   landmarks(detail, track, site, v);
-  return {land: land.geometry(), detail: detail.geometry(), error: fit.error, buildings: site.buildings, trees: site.trees};
+  return {
+    layout,
+    lamps,
+    street: layout && streetGeometry(T, track, site, v, layout),
+    land: land.geometry(),
+    detail: detail.geometry(),
+    error: fit.error,
+    buildings: site.buildings,
+    trees: site.trees,
+  };
 }
 export function venueMeshes(T, track, data, v, plane) {
   const result = buildVenue(T, track, data, v);
@@ -277,5 +297,51 @@ export function venueMeshes(T, track, data, v, plane) {
   const land = new T.Mesh(result.land, mat);
   const detail = new T.Mesh(result.detail, mat.clone());
   detail.material.clippingPlanes = [plane];
-  return {land, detail, error: result.error};
+  if (result.street) {
+    const art = document.createElement('canvas');
+    art.width = 2048;
+    art.height = 1024;
+    streetTexture(art.getContext('2d'), v.id);
+    const tex = new T.CanvasTexture(art);
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = 4;
+    // Baked facade lighting remains visible regardless of the sun direction.
+    const material = new T.MeshBasicMaterial({
+      map: tex,
+      side: T.DoubleSide,
+      vertexColors: true,
+      clippingPlanes: [plane],
+      alphaTest: 0.35,
+    });
+    detail.add(new T.Mesh(result.street, material));
+  }
+  if (result.lamps.length) {
+    // Shared light halos, depth tested against bridges and foreground cars.
+    const points = new T.BufferGeometry();
+    points.setAttribute('position', new T.Float32BufferAttribute(result.lamps, 3));
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 96;
+    const c = sprite.getContext('2d'),
+      glow = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+    glow.addColorStop(0, 'rgba(255,255,255,1)');
+    glow.addColorStop(0.2, 'rgba(221,237,255,.52)');
+    glow.addColorStop(0.45, 'rgba(188,220,255,.19)');
+    glow.addColorStop(1, 'rgba(173,212,255,0)');
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 96, 96);
+    detail.add(
+      new T.Points(
+        points,
+        new T.PointsMaterial({
+          map: new T.CanvasTexture(sprite),
+          size: 12,
+          depthWrite: false,
+          transparent: true,
+          blending: T.AdditiveBlending,
+          clippingPlanes: [plane],
+        })
+      )
+    );
+  }
+  return {land, detail, layout: result.layout, error: result.error};
 }
