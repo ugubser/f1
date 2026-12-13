@@ -123,11 +123,11 @@ class Inspector:
             heading = tangent.dot(along.normalized())
             self.test("pit merges", dist < 3.2 and heading > 0.65, [i, nearest, dist, heading])
 
-    def track(self, road, pit, eyes):
+    def track(self, road, pit, eyes, prefix=""):
         # Match the engine's chassis orientation, including the wrap and pit endpoints.
         width = 1.1 if pit else self.scene.get("passing_width", 3.2)
         target = 1 if pit else 2.4
-        name = "pit" if pit else "lap"
+        name = prefix + ("pit" if pit else "lap")
         for i, p in enumerate(road):
             if pit:
                 u = (road[min(i + 3, len(road) - 1)] - road[max(0, i - 3)]).normalized()
@@ -180,6 +180,19 @@ class Inspector:
             if s.get("samples"):
                 self.joins(path, pit)
             self.track(pit, True, eyes[len(path) :])
+        variants = {}
+        for key, chart in data.get("variants", {}).items():
+            cuts = json.loads((folder / f"shots-{key}.json").read_text())
+            cameras = [vector(point) for length, *point in cuts for _ in range(length)]
+            route = [vector(p) - UP * 1.42 for p in chart["path"]]
+            lane = [vector(p) for p in chart["pit"]]
+            if len(cameras) != len(route) + len(lane):
+                raise ValueError("Incomplete alternate camera coverage")
+            self.track(route, False, cameras, key + " ")
+            if lane:
+                self.joins(route, lane)
+                self.track(lane, True, cameras[len(route):], key + " ")
+            variants[key] = dict(stations=len(route), pit=len(lane), cameras=len(cuts))
         report = dict(
             venue=venue,
             stations=len(path),
@@ -190,6 +203,8 @@ class Inspector:
             checks=self.counts,
             defects=self.problems,
         )
+        if variants:
+            report["variants"] = variants
         (folder / "geometry.json").write_text(json.dumps(report, indent=2) + "\n")
         print("Inspected", venue, dict(self.counts))
         for name, cases in self.problems.items():

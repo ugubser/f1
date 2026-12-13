@@ -397,7 +397,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488]:
+	for key in [9606, 9598, 9507, 9488, 9673]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
@@ -420,7 +420,20 @@ func run():
 				if number == 24:
 					check(opening >= finish, "Melbourne pit starter moved onto the grid")
 				else:
-					check(opening >= 5040 and opening <= 5194, "Off the Melbourne grid at %d" % opening)
+					check(
+						opening >= 5040 and opening <= 5194,
+						"Off the Melbourne grid at %d" % opening
+					)
+			elif key == 9673:
+				if number == 2:
+					check(
+						opening >= finish and opening <= finish + 710, "Sargeant moved off pit lane"
+					)
+				else:
+					check(
+						opening <= 155 or finish - 30 <= opening and opening < finish,
+						"Off the Shanghai grid at %d" % opening
+					)
 			elif key == 9598 and number in [31, 44]:
 				check(opening >= finish, "Baku pit starter moved onto grid")
 			else:
@@ -522,7 +535,7 @@ func run():
 		"Rewind leaked audio"
 	)
 	if OS.get_environment("F1_TEST_SEASONS") == "1":
-		for key in [9157, 9912, 11361, 11245, 7787, 9693, 11234]:
+		for key in [9157, 9912, 11361, 11245, 9998, 7787, 9693, 11234]:
 			viewer.open_session(key)
 			await wait_for_state(240000, key != 11245)
 			var count := 22 if key in [11361, 11245, 11234] else 20
@@ -533,11 +546,23 @@ func run():
 					"Unknown livery at %d" % key
 				)
 			if key in [7787, 9693, 11234]:
-				check(race.circuit == 9488 and viewer.venue.slug == "melbourne", "Registration failed")
+				check(
+					race.circuit == 9488 and viewer.venue.slug == "melbourne", "Registration failed"
+				)
 				await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
 				await wait_for_state()
 				check(race.shown > 10, "No field at Melbourne after one minute")
+			if key == 9998:
+				check(race.circuit == 9673 and viewer.venue.slug == "shanghai", "Wrong 2025 survey")
+				await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
+				await wait_for_state()
+				check(race.shown >= 18, "No Shanghai field after one minute")
 			if key == 11245:
+				check(
+					viewer.venue.slug == "shanghai" and race.road.main_size == 5448,
+					"Wrong Shanghai 2026 scenery"
+				)
+				check(race.road.line.size() == race.road.main_size, "Unexpected 2026 pit trace")
 				check(
 					race.circuit == 11245 and race.shown == 0, "Invalid Shanghai opening positions"
 				)

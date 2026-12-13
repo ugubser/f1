@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G15 Melbourne.** Start with the [interactive comparison](blender/studies/reviews/Melbourne/index.html). It opens locally and links to the [race start](blender/studies/reviews/Melbourne/start.mp4), [full onboard lap](blender/studies/reviews/Melbourne/lap.mp4) and [packed Blender scene](blender/studies/output/Melbourne/Melbourne.blend). Launch the [Mac viewer](godot/README.md#review-albert-park-on-mac) with `./godot/Run\ Monaco.command -- --tour Melbourne` and confirm **0.10.0** in Settings. The next circuit is Shanghai after the Mac review.
+**Current review · G16 Shanghai.** Open the [comparison viewer](blender/studies/reviews/Shanghai/index.html), [race start](blender/studies/reviews/Shanghai/start.mp4), [Alonso onboard](blender/studies/reviews/Shanghai/lap.mp4) or [Blender scene](blender/studies/output/Shanghai/Shanghai.blend). Use the [Mac launch instructions](godot/README.md#review-shanghai-on-mac) with version **0.11.0** or later. Melbourne passed its Mac review. The next circuit is Suzuka.
 
 ## How each circuit advances
 
@@ -27,7 +27,21 @@ Both silent clips show Godot playing session 9488. The first covers the opening 
 | Replay | 2023–2026 reference sessions 7787, 9488, 9693 and 11234. Verified the 19-car 2024 field including the pit starter. Timing, classification and recorded coordinates stay authoritative. |
 | Manual comparison | Reworked the T4 paint, lake views, spectator banks and light direction. Corrected an overhanging gum, the pit merge, and the surface under parked cars. |
 
-**Still approximate.** A driven line sets the shape of the road. Widths, planting, garage detail, crowd distribution and many façades are estimates. The mapped city is newer than the reference event. All four seasons share the same 2024 scenery. Automated checks cannot assess likeness or every position during an incident. Native Metal, performance and the final visual judgement remain for the Mac review.
+**Still approximate.** A driven line sets the shape of the road. Widths, planting, garage detail, crowd distribution and many façades are estimates. The mapped city is newer than the reference event. All four seasons share the same 2024 scenery. Automated checks cannot assess likeness or every position during an incident. The Mac review cleared the calendar rollout. Native performance profiling remains a separate step.
+
+## G16 · Shanghai
+
+The [source notes](blender/studies/SHANGHAI.md) cover the [213 filmed positions](blender/studies/output/Shanghai/reference.csv), [double gallery](blender/studies/output/Shanghai/view-0001.png), [water garden](blender/studies/output/Shanghai/view-0049.png), [Anting](blender/studies/output/Shanghai/view-0073.png) and [T14](blender/studies/output/Shanghai/view-0097.png). The [opening](blender/studies/reviews/Shanghai/start.mp4) and [lap 45](blender/studies/reviews/Shanghai/lap.mp4) use the real 2024 race with camera estimates enabled. Both are silent 720p30 renders.
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Shanghai/geometry.json) | 5,375 main and 846 pit stations, plus 5,448 for 2026. Checked 26 canopy masts, 156 pavilion piles, 53 deck clearances and 4,183 plantings. No reported defects. |
+| [Main survey](blender/studies/reviews/Shanghai/review.json) | 11,706 High frames at 1280 × 720 and 70,436 wheel contacts. No image flags or failed contacts. |
+| [2026 survey](blender/studies/reviews/Shanghai/review-2026.json) | 10,994 High frames at 1280 × 720 and 65,376 wheel contacts. No image flags or failed contacts. |
+| Replay | 9673 and 9998 use the main survey. Car 2 starts in the 2024 pit lane. The 11245 survey has a different line and director, with 18 cars visible one minute into the race. |
+| Manual review | Corrected three barrier conflicts, the aerial framing, the T1 seating cover, T2 signs, T7 sightline and opening shot. |
+
+**Limits.** The reflecting pool shoreline, remote towers and road widths are estimates. All three seasons share the 2024 scenic treatment. The 2026 pit trace fails the continuity check. Opening positions are missing in that session. The automatic checks cover contact and camera visibility, while exact likeness still needs human judgement.
 
 ## Circuit order
 
@@ -35,8 +49,8 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 
 | Stage | Circuit | Next visual work |
 | --- | --- | --- |
-| G15 | Melbourne | Review the park, lake and race facilities on Mac |
-| G16 | Shanghai | Rebuild the main grandstand and overhead structures. Check both surveys. |
+| G15 | Melbourne | Reviewed on Mac |
+| G16 | Shanghai | [Complete · both surveys](blender/studies/reviews/Shanghai/index.html) |
 | G17 | Suzuka | Rebuild the crossover, slopes and amusement park |
 | G18 | Miami | Refine the stadium, marina and hospitality |
 | G19 | Montreal | Rebuild the islands, waterways and bridges |

@@ -21,6 +21,8 @@ STUDY = {
     "Baku": ("baku", 9598),
     "Miami": ("miami", 9507),
     "Melbourne": ("melbourne", 9488),
+    "Shanghai": ("shanghai", 9673),
+    "Shanghai2026": ("shanghai", 11245),
 }
 PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}
 
@@ -55,7 +57,10 @@ def build(name, folder, blender, godot, stills):
         "--",
         folder / (slug + ".bin"),
     )
-    for key in (slug, "road", "shots"):
+    files = [slug, "road", "shots"]
+    for variant in json.loads((folder / (slug + ".json")).read_text()).get("variants", {}):
+        files.append("shots-" + variant)
+    for key in files:
         shutil.copyfile(folder / (key + ".json"), target / (key + ".json"))
     if stills:
         run(
@@ -82,6 +87,7 @@ def art_hash(study):
     if slug != "monaco":
         directory = directory / slug
     files = sorted(directory.glob("*.scn")) + [directory / (name + ".json") for name in (slug, "shots", "road")]
+    files.extend(sorted(directory.glob("shots-*.json")))
     key = hashlib.sha256()
     for path in files:
         with path.open("rb") as source:
@@ -167,6 +173,8 @@ def main():
         parser.error("Choose --build or --capture with positive stride. Stills require --build.")
     if args.build and args.study == "Monaco":
         parser.error("Monaco has a separate Fairmont build. See godot/README.md.")
+    if args.build and args.study == "Shanghai2026":
+        parser.error("Build Shanghai to generate both the earlier survey and the 2026 survey.")
     args.folder = args.folder.resolve()
     if args.baseline and args.folder == args.baseline.resolve():
         parser.error("Use a different directory for the baseline")

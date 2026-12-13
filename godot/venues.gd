@@ -6,7 +6,24 @@ const SINGAPORE := 9606
 const BAKU := 9598
 const MIAMI := 9507
 const MELBOURNE := 9488
+const SHANGHAI := 9673
+const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
+const SHANGHAI_DETAILS := [
+	["Pit entry", Vector3(739, 38, -104), Vector3(652, 2, -158), 66.],
+	["Garage frontage", Vector3(278, 4.2, -80), Vector3(185, 5, -68), 61.],
+	["Water garden", Vector3(165, 12, -225), Vector3(134, 3, -162), 66.],
+	["Hairpin", Vector3(912, 27, 165), Vector3(869, 6, 83), 65.],
+]
+const SHANGHAI_STUDY := {
+	"slug": "shanghai",
+	"title": "SHANGHAI",
+	"night": false,
+	"seats": {},
+	"sections": DISTRICTS,
+	"radii": [181., 418., 280., 191., 206., 1780.],
+	"details": SHANGHAI_DETAILS
+}
 const MONACO_DETAILS := [
 	["Fairmont flags", Vector3(179, 27.7, -96), Vector3(188, 28.3, -85), 66.0],
 	["Moorings", Vector3(-336, 10, 367), Vector3(-298, 6, 326), 60.0],
@@ -109,9 +126,24 @@ const RACES := {
 			["St Kilda Road", Vector3(372, 14, -174), Vector3(677, 22, -209), 55.],
 			["Pit entry", Vector3(307, 13, 373), Vector3(396, 3, 323), 67.],
 		]
-	}
+	},
+	SHANGHAI: SHANGHAI_STUDY,
+	SHANGHAI_2026: SHANGHAI_STUDY,
 }
 
 
 static func directory(id: int) -> String:
 	return "res://art/" if id == MONACO else "res://art/%s/" % RACES[id].slug
+
+
+static func survey(id: int) -> Dictionary:
+	var file := directory(id) + str(RACES[id].slug) + ".json"
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+	# A second survey shares the buildings and physical asphalt, never a pit
+	# trace, timing line or director sequence from a different year.
+	var other: Dictionary = data.get("variants", {}).get(str(id), {})
+	data.erase("variants")
+	if other:
+		data.merge(other, true)
+		data.shots_file = "shots-%d.json" % id
+	return data

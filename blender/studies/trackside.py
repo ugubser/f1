@@ -90,9 +90,9 @@ def footing(obj, category, points=None, layer="terrain", tolerance=(0.05, 0.5)):
 class Graphics:
     """Always face a panel toward the viewer. The first corner is lower left."""
 
-    def __init__(self):
-        self.slots = json.loads((ART / "trackside/boards.json").read_text())
-        self.sheet = textured("Enamel", "trackside/boards.png")
+    def __init__(self, directory="trackside"):
+        self.slots = json.loads((ART / directory / "boards.json").read_text())
+        self.sheet = textured("Enamel", directory + "/boards.png")
         self.points, self.uv = [], []
 
     def quad(self, corners, tile, start=0, end=1):

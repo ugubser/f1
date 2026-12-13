@@ -76,7 +76,10 @@ def direct(path, offset, width):
         start = best
 
 
-direct(survey["path"], 1.42, 2.4)
-direct(survey["pit"], 0, 1.0)
-print("Broadcast shots", len(shots), "minimum run", min(s[0] for s in shots))
-(folder / "shots.json").write_text(json.dumps(shots, separators=(",", ":")) + "\n")
+for key, chart in [("", survey), *survey.get("variants", {}).items()]:
+    shots.clear()
+    direct(chart["path"], 1.42, 2.4)
+    direct(chart["pit"], 0, 1.0)
+    print("Broadcast shots", key, len(shots), "minimum run", min(s[0] for s in shots))
+    filename = "shots-" + key + ".json" if key else "shots.json"
+    (folder / filename).write_text(json.dumps(shots, separators=(",", ":")) + "\n")

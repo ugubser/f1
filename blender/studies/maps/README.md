@@ -17,3 +17,9 @@ Coordinates use metres east and south of longitude 144.968644, latitude −37.84
 | pitches | Sport or golf type and exterior ring |
 
 The model further filters these features for track clearances, temporary structures and detailed landmark replacements.
+
+## Shanghai
+
+[Shanghai.json.gz](Shanghai.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The client links to the [downloadable subset](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Shanghai.json.gz). The source was the [Shanghai regional extract](https://download.geofabrik.de/asia/china/shanghai-latest.osm.pbf) from Geofabrik, retrieved 13 December 2026, SHA-256 `7bc3555c8d0df513d0428df2b99532dc8aa854eeb5fba87611d96be490ec1b40`.
+
+Regenerate with `python blender/studies/maps/region.py Shanghai /path/to/shanghai.osm.pbf`. Local metres use longitude 121.21838, latitude 31.336835 from the [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/cn-2004.geojson) and the axes above. The regional schema adds a list of water polygons, land-use rings and separate structures. Each structure carries a way ID, type, estimated height, minimum height and exterior. Keep the original source snapshot if updating these identifiers.

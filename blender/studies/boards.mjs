@@ -1,6 +1,12 @@
 // Original vector lettering and shapes. Never use pixels from race footage.
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 import melbourne from '../../public/circuits/10.js';
+import shanghai from '../../public/circuits/49.js';
+const study = process.argv[2] ?? 'Melbourne';
+if (!['Melbourne', 'Shanghai'].includes(study)) throw Error('Unknown event artwork');
+const china = study === 'Shanghai';
+const event = china ? 'CHINESE' : 'AUSTRALIAN';
+const title = study.toUpperCase();
 import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
 const {createCanvas} = createRequire(import.meta.url)('@napi-rs/canvas');
@@ -94,50 +100,68 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-tile('city', '#131641');
-for (const [x, y] of [
-  [99, 62],
-  [171, 62],
-]) {
+if (china) {
+  tile('city', '#e11c38');
+  text('安 亭', 232, 115, 182, 366, snow, 'Noto Sans CJK SC');
+  text('ANTING', 678, 124, 145, 540, snow, sans, 'italic bold');
+} else {
+  tile('city', '#131641');
+  for (const [x, y] of [
+    [99, 62],
+    [171, 62],
+  ]) {
+    polygon(
+      [
+        [x, y],
+        [x + 72, y + 61],
+        [x, y + 127],
+      ],
+      '#1c83db',
+    );
+    polygon(
+      [
+        [x, y],
+        [x + 36, y + 30],
+        [x, y + 70],
+      ],
+      '#24c9e6',
+    );
+  }
   polygon(
     [
-      [x, y],
-      [x + 72, y + 61],
-      [x, y + 127],
+      [242, 62],
+      [172, 123],
+      [242, 189],
     ],
-    '#1c83db',
+    '#6355d7',
   );
-  polygon(
-    [
-      [x, y],
-      [x + 36, y + 30],
-      [x, y + 70],
-    ],
-    '#24c9e6',
-  );
+  text('MELBOURNE', 591, 127, 133, 671, snow);
 }
-polygon(
-  [
-    [242, 62],
-    [172, 123],
-    [242, 189],
-  ],
-  '#6355d7',
-);
-text('MELBOURNE', 591, 127, 133, 671, snow);
 tile('computer', '#e20017');
 text('Lenovo', 512, 125, 194, 715, snow);
-tile('cloud', '#10276c');
-for (const [x, y, r] of [
-  [370, 142, 75],
-  [452, 104, 73],
-  [548, 94, 78],
-  [655, 136, 80],
-  [575, 169, 65],
-  [472, 170, 62],
-])
-  disk(x, y, r, '#00a8e5');
-text('salesforce', 516, 128, 91, 392, snow, sans, 'italic');
+if (china) {
+  tile('bridge', '#253244');
+  for (let x = 0; x < 1024; x += 25) rect(x, 0, 2, 256, '#344353');
+  c.fillStyle = '#910820';
+  c.beginPath();
+  c.roundRect(38, 34, 948, 188, 88);
+  c.fill();
+  text('Lenovo', 331, 120, 151, 468, snow);
+  rect(580, 70, 3, 109, '#ffa5a2');
+  text('联想', 771, 116, 148, 296, snow, 'Noto Sans CJK SC');
+} else {
+  tile('cloud', '#10276c');
+  for (const [x, y, r] of [
+    [370, 142, 75],
+    [452, 104, 73],
+    [548, 94, 78],
+    [655, 136, 80],
+    [575, 169, 65],
+    [472, 170, 62],
+  ])
+    disk(x, y, r, '#00a8e5');
+  text('salesforce', 516, 128, 91, 392, snow, sans, 'italic');
+}
 tile('zero', '#00783a');
 star(155, 121, 104, snow);
 star(155, 121, 94, red);
@@ -232,12 +256,12 @@ polygon(
 );
 text('crypto.com', 582, 119, 156, 600, snow, sans, 'normal');
 tile('event', '#15161c');
-text('#AusGP', 512, 122, 191, 660, snow, sans, 'italic bold');
+text(china ? '#ChineseGP' : '#AusGP', 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
 tile('grandprix', '#131641');
-text('AUSTRALIAN', 512, 81, 109, 728, snow, sans, 'italic bold');
+text(event, 512, 81, 109, 728, snow, sans, 'italic bold');
 text('GRAND PRIX', 512, 182, 106, 720, snow, sans, 'italic bold');
 tile('fifty', '#17181a');
 text('50', 512, 116, 245, 571, snow);
@@ -252,10 +276,68 @@ for (let i = 0; i < 31; i++) {
   const tint = i % 3 === 0 ? '#484f55' : '#282d36';
   rect(0, i * 8, 1024, 7, tint);
 }
-text('ALBERT  PARK', 512, 129, 149, 851, '#cddcef', sans, 'italic bold');
+text(
+  china ? '上 海 国 际 赛 车 场' : 'ALBERT  PARK',
+  512,
+  129,
+  149,
+  851,
+  '#cddcef',
+  china ? 'Noto Sans CJK SC' : sans,
+  'italic bold',
+);
 tile('circuit', '#111722');
-text('MELBOURNE', 512, 84, 86, 760, snow);
+text(title, 512, 84, 86, 760, snow);
 text('2 0 2 4', 512, 181, 75, 386, '#40eab9');
+if (china) {
+  // A hand-drawn race silhouette for the seat cover beyond the approach to T1.
+  rect(0, 0, 1024, 256, '#221a30');
+  for (let k = 0; k < 13; k++) {
+    const u = k * 97;
+    polygon(
+      [
+        [u, 16],
+        [u + 50, 16],
+        [u - 81, 200],
+        [u - 134, 200],
+      ],
+      k % 2 ? '#5a1534' : '#391830',
+    );
+  }
+  text('CHINA', 259, 96, 156, 421, '#fb4550', sans, 'italic bold');
+  text('上 海 国 际 赛 车 场', 248, 200, 47, 373, snow, 'Noto Sans CJK SC');
+  polygon(
+    [
+      [511, 135],
+      [664, 114],
+      [737, 53],
+      [794, 58],
+      [872, 95],
+      [969, 93],
+      [946, 177],
+      [546, 181],
+    ],
+    red,
+  );
+  rect(874, 53, 106, 22, snow);
+  rect(490, 168, 482, 17, '#efcdab');
+  polygon(
+    [
+      [575, 144],
+      [647, 120],
+      [848, 88],
+      [843, 123],
+      [703, 162],
+    ],
+    '#ff6242',
+  );
+  for (const x of [608, 880]) {
+    disk(x, 155, 61, '#0c0c17');
+    disk(x, 155, 48, '#534349');
+    disk(x, 155, 40, '#171625');
+    disk(x, 155, 13, '#f4eabf');
+  }
+}
 // Event artwork for the large LED screens. Pre-compress vertically for the
 // 4:1 atlas slot. The panel itself restores the 16:9 aspect.
 tile('video', '#101239');
@@ -278,12 +360,12 @@ for (let j = 0; j < 9; j++) {
     j % 2 ? '#1c398a' : '#202e75',
   );
 }
-const silhouette = melbourne.route;
+const silhouette = china ? shanghai.route : melbourne.route;
 const pts = [];
 for (let j = 0; j < silhouette.length; j += 2) {
   const x = silhouette[j],
     y = silhouette[j + 1];
-  pts.push([x * 0.78 + y * 0.625, y * 0.78 - x * 0.625]);
+  pts.push(china ? [x, y] : [x * 0.78 + y * 0.625, y * 0.78 - x * 0.625]);
 }
 const extent = pts.map((p) => p[0]);
 const height = pts.map((p) => p[1]);
@@ -303,8 +385,8 @@ c.stroke();
 c.lineWidth = 16;
 c.strokeStyle = '#46f7dc';
 c.stroke();
-text('MELBOURNE', 512, 126, 126, 852, snow, sans, 'italic bold');
-text('A U S T R A L I A N   G R A N D   P R I X', 512, 549, 38, 815, snow);
+text(title, 512, 126, 126, 852, snow, sans, 'italic bold');
+text([...event].join(' ') + '   G R A N D   P R I X', 512, 549, 38, 815, snow);
 c.restore();
 for (let i = 0; i < 10; i++) {
   const names = [
@@ -314,7 +396,7 @@ for (let i = 0; i < 10; i++) {
     'NOR   /   PIA',
     'ALO   /   STR',
     'GAS   /   OCO',
-    'ALB',
+    china ? 'ALB   /   SAR' : 'ALB',
     'TSU   /   RIC',
     'BOT   /   ZHO',
     'HUL   /   MAG',
@@ -333,8 +415,8 @@ for (let i = 0; i < 10; i++) {
     '#ede8df',
   ][i];
   rect(48, 46, 23, 164, col);
-  text(names[i], 522, 124, 178, i === 6 ? 122 : 486, '#fff', sans, 'italic bold');
+  text(names[i], 522, 124, 178, i === 6 && !china ? 122 : 486, '#fff', sans, 'italic bold');
 }
-const dir = new URL('../../godot/art/trackside/', import.meta.url);
+const dir = new URL('../../godot/art/' + (china ? 'shanghai' : 'trackside') + '/', import.meta.url);
 writeFileSync(new URL('boards.png', dir), surface.toBuffer('image/png'));
 writeFileSync(new URL('boards.json', dir), JSON.stringify(slots, null, 2) + '\n');

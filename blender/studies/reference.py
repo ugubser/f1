@@ -69,3 +69,37 @@ def schedule(folder: Path, line, data):
             table.writerow([i, i + 145, number, round(times[i], 3), round(times[i] + data["videoStart"], 3)])
     print(folder.name, len(stations), "reference views,", len(turns), "turns")
     return turns.tolist()
+
+
+def second_survey(line, alternate, corners):
+    """Measure a second driving line without moving its samples to the original one.
+
+    The signed separation in the local right direction controls the width of the
+    pavement. Each line keeps its own station indices, cameras and turn marks.
+    Both charts must describe the same route, in the same coordinate frame.
+    """
+    line = np.asarray(line, dtype=float)
+    xy = np.asarray(alternate["path"], dtype=float)[:, :2]
+    if min(len(xy), len(line)) < 20 or not np.isfinite(xy).all():
+        raise ValueError("Missing second survey")
+    xy = gaussian_filter1d(xy, 2.4, axis=0, mode="wrap")
+    delta = np.roll(line, -6, axis=0) - np.roll(line, 6, axis=0)
+    right = np.column_stack((-delta[:, 1], delta[:, 0]))
+    right /= np.linalg.norm(right, axis=1)[:, None]
+    distance, stations = cKDTree(xy).query(line[:, :2])
+    reverse, _ = cKDTree(line[:, :2]).query(xy)
+    passage = np.unwrap(np.r_[stations, stations[0]], period=len(xy))
+    if (
+        max(distance.max(), reverse.max()) > 12
+        or abs(passage[-1] - passage[0] - len(xy)) > 1
+        or np.diff(passage).min() < -3
+        or np.diff(passage).max() > 14
+    ):
+        raise ValueError("The second survey is not aligned with the main circuit")
+    offset = ((xy[stations] - line[:, :2]) * right).sum(axis=1)
+    return dict(
+        session=alternate["session"],
+        path=xy.round(4).tolist(),
+        lateral=offset.round(4).tolist(),
+        turns=stations[corners].tolist(),
+    )

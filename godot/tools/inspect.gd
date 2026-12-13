@@ -60,8 +60,7 @@ func run():
 	var total: int = road.line.size()
 	var survey := {}
 	if id in viewer.Venues.RACES:
-		var source: String = viewer.Venues.directory(id) + viewer.venue.slug + ".json"
-		survey = JSON.parse_string(FileAccess.get_file_as_string(source))
+		survey = viewer.Venues.survey(id)
 	var width: float = survey.get("passing_width", 0.)
 	var bounds: Array = survey.get("service_bounds", [0, 0])
 	var passing := [0.] if width <= 0. else [-width, 0., width]

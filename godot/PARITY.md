@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Shanghai in 0.11.0
+
+The [Shanghai scene](../blender/studies/SHANGHAI.md) covers sessions 9673, 9998 and 11245. One physical environment and two registered surveys replace both old conversions. Seven of 26 environments now come from Blender. The season integration opens 16 historical races and checks the 2024 Shanghai pit starter as well as the 2026 opening gap. The [review](../blender/studies/reviews/Shanghai/index.html) provides matched camera views and the in-engine race clips.
+
 ## Melbourne in 0.10.0
 
 G15 replaces the converted Melbourne scene with the sixth Blender environment. Twenty venues still use converted web art, including two layouts for Shanghai. The replay integration covers 14 historical races. The additional sessions are Melbourne 2023 through 2026. See [circuit progress](../TRACK_PROGRESS.md) for the inspection reports. The original G13 results follow.

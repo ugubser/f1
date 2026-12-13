@@ -15,15 +15,7 @@ func _initialize():
 			return
 		var id = cal.reference_id(row[0], int(row[1]))
 		if not paths.has(id):
-			var data = (
-				JSON.parse_string(
-					FileAccess.get_file_as_string(
-						venues.directory(id) + venues.RACES[id].slug + ".json"
-					)
-				)
-				if venues.RACES.has(id)
-				else cal.survey(id)
-			)
+			var data = venues.survey(id) if venues.RACES.has(id) else cal.survey(id)
 			paths[id] = PackedVector3Array()
 			for v in data.path:
 				paths[id].append(Vector3(v[0], v[1], v[2]))

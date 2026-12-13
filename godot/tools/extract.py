@@ -133,6 +133,13 @@ def bake():
     if "service_bounds" in scene:
         metadata["service_bounds"] = list(scene["service_bounds"])
         metadata["service_offsets"] = list(scene["service_offsets"])
+    if "survey_variants" in scene:
+        # Same static venue, independent timed surveys. A variant explicitly
+        # supplies its own pit trace (possibly empty) and station indices.
+        metadata["variants"] = json.loads(scene["survey_variants"])
+        for alternate in metadata["variants"].values():
+            assert len(alternate["landmarks"]) == len(landmarks)
+            assert "pit" in alternate and len(alternate["path"]) > 100
     if venue != "monaco":
         metadata["offset"] = list(scene["offset"])
         metadata["fit"] = list(scene["fit"])

@@ -33,8 +33,12 @@ func run():
 	check(viewer.calendar.sites.size() == 26, "Incomplete calendar")
 	var calendar = viewer.calendar
 	check(calendar.tour_id([]) == viewer.Venues.MONACO, "Wrong default tour")
+	check(calendar.tour_id(["--tour", "Shanghai"]) == 9673, "Wrong default survey")
+	check(calendar.tour_id(["--tour", "Shanghai2026"]) == 11245, "Wrong second survey")
 	check(calendar.tour_id(["--tour", "melbourne"]) == 9488, "Unrecognised offline study")
-	check(calendar.tour_id(["--tour", "Spa"]) == calendar.sites["Spa-Francorchamps"].id, "Tour title")
+	check(
+		calendar.tour_id(["--tour", "Spa"]) == calendar.sites["Spa-Francorchamps"].id, "Tour title"
+	)
 	for id in calendar.ids():
 		check(calendar.tour_id(["--tour", str(id)]) == id, "Incorrect survey " + str(id))
 	for team in race.catalog:
@@ -63,11 +67,7 @@ func run():
 			"Missing scene " + str(id)
 		)
 		check(race.road.line.size() == race.shots.size(), "Invalid director coverage")
-		# The 2026 Shanghai source jumps hundreds of metres on pit exit.
-		if id == 11245:
-			check(race.road.main_size == race.road.line.size(), "Invented a Shanghai pit lane")
-		else:
-			check(race.road.main_size < race.road.line.size(), "No pit trace at %d" % id)
+		check(race.road.main_size < race.road.line.size(), "No pit trace at %d" % id)
 		var vehicle = preload("res://replay/vehicle.gd").new(race.road, "", race.faces)
 		for i in range(0, race.road.line.size(), 5):
 			var q: Vector3 = race.road.line[i] + Vector3.UP * .5

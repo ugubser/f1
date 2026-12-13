@@ -1,8 +1,10 @@
-# Five circuits | 2024 architectural studies
+# Circuit architecture studies
 
 Each city has a standalone Blender 4.5 LTS scene. Start with the six still cameras or inspect a complete lap. No add-on, external texture, replay server or downloaded footage is required. No changes to the replay application are required.
 
 The [Melbourne study](MELBOURNE.md) includes 198 onboard comparison points and its own set of [production checks](../INSPECTION.md). It uses the same packed scene for Blender review and the Godot conversion.
+
+The [Shanghai study](SHANGHAI.md) includes a [comparison viewer](reviews/Shanghai/index.html), both 2024 and 2026 survey checks and the lap through the overhead galleries. The [progress list](../../TRACK_PROGRESS.md) tracks each venue.
 
 ## Reviewing a scene
 
@@ -42,6 +44,8 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Miami | 9507 | Oscar Piastri 43 | 5,350 |
 | Baku | 9598 | Lando Norris 42 | 5,962 |
 | Melbourne | 9488 | Charles Leclerc 56 | 5,240 |
+| Shanghai | 9673 | Fernando Alonso 45 | 5,375 |
+| Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.
 
@@ -49,7 +53,7 @@ The validator reloads each file, checks the seven camera bindings and samples th
 
 ## Rebuilding
 
-For Melbourne use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The following loop rebuilds the four earlier city studies.
+For Melbourne and Shanghai use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The following loop rebuilds the four earlier city studies.
 
 Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, and Blender 4.5 LTS. Run the first two commands at the repository root. The survey reads the project cache and can fetch missing historical data through the history service. Rebuilding replaces generated scenes. Save manual changes separately.
 

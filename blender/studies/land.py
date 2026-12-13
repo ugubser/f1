@@ -22,7 +22,7 @@ def prepare(source):
     if extract.is_file():
         with gzip.open(extract) as f:
             extra = json.load(f)
-        data["water"] = [extra["water"]]
+        data["water"] = extra["waters"] if "waters" in extra else [extra["water"]]
         data["roads"] = extra["roads"]
     line = np.array(data["line"])
     line[:, :2] = gaussian_filter1d(line[:, :2], 2.4, axis=0, mode="wrap")
@@ -45,6 +45,37 @@ def prepare(source):
             for p in data["water"]
         ]
     )
+    if key == "Shanghai":
+        # The pavilion footprints are mapped, but the reflecting water
+        # between them is incomplete. Approximate the pool, leaving the
+        # team walkway and a few planted islands above the water line.
+        def paddock(x, y):
+            return (351.67 + 0.9742 * x - 0.2257 * y, -89.64 - 0.2257 * x - 0.9742 * y)
+
+        pool = (
+            shp.Polygon(
+                [
+                    paddock(x, y)
+                    for x, y in [
+                        (-299, 81),
+                        (-22, 78),
+                        (34, 89),
+                        (31, 146),
+                        (12, 203),
+                        (-88, 222),
+                        (-146, 193),
+                        (-205, 170),
+                        (-264, 146),
+                        (-307, 110),
+                    ]
+                ]
+            )
+            .buffer(6)
+            .buffer(-6)
+        )
+        for x, y, r in [(-270, 137, 16), (-170, 175, 9.2), (-47, 143, 8.6), (-11, 196, 13), (-103, 121, 6.7)]:
+            pool = pool.difference(shp.Point(paddock(x, y)).buffer(r))
+        coast = coast.union(pool)
     shp.prepare(coast)
 
     def terrain(points):
@@ -56,6 +87,10 @@ def prepare(source):
             # Keep the infield at road level. Blend out to the 64 m DEM
             # beyond the buildings and the temporary pit apron.
             h = ref + (np.clip(h, 0, 18) - ref) * np.clip((d - 44) / 120, 0, 1)
+        if key == "Shanghai":
+            # A low-lying, purpose-built circuit. The coarse DEM also sees
+            # rooftops, so blend to it beyond the flat runoffs and the paddock.
+            h = ref + (np.clip(h, 0, 7) - ref) * np.clip((d - 37) / 110, 0, 1)
         if key in ("Miami", "Singapore"):
             h = np.clip(h, 0, 2)
         if key == "Baku":
@@ -74,7 +109,7 @@ def prepare(source):
             water |= (y > 450) & (x > -960) & (x < -305) & (y < 890)
         if key == "Baku":
             water |= (y > np.maximum(360 - 0.42 * x, 210 - 0.64 * x)) & (x > -1430)
-        if key == "Melbourne":
+        if key in ("Melbourne", "Shanghai"):
             water &= d > 9.4
         if key != "LasVegas":
             h = np.where(water, -3.5, h)
@@ -111,7 +146,14 @@ def prepare(source):
     h, d, i = terrain(xy)
     if extra:
         bank = coast.boundary
-        vicinity = (xy[:, 0] > -510) & (xy[:, 0] < 880) & (xy[:, 1] > -1270) & (xy[:, 1] < 415)
+        if "waters" in extra:
+            vicinity = np.zeros(len(xy), dtype=bool)
+            near_bank, _ = shp.STRtree(shp.get_parts(bank)).query(
+                shp.points(xy), predicate="dwithin", distance=1.6
+            )
+            vicinity[near_bank] = d[near_bank] > 12
+        else:
+            vicinity = (xy[:, 0] > -510) & (xy[:, 0] < 880) & (xy[:, 1] > -1270) & (xy[:, 1] < 415)
         gap = shp.distance(shp.points(xy[vicinity]), bank)
         wet = shp.contains_xy(coast, *xy[vicinity].T)
         h[vicinity] = np.where(gap < 1.5, -0.92 + np.where(wet, -1, 1) * gap * 0.66, h[vicinity])
@@ -128,8 +170,20 @@ def prepare(source):
         result["field"] = cover.apply(xy, faces, field[faces].max(1)).tolist()
         result["surfaces"] = list(cover.regions)
     if "pit" in data:
-        result["pit"] = service_road(data["pit"], line)
+        lane = data["pit"]
+        if key == "Shanghai":
+            # The first off-track fix at T16 reverses 8 metres. Join the
+            # pavement to the incoming tangent before it diverges. This is
+            # geometry only and never changes a driver's recorded positions.
+            if len(lane) < 8 or np.linalg.norm(np.array(lane[6][:2]) - [658.1, -155.7]) > 1:
+                raise ValueError("Recheck the Shanghai pit-entry survey")
+            lane = [line[5034].tolist(), line[5044].tolist(), *lane[6:]]
+        result["pit"] = service_road(lane, line)
         result["turns"] = schedule(source.parent, line, data)
+    if "variant" in data:
+        from reference import second_survey
+
+        result["variant"] = second_survey(line, data["variant"], result["turns"])
     center = shp.LineString(line[:, :2])
     houses = []
     shapes = (
@@ -151,8 +205,10 @@ def prepare(source):
         pts = cover.planting(extra, pts)
     h, d, i = terrain(pts)
     result["trees"] = np.c_[pts, h][(d > 14) & (h >= 0)].round(2).tolist()
-    if extra:
+    if extra and "water" in extra:
         result["shores"] = extra["water"]
+    if extra and "structures" in extra:
+        result["structures"] = extra["structures"]
 
     result["roads"] = []
     for width, f in [] if extra else data["roads"]:

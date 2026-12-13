@@ -90,6 +90,12 @@ func record(config: Dictionary, folder: String) -> bool:
 			push_error("Driver %d missing or stale at frame %d" % [n, k])
 			return false
 		match cut[1]:
+			"fixed":
+				camera.transform = Transform3D(Basis.IDENTITY, viewer.vec(cut[3])).looking_at(
+					viewer.vec(cut[4])
+				)
+				camera.near = .09
+				camera.fov = cut[5]
 			"grid":
 				camera.transform = viewer.presets[0].pose
 				camera.fov = viewer.presets[0].fov

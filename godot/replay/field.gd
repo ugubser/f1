@@ -105,7 +105,8 @@ func configure(path: PackedVector3Array, survey: Dictionary, id: int):
 				road.line[anchor] + Vector3.UP * 4.8 + road.tangent(anchor).cross(Vector3.UP) * 4.
 			)
 		return
-	for shot in JSON.parse_string(FileAccess.get_file_as_string(directory + "shots.json")):
+	var shots_path := directory + str(survey.get("shots_file", "shots.json"))
+	for shot in JSON.parse_string(FileAccess.get_file_as_string(shots_path)):
 		var eye := Vector3(shot[1], shot[2], shot[3])
 		for i in int(shot[0]):
 			shots.append(eye)

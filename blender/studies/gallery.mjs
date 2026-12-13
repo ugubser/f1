@@ -9,6 +9,7 @@ const cities = [
   ['Miami', 'Stadium', 'Yacht club', 'Start straight', 'Freeway chicane', 'Marina bend', 'Circuit overview'],
   ['Baku', 'Castle climb', 'Street-level climb', 'Maiden Tower', 'Seafront', 'Old City', 'Caspian shore'],
   ['Melbourne', 'Fangio straight', 'Jones and Brabham', 'Lakeside Stadium', 'Palm avenue', 'Waite chicane', 'Albert Park Lake'],
+  ['Shanghai', 'Flying bridges', 'First complex', 'Team pavilions', 'Anting', 'Lotus terraces', 'Shanghai International Circuit'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

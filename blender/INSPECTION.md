@@ -37,6 +37,18 @@ python3 blender/produce.py Melbourne "$work/check" --capture
 
 Blender checks the spacing and seams of strips, transformed support points on the appropriate terrain or deck, barrier clearance against oriented spectator enclosures, camera bindings, packed images, fore and overhead clearance, chase views and three director rays per station. It checks pit joins on measured studies. The [ray index](rays.py) shares one local bounding volume hierarchy per mesh and indexes transformed instances spatially. The checks use the static survey frame and authored support points. Unlabelled geometry and motion beyond those tests still need review.
 
+## Rebuild Shanghai
+
+Use the same environment and temporary work directory as Melbourne. The [event atlas source](studies/boards.mjs) requires the Noto Sans CJK SC font. The atlas, [map subset](studies/maps/README.md) and textures are already in the checkout. Run `node blender/studies/boards.mjs Shanghai` only when updating the event artwork.
+
+```bash
+python3 blender/produce.py Shanghai "$work/shanghai" --build --stills
+python3 blender/produce.py Shanghai "$work/main" --capture
+python3 blender/produce.py Shanghai2026 "$work/alternate" --capture
+```
+
+One build creates the physical scene and the two different paths. Each capture uses its own full pass. The second has no pit road or service offsets. The [scene notes](studies/SHANGHAI.md) cover the reference timing and the join at pit entry.
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.
@@ -46,6 +58,8 @@ node godot/tools/record.mjs 9488 "$work/lap" --driver 16 --lap 56
 node godot/tools/record.mjs 9488 "$work/start" --shotlist blender/studies/reviews/Melbourne/start.json --fps 30 --size 1280x720
 ffmpeg -framerate 60 -i "$work/lap/race-%05d.jpg" -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart "$work/lap.mp4"
 ```
+
+The [Shanghai opening](studies/reviews/Shanghai/start.json) includes a fixed lens looking back down the grid. Its shot format is `[seconds, "fixed", driver, eye, target, fov]`. Both points use local metres in Godot order, east, up and south. The angle is in degrees. The recorder verifies that the selected driver has a current position during each shot.
 
 These are silent renders. Use a new directory per take to avoid mixing numbered frames. The frame clock resamples API coverage at the requested rate. The scheduled inspection tour has a different purpose and moves one station per frame.
 

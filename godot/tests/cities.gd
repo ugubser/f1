@@ -31,11 +31,11 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
-		check(viewer.presets.size() == 11, "Missing lenses")
+		check(viewer.presets.size() == (10 if key == 11245 else 11), "Missing lenses")
 		check(
 			viewer.scenery.tunnel.is_empty() and viewer.camera.attributes == null,
 			"Tunnel exposure retained"
@@ -61,14 +61,19 @@ func run():
 					if item.name.begins_with(kind):
 						kinds[kind] = true
 			check("Flags" in kinds and "Sea" in kinds, "Missing animation in " + name)
-			if key == 9488:
-				check("Fans" in kinds and not viewer.scenery.leaves.is_empty(), "Missing crowd or wind")
-				check(viewer.landmarks.size() == 14, "Missing Albert Park corners")
+			if key in [9488, 9673, 11245]:
+				check(
+					"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
+					"Missing crowd or wind"
+				)
+				check(
+					viewer.landmarks.size() == (14 if key == 9488 else 16), "Missing turn markers"
+				)
 				viewer.scenery.present(4.5)
 				var leaf: ShaderMaterial = viewer.scenery.leaves[0]
 				check(leaf.get_shader_parameter("scene_seconds") == 4.5, "Incorrect wind clock")
 				viewer.scenery.set_enabled(false)
-				check(not leaf.get_shader_parameter("moving"), "Gums kept moving")
+				check(not leaf.get_shader_parameter("moving"), "Wind remained enabled")
 				viewer.scenery.set_enabled(true)
 				# KEEP_WIDTH matches the horizontal lens in the 16:9 Blender still.
 				var lens: Dictionary = viewer.presets[5]
@@ -79,10 +84,18 @@ func run():
 						check(false, "Aerial camera crops the circuit")
 						break
 		var road = race.road
-		check(
-			road.line.size() > viewer.path.size() + 650 and race.shots.size() == road.line.size(),
-			"Missing pit or shots"
-		)
+		check(race.shots.size() == road.line.size(), "Missing shots")
+		if key == 11245:
+			check(
+				road.main_size == 5448 and road.line.size() == road.main_size,
+				"Invented 2026 pit lane"
+			)
+			check(viewer.venue.title == "SHANGHAI 2026", "Wrong title for the second survey")
+			name += "-2026"
+		else:
+			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9673:
+			check(road.main_size == 5375 and road.line.size() == 6221, "Incomplete Shanghai survey")
 		viewer.hud.visible = true
 		await capture(name + "-hud")
 		viewer.hud.visible = false
@@ -94,12 +107,15 @@ func run():
 			await capture(name + "-lap%d" % marker[0])
 		race.build_models()
 		var expected := 19 if key == 9488 else 20
-		check(race.models.size() == expected and race.vehicle.axles.size() == expected, "Incomplete field")
+		check(
+			race.models.size() == expected and race.vehicle.axles.size() == expected,
+			"Incomplete field"
+		)
 		check(
 			(
 				race.models.has(50) == (key == 9598)
 				and race.models.has(43) == (key in [9606, 9598])
-				and race.models.has(2) == (key == 9507)
+				and race.models.has(2) == (key in [9507, 9673, 11245])
 				and race.models.has(3)
 			),
 			"Wrong roster"

@@ -84,15 +84,16 @@ func load_city(id: int, fallback: Dictionary = {}):
 		if study
 		else (calendar.info(id) if fallback.is_empty() else fallback.venue)
 	)
+	if study and id == Venues.SHANGHAI_2026:
+		venue = venue.merged({"title": "SHANGHAI 2026"}, true)
 	details = venue.details.duplicate()
 	var data: Dictionary
 	if study:
-		var survey := Venues.directory(id) + str(venue.slug) + ".json"
-		data = JSON.parse_string(FileAccess.get_file_as_string(survey))
+		data = Venues.survey(id)
 	else:
 		data = calendar.survey(id) if fallback.is_empty() else fallback
 	var radii: Array = venue.radii
-	if study and id in [Venues.SINGAPORE, Venues.BAKU, Venues.MIAMI, Venues.MELBOURNE]:
+	if study and id not in [Venues.MONACO, Venues.VEGAS] and data.pit.size() >= 70:
 		var mid := floori(data.pit.size() * .5)
 		details.append(
 			[
@@ -141,6 +142,8 @@ func load_city(id: int, fallback: Dictionary = {}):
 	stone.set_shader_parameter("tunnel", id == Venues.MONACO)
 	if id == Venues.MELBOURNE:
 		stone.set_shader_parameter("asphalt_gain", Vector3(.39, .41, .47))
+	elif venue.slug == "shanghai":
+		stone.set_shader_parameter("asphalt_gain", Vector3(.31, .32, .36))
 	for mesh in city.get_children():
 		if mesh.name.begins_with("Fence"):
 			mesh.material_override = fence
@@ -185,11 +188,13 @@ func load_city(id: int, fallback: Dictionary = {}):
 			sun.light_color = Color("ffe3bf")
 			env.fog_light_color = Color("dcd6cf")
 			env.fog_density = .000115
-		elif id == Venues.MELBOURNE:
+		elif id == Venues.MELBOURNE or venue.slug == "shanghai":
 			var sky := ShaderMaterial.new()
 			sky.shader = preload("res://art/trackside/park.gdshader")
 			sky.set_shader_parameter("sky_map", load("res://art/trackside/je_gray_park_2k.hdr"))
-			sun.look_at(Vector3(600, -452, 340))
+			sun.look_at(
+				Vector3(440, -510, -356) if venue.slug == "shanghai" else Vector3(600, -452, 340)
+			)
 			sky.set_shader_parameter("sun_direction", sun.global_basis.z)
 			env.sky.sky_material = sky
 			sun.light_color = Color("fff0d9")
@@ -197,11 +202,17 @@ func load_city(id: int, fallback: Dictionary = {}):
 			env.ambient_light_color = Color("d2e4ff")
 			env.ambient_light_energy = .49
 			env.fog_density = .000055
+			if venue.slug == "shanghai":
+				sun.light_energy = 1.52
+				env.fog_density = .000089
+				env.fog_light_color = Color("dad7cc")
+				env.ambient_light_color = Color("e2e7ec")
+				env.ambient_light_energy = .59
 		elif id == Venues.MIAMI:
 			sun.look_at(Vector3(-185, -530, -172))
 			sun.light_energy = 1.68
 			env.ambient_light_color = Color("cceaff")
-		scenery.setup(city, animate, id == Venues.MELBOURNE)
+		scenery.setup(city, animate, id == Venues.MELBOURNE or venue.slug == "shanghai")
 	apply_quality()
 
 
@@ -258,7 +269,11 @@ func apply_quality():
 		port.msaa_3d = samples
 		port.scaling_3d_scale = get_viewport().scaling_3d_scale
 	sun.directional_shadow_max_distance = [140, 70, 140, 260][profile]
-	if race.circuit == Venues.MELBOURNE and camera.position.y > 160 and profile != 1:
+	if (
+		race.circuit in [Venues.MELBOURNE, Venues.SHANGHAI, Venues.SHANGHAI_2026]
+		and camera.position.y > 160
+		and profile != 1
+	):
 		sun.directional_shadow_max_distance = maxf(400., camera.position.y * 2.28)
 	for instance in foliage:
 		instance.visibility_range_end = (

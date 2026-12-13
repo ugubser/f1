@@ -12,7 +12,7 @@ import numpy as np
 
 from review import analyze, coverage_checks, combine, review
 from studies.cover import GroundCover
-from studies.reference import inspection_points, reference_times, service_road
+from studies.reference import inspection_points, reference_times, second_survey, service_road
 
 
 class AlignmentTests(unittest.TestCase):
@@ -49,6 +49,31 @@ class AlignmentTests(unittest.TestCase):
         pit = np.asarray(service_road(source, self.line))
         np.testing.assert_allclose(pit[[0, -1], :2], source[[0, -1], :2], atol=0.0001)
         self.assertLess(abs(pit[:, 2]).max(), 0.32)
+
+
+class SurveyTests(unittest.TestCase):
+    def setUp(self):
+        theta = np.arange(600) * (2 * np.pi / 600)
+        self.route = np.column_stack((np.cos(theta), np.sin(theta))) * 95
+
+    def test_wrap_and_different_start(self):
+        points = np.roll(self.route * (92 / 95), 32, axis=0)
+        survey = second_survey(self.route, {"session": 17, "path": points}, [0, 450, 590])
+        self.assertEqual(survey["turns"], [32, 482, 22])
+        self.assertEqual(survey["session"], 17)
+        self.assertEqual(len(survey["path"]), 600)
+        np.testing.assert_allclose(survey["lateral"], 3, atol=0.04)
+
+    def test_reject_other_route_or_direction(self):
+        for path in (
+            self.route[:9],
+            self.route[::-1],
+            self.route + 60,
+            self.route * np.nan,
+            np.vstack((self.route, self.route)),
+        ):
+            with self.assertRaises(ValueError):
+                second_survey(self.route, {"session": 17, "path": path}, [0])
 
 
 class FrameTests(unittest.TestCase):

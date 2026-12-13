@@ -118,6 +118,34 @@ def gum_tree(index, leaf_image, trunks):
             twig = elbow.lerp(end, 0.71) + s.left(u) * side * 1.65 + Z * 1.21
             s.rod(elbow.lerp(end, 0.26), twig, 0.097, pale, 5, 0.031)
         clusters.append((end, s.uniform(0.96, 1.3), u))
+    return foliage(index, leaf_image, clusters)
+
+
+def broadleaf(index, leaf_image, trunks):
+    """Upright poplars and spreading deciduous crowns for managed avenues."""
+    bark = trunks[index % len(trunks)]
+    narrow = index % 3 != 1
+    # Each fork carries several soft crown clusters. Use the existing
+    # canopy texture and wind rig to keep the foliage reusable across venues.
+    top = 12.6 if narrow else 10.35
+    elbow = s.az(index * 1.7) * 0.26 + Z * 4.08
+    s.rod(-Z * 0.19, elbow, 0.292, bark, 8, 0.181)
+    s.rod(elbow, Z * top, 0.201, bark, 7, 0.065)
+    clusters = []
+    for j in range(9):
+        t = j / 8
+        u = s.az(j * 2.399 + index)
+        limb = elbow.lerp(Z * top, 0.77 * t)
+        spread = (1.42 if narrow else 3.46) * (1.1 - 0.81 * t**3)
+        crown = limb + u * spread * s.uniform(0.82, 1.11) + Z * (1.72 + t * 1.16)
+        s.rod(limb, crown, 0.108, bark, 6, 0.043)
+        branch = limb.lerp(crown, 0.5) + s.left(u) * (0.9 if j % 2 else -0.96) + Z * 1.14
+        s.rod(limb.lerp(crown, 0.21), branch, 0.071, bark, 5, 0.024)
+        clusters.append((crown, s.uniform(0.55, 0.75) if narrow else s.uniform(0.8, 1.04), u))
+    return foliage(index, leaf_image, clusters)
+
+
+def foliage(index, leaf_image, clusters):
     uv = [(0.0, 0.0)] * len(s.verts)
     for p, size, fwd in clusters:
         for axis in range(3):
@@ -139,7 +167,7 @@ def gum_tree(index, leaf_image, trunks):
 
 
 class Park:
-    def __init__(self, venue):
+    def __init__(self, venue, tree=gum_tree):
         self.venue = venue
         self.road = venue.road
         self.used = defaultdict(list)
@@ -147,7 +175,7 @@ class Park:
         self.palm = s.prototype(date_palm)
         leaf = textured("Canopy layers", "fairmont/canopy.png", True)
         bark = [s.mat("Gum bark " + str(j), c) for j, c in enumerate(("afa99c", "817a68", "9e9588", "6f675b"))]
-        self.gums = [gum_tree(i, leaf, bark) for i in range(8)]
+        self.gums = [tree(i, leaf, bark) for i in range(8)]
         self.reach = {mesh: max(v.co.xy.length for v in mesh.vertices) for mesh in self.gums}
 
     def plant(self, p, height, palm=False, minimum=4.5):
@@ -155,7 +183,7 @@ class Park:
         side = 1 if (p - s.line[k]).dot(self.road.right[k]) > 0 else -1
         # Exclude the whole installed fence profile, not just the racing line.
         reserve = self.road.barrier(k, side)
-        if (k > 4630 or k < 200) and side > 0:
+        if s.key == "Melbourne" and (k > 4630 or k < 200) and side > 0:
             reserve = max(reserve, 24.0)
         if d < reserve + (2.1 if palm else 4.1) or self.venue.occupied(p, 1.68):
             return

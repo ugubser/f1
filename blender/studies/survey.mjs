@@ -14,6 +14,14 @@ const studies = [
   ['Miami', 151, '9507', 81, 43],
   ['Baku', 144, '9598', 4, 42],
   ['Melbourne', 10, '9488', 16, 56, {qualifying: '9484', car: 1, lap: 20, videoStart: 4.5}],
+  [
+    'Shanghai',
+    49,
+    '9673',
+    14,
+    45,
+    {qualifying: '9664', car: 1, lap: 17, videoStart: 5.34, variant: {session: '11245', driver: 12, lap: 52}},
+  ],
 ];
 const requested = process.argv[2];
 if (requested && !studies.some(([name]) => name === requested)) throw new Error('Unknown study ' + requested);
@@ -67,6 +75,25 @@ for (const [name, id, session_key, driver, number, pole] of studies) {
     survey.onboard = timed(ref, locations);
     survey.duration = ref.lap_duration;
     survey.videoStart = pole.videoStart;
+    if (pole.variant) {
+      // Keep the separate survey in the SAME local coordinates. Registering the
+      // later lap to the earlier racing line would lose real lateral differences.
+      const v = pole.variant;
+      const key = {session_key: v.session};
+      const laps = await history.load('laps', key);
+      const rows = await history.load('location', {...key, driver_number: String(v.driver)});
+      const lap = referenceLap(
+        rows,
+        laps.filter((l) => l.driver_number === v.driver && l.lap_number === v.lap),
+      );
+      if (!lap) throw new Error('Missing alternate survey for ' + name);
+      const other = buildTrack(lap);
+      const count = Math.round(other.length);
+      survey.variant = {
+        session: Number(v.session),
+        path: Array.from({length: count}, (_, i) => local(station(other, (other.length * i) / count))),
+      };
+    }
   }
   writeFileSync(new URL('survey.json', out), JSON.stringify(survey));
   console.log(name, n, buildings.length, data.water.length, data.trees.length / 2);

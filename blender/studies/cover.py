@@ -25,6 +25,11 @@ class GroundCover:
             fields.setdefault(kind, []).append(shape)
         for kind in ("oval", "court", "fairway", "green", "bunker"):
             self.add(kind, shp.union_all(fields.get(kind, [])).difference(restricted).simplify(0.55), 12)
+        for name, ring in data.get("land", []):
+            fields.setdefault(name, []).append(shp.Polygon(ring).buffer(0))
+        for name in ("forest", "orchard", "farmland", "industrial", "grass", "meadow", "carpark"):
+            if name in fields:
+                self.add(name, shp.union_all(fields[name]).difference(restricted).simplify(0.6), 19)
         routes = {"path": [], "street": []}
         for width, points in data["roads"]:
             shape = shp.LineString(points)

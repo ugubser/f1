@@ -69,9 +69,17 @@ try {
   const {duration, shots} = config;
   assert.ok(config.start === undefined || Number.isSafeInteger(config.start), 'Expected a UTC start in milliseconds');
   assert.ok(Number.isFinite(duration) && duration > 0 && shots?.[0]?.[0] === 0);
-  for (const [i, [start, mode, n]] of shots.entries()) {
+  for (const [i, [start, mode, n, eye, target, fov]] of shots.entries()) {
     assert.ok(Number.isFinite(start) && start < duration && (!i || start > shots[i - 1][0]));
-    assert.ok(['grid', 'onboard', 'chase', 'broadcast', 'birdseye'].includes(mode) && Number.isSafeInteger(n) && n > 0);
+    assert.ok(
+      ['grid', 'fixed', 'onboard', 'chase', 'broadcast', 'birdseye'].includes(mode) && Number.isSafeInteger(n) && n > 0,
+    );
+    if (mode === 'fixed') {
+      for (const point of [eye, target])
+        assert.ok(Array.isArray(point) && point.length === 3 && point.every(Number.isFinite), 'Invalid camera point');
+      assert.ok(Math.hypot(eye[0] - target[0], eye[2] - target[2]) > 0.01, 'Camera needs a horizontal direction');
+      assert.ok(Number.isFinite(fov) && fov > 1 && fov < 170, 'Invalid camera field of view');
+    }
   }
   const input = join(directory, 'record.json');
   await writeFile(input, JSON.stringify({...config, fps}, null, 2) + '\n');
