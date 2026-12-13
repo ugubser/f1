@@ -103,6 +103,15 @@ def landscape(walls=None):
     if s.key == "Spielberg":
         for surface, shade in ((turf, "4e7028"), (meadow, "577337"), (distant, "415736")):
             surface.diffuse_color = s.rgb(shade)
+    if s.key == "Hungaroring":
+        for surface, shade in (
+            (turf, "63723f"),
+            (meadow, "67773a"),
+            (distant, "57683d"),
+            (materials["forest"], "374627"),
+            (materials["carpark"], "77746f"),
+        ):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Barcelona":
         for surface, shade in ((turf, "65713c"), (meadow, "6a723b"), (distant, "686c47")):
             surface.diffuse_color = s.rgb(shade)
@@ -430,6 +439,83 @@ def service_lane(
             )
     s.flush("Pit separators")
     return lane
+
+
+def stripes(r, side, runs, colors):
+    """Bands on the escape road, defined by the width of each colour at key stations."""
+    for (a, *p), (b, *q) in zip(runs, runs[1:]):
+
+        def row(k):
+            d = r.limit(k, side)
+            points = [d]
+            for lo, hi in zip(p, q):
+                points.append(min(r.barrier(k, side) - 0.13, points[-1] + lo + (hi - lo) * (k - a) / (b - a)))
+            return [r.at(k, side * x, 0.021) for x in points]
+
+        for i in range(a, b):
+            x, y = row(i), row(i + 1)
+            for j, mat in enumerate(colors):
+                if mat and (x[j] != x[j + 1] or y[j] != y[j + 1]):
+                    s.poly([x[j], x[j + 1], y[j + 1], y[j]][::side], mat)
+
+
+def shoulders(r, widths, gravel, skip, adjust=None):
+    """Drape a sealed apron, grass shoulder and individual traps on each side."""
+    from trackside import interpolate
+
+    for side in (-1, 1):
+        sealed = interpolate(widths[side], s.N)
+
+        def section(k):
+            i = k % s.N
+            edge = r.limit(i, side)
+            far = r.barrier(i, side) + 0.22
+            a, b = gravel[side][i]
+            if adjust:
+                a, b = adjust(side, i, a, b, edge, far)
+            if b - a < 0.08:
+                a = b = far
+            start = min(far, max(a, edge))
+            end = min(far, max(b, start))
+            offsets = (edge, min(edge + sealed[i], start), start, end, far)
+            return [r.at(k, side * d, -0.009 - 0.068 * (d - edge) / (far - edge)) for d in offsets]
+
+        for k in range(s.N):
+            if skip(k, side):
+                continue
+            a, b = section(k), section(k + 1)
+            for j, m in enumerate((r.pavement, r.grass, r.sand, r.grass)):
+                if a[j] == a[j + 1] and b[j] == b[j + 1]:
+                    continue
+                s.poly([a[j], a[j + 1], b[j + 1], b[j]][::side], m)
+    shoulders = s.flush("Grass shoulders, gravel and escape roads")
+    shoulders["contact_material"] = r.pavement.name
+    shoulders["exposed_surface"] = True
+
+
+def branches(r, lane, windows, name):
+    """Connect each split using paired ranges on the main road and in the pit lane."""
+    for a, b, c, d in windows:
+
+        def end(k):
+            j = round(c + (k - a) * (d - c) / (b - a))
+            delta = (lane(j, 0) - s.line[k]).dot(r.right[k])
+            edge = min(delta - 2.9, r.limit(k, 1) - 0.17)
+            return [
+                r.at(k, edge, -0.031),
+                lane(j, -2.78, -0.055),
+                lane(j, 2.79, -0.059),
+                r.roadside(k, 1, 0.09, -0.093) if delta + 3.1 < r.barrier(k, 1) else lane(j, 3.12, -0.079),
+            ]
+
+        for k in range(a, b):
+            x, y = end(k), end(k + 1)
+            s.poly([x[0], x[1], y[1], y[0]], r.pavement)
+            s.poly([x[2], x[3], y[3], y[2]], r.pavement)
+    surface = s.flush(name)
+    surface["pit_fork"] = True
+    surface["exposed_surface"] = True
+    surface["contact_material"] = r.pavement.name
 
 
 def curbs(r, ranges, green, grid, count=20, pole=-1, finish=0, colors=None):

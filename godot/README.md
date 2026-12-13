@@ -1,6 +1,12 @@
-# F1 Replay in Godot · 0.19.0
+# F1 Replay in Godot · 0.20.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Review Hungaroring on Mac
+
+From the repository root, run `./godot/Run\ Monaco.command -- --tour Hungaroring`. Press **P** to check for **0.20.0** or later. Use **1** for the pits, **2** for Turn 1, **3** for the overpass, **4** for the chicane, **5** for the last curve and **6** for the valley. Press **I** for the grandstand, garage row, pit roof and air ambulance. Add `--year 2025` to the same command to open the replacement buildings. Recorded sessions switch automatically at the 2025 rebuild.
+
+With the replay server running, **B** opens the 2024 race. The [comparison viewer](../blender/studies/reviews/Hungaroring/index.html) also works offline. It includes the race start and Russell on lap 55.
 
 ### Review Spa-Francorchamps on Mac
 
@@ -75,7 +81,7 @@ From the [checked-out project](#try-it-on-a-mac), run `./godot/Run\ Monaco.comma
 3. Choose **2024 → Monza**, seek 40 minutes into the replay and open **Notebook → All drivers**. Filter race control, pit stops and radio. Select a timestamp to jump or **Listen** to pause the replay and open a clip. Seeking the race clears the clip.
 4. In **Sessions**, set **TV delay** before joining live timing. Each local viewer remembers its own value from 0 to 300 seconds in tenths of a second.
 
-The [coverage and validation plan](PARITY.md) covers thirteen detailed Blender environments and 13 converted venues. Lighting, buildings and vehicle artwork are approximate. A map and 3D view need a reference lap from the current session.
+The [coverage and validation plan](PARITY.md) covers fourteen detailed Blender environments and 12 converted venues. Lighting, buildings and vehicle artwork are approximate. A map and 3D view need a reference lap from the current session.
 
 ### Review Singapore, Baku and Miami
 
@@ -102,7 +108,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.19.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.20.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -233,6 +239,7 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G22 · Spielberg | Inspect [the circuit](../blender/studies/SPIELBERG.md) and the [race start](../blender/studies/reviews/Spielberg/index.html). |
 | G23 · Silverstone | Inspect [the circuit](../blender/studies/SILVERSTONE.md) and the [race start](../blender/studies/reviews/Silverstone/index.html). |
 | G24 · Spa-Francorchamps | Inspect [the circuit](../blender/studies/SPA.md) and the [race start](../blender/studies/reviews/Spa/index.html). |
+| G25 · Hungaroring | Inspect [the circuit](../blender/studies/HUNGARORING.md) and the [race start](../blender/studies/reviews/Hungaroring/index.html). |
 
 The backend remains authoritative for race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser.
 
@@ -282,7 +289,7 @@ godot --path godot --script tests/scenery.gd
 
 ## Test replay and rebuild the cars
 
-Run these from the repository root. The integration test starts a disposable loopback server, loads historical data for thirteen Blender scenes and Monza, adds three more seasons each for Melbourne and Monza plus Shanghai 2025 and 2026 with `F1_TEST_SEASONS=1`, exercises camera placement, radio with silent fixture audio, and a test-only account and live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
+Run these from the repository root. The integration test starts a disposable loopback server, loads historical data for fourteen Blender scenes and Monza, adds three more seasons each for Melbourne and Monza plus Shanghai 2025 and 2026 and three additional Hungaroring seasons with `F1_TEST_SEASONS=1`, exercises camera placement, radio with silent fixture audio, and a test-only account and live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
 
 ```sh
 godot --headless --path godot --script tests/motion.gd

@@ -20,7 +20,8 @@ func add_batch(
 	indices: PackedInt32Array,
 	transforms: Array,
 	motion: PackedVector2Array,
-	detail_range: float
+	detail_range: float,
+	era: String
 ):
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -48,6 +49,8 @@ func add_batch(
 			obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind == "Lettering":
 			obj.visibility_range_end = maxf(145, detail_range)
+		if era:
+			obj.set_meta("era", era)
 		root.add_child(obj)
 		obj.owner = root
 		return
@@ -69,6 +72,8 @@ func add_batch(
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = batch
 		instance.name = kind + str(root.get_child_count())
+		if era:
+			instance.set_meta("era", era)
 		root.add_child(instance)
 		instance.owner = root
 
@@ -165,7 +170,8 @@ func _initialize():
 				indices,
 				meta[1],
 				read_array(file).to_vector2_array() if meta[2] else PackedVector2Array(),
-				meta[3] if meta.size() > 3 else 0.0
+				meta[3] if meta.size() > 3 else 0.0,
+				meta[4] if meta.size() > 4 else ""
 			)
 	print("Baking ", root.get_child_count(), " draws")
 	if venue == "monaco":
@@ -178,6 +184,8 @@ func _initialize():
 		names = ["strip", "sphere", "paddock", "koval", "props"]
 	elif venue != "monaco":
 		names = ["west", "east", "north", "south", "props"]
+	if settings.has("rebuild"):
+		names.append_array(["classic", "modern"])
 	for key in names:
 		var part := Node3D.new()
 		part.name = key
@@ -185,7 +193,13 @@ func _initialize():
 	for object in root.get_children():
 		var center: Vector3 = object.get_aabb().get_center()
 		var key := "pits"
-		if object is MultiMeshInstance3D:
+		if object.has_meta("era"):
+			key = object.get_meta("era")
+			if not settings.has("rebuild") or key not in ["classic", "modern"]:
+				push_error("Unknown scenery period " + key)
+				quit(1)
+				return
+		elif object is MultiMeshInstance3D:
 			key = "props"
 		elif venue == "vegas":
 			key = (
@@ -226,6 +240,10 @@ func _initialize():
 	root.free()
 	var result := OK
 	for key in sections:
+		if key in ["classic", "modern"] and not sections[key].get_child_count():
+			push_error("Missing scenery for " + key)
+			quit(1)
+			return
 		var packed := PackedScene.new()
 		var err := packed.pack(sections[key])
 		if err == OK:

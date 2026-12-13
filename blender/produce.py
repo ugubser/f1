@@ -28,6 +28,7 @@ STUDY = {
     "Spielberg": ("spielberg", 9550),
     "Silverstone": ("silverstone", 9558),
     "Spa": ("spa", 9574),
+    "Hungaroring": ("hungaroring", 9566),
     "Shanghai2026": ("shanghai", 11245),
 }
 PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}
@@ -146,6 +147,7 @@ def capture(args):
             modes,
             str(args.quality),
             output.name,
+            str(args.year),
         )
         if not output.is_file():
             raise RuntimeError("Missing report for " + part)
@@ -158,6 +160,8 @@ def capture(args):
         return
     reports = [json.loads((folder / (part + ".json")).read_text()) for part in PASSES]
     manifest = combine(reports)
+    if manifest.get("year", 2024) != args.year:
+        raise ValueError("Inspection uses scenery from a different season")
     if manifest["art_hash"] != digest or manifest["venue"] != STUDY[args.study][1]:
         raise ValueError("Inspection reports are stale or for a different venue")
     (folder / "inspection.json").write_text(json.dumps(manifest) + "\n")
@@ -185,6 +189,7 @@ def main():
         const="all",
         help="Inspect installed art, repeat one pass, or assemble and inspect existing passes",
     )
+    parser.add_argument("--year", type=int, default=2024, help="Scenery year for capture at rebuilt venues")
     parser.add_argument("--stride", type=int, default=1, help="One for complete coverage, larger for spot checks")
     parser.add_argument("--quality", type=int, choices=[1, 2, 3], default=3)
     parser.add_argument("--size", default="1280x720")

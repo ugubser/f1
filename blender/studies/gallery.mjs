@@ -16,6 +16,7 @@ const cities = [
   ['Spielberg', 'Start–Ziel', 'Niki Lauda', 'Hairpin', 'Steel bull', 'Rindt and pit entry', 'Murtal'],
   ['Silverstone', 'Hamilton Straight', 'The Wing', 'Village and the Loop', 'National Straight', 'Maggotts and Becketts', 'Silverstone'],
   ['Spa', 'Formula 1 pit straight', 'La Source', 'Eau Rouge', 'Raidillon', 'Double Gauche', 'Ardennes'],
+  ['Hungaroring', 'Super Gold', 'First hairpin', 'Valley and overpass', 'Chicane', 'Last turn', 'Mogyoród'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

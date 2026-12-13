@@ -165,3 +165,90 @@ class Equipment:
             q = p + u * (j * 1.1 - 0.5) - v * (0.54 + j * 0.46)
             q.z = self.venue.floor(q) - 0.035
             reuse(self.people[name], q, u, 0.98)
+
+
+class Visitors:
+    """Cars in spectator fields with both axles resting on the local grade."""
+
+    def __init__(self, venue):
+        self.venue = venue
+        self.models = []
+        self.tyres = [s.V((x, y, 0)) for x in (-1.36, 1.36) for y in (-0.763, 0.763)]
+        for i, paint in enumerate([s.white, s.iron, s.steel, s.slate, s.red, s.azure]):
+
+            def build(colour=paint, tall=i % 2):
+                s.box(Z * 0.48, 4.37, 1.8, 0.41, s.black)
+                s.box(Z * 0.791, 4.42, 1.86, 0.61, colour)
+                back = -1.45 - 0.33 * tall
+                roof = 1.48 + 0.21 * tall
+                corners = [
+                    s.V((x, y, 1.07)) for x, y in [(-1.92, -0.882), (1.48, -0.882), (1.48, 0.882), (-1.92, 0.882)]
+                ]
+                top = [
+                    s.V((x, y, roof)) for x, y in [(back, -0.746), (0.86, -0.746), (0.86, 0.746), (back, 0.746)]
+                ]
+                s.solid(corners, top, s.glass, colour)
+                s.box(Z * (roof + 0.04) + X * ((back + 0.86) * 0.5), 0.86 - back, 1.486, 0.09, colour)
+                for a, b in zip(corners, top):
+                    s.rod(a, b, 0.041, colour, 4)
+                for side in (-1, 1):
+                    s.rod(
+                        X * -0.29 + Y * side * 0.897 + Z * 1.06,
+                        X * -0.29 + Y * side * 0.765 + Z * roof,
+                        0.05,
+                        s.black,
+                        4,
+                    )
+                    for y in (-0.63, 0.63):
+                        s.box(
+                            X * 2.21 * side + Y * y + Z * 0.852, 0.04, 0.49, 0.169, s.red if side < 0 else s.white
+                        )
+                for p in self.tyres:
+                    a = p + Z * 0.32
+                    s.rod(a - Y * 0.167, a + Y * 0.167, 0.32, s.black, 8)
+
+            model = s.prototype(build)
+            model.name = f"Static_weekend_car_{i}"
+            self.models.append(model)
+
+    def place(self, c, u):
+        from mathutils import Matrix
+
+        # Fit a plane to the wheel contacts. Reject nonplanar spots instead
+        # of parking on a kerb or letting one side float above the bank.
+        v = s.left(u)
+        heights = [self.venue.floor(c + u * p.x + v * p.y) for p in self.tyres]
+        z = sum(heights) / 4
+        a, b, d, e = heights
+        dx = (d + e - a - b) / (4 * 1.36)
+        dy = (e + b - d - a) / (4 * 0.763)
+        if abs(dx) > 0.247 or abs(dy) > 0.226 or abs(a + e - b - d) > 0.138:
+            return
+        f = (u + Z * dx).normalized()
+        up = f.cross(v + Z * dy).normalized()
+        basis = Matrix([f, up.cross(f), up]).transposed()
+        c.z = z - 0.026
+        if any(abs((q := c + basis @ p).z - self.venue.floor(q)) > 0.082 for p in self.tyres):
+            return
+        mesh = s.choice(self.models[:4] if s.rng.random() < 0.7 else self.models)
+        ob = instance(mesh, c, u)
+        ob.rotation_euler = basis.to_euler()
+        footing(ob, "parked tyres", self.tyres)
+
+    def field(self, c, u, width, rows, fill=0.85):
+        """Place double rows around a service aisle. Keep existing assets clear."""
+        v = s.left(u)
+        for j in range(rows):
+            base = c + v * ((j - (rows - 1) / 2) * 15.34)
+            for k in range(width):
+                point = base + u * ((k - (width - 1) / 2) * 3.12)
+                for side in (-1, 1):
+                    p = point + v * (side * 4.86 + s.uniform(-0.21, 0.21)) + u * s.uniform(-0.18, 0.18)
+                    if (
+                        s.rng.random() > fill
+                        or self.venue.occupied(p, 3.08)
+                        or not self.venue.road.outside(p, 4.02)
+                    ):
+                        continue
+                    self.place(p, s.unit(v * side + u * s.uniform(-0.041, 0.041)))
+        self.venue.exclude(c, u, width * 3.15, rows * 15.41)

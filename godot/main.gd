@@ -7,6 +7,7 @@ var city: Node3D
 var lights: Node3D
 var details: Array
 var venue: Dictionary
+var architecture := ""
 var calendar := preload("res://calendar.gd").new()
 var map_only := false
 var placement := ""
@@ -55,7 +56,8 @@ func _ready():
 	add_child(race)
 	race.setup()
 	get_tree().auto_accept_quit = false
-	load_city(calendar.tour_id(OS.get_cmdline_user_args()))
+	var args := OS.get_cmdline_user_args()
+	load_city(calendar.tour_id(args), {}, calendar.tour_year(args))
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
 		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")
@@ -67,7 +69,7 @@ func _ready():
 	Engine.max_fps = 60
 
 
-func load_city(id: int, fallback: Dictionary = {}):
+func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 	var initial := city == null
 	if not initial:
 		city.free()
@@ -130,7 +132,13 @@ func load_city(id: int, fallback: Dictionary = {}):
 	lights = Node3D.new()
 	add_child(lights)
 	var directory := "res://art/%s/" % venue.slug
-	for section in venue.sections:
+	architecture = Venues.era(id, year)
+	var sections: Array = venue.sections.duplicate()
+	if architecture:
+		sections.append(architecture)
+	if id == Venues.HUNGARORING and architecture == "modern":
+		presets[0].title = "Hungaroring grandstand"
+	for section in sections:
 		var district: Node3D = load(directory + section + ".scn").instantiate()
 		for child in district.get_children():
 			child.owner = null
@@ -778,8 +786,9 @@ func prepare_session():
 		race.prepared = key
 		return
 	var id := calendar.reference_id(state.session.get("circuit", ""), race.api.race_id)
-	if id >= 0 and race.circuit != id:
-		load_city(id)
+	var year := int(str(state.session.get("start", "")).left(4))
+	if id >= 0 and (race.circuit != id or architecture != Venues.era(id, year)):
+		load_city(id, {}, year)
 	if id >= 0:
 		var fit: Dictionary
 		if not race.api.live and race.api.race_id == id:
@@ -793,7 +802,6 @@ func prepare_session():
 			id = -1
 	if id < 0:
 		load_city(-1, calendar.fallback(shape))
-	var year := int(str(state.session.get("start", "")).left(4))
 	race.activate_scene(year)
 	race.prepared = key
 	use_camera()

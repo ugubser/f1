@@ -11,7 +11,7 @@ import studio as s
 from events import Venue
 import francorchamps
 import ardennes
-from trackside import interpolate
+from autodrome import stripes
 
 if s.key != "Spa":
     raise ValueError("Expected Spa-Francorchamps")
@@ -139,61 +139,21 @@ def apron(r):
              6388:3.69,6474:0,6626:0,6657:5.67,6692:4.81,6739:6.5,6820:6.1,6887:3.16}
     }
     # fmt: on
-    for side in (-1, 1):
-        sealed = interpolate(widths[side], s.N)
+    def la_source(side, i, a, b, edge, far):
+        if side < 0 and 284 <= i <= 418:
+            # The motorcycle and F1 gravel boundaries split near the
+            # hairpin. Blend into a continuous bed through the exit.
+            a = edge + max(1.61, 3.19 - max(0, i - 334) * 0.129)
+            b = a + (far - 0.98 - a) * min(1, (i - 284) / 30, (418 - i) / 27)
+        if side < 0 and 1005 < i < 1404:
+            return far, far
+        return a, b
 
-        def section(k):
-            i = k % s.N
-            edge = r.limit(i, side)
-            far = r.barrier(i, side) + 0.22
-            a, b = GRAVEL[side][i]
-            if side < 0 and 284 <= i <= 418:
-                # The motorcycle and F1 gravel boundaries split near the
-                # hairpin. Blend into a continuous bed through the exit.
-                a = edge + max(1.61, 3.19 - max(0, i - 334) * 0.129)
-                b = a + (far - 0.98 - a) * min(1, (i - 284) / 30, (418 - i) / 27)
-            if b - a < 0.08 or side < 0 and 1005 < i < 1404:
-                a = b = far
-            start = min(far, max(a, edge))
-            end = min(far, max(b, start))
-            offsets = (edge, min(edge + sealed[i], start), start, end, far)
-            return [r.at(k, side * d, -0.009 - 0.068 * (d - edge) / (far - edge)) for d in offsets]
-
-        for k in range(s.N):
-            if side > 0 and (382 <= k < 473 or 6678 <= k < 6713):
-                continue
-            a, b = section(k), section(k + 1)
-            for j, m in enumerate((r.pavement, r.grass, r.sand, r.grass)):
-                if a[j] == a[j + 1] and b[j] == b[j + 1]:
-                    continue
-                s.poly([a[j], a[j + 1], b[j + 1], b[j]][::side], m)
-    shoulders = s.flush("Grass shoulders, gravel and escape roads")
-    shoulders["contact_material"] = r.pavement.name
-    shoulders["exposed_surface"] = True
+    track.shoulders(r, widths, GRAVEL, lambda k, d: d > 0 and (382 <= k < 473 or 6678 <= k < 6713), la_source)
 
 
 def pit_branches(r, lane):
-    for a, b, c, d in [(6678, 6713, 0, 49), (382, 473, 629, 715)]:
-
-        def end(k):
-            j = round(c + (k - a) * (d - c) / (b - a))
-            delta = (lane(j, 0) - s.line[k]).dot(r.right[k])
-            edge = min(delta - 2.9, r.limit(k, 1) - 0.17)
-            return [
-                r.at(k, edge, -0.031),
-                lane(j, -2.78, -0.055),
-                lane(j, 2.79, -0.059),
-                r.roadside(k, 1, 0.09, -0.093) if delta + 3.1 < r.barrier(k, 1) else lane(j, 3.12, -0.079),
-            ]
-
-        for k in range(a, b):
-            x, y = end(k), end(k + 1)
-            s.poly([x[0], x[1], y[1], y[0]], r.pavement)
-            s.poly([x[2], x[3], y[3], y[2]], r.pavement)
-    surface = s.flush("Pit road · branch at Bus Stop and return from La Source")
-    surface["pit_fork"] = True
-    surface["exposed_surface"] = True
-    surface["contact_material"] = r.pavement.name
+    track.branches(r, lane, [(6678, 6713, 0, 49), (382, 473, 629, 715)], "Pit road · Bus Stop and La Source")
     # The pit wall changes offset along the straight. Bridge to the inner
     # paint line so the working road is continuous as the gap opens.
     for j in range(219, 591):
@@ -243,24 +203,6 @@ def pit_branches(r, lane):
     slab = s.flush("La Source · paved island")
     slab["support_layer"] = "recovery"
     slab["exposed_surface"] = True
-
-
-def stripes(r, side, runs, colors):
-    """Bands on the escape road, defined by the width of each colour at key stations."""
-    for (a, *p), (b, *q) in zip(runs, runs[1:]):
-
-        def row(k):
-            d = r.limit(k, side)
-            points = [d]
-            for lo, hi in zip(p, q):
-                points.append(min(r.barrier(k, side) - 0.13, points[-1] + lo + (hi - lo) * (k - a) / (b - a)))
-            return [r.at(k, side * x, 0.021) for x in points]
-
-        for i in range(a, b):
-            x, y = row(i), row(i + 1)
-            for j, mat in enumerate(colors):
-                if mat and (x[j] != x[j + 1] or y[j] != y[j + 1]):
-                    s.poly([x[j], x[j + 1], y[j + 1], y[j]][::side], mat)
 
 
 def paint(r):

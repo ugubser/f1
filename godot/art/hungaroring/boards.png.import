@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://171vhi2q00s5"
-path="res://.godot/imported/9566.png-afc2bea352abb7c9bf2c148abc83e355.ctex"
+uid="uid://dmjchalw8626"
+path="res://.godot/imported/boards.png-421f42d297e8ba40e3e4040530de5a75.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/calendar/9566.png"
-dest_files=["res://.godot/imported/9566.png-afc2bea352abb7c9bf2c148abc83e355.ctex"]
+source_file="res://art/hungaroring/boards.png"
+dest_files=["res://.godot/imported/boards.png-421f42d297e8ba40e3e4040530de5a75.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

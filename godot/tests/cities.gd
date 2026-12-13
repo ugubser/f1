@@ -1,7 +1,8 @@
 extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
-# Numbered corners in the corresponding FIA event drawing.
+# Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9566: 16,
 	9574: 19,
 	9558: 18,
 	9550: 10,
@@ -44,11 +45,11 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
-		check(viewer.presets.size() == (10 if key == 11245 else 11), "Missing lenses")
+		check(viewer.presets.size() == {11245: 10, 9566: 15}.get(key, 11), "Missing lenses")
 		check(
 			viewer.scenery.tunnel.is_empty() and viewer.camera.attributes == null,
 			"Tunnel exposure retained"
@@ -111,6 +112,12 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9566:
+			check(road.main_size == 4330 and road.line.size() == 5249, "Incomplete Mogyoród survey")
+			check(road.line[4330].distance_to(road.line[3776]) < .18, "Hungaroring pit entry")
+			check(road.line[-1].distance_to(road.line[408]) < .18, "Hungaroring pit exit")
+			check(road.line[0].y - road.line[1400].y > 33., "Lost valley after Turn 3")
+			check_rebuild("classic")
 		if key == 9574:
 			check(road.main_size == 6958 and road.line.size() == 7674, "Incomplete Spa survey")
 			check(road.line[6958].distance_to(road.line[6678]) < .18, "Chicane pit entry")
@@ -207,12 +214,25 @@ func run():
 				check(false, "%s road contact lost at %d, depth %.3f" % [name, i, hit])
 				break
 		print(name, " checked ", road.line.size(), " m")
+	for year in [2025, 2023, 2026]:
+		viewer.load_city(9566, {}, year)
+		check_rebuild("modern" if year >= 2025 else "classic")
 	viewer.load_city(9523)
+	check(viewer.architecture.is_empty(), "Retained rebuilt scenery")
 	check(
 		race.circuit == 9523 and viewer.scenery.tunnel.size() > 300, "Cycle did not restore Monaco"
 	)
 	print("City checks completed, failures = ", failures)
 	quit(1 if failures else 0)
+
+
+func check_rebuild(expected: String):
+	var count := 0
+	for obj in viewer.city.get_children():
+		if obj.has_meta("era"):
+			check(obj.get_meta("era") == expected, "Mixed buildings from two seasons")
+			count += 1
+	check(viewer.architecture == expected and count > 1, "Missing " + expected + " district")
 
 
 func check_wheel(scenery, seats: int, period: float, radius: float):

@@ -5,9 +5,9 @@ import {existsSync, mkdirSync, readFileSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import assert from 'node:assert/strict';
 
-const [study, before, after] = process.argv.slice(2);
+const [study, before, after, rebuilt] = process.argv.slice(2);
 if (!study || !before || !after || !/^[A-Za-z0-9_-]+$/.test(study)) {
-  throw Error('Usage: node blender/studies/compare.mjs STUDY PREVIOUS_CAPTURE NEW_CAPTURE');
+  throw Error('Usage: node blender/studies/compare.mjs STUDY PREVIOUS_CAPTURE NEW_CAPTURE [REBUILT_CAPTURE]');
 }
 const folder = join(import.meta.dirname, 'reviews', study);
 const page = readFileSync(join(folder, 'index.html'), 'utf8');
@@ -34,6 +34,26 @@ for (const [i, [a, b]] of config.stations.entries()) {
   select(true, 'preset', i, i);
   const still = 'view-' + String(1 + i * 24).padStart(4, '0') + '.png';
   assert.ok(existsSync(join(masters, still)), 'Missing ' + still);
+}
+if (config.rebuild) {
+  assert.ok(rebuilt, 'The year comparison also needs the second capture');
+  const sources = [after, rebuilt];
+  const second = JSON.parse(readFileSync(join(rebuilt, 'inspection.json'), 'utf8'));
+  const {years, views} = config.rebuild;
+  assert.equal(second.venue, config.session);
+  assert.equal(second.art_hash, approved.art_hash, 'Scenery changed between years');
+  assert.equal(second.quality, manifests[1].quality);
+  assert.deepEqual(second.size, manifests[1].size);
+  assert.deepEqual([manifests[1].year, second.year], years);
+  assert.deepEqual([manifests[1].architecture, second.architecture], ['classic', 'modern']);
+  for (const [id] of views) {
+    for (const [index, report] of [manifests[1], second].entries()) {
+      assert.ok(report.frames.preset.includes(id), 'Missing fixed camera ' + id);
+      const input = resolve(sources[index], 'preset-' + String(id).padStart(5, '0') + '.jpg');
+      assert.ok(existsSync(input), 'Missing ' + input);
+      images.push([input, join(folder, 'images', 'preset-' + report.year + '-' + id + '.jpg')]);
+    }
+  }
 }
 mkdirSync(join(folder, 'images'), {recursive: true});
 for (const [input, destination] of images) {

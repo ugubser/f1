@@ -3,7 +3,7 @@
 from math import cos, pi, sin
 import studio as s
 import autodrome as track
-from events import enclosure
+from hillside import banks
 from francorchamps import enamel, slate, vermilion, glass, smoke, blue, seam, lead
 from trackside import Z, attribute, footing
 
@@ -327,42 +327,6 @@ def wheel(v):
         s.flush("WheelPod")
 
 
-def slopes(v, a, b, side, rows, shift=4, *, width=17.6):
-    """Follow the local hillside at each row. The width leaves access lanes."""
-    for k in range(a, b, round(width + 3.7)):
-        u = s.heading(k, 9) * -side
-        n = s.left(u)
-        c = v.road.roadside(k, side, shift)
-        step = 1.04
-        tests = [c + u * dx + n * y for dx in (-width / 2, 0, width / 2) for y in (0, rows * 0.5, rows * step)]
-        if any(not v.road.outside(x, 1.8) or v.occupied(x, 1.01) for x in tests):
-            continue
-        v.exclude(c + n * (rows * 0.52), u, width, rows * step)
-        places = []
-        for i in range(rows):
-            p = c + n * i * step
-            heights = [v.floor(p + u * j * width / 4) for j in range(-2, 3)]
-            p.z = max(max(heights) + 0.18, places[-1].z + 0.225 if places else -100)
-            places.append(p)
-            h = p.z - min(heights) + 0.62
-            s.box(p - Z * h * 0.5, width, step, h, v.road.grass, u)
-        frame = enclosure(s.flush("Bronze enclosure"), c + n * ((rows - 1) * 0.52), u, width, rows * step)
-        frame["support_layer"] = "seats"
-        for p in places:
-            v.crowd.row(p, u, width, 0.8, True)
-        for d in (-1, 1):
-            s.rod(
-                places[0] + u * d * (width * 0.5) - Z * 0.19,
-                places[-1] + u * d * (width * 0.5) - Z * 0.19,
-                0.052,
-                seam,
-                5,
-            )
-        if k % 4 == 0:
-            flag(places[-1] + u * 0.45 * width, u, k % 8 == 0)
-        s.flush("Bronze · bank edges")
-
-
 def forests(v):
     from park import conifers
 
@@ -676,7 +640,7 @@ def build(v, staff):
         (4970, 5113, -1, 10),
         (6020, 6403, -1, 8),
     ]:
-        slopes(v, *args)
+        banks(v, *args, seam, flag, "Bronze")
     equipment(v, staff)
     track_boards(v)
     village(v)

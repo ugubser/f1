@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G24 Spa-Francorchamps.** Open the [comparison viewer](blender/studies/reviews/Spa/index.html), [race start](blender/studies/reviews/Spa/start.mp4), [Norris onboard](blender/studies/reviews/Spa/lap.mp4) or [Blender scene](blender/studies/output/Spa/Spa.blend). Use the [Mac launch instructions](godot/README.md#review-spa-on-mac) with version **0.19.0** or later. The next circuit is Hungaroring.
+**Current review · G25 Hungaroring.** Open the [comparison viewer](blender/studies/reviews/Hungaroring/index.html), [race start](blender/studies/reviews/Hungaroring/start.mp4), [Russell onboard](blender/studies/reviews/Hungaroring/lap.mp4) or [Blender scene](blender/studies/output/Hungaroring/Hungaroring.blend). Use the [Mac launch instructions](godot/README.md#review-hungaroring-on-mac) with version **0.20.0** or later. The next circuit is Zandvoort.
 
 ## How each circuit advances
 
@@ -147,6 +147,19 @@ The [source notes](blender/studies/SPA.md) include the [reference times](blender
 
 **Limits.** All four seasons use the 2024 event. The survey estimates the service road, levels, buildings, wheel dimensions, crowd layout and temporary facilities. Map sources postdate the event.
 
+## G25 · Hungaroring
+
+The [source notes](blender/studies/HUNGARORING.md) include the [reference times](blender/studies/output/Hungaroring/reference.csv) for 189 filmed positions. The [review](blender/studies/reviews/Hungaroring/index.html) includes six onboard pairs, six fixed views and six matching views of the 2024 and 2025 pit complexes. Watch the [race start](blender/studies/reviews/Hungaroring/start.mp4) and [Russell onboard](blender/studies/reviews/Hungaroring/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Hungaroring/geometry.json) | 4,330 road and 919 pit stations. Checked 25,656 barrier points, 14,172 pavement faces, 155 spectator enclosures, 8,910 plantings, 7,916 parked tyre contacts and the helicopter skids. |
+| [2024](blender/studies/reviews/Hungaroring/review.json) and [2025](blender/studies/reviews/Hungaroring/review-2025.json) | Each version passed 9,680 High frames at 1280 × 720 and 58,044 wheel contacts. No image flags or failed contacts. |
+| Replay | Russell’s lap 55 and lap 33 stop locate the road and the pit lane. Verified pole on the left, Gasly in pit lane and the automatic architecture change in the four seasons. |
+| Manual review | Matched the pole lap and 2024 crowd views with the 2025 aerial and architectural photographs. Connected the service bridge to both hillsides, reopened the view of the striped tower, corrected steep banks at Turn 12 and built the medical centre and rescue pads. |
+
+**Limits.** Two versions of the pits share the 2024 road, seating bank and outer landscape. Team allocations and event boards represent the two reference weekends. Building dimensions, terrain, the pit fork and temporary arrangements are estimates.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -163,7 +176,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G22 | Spielberg | [Complete](blender/studies/reviews/Spielberg/index.html) |
 | G23 | Silverstone | [Complete](blender/studies/reviews/Silverstone/index.html) |
 | G24 | Spa-Francorchamps | [Complete](blender/studies/reviews/Spa/index.html) |
-| G25 | Hungaroring | Rebuild the hillside amphitheatre |
+| G25 | Hungaroring | [Complete](blender/studies/reviews/Hungaroring/index.html) |
 | G26 | Zandvoort | Rebuild dunes, stands and banking |
 | G27 | Monza | Rebuild the park, historic banking and trees |
 | G28 | Madrid | Rebuild the urban and exhibition precincts |

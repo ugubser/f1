@@ -110,7 +110,9 @@ def bake():
                 if obj.type == "FONT"
                 else obj.data.name
             )
-            meshes[key].append(obj)
+            # An instance in a replacement building must never get batched
+            # into the shared geometry or into a previous season's district.
+            meshes[(key, obj.get("era", ""))].append(obj)
     cams = sorted(cameras)
     tour = next(
         o for o in scene.objects if o.type == "CAMERA" and o.name.startswith("07")
@@ -341,6 +343,7 @@ def bake():
                         [pose(o) for o in objects] if repeated else [],
                         bool(kind) or uv is not None,
                         limit,
+                        *([obj["era"]] if obj.get("era") else []),
                     ]
                 ).encode()
                 f.write(struct.pack("<I", len(meta)))

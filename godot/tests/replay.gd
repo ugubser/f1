@@ -397,7 +397,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
@@ -424,6 +424,11 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 9566:
+				if number == 10:
+					check(opening >= finish, "Gasly moved onto the Hungaroring grid")
+				else:
+					check(opening >= 4144 and opening < finish, "Outside the Hungaroring grid")
 			elif key == 9574:
 				if number in [16, 11]:
 					var side: float = motion.sample(number, race.time).lateral
@@ -594,16 +599,19 @@ func run():
 		"Rewind leaked audio"
 	)
 	if OS.get_environment("F1_TEST_SEASONS") == "1":
-		for key in [9157, 9912, 11361, 11245, 9998, 7787, 9693, 11234]:
+		for key in [9157, 9912, 11361, 11245, 9998, 7787, 9693, 11234, 9928, 9133, 11342]:
 			viewer.open_session(key)
 			await wait_for_state(240000, key != 11245)
-			var count := 22 if key in [11361, 11245, 11234] else 20
+			var count := 22 if key in [11361, 11245, 11234, 11342] else 20
 			check(race.native and race.models.size() == count, "Wrong season grid for %d" % key)
 			for model in race.models.values():
 				check(
 					not model.material_override.get_shader_parameter("neutral"),
 					"Unknown livery at %d" % key
 				)
+			if key in [9133, 9928, 11342]:
+				var expected := "classic" if key == 9133 else "modern"
+				check(race.circuit == 9566 and viewer.architecture == expected, "Wrong Hungaroring era")
 			if key in [7787, 9693, 11234]:
 				check(
 					race.circuit == 9488 and viewer.venue.slug == "melbourne", "Registration failed"

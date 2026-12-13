@@ -13,6 +13,7 @@ const BARCELONA := 9539
 const SPIELBERG := 9550
 const SILVERSTONE := 9558
 const SPA := 9574
+const HUNGARORING := 9566
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -260,7 +261,39 @@ const RACES := {
 			["Pouhon", Vector3(501, 81, 1047), Vector3(441, 22, 1117), 54.],
 		]
 	},
+	HUNGARORING:
+	{
+		"slug": "hungaroring",
+		"title": "HUNGARORING",
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"rebuild": 2025,
+		"center": Vector2(266, -306),
+		"park_sun": Vector3(-239, -552, -317),
+		"asphalt": Vector3(.309, .308, .318),
+		"radii": [271., 302., 354., 291., 306., 1190.],
+		"details":
+		[
+			["Pit complex", Vector3(318, 76, 297), Vector3(146, 39, 116), 57.],
+			["Turn 2 bowl", Vector3(108, 68, -12), Vector3(176, 17, -76), 56.],
+			["Chicane", Vector3(502, 64, -791), Vector3(564, 27, -714), 55.],
+			["Helipads", Vector3(507, 78, 337), Vector3(382, 34, 222), 59.],
+			["Grandstand", Vector3(152, 46, 111), Vector3(168, 46, 148), 82.],
+			["Garage row", Vector3(166, 38, 118), Vector3(58, 45, 8), 58.],
+			["Pit roof", Vector3(26, 72, -12), Vector3(174, 42, 136), 71.],
+			["Air ambulance", Vector3(407.21, 39.45, 235.36), Vector3(404.54, 34.73, 224.08), 62.],
+		]
+	},
 }
+
+
+## Only load the optional district that was standing during this session.
+static func era(id: int, year: int) -> String:
+	var rebuilt: int = RACES.get(id, {}).get("rebuild", 0)
+	if not rebuilt:
+		return ""
+	return "modern" if year >= rebuilt else "classic"
 
 
 static func directory(id: int) -> String:

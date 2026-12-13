@@ -23,7 +23,7 @@ func run():
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2 or DisplayServer.get_name() == "headless":
 		push_error(
-			"Use a graphics driver and pass -- SESSION OUTPUT [STRIDE] [MODES] [QUALITY] [REPORT]"
+			"Use a graphics driver and pass -- SESSION OUTPUT [STRIDE] [MODES] [QUALITY] [REPORT] [YEAR]"
 		)
 		quit(1)
 		return
@@ -46,8 +46,9 @@ func run():
 	viewer.preferences = ""
 	root.add_child(viewer)
 	viewer.set_process(false)
+	var year := int(args[6]) if args.size() >= 7 else 2024
 	if id != viewer.Venues.MONACO:
-		viewer.load_city(id)
+		viewer.load_city(id, {}, year)
 	viewer.set_quality(quality)
 	viewer.hud.visible = false
 	race = viewer.race
@@ -134,6 +135,8 @@ func run():
 		print(mode, " ", captures[mode].size(), " frames")
 	var report := {
 		"venue": id,
+		"year": year,
+		"architecture": viewer.architecture,
 		"lap": lap,
 		"pit": total - lap,
 		"stride": stride,

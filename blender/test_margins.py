@@ -95,6 +95,33 @@ class MarginTests(unittest.TestCase):
         np.testing.assert_allclose(lane[138:], points[138:])
         self.assertLess(np.max(np.abs(np.diff(lane[:, 2]))), 0.11)
 
+    def test_hungaroring_levels_the_pads_and_garages_only_inside_the_paddock(self):
+        from studies.mogyorod import paddock, pit_axes
+
+        service = np.column_stack([np.ones(919) * 12, np.arange(919), np.ones(919) * 35])
+        origin, axis, inside = pit_axes(service)
+        np.testing.assert_allclose(origin, [12, 502])
+        np.testing.assert_allclose(axis, [0, 1])
+        np.testing.assert_allclose(inside, [-1, 0])
+        # The pads and workshop are flat. Preserve the valley and the
+        # far approach to pit entry beyond the taper on either side.
+        points = [
+            origin + x * axis + y * inside for x, y in [(-219, 55), (-192, 55), (30, 21), (80, 130), (-282, 12)]
+        ]
+        heights = np.array([32.0, 33.0, 32.0, 16.0, 31.0])
+        paddock(np.array(points), heights, service)
+        np.testing.assert_allclose(heights, [33.04, 33.04, 34, 16, 31])
+
+    def test_hungaroring_rejects_a_changed_pit_reference(self):
+        from studies.mogyorod import pit_axes, pit_road
+
+        with self.assertRaisesRegex(ValueError, "garage datum"):
+            pit_axes(np.zeros((919, 3)))
+        with self.assertRaisesRegex(ValueError, "pit entrance"):
+            pit_road(np.zeros((4330, 3)), np.zeros((357, 3)), {"pit": np.zeros((67, 2))})
+        with self.assertRaisesRegex(ValueError, "pit entrance"):
+            pit_road(np.zeros((4330, 3)), [], {"pit": []})
+
     def test_woodland_uses_land_cover_and_avoids_roofs_and_roads(self):
         from studies.cover import GroundCover
 

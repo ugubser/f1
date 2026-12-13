@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Hungaroring: [4, 'HUNGARIAN', '#HungarianGP', 'HUNGARORING'],
   Spa: [7, 'BELGIAN', '#BelgianGP', 'SPA-FRANCORCHAMPS'],
   Silverstone: [2, 'BRITISH', '#BritishGP', 'SILVERSTONE'],
   Spielberg: [19, 'AUSTRIAN', '#AustrianGP', 'RED BULL RING'],
@@ -17,6 +18,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const hungary = study === 'Hungaroring';
 const belgium = study === 'Spa';
 const britain = study === 'Silverstone';
 const austria = study === 'Spielberg';
@@ -120,7 +122,14 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (belgium) {
+if (hungary) {
+  tile('city', '#f4f4f0');
+  for (const [i, shade] of ['#cd1638', '#85858a', '#138244'].entries()) {
+    const x = 95 + i * 53;
+    polygon([[x, 69], [x + 43, 69], [x - 4, 185], [x - 47, 185]], shade);
+  }
+  text('HUNGARORING', 599, 121, 132, 711, '#272b35', sans, 'italic bold');
+} else if (belgium) {
   tile('city', '#16191f');
   for (let j = 0; j < 4; j++)
     for (let i = 0; i < 5; i++)
@@ -251,7 +260,7 @@ if (britain) {
   polygon([[61, 186], [125, 124], [144, 125], [171, 84], [224, 157], [269, 186]], snow);
   polygon([[181, 119], [209, 165], [189, 149]], '#055ccb');
   text('Paramount+', 622, 119, 169, 610, snow, serif, 'italic bold');
-} else if (japan || belgium) {
+} else if (japan || belgium || hungary) {
   tile('bridge', '#1c1619');
   text('P ZERO', 512, 119, 180, 560, yellow, sans, 'italic bold');
 } else if (china) {
@@ -358,7 +367,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan || monaco || austria || britain || belgium) {
+if (japan || monaco || austria || britain || belgium || hungary) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -415,7 +424,12 @@ text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
-if (belgium) {
+if (hungary) {
+  tile('mol', snow);
+  polygon([[92, 209], [332, 52], [945, 52], [712, 209]], '#047a55');
+  polygon([[177, 200], [396, 52], [945, 52], [818, 200]], '#db1231');
+  text('M O L', 559, 121, 156, 433, snow, sans, 'italic bold');
+} else if (belgium) {
   tile('ardenne', '#195798');
   text('WALLONIA', 505, 89, 101, 700, snow);
   text('BELGIUM', 511, 176, 66, 452, snow, sans, 'normal');
@@ -609,7 +623,12 @@ text(title, 512, 126, 126, 852, snow, sans, 'italic bold');
 text([...event].join(' ') + '   G R A N D   P R I X', 512, 549, 38, 815, snow);
 c.restore();
 for (let i = 0; i < 10; i++) {
-  const names = [
+  // Both Mogyoród buildings serve more than one season. Identify teams
+  // without putting last year's drivers over replacement garage doors.
+  const names = hungary ? [
+    'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
+    'ALPINE', 'WILLIAMS', 'RACING BULLS', 'SAUBER', 'HAAS',
+  ] : [
     'VER   /   PER',
     'HAM   /   RUS',
     'LEC   /   SAI',

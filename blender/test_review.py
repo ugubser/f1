@@ -193,6 +193,13 @@ class CoverageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 combine(bad)
 
+    def test_reject_passes_across_rebuild(self):
+        classic = dict(self.report, year=2024, architecture="classic")
+        parts = [dict(classic, frames={mode: frames}) for mode, frames in classic["frames"].items()]
+        parts[-1].update(year=2025, architecture="modern")
+        with self.assertRaisesRegex(ValueError, "different settings"):
+            combine(parts)
+
     def test_reject_baseline_for_another_circuit_before_loading_frames(self):
         with TemporaryDirectory() as folder:
             here = Path(folder)

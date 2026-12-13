@@ -145,6 +145,19 @@ node godot/tools/record.mjs 9574 "$work/spa-start" --shotlist blender/studies/re
 node godot/tools/record.mjs 9574 "$work/spa-lap" --driver 4 --lap 31 --fps 30 --size 1280x720
 ```
 
+## Rebuild Hungaroring
+
+Use the [Hungaroring survey notes](studies/HUNGARORING.md) and the [map subset](studies/maps/README.md#hungaroring). Check the service bridge, the apron under the last pit boxes and the view from Turn 13. Compare the same six views of the two pit complexes with **Rebuild** in the study viewer.
+
+```bash
+node blender/studies/boards.mjs Hungaroring
+python3 blender/produce.py Hungaroring "$work/hungaroring" --build --stills
+python3 blender/produce.py Hungaroring "$work/hungaroring-check" --capture
+python3 blender/produce.py Hungaroring "$work/hungaroring-modern" --year 2025 --capture
+node godot/tools/record.mjs 9566 "$work/hungaroring-start" --shotlist blender/studies/reviews/Hungaroring/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9566 "$work/hungaroring-lap" --driver 63 --lap 55 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

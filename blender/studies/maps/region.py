@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Hungaroring": ((19.245888, 47.58026), (-3022, -2996, 3438, 2417), (-549, -1215, 1090, 602)),
     "Spa": ((5.96502, 50.444251), (-3140, -2240, 3530, 4060), (-681, -481, 1188, 2186)),
     "Silverstone": ((-1.015349, 52.07879), (-3370, -2190, 3240, 3860), (-873, -337, 919, 1970)),
     "Spielberg": ((14.765119, 47.220023), (-3340, -3080, 3010, 2390), (-1096, -942, 681, 533)),
@@ -123,6 +124,11 @@ def extract(source, origin, bounds, detail):
     for way in process.with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)):
         if len(way.nodes) < 2 or not way.nodes[0].location.valid():
             continue
+        if origin == SITES["Hungaroring"][0] and way.id == 1115516581:
+            # The transmission line along the T12 / T14 ridge starts well
+            # outside the local window. Retain only the nearby towers.
+            run = [project(p) for p in way.nodes if p.location.valid()]
+            features["pylons"] = [[x, y] for x, y in run if -780 < x < 1450]
         first = project(way.nodes[0])
         if not inside(first):
             continue
@@ -135,6 +141,28 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if near and origin == SITES["Hungaroring"][0]:
+            if t.get("aeroway") == "helipad" and way.id in (230979477, 230979491):
+                features.setdefault("helipads", []).append(pts)
+            # Low walls are patchy in this extract. Keep the permanent
+            # boundary separate from the catch fence and spectator banks.
+            if t.get("barrier") in ("wall", "guard_rail"):
+                features.setdefault("barriers", []).append(pts)
+            if t.get("barrier") == "fence":
+                features.setdefault("fences", []).append(pts)
+            if natural == "shingle" and len(pts) >= 4 and pts[0] == pts[-1]:
+                features.setdefault("traps", []).append(pts)
+            if t.get("leisure") == "bleachers":
+                features.setdefault("stands", []).append([way.id, pts])
+                continue
+            if street == "raceway":
+                if way.id == 231417580:
+                    features["pit"] = pts
+                elif way.id in (231420545, 231430227):
+                    features.setdefault("karting", []).append(pts)
+                elif t.get("name") == "Hungaroring":
+                    features.setdefault("circuit", []).append(pts)
+                continue
         if near and origin == SITES["Spa"][0]:
             if t.get("barrier") in ("wall", "guard_rail", "tyres"):
                 features.setdefault("barriers", []).append(pts)

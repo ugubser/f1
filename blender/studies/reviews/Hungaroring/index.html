@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hungaroring · 2024 and 2025</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Hungaroring",
+  "session": 9566,
+  "versions": ["0.19.0", "0.20.0"],
+  "rebuild": {
+    "years": [2024, 2025],
+    "views": [
+      [0, "Grid", "Finish straight · timing gantry and control tower"],
+      [6, "Paddock", "From the final bend towards pit exit"],
+      [10, "Grandstand", "Support posts and cantilevered roof"],
+      [11, "Garages", "Workshop bays and hospitality balcony"],
+      [12, "Roofs", "Roof structures above the garages"],
+      [14, "Pit entry", "Pit lane · working apron and technical bays"]
+    ]
+  },
+  "stations": [
+    [2125, 4262, "Pit straight", "Grid below the Super Gold truss and race control", "Super Gold"],
+    [300, 584, "Hairpin", "Turn 1 · black apron and striped tower", "First hairpin"],
+    [425, 873, "Valley", "Descent into the service road cutting", "Valley and overpass"],
+    [1175, 2327, "Chicane", "Green and yellow kerbs, escape road and driving centre", "Chicane"],
+    [2000, 3991, "Final turn", "Turn 14 · hillside grandstands above the pit entry", "Last turn"],
+    [1850, 3698, "Terraces", "Turn 13 · below the paddock", "Mogyoród"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Hungaroring <small>Mogyoród · 2024 and 2025</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Russell · Lap 55 <time>1:20</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button><button id="rebuild">Rebuild</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Descent into the service road cutting">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Rebuild compares the two pit complexes using identical views in Godot. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Hungaroring/Hungaroring.blend">Blender scene</a>
+      <a href="../../output/Hungaroring/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">2024 checks</a>
+      <a href="review-2025.json">2025 checks</a>
+      <a href="../../HUNGARORING.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

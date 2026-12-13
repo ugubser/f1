@@ -116,3 +116,16 @@ The [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circui
 python3 blender/studies/maps/region.py Spa wallonia_french_community-latest.osm.pbf
 python3 blender/studies/maps/ridges.py Spa 253 813
 ```
+
+## Hungaroring
+
+[Hungaroring.json.gz](Hungaroring.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [Geofabrik Hungary extract](https://download.geofabrik.de/europe/hungary-latest.osm.pbf) was dated 13 December 2026. Its SHA-256 is `15537df3af3ea148fa7df1fd5cfb889468d68be497dac8008a5f7345dde6d128`.
+
+The [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/hu-1986.geojson) sets the origin at 19.245888° E, 47.58026° N. The subset contains 3,089 buildings, 1,217 road segments, eight water features, 155 land polygons, 16 grandstand outlines, two landing pads, a nine-pylon transmission line, two karting segments, 30 fences, nine barriers and two gravel beds. The 67 points along the pit lane help correct the entry in the [surface model](../mogyorod.py). The two sets of race buildings replace their mapped equivalents.
+
+[Hungaroring-relief.json.gz](Hungaroring-relief.json.gz) uses 25 [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 564–568 and rows 355–359. [Elevation credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) include EU-DEM and Copernicus. The driven profile sets local elevations.
+
+```bash
+python3 blender/studies/maps/region.py Hungaroring hungary-latest.osm.pbf
+python3 blender/studies/maps/ridges.py Hungaroring 266 -306
+```

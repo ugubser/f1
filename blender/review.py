@@ -163,7 +163,7 @@ def review(folder, baseline=None, *, full=False, reference=None):
         flags=flags,
         comparison=comparisons,
     )
-    for key in ("lap_offsets", "service_offsets", "service_bounds", "art_hash"):
+    for key in ("lap_offsets", "service_offsets", "service_bounds", "art_hash", "year", "architecture"):
         if key in report:
             summary[key] = report[key]
     if "size" in report:
