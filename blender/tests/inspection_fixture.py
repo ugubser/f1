@@ -26,6 +26,7 @@ def detections(scene, objects):
     bpy.context.view_layer.update()
     checks = Inspector(scene)
     checks.feet(objects)
+    checks.crowds(objects)
     checks.enclosures(objects)
     for obj in objects:
         if "strip_lengths" in obj:
@@ -52,6 +53,12 @@ def check_supports(scene):
     rail["barrier"] = True
     things = [ground, post, deck, rail]
     assert not detections(scene, things)
+    fans = sheet("Spectators", [[(-0.5, 0, 0), (0.5, 0, 0), (0.5, 0, 1.7), (-0.5, 0, 1.7)]])
+    fans["support_type"] = "spectator rows"
+    fans.data["footings"] = [0.0, 0.0, 0.0]
+    assert not detections(scene, [fans])
+    fans.data.vertices[0].co.x = 125
+    assert len(detections(scene, [fans])["crowd bounds"]) == 1
     # The two ends of this segment are outside the deck. It crosses the middle.
     rail.location.y = 2
     post.location.z += 0.35
@@ -63,6 +70,19 @@ def check_supports(scene):
     assert len(detections(scene, things)["roots"]) == 2
     post.location = (9, 3, 2)
     assert len(detections(scene, things)["roots"]) == 2
+
+
+def check_verges(scene):
+    tree = sheet("Shrub", [floor(0)])
+    tree["support_type"] = "plantings"
+    road = [V((x, y, 0)) for y in (0, 21) for x in range(6)]
+    pit = [V((x, -11, 0)) for x in range(6)]
+    for y, safe in [(10, True), (20, False), (-8, False)]:
+        tree.location = (2, y, 0)
+        bpy.context.view_layer.update()
+        checks = Inspector(scene)
+        checks.trackside([tree], road, pit)
+        assert bool(checks.problems) != safe
 
 
 def check_rays(scene):
@@ -115,7 +135,7 @@ def check_joins(scene):
 
 
 if __name__ == "__main__":
-    for case in (check_supports, check_rays, check_joins):
+    for case in (check_supports, check_rays, check_joins, check_verges):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         case(bpy.context.scene)
         print("OK", case.__name__)

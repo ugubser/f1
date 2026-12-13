@@ -64,13 +64,13 @@ func run():
 					if item.name.begins_with(kind):
 						kinds[kind] = true
 			check("Flags" in kinds and "Sea" in kinds, "Missing animation in " + name)
-			if key in [9488, 9673, 11245, 9496]:
+			if key in [9488, 9673, 11245, 9496, 9507]:
 				check(
 					"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
 					"Missing crowd or wind"
 				)
 				check(
-					viewer.landmarks.size() == {9488: 14, 9673: 16, 11245: 16, 9496: 18}[key],
+					viewer.landmarks.size() == {9488: 14, 9673: 16, 11245: 16, 9496: 18, 9507: 19}[key],
 					"Missing turn markers"
 				)
 				viewer.scenery.present(4.5)
@@ -98,6 +98,14 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9507:
+			check(road.main_size == 5350 and road.line.size() == 6080, "Incomplete Miami survey")
+			var service: Vector3 = road.line[road.main_size]
+			var at_entry: Vector3 = road.line[5035]
+			check(service.distance_to(at_entry) < .05, "Miami pit entry ends off track")
+			for j in 18:
+				var step: Vector3 = road.line[road.main_size + j + 1] - road.line[road.main_size + j]
+				check(step.x > .88, "Miami pit join doubles back")
 		if key == 9673:
 			check(road.main_size == 5375 and road.line.size() == 6221, "Incomplete Shanghai survey")
 		if key == 9496:

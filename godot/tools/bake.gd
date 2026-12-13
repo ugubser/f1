@@ -47,7 +47,7 @@ func add_batch(
 		if kind == "Lettering" or kind == "Sea":
 			obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if kind == "Lettering":
-			obj.visibility_range_end = 145
+			obj.visibility_range_end = maxf(145, detail_range)
 		root.add_child(obj)
 		obj.owner = root
 		return

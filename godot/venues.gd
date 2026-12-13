@@ -101,17 +101,19 @@ const RACES := {
 	MIAMI:
 	{
 		"slug": "miami",
+		"park_sun": Vector3(284, -568, -154),
+		"asphalt": Vector3(.34, .36, .396),
 		"title": "MIAMI",
 		"night": false,
 		"seats": {},
 		"sections": DISTRICTS,
-		"radii": [502., 185., 130., 23., 34., 1570.],
+		"radii": [381., 107., 215., 234., 49., 1780.],
 		"details":
 		[
-			["Stadium roof", Vector3(80, 108, 266), Vector3(-147, 26, 131), 69.],
-			["Marina boardwalk", Vector3(-543, 26, 310), Vector3(-631, 6, 266), 70.],
-			["Beach Club", Vector3(583, 56, 279), Vector3(672, 8, 198), 75.],
-			["Freeway interchange", Vector3(850, 90, 66), Vector3(750, 9, 0), 72.],
+			["Stadium roof", Vector3(-32, 161, 290), Vector3(-147, 30, 131), 67.],
+			["Marina boardwalk", Vector3(-671, 12, 251), Vector3(-641, 3, 217), 70.],
+			["Beach Club", Vector3(581, 46, 239), Vector3(626, 6, 199), 67.],
+			["Freeway interchange", Vector3(925, 113, 49), Vector3(747, 9, -23), 65.],
 		]
 	},
 	MELBOURNE:

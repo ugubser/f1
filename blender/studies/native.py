@@ -6,30 +6,6 @@ from circuit import corridor, floor_at, ground_index
 # East/south and track elevation. Fitted to the continuous portion of each
 # pit-stop trace. Avoid driving the lane through the individual box stops.
 CONTROLS = {
-    "Miami": [
-        (-357.7, -100.8, 0.8),
-        (-334.3, -91.6, 0.6),
-        (-308.7, -92, 0.6),
-        (-279.8, -92.5, 0.7),
-        (-240.7, -92.4, 0.7),
-        (-212.1, -99.1, 0.8),
-        (-195.2, -100.1, 0.9),
-        (-173.5, -90.6, 1),
-        (-144.9, -73.4, 1.2),
-        (-103, -47.5, 1.3),
-        (-61.1, -21.6, 1.4),
-        (-17.5, 5.4, 1.3),
-        (23.6, 30.7, 1.2),
-        (69.6, 59.1, 1),
-        (95.1, 74.9, 0.8),
-        (124.5, 93, 0.7),
-        (153.4, 110.8, 1.1),
-        (171, 128.6, 1.1),
-        (174, 155.1, 0.8),
-        (162, 178.7, 0.9),
-        (150, 201, 0.8),
-        (144.5, 217, 0.8),
-    ],
     "Baku": [
         (-244.2, 108.7, 0.4),
         (-218, 87, 0.18),
@@ -73,7 +49,6 @@ GARAGES = {
     "LasVegas": (-1, 135, 425),
     "Singapore": (-1, 112, 532),
     "Baku": (-1, 102, 472),
-    "Miami": (1, 251, 621),
 }
 
 
@@ -118,7 +93,6 @@ def apron(s, side, start, stop):
         "LasVegas": [s.pink, s.ice, s.hot, s.indigo, s.gold],
         "Singapore": [s.ice, s.pearl, s.ice, s.indigo, s.pearl],
         "Baku": [s.azure, s.red, s.green, s.azure, s.white],
-        "Miami": [s.mint, s.coral, s.skyblue, s.mint, s.white],
     }[s.key]
     for j, i in enumerate(range(start, stop, 10)):
         a = s.pit[i]
@@ -192,8 +166,6 @@ def dress(s):
         bayfront(s)
     elif s.ba:
         old_city(s)
-    elif s.mi:
-        stadium(s)
 
 
 def bayfront(s):
@@ -330,59 +302,6 @@ def old_city(s):
     pennants(s, [s.at(i, 21, 12) for i in (152, 202, 4980, 5040, 5520)], [s.azure, s.red, s.green])
 
 
-def stadium(s):
-    # Cable-supported fabric shade over the grandstands, with alternating fascia.
-    z = s.Z
-    poles = []
-    for i in [1100, 1160, 1210, 1390, 1440, 1520, 1580, 1640, 3110, 3450, 4840]:
-        side = -1 if i <= 1210 else 1
-        p = s.at(i, side * 22)
-        u = s.heading(i)
-        v = s.left(u) * side
-        for j in range(-3, 4):
-            a = p + u * j * 6.5
-            s.rod(a - z * 1, a + z * 13.7, 0.14, s.white)
-            s.rod(a + z * 13.7, a + v * 10 + z * 10.8, 0.061, s.steel)
-            s.rod(a + z * 9.54, a + v * 10 + z * 10.8, 0.11, s.white)
-            if j == 3:
-                continue
-            for k in range(6):
-                q = a + u * k * 6.5 / 6
-                r = q + u * 6.5 / 6
-                h = 9.54 - 0.56 * (1 - ((k - 3) / 3) ** 2)
-                t = 9.54 - 0.56 * (1 - ((k - 2) / 3) ** 2)
-                s.poly(
-                    [
-                        q + z * h,
-                        r + z * t,
-                        r + z * (t + 1.26) + v * 10,
-                        q + z * (h + 1.26) + v * 10,
-                    ],
-                    s.white,
-                )
-            s.box(
-                a + u * 3.25 + v * 10 + z * 10.4, 6.5, 0.17, 0.81, s.mint if j % 2 else s.coral, u
-            )
-        poles.append(p + z * 16)
-    s.flush("Shade sails")
-    # Timber pontoons and guard rails around the painted marina.
-    from math import pi
-
-    for i in range(64):
-        a, b = (
-            s.pt(-631 + 80 * s.az(j * pi / 32).x, 266 + 50 * s.az(j * pi / 32).y, 1.05)
-            for j in (i, i + 1)
-        )
-        if min(s.nearest(q)[1] for q in (a, b)) < 11:
-            continue
-        s.span(a, b, 1.86, 0.36, s.cedar)
-        s.rod(a - z * 0.78, a + z * 1.19, 0.075, s.chrome)
-        for h in (0.61, 1.11):
-            s.rod(a + z * h, b + z * h, 0.035, s.white)
-    s.flush("Marina boardwalk")
-    pennants(s, poles, [s.coral, s.mint, s.skyblue])
-
-
 def context(s):
     """Fill the distant views beyond the mapped street frontage. All dimensions estimated."""
     surface = ground_index([s.bpy.data.objects["Landform"]])
@@ -398,67 +317,9 @@ def context(s):
             edge = s.pt(x, y, h)
             u = s.unit(edge - s.pt(*points[j - 1][:3]))
             q = edge + s.left(u) * ((w * 0.5 + 3.8) * s.choice([-1, 1]))
-            if s.mi and (q - s.pt(-147, 131)).length < 162:
-                continue
             if s.sg and (q - s.pt(-105, 258)).length < 89:
                 continue
-            s.plant(s.Palm if s.mi and j % 3 else s.Pine, q, s.uniform(0.84, 1.65))
-    if s.mi:
-        # Parked traffic and shade islands on the perimeter lots. Avoid the road
-        # itself and the pedestrian zones between stands and hospitality decks.
-        for x, y, n, m in [
-            (-327, -260, 38, 4),
-            (88, -297, 51, 5),
-            (-784, -37, 27, 4),
-            (-454, 501, 35, 3),
-            (308, 541, 37, 4),
-        ]:
-            u = s.az(0.03)
-            v = s.left(u)
-            for j in range(m):
-                q = s.pt(x, y) + v * 18 * j
-                for k in range(n):
-                    p = q + u * 3.32 * k
-                    p.z = floor_at(surface, p.x, p.y)
-                    if p.z < -0.5 or s.nearest(p)[1] < 48:
-                        continue
-                    s.box(p - z * 0.31, 3.36, 18.05, 0.93, s.paving, u)
-                    if k % 12 == 0:
-                        s.plant(s.Palm, p, 0.96)
-                        s.box(p + z * 0.18, 2.87, 8.3, 0.28, s.sage, u)
-                        continue
-                    for side in [-1, 1]:
-                        a = p + v * side * 5.9
-                        s.box(a + z * 0.18 + u * 1.65, 0.09, 5, 0.038, s.white, u)
-                        if s.uniform(0, 1) < 0.19:
-                            continue
-                        paint = s.choice([s.white, s.iron, s.chrome, s.slate, s.red, s.azure])
-                        s.box(a + z * 0.72, 1.94, 4.76, 0.83, paint, u)
-                        s.box(a + z * 1.32, 1.79, 2.83, 0.61, s.glass, u)
-                        s.box(a + z * 1.68, 1.77, 2.45, 0.13, paint, u)
-        s.flush("Parking lots")
-        # Hospitalities and sight screens at the long straights.
-        for start, end, side in [
-            (1900, 2175, -1),
-            (2640, 2890, 1),
-            (3850, 4100, 1),
-            (4490, 4730, 1),
-        ]:
-            for i in range(start, end, 14):
-                q = s.at(i, side * 36)
-                if s.nearest(q)[1] < 30:
-                    continue
-                u = s.heading(i)
-                q.z = floor_at(surface, q.x, q.y)
-                s.box(q + z * 2.22, 13.85, 10, 5.8, s.white, u)
-                s.box(q + z * 3.19, 13.87, 10.13, 2.48, s.glass, u)
-                for sign in (-1, 1):
-                    s.box(q + u * sign * 6.31 + z * 2.48, 0.27, 10.24, 5.37, s.white, u)
-                s.box(q + z * 5.22, 14, 12, 0.48, s.mint if i % 3 else s.coral, u)
-                s.rod(q + z * 5.48, q + z * 9.2, 9.48, s.white, 4, 0.19)
-                s.plant(s.Palm, q - s.left(u) * side * 8, 1.21)
-        s.flush("Hospitality terraces")
-        return
+            s.plant(s.Pine, q, s.uniform(0.84, 1.65))
     # The capital rises behind the walled city. Keep the Caspian and the
     # Flame Towers clear. In Singapore the skyline clusters south of Fullerton.
     if s.ba:

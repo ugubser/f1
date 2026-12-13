@@ -13,6 +13,7 @@ import bpy
 import numpy as np
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -70,6 +71,36 @@ class Inspector:
                     gap is not None and -below <= gap <= above,
                     [obj.name, *[round(v, 2) for v in p], gap],
                 )
+
+    def crowds(self, objects):
+        """A shared row must contain only its local seats and spectators.
+
+        A pending batch from a world-space building can otherwise be
+        instanced with every row, despite all of its feet passing inspection.
+        """
+        meshes = {obj.data for obj in objects if obj.get("support_type") == "spectator rows"}
+        for mesh in sorted(meshes, key=lambda m: m.name):
+            anchors = np.asarray(mesh["footings"]).reshape(-1, 3)
+            verts = np.array([tuple(v.co) for v in mesh.vertices])
+            inside = np.all(verts.min(0) >= anchors.min(0) - [0.86, 0.86, 0.18])
+            inside &= np.all(verts.max(0) <= anchors.max(0) + [0.86, 0.86, 2.7])
+            self.test("crowd bounds", inside, mesh.name)
+
+    def trackside(self, objects, path, pit):
+        """Catch small props between ray samples or on an adjacent straight."""
+        index = KDTree(len(path) + len(pit))
+        for station, p in enumerate([*path, *pit]):
+            index.insert((p.x, p.y, 0), station)
+        index.balance()
+        for obj in objects:
+            kind = obj.get("support_type")
+            if kind not in ("plantings", "event equipment", "parking spaces"):
+                continue
+            p = obj.matrix_world.translation
+            _, i, d = index.find((p.x, p.y, 0))
+            buffer = 0 if kind == "plantings" else 1.5
+            gap = (7.0 if i < len(path) else 3.6) + buffer
+            self.test("trackside clearance", d >= gap, [obj.name, i, round(d, 2)])
 
     def seams(self, obj):
         """Each strip contains disjoint quads with their two ends across the width."""
@@ -166,6 +197,7 @@ class Inspector:
         objects = [o for o in s.objects if o.type == "MESH"]
         self.rays = Rays(s, self.graph)
         self.feet(objects)
+        self.crowds(objects)
         self.enclosures(objects)
         for obj in objects:
             if "strip_lengths" in obj:
@@ -173,6 +205,7 @@ class Inspector:
         print("Foundations and seams", dict(self.counts), flush=True)
         path = [vector(p) - UP * 1.42 for p in data["path"]]
         pit = [vector(p) for p in data["pit"]]
+        self.trackside(objects, path, pit)
         if len(eyes) != len(path) + len(pit):
             raise ValueError("Director duration does not cover the lap and pit road")
         self.track(path, False, eyes)

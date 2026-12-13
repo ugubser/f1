@@ -45,8 +45,8 @@ class Pit:
         self.tyres = s.prototype(cart)
         self.tyres.name = "Static_wheel_carts"
 
-    def garage(self, n, p, u, width=24.0, reach=6.1):
-        """Two open bays and one work area per team. p is the sill at pavement height."""
+    def garage(self, n, p, u, width=24.0, reach=6.1, doors=2):
+        """Open bays sharing one service area. p is the sill at pavement height."""
         v = self.v
         w = s.left(u)
         color = self.trim[n]
@@ -63,9 +63,10 @@ class Pit:
         block(0, 4.49, 4.38, width, 12.06, 0.78, s.white)
         surface = s.flush(f"Workshop {n + 1:02d} · sill and opening")
         surface["support_layer"] = "garage"
-        for side in (-1, 1):
-            x = side * width * 0.25
-            half = width * 0.25 - 0.26
+        for door in range(doors):
+            x = ((door + 0.5) / doors - 0.5) * width
+            half = width / (2 * doors) - 0.26
+            side = -1 if x < 0 else 1
             block(x, -0.09, 3.68, half * 2 + 0.18, 0.77, 0.73, s.iron)
             v.graphics.panel(q(x, -0.49, 3.68), u, half * 2 - 0.21, 0.67, f"team{n}")
             block(x, 0.94, 3.83, half * 1.85, 0.23, 0.11, s.lamp)
@@ -98,6 +99,8 @@ class Pit:
                 )
 
             # Folded air booms and yellow feed points over the outer service apron.
+            if not x:
+                continue
             boom = q(side * 2.1, -reach, 3.49)
             for h in (3.42, 3.96):
                 s.rod(q(side * 3.37, 0.26, h), boom, 0.074, s.steel, 6)

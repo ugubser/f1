@@ -211,10 +211,11 @@ func load_city(id: int, fallback: Dictionary = {}):
 				env.fog_light_color = Color("dad7cc")
 				env.ambient_light_color = Color("e2e7ec")
 				env.ambient_light_energy = .59
-		elif id == Venues.MIAMI:
-			sun.look_at(Vector3(-185, -530, -172))
-			sun.light_energy = 1.68
-			env.ambient_light_color = Color("cceaff")
+			elif id == Venues.MIAMI:
+				sun.light_energy = 1.85
+				env.ambient_light_color = Color("cceaff")
+				env.ambient_light_energy = .55
+				env.fog_density = .000068
 		if id == Venues.SUZUKA:
 			scenery.attraction = Night.ObservationWheel.new(
 				city, Vector3(-129., 52., -295.), Vector3(-.804, 0., .595).normalized(), 720.

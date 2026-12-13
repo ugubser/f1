@@ -3,6 +3,7 @@
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
   Melbourne: [10, 'AUSTRALIAN', '#AusGP', 'ALBERT  PARK'],
+  Miami: [151, 'MIAMI', '#MiamiGP', 'MIAMI GARDENS'],
   Shanghai: [49, 'CHINESE', '#ChineseGP', '上 海 国 际 赛 车 场'],
   Suzuka: [46, 'JAPANESE', '#JapaneseGP', '鈴 鹿 サ ー キ ッ ト'],
 };
@@ -12,6 +13,7 @@ const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
 const japan = study === 'Suzuka';
 const albert = study === 'Melbourne';
+const florida = study === 'Miami';
 const title = study.toUpperCase();
 import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
@@ -110,6 +112,13 @@ if (japan) {
   tile('city', '#faf9f4');
   disk(158, 128, 78, '#c21138');
   text('SUZUKA', 592, 118, 161, 590, '#143872', sans, 'italic bold');
+} else if (florida) {
+  tile('rock', '#18171c');
+  disk(512, 128, 112, snow);
+  disk(512, 128, 102, '#18171c');
+  rect(346, 57, 331, 146, '#18171c');
+  text('Hard Rock', 512, 119, 179, 615, snow, serif, 'italic bold');
+  text('S T A D I U M', 512, 197, 28, 150, snow);
 } else if (china) {
   tile('city', '#e11c38');
   text('安 亭', 232, 115, 182, 366, snow, 'Noto Sans CJK SC');
@@ -147,9 +156,24 @@ if (japan) {
   );
   text('MELBOURNE', 591, 127, 133, 671, snow);
 }
-tile('computer', '#e20017');
-text('Lenovo', 512, 125, 194, 715, snow);
-if (japan) {
+if (florida) {
+  tile('auto', '#bc0063');
+  text('AutoNation', 512, 118, 165, 716, snow, sans, 'normal');
+  rect(312, 194, 408, 6, snow);
+} else {
+  tile('computer', '#e20017');
+  text('Lenovo', 512, 125, 194, 715, snow);
+}
+if (florida) {
+  tile('summit', '#055ccb');
+  for (let j = -5; j <= 5; j++) {
+    const a = j * 0.31;
+    star(165 + 89 * Math.sin(a), 143 - 89 * Math.cos(a), 9, snow);
+  }
+  polygon([[61, 186], [125, 124], [144, 125], [171, 84], [224, 157], [269, 186]], snow);
+  polygon([[181, 119], [209, 165], [189, 149]], '#055ccb');
+  text('Paramount+', 622, 119, 169, 610, snow, serif, 'italic bold');
+} else if (japan) {
   tile('bridge', '#1c1619');
   text('P ZERO', 512, 119, 180, 560, yellow, sans, 'italic bold');
 } else if (china) {
@@ -184,22 +208,27 @@ text('0.0', 868, 126, 116, 146, snow);
 tile('drive', '#00783a');
 text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
 text('NEVER DRINK', 512, 179, 108, 639, snow);
-tile('compute', '#151b27');
-text('aws', 501, 92, 191, 400, snow, sans, 'normal');
-c.beginPath();
-c.moveTo(293, 166);
-c.quadraticCurveTo(514, 249, 743, 163);
-c.quadraticCurveTo(525, 302, 293, 166);
-c.fillStyle = '#f9a41a';
-c.fill();
-polygon(
-  [
-    [693, 162],
-    [746, 150],
-    [744, 193],
-  ],
-  '#f9a41a',
-);
+if (florida) {
+  tile('gainbridge', '#f3f072');
+  text('gainbridge.io', 512, 114, 172, 852, '#191920');
+} else {
+  tile('compute', '#151b27');
+  text('aws', 501, 92, 191, 400, snow, sans, 'normal');
+  c.beginPath();
+  c.moveTo(293, 166);
+  c.quadraticCurveTo(514, 249, 743, 163);
+  c.quadraticCurveTo(525, 302, 293, 166);
+  c.fillStyle = '#f9a41a';
+  c.fill();
+  polygon(
+    [
+      [693, 162],
+      [746, 150],
+      [744, 193],
+    ],
+    '#f9a41a',
+  );
+}
 tile('sea', '#091631');
 for (let i = 0; i < 8; i++) {
   c.save();
@@ -309,7 +338,33 @@ text(
 tile('circuit', '#111722');
 text(title, 512, 84, 86, 760, snow);
 text('2 0 2 4', 512, 181, 75, 386, '#40eab9');
-if (china) {
+if (florida) {
+  // Brush lettering on the painted apron of the marina.
+  rect(0, 0, 1024, 256, '#05b9c1');
+  c.save();
+  c.transform(1, -0.045, -0.22, 1, 61, 38);
+  c.lineWidth = 22;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.strokeStyle = snow;
+  c.beginPath();
+  c.moveTo(77, 178);
+  c.bezierCurveTo(176, 13, 209, 9, 187, 103);
+  c.lineTo(167, 173);
+  c.bezierCurveTo(272, 24, 327, -8, 284, 124);
+  c.bezierCurveTo(217, 316, 396, 54, 388, 73);
+  c.bezierCurveTo(312, 234, 395, 160, 468, 99);
+  c.bezierCurveTo(546, 25, 539, 99, 460, 160);
+  c.bezierCurveTo(368, 232, 461, 49, 529, 81);
+  c.bezierCurveTo(555, 96, 431, 270, 618, 86);
+  c.lineTo(584, 174);
+  c.bezierCurveTo(778, -40, 660, 157, 679, 167);
+  c.bezierCurveTo(905, -53, 672, 324, 880, 91);
+  c.bezierCurveTo(809, 246, 923, 134, 930, 136);
+  c.stroke();
+  for (const x of [406, 900]) disk(x, 32, 16, snow);
+  c.restore();
+} else if (china) {
   // A hand-drawn race silhouette for the seat cover beyond the approach to T1.
   rect(0, 0, 1024, 256, '#221a30');
   for (let k = 0; k < 13; k++) {

@@ -87,7 +87,8 @@ class Crowd:
         for j in range(n):
             k = (standing, occupancy, s.rng.randrange(8))
             if k not in self.rows:
-                self.rows[k] = self.build(*k)
+                with s.local_mesh():
+                    self.rows[k] = self.build(*k)
             ob = instance(self.rows[k], p + u * (j - (n - 1) * 0.5) * width, u)
             ob["motion"] = "Fans"
             footing(ob, "spectator rows", layer=layer, tolerance=(0.055, 0.15))

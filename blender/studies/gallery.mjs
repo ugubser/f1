@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 const cities = [
   ['Singapore', 'Anderson Bridge', 'Singapore Flyer', 'Marina Bay Sands', 'Fullerton', 'Sheares viaduct', 'Marina Bay'],
   ['Las Vegas', 'Sphere', 'Paris Las Vegas', 'The Strip', 'High Roller', 'Bellagio', 'Circuit overview'],
-  ['Miami', 'Stadium', 'Yacht club', 'Start straight', 'Freeway chicane', 'Marina bend', 'Circuit overview'],
+  ['Miami', 'Hard Rock Stadium', 'Starting straight', 'MIA Marina', 'Beach Club', 'Turnpike', 'Miami Gardens'],
   ['Baku', 'Castle climb', 'Street-level climb', 'Maiden Tower', 'Seafront', 'Old City', 'Caspian shore'],
   ['Melbourne', 'Fangio straight', 'Jones and Brabham', 'Lakeside Stadium', 'Palm avenue', 'Waite chicane', 'Albert Park Lake'],
   ['Suzuka', 'Grandstand V', 'Circuit Wheel', 'The Esses', 'Grade separation', 'Spoon exit', 'Suzuka Circuit'],

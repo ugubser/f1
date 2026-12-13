@@ -1,6 +1,12 @@
-# F1 Replay in Godot · 0.12.0
+# F1 Replay in Godot · 0.13.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Review Miami on Mac
+
+From the repository root, run `./godot/Run\ Monaco.command -- --tour Miami`. Press **P** to check for **0.13.0** or later. Choose **1** for the stadium, **3** for the marina, **4** for the Beach Club, **5** for the chicane and **6** for the complete circuit. **I** cycles through the extra cameras and the pit lane.
+
+With the replay server running, **B** opens the 2024 race. The [comparison viewer](../blender/studies/reviews/Miami/index.html) also works offline. It includes the recorded start and Piastri’s lap 43.
 
 ### Review Suzuka on Mac
 
@@ -43,7 +49,7 @@ From startup, press **Z** twice for Singapore, three times for Baku or four time
 | --- | --- | --- | --- |
 | G7 Singapore | **1** Anderson Bridge, **2** Flyer, **3** Marina Bay Sands, **5** Sheares Viaduct | Session 9606, Ricciardo lap 60 | 77 |
 | G8 Baku | **1** and **2** castle climb, **3** Maiden Tower, **4** seafront | Session 9598, Norris lap 42 | 94 |
-| G8 Miami | **1** stadium, **2** Yacht Club, **4** freeway chicane, **5** marina bend | Session 9507, Piastri lap 43 | 85 |
+| G18 Miami | **1** stadium, **3** marina, **4** Beach Club, **5** Turnpike | Session 9507, Piastri lap 43 | 82 |
 
 **6** shows the full course. **I** cycles through five more views per circuit, ending in the pit lane. In Baku follow Bearman’s #50 Haas at about 1:09 for the climb through the Old City. In Miami try the four-camera grid at 0:12. In Singapore compare the Flyer and the waterfront at two tour times, then rewind to see the capsules return to their original positions.
 
@@ -60,7 +66,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap in G5.9
 
-1. Open **P** and check for **0.12.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.13.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 59 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -184,6 +190,7 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G15 · Melbourne | Reviewed on Mac. |
 | G16 · Shanghai | Check [the dual survey](../blender/studies/SHANGHAI.md) and the [camera comparisons](../blender/studies/reviews/Shanghai/index.html). |
 | G17 · Suzuka | Check [the two decks](../blender/studies/SUZUKA.md) and [the standing restart](../blender/studies/reviews/Suzuka/index.html). |
+| G18 · Miami | Inspect [the stadium campus](../blender/studies/MIAMI.md) and the [race start](../blender/studies/reviews/Miami/index.html). |
 
 The backend remains authoritative for race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser.
 
@@ -219,12 +226,12 @@ Run `godot --path godot --script tests/scenery.gd` with a graphics driver to che
 
 ### Rebuild a city circuit
 
-For Melbourne, Shanghai, Suzuka and the shared inspection tools, use [Building and reviewing a circuit](../blender/INSPECTION.md). The commands below cover the four earlier city studies.
+For Melbourne, Shanghai, Suzuka, Miami and the shared inspection tools, use [Building and reviewing a circuit](../blender/INSPECTION.md). The commands below cover the four earlier city studies.
 
 Use the [city study prerequisites](../blender/studies/README.md#rebuilding). The survey saves the inverse fit used to project both recorded axes. Keep the intermediate files in a fresh working directory. The packed art runs without Blender or an API connection.
 
 ```sh
-# Choose Singapore, Baku, Miami or LasVegas.
+# Choose Singapore, Baku or LasVegas.
 city=Singapore
 slug=$(printf '%s' "$city" | tr '[:upper:]' '[:lower:]')
 if [ "$city" = LasVegas ]; then slug=vegas; fi

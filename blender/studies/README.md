@@ -8,6 +8,8 @@ The [Shanghai study](SHANGHAI.md) includes a [comparison viewer](reviews/Shangha
 
 The [Suzuka study](SUZUKA.md) covers the two-level crossover, pit terrace and moving wheel. Follow the [234 comparison points](output/Suzuka/reference.csv) or open the [standing restart](reviews/Suzuka/index.html).
 
+The [Miami study](MIAMI.md) includes the 2024 grid, three Turnpike crossings, marina and Beach Club. See the [comparison viewer](reviews/Miami/index.html) and [226 reference positions](output/Miami/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -15,14 +17,14 @@ Open the city's .blend file. The viewport starts in solid shading with material 
 | Frame | Singapore | Las Vegas | Miami | Baku | Melbourne |
 | ---: | --- | --- | --- | --- | --- |
 | 1 | Anderson Bridge | Sphere | Stadium | Castle climb | Fangio straight |
-| 25 | Singapore Flyer | Paris Las Vegas | Yacht club | Street-level climb | Jones and Brabham |
-| 49 | Marina Bay Sands | Strip at road level | Start straight | Maiden Tower | Lakeside Stadium |
-| 73 | Fullerton | High Roller | Freeway chicane | Seafront | Palm avenue |
-| 97 | Sheares viaduct | Bellagio | Marina bend | Old City | Waite chicane |
-| 121 | Marina Bay | Circuit overview | Autodrome | Caspian shore | Albert Park Lake |
+| 25 | Singapore Flyer | Paris Las Vegas | Starting straight | Street-level climb | Jones and Brabham |
+| 49 | Marina Bay Sands | Strip at road level | MIA Marina | Maiden Tower | Lakeside Stadium |
+| 73 | Fullerton | High Roller | Beach Club | Seafront | Palm avenue |
+| 97 | Sheares viaduct | Bellagio | Turnpike | Old City | Waite chicane |
+| 121 | Marina Bay | Circuit overview | Miami Gardens | Caspian shore | Albert Park Lake |
 | 145 to end | 5008 | 6299 | 5494 | 6106 | 5384 |
 
-The camera travels at one spatial sample per frame, approximately one metre, at 24 fps and 1.42 m above the road. Its speed is constant for inspection. Colour and lighting appear in the renders. The Outliner groups geography, the racing surface, fencing, lighting, buildings, plantings, grandstands, landmarks and cameras. Hide collection 03 to inspect the scene without fencing, boards and gantries.
+The camera travels at one spatial sample per frame, approximately one metre, at 24 fps and 1.42 m above the road. Its speed is constant for inspection. Colour and lighting appear in the renders. The Outliner groups geography, the racing surface, fencing, lighting, buildings, plantings, grandstands, landmarks and cameras. In the original city studies, hide collection 03 to inspect the scene without fencing, boards and gantries.
 
 ## Footage and observations
 
@@ -47,6 +49,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Baku | 9598 | Lando Norris 42 | 5,962 |
 | Melbourne | 9488 | Charles Leclerc 56 | 5,240 |
 | Shanghai | 9673 | Fernando Alonso 45 | 5,375 |
+| Suzuka | 9496 | Lando Norris 51 | 5,772 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.
@@ -55,7 +58,7 @@ The validator reloads each file, checks the seven camera bindings and samples th
 
 ## Rebuilding
 
-For Melbourne and Shanghai use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The following loop rebuilds the four earlier city studies.
+For Melbourne, Shanghai, Suzuka and Miami use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The following loop rebuilds the three earlier city studies.
 
 Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, and Blender 4.5 LTS. Run the first two commands at the repository root. The survey reads the project cache and can fetch missing historical data through the history service. Rebuilding replaces generated scenes. Save manual changes separately.
 
@@ -63,7 +66,7 @@ Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, a
 node blender/studies/survey.mjs
 python3 blender/studies/land.py
 cd blender/studies
-for city in Singapore LasVegas Miami Baku
+for city in Singapore LasVegas Baku
 do
   blender -b --factory-startup --python-exit-code 1 -P build.py -- "$city" || exit 1
   file="output/$city/$city.blend"

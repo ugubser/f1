@@ -97,7 +97,11 @@ def prepare(source):
             # A low-lying, purpose-built circuit. The coarse DEM also sees
             # rooftops, so blend to it beyond the flat runoffs and the paddock.
             h = ref + (np.clip(h, 0, 7) - ref) * np.clip((d - 37) / 110, 0, 1)
-        if key in ("Miami", "Singapore"):
+        if key == "Miami":
+            # The parking lots share a flat grade around the stadium.
+            # The source DEM includes the roof and highway decks.
+            h = np.full_like(h, 0.79)
+        if key == "Singapore":
             h = np.clip(h, 0, 2)
         if key == "Baku":
             h = np.where(y > 130 - x * 0.43, np.minimum(h, 2), h)
@@ -144,7 +148,7 @@ def prepare(source):
             water |= (y > 450) & (x > -960) & (x < -305) & (y < 890)
         if key == "Baku":
             water |= (y > np.maximum(360 - 0.42 * x, 210 - 0.64 * x)) & (x > -1430)
-        if key in ("Melbourne", "Shanghai"):
+        if key in ("Melbourne", "Shanghai", "Miami"):
             water &= d > 9.4
         if ponds:
             ponds.banks(points, h, d)
@@ -226,7 +230,13 @@ def prepare(source):
             # the paved taper at the next point along that line.
             fork = line[5518] + [-0.31, 2.61, 0]
             lane = [line[5509].tolist(), fork.tolist(), *lane[6:], line[512].tolist()]
-        result["pit"] = service_road(lane, line, pin_ends=key == "Suzuka")
+        if key == "Miami":
+            # Follow the entry tangent at T18. The closest-station join
+            # initially runs backwards, away from the pit speed line.
+            if len(lane) < 8 or np.linalg.norm(np.array(lane[6][:2]) - [-356.92, -90.59]) > 1:
+                raise ValueError("Recheck Miami pit entry")
+            lane = [line[5035].tolist(), *lane[6:-1], line[464].tolist()]
+        result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami"))
         result["turns"] = schedule(source.parent, line, data)
     if "variant" in data:
         from reference import second_survey
@@ -238,7 +248,7 @@ def prepare(source):
         extra["buildings"] if extra else ((idx, height, p) for idx, (height, p) in enumerate(data["buildings"]))
     )
     for idx, height, f in shapes:
-        if key == "Miami" and idx in (0, 1):
+        if not extra and key == "Miami" and idx in (0, 1):
             continue
         poly = shp.Polygon(np.reshape(f, (-1, 2))).buffer(0)
         if poly.geom_type != "Polygon" or poly.area < 32 or poly.distance(center) < 10:
@@ -257,6 +267,9 @@ def prepare(source):
         result["shores"] = extra["water"]
     if extra and "structures" in extra:
         result["structures"] = extra["structures"]
+    if extra and "spans" in extra:
+        result["spans"] = extra["spans"]
+        result["fields"] = extra["pitches"]
 
     result["roads"] = []
     for width, f in [] if extra else data["roads"]:

@@ -35,7 +35,7 @@ def run(*command):
 
 def build(name, folder, blender, godot, stills):
     slug, _ = STUDY[name]
-    legacy = name in ("Singapore", "LasVegas", "Miami", "Baku")
+    legacy = name in ("Singapore", "LasVegas", "Baku")
     source = STUDIES / ("build.py" if legacy else slug + ".py")
     run("node", STUDIES / "survey.mjs", name)
     run(sys.executable, STUDIES / "land.py", name)

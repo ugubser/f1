@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent)]
 from studio import *  # noqa: F403
 
-assert key in ("Singapore", "LasVegas", "Miami", "Baku")
+assert key in ("Singapore", "LasVegas", "Baku")
 if native:
     sys.path[:0] = [str(root), str(root.parent)]
     import vegas, circuit, native as infrastructure
@@ -34,7 +34,7 @@ mesh(
     "Landform",
     [(x, -y, h) for x, y, h in data["ground"]],
     data["faces"],
-    [ground if not mi else sage, paving if lv else sage, ground if lv else cliff],
+    [ground, paving if lv else sage, ground if lv else cliff],
     data["field"],
 )
 if not lv:
@@ -60,13 +60,12 @@ def width(i):
         )
     if sg:
         return 6.24
-    return 7.36 if lv else 7.08
+    return 7.36
 
 
 turns = {
     "Singapore": [375, 438, 516, 906, 1737, 1941, 2135, 2562, 2617, 2702, 2787, 2972, 3505, 4235, 4317, 4597],
     "LasVegas": [240, 481, 587, 1518, 1981, 2039, 2172, 3149, 5109, 5215],
-    "Miami": [350, 449, 544, 1129, 1244, 1357, 1527, 1593, 3065, 3165, 3298, 3369, 3487, 4816, 4962],
     "Baku": [275, 605, 1476, 1700, 2037, 2092, 2485, 2689, 2843, 3245, 3692, 4050, 4633],
 }[key]
 colors = (
@@ -74,8 +73,6 @@ colors = (
     if sg
     else [black, violet, blue, black, navy]
     if lv
-    else [navy, mint, green, blue, coral]
-    if mi
     else [navy, red, blue, green, black]
 )
 
@@ -95,24 +92,20 @@ for i in range(N):
         markings(i, j, side, -side * 0.73, side * 0.15, 0.018, white)
         if abs(i - corner) < 25 and side == turn:
             markings(
-                i, j, side, -side * 1.48, side * 1.44, 0.044, white if i % 4 < 2 else (coral if mi else red)
+                i, j, side, -side * 1.48, side * 1.44, 0.044, white if i % 4 < 2 else red
             )
-        elif mi or (lv and 1600 < i < 2470):
-            markings(i, j, side, -side * 0.52, side * 0.52, 0.022, mint if mi else pink)
-        if mi and (330 < i < 1640 or 3000 < i < 3500 or 4700 < i < 5050):
-            for band, m in enumerate([skyblue, mint, coral]):
-                strip(i, j, side * (w + 3 * band), side * (w + 3 * band + 3), -0.03, -0.03, m)
+        elif lv and 1600 < i < 2470:
+            markings(i, j, side, -side * 0.52, side * 0.52, 0.022, pink)
         strip(i, j, side * w, side * w, 0, -5, concrete)
-    if not mi:
-        if i % 10 < 5:
-            strip(i, j, -0.06, 0.06, 0.018, 0.018, white)
-        if lv or (sg and 3600 < i < 4300):
-            for r in [-3.51, 3.51]:
-                if i % 10 < 4:
-                    strip(i, j, r, r + 0.12, 0.021, 0.021, white)
-        if lv and 1400 < i < 1900:
-            for r in [-0.19, 0.19]:
-                strip(i, j, r, r + 0.12, 0.026, 0.026, yellow)
+    if i % 10 < 5:
+        strip(i, j, -0.06, 0.06, 0.018, 0.018, white)
+    if lv or (sg and 3600 < i < 4300):
+        for r in [-3.51, 3.51]:
+            if i % 10 < 4:
+                strip(i, j, r, r + 0.12, 0.021, 0.021, white)
+    if lv and 1400 < i < 1900:
+        for r in [-0.19, 0.19]:
+            strip(i, j, r, r + 0.12, 0.026, 0.026, yellow)
     if i % 600 == 599:
         flush("Road   •   " + str(j))
 for t in turns:
@@ -142,7 +135,6 @@ group("03   /   Race barriers and fencing")
 caption = {
     "Singapore": "S I N G A P O R E",
     "LasVegas": "L A S   V E G A S",
-    "Miami": "M I A M I",
     "Baku": "B A K U",
 }[key]
 
@@ -248,8 +240,6 @@ for idx, base, H, d, points in data["houses"]:
     ):
         continue
     if lv and (idx in [24, 69] or (c - pt(-626, -856)).length < 74):
-        continue
-    if mi and (c - pt(-145, 119)).length < 182:
         continue
     wall = choice(stucco) if not night else choice([stone, slate, glass, ground, plaster])
     if ba:
@@ -489,218 +479,6 @@ if ba:
         if nearest(p)[1] > 31:
             plant(Pine, p, 1.3)
     flush("Tower square")
-
-if mi:
-    group("08   /   Miami Gardens stadium")
-    c = pt(-147, 131, 0)
-    u = unit(pt(249, 153))
-    v = left(u)
-
-    def stadium(x, y, z=0, origin=c, east=u, north=v):
-        return origin + east * x + north * y + Z * z
-
-    def shape(w, d, z):
-        return [
-            stadium(x * w, y * d, z)
-            for x, y in [
-                (-0.78, -1),
-                (0.78, -1),
-                (1, -0.74),
-                (1, 0.74),
-                (0.78, 1),
-                (-0.78, 1),
-                (-1, 0.74),
-                (-1, -0.74),
-            ]
-        ]
-
-    box(c, 141, 79, 1.15, sage, u)
-    for i in range(-5, 6):
-        box(stadium(i * 10, 0, 0.6), 0.26, 64, 0.05, white, u)
-    for i in range(35):
-        a = shape(68 + i * 1.23, 38 + i * 1.76, i * 1.15 + 1)
-        b = shape(69.24 + i * 1.23, 39.77 + i * 1.76, i * 1.15 + 1.06)
-        for (x, y), (p, q) in zip(ring(a), ring(b)):
-            poly([x, y, q, p], choice([teal, mint, azure]) if i % 12 else white)
-            panel(p, q, 1.1, teal)
-    for a, b in ring(shape(114, 104, 0)):
-        length = (a - b).length
-        t = unit(b - a)
-        for z in [4, 11, 19, 27, 35, 42]:
-            span(a + Z * z, b + Z * z, 5, 1, white)
-            span(a + Z * (z + 2), b + Z * (z + 2), 2.5, 3, glass)
-        for j in range(int(length / 6)):
-            p = a + t * j * 6
-            box(p + Z * 21, 1.38, 6, 44, plaster, t)
-    for s in [-1, 1]:
-        box(stadium(0, s * 91, 57), 265, 51, 1.8, white, u)
-        box(stadium(s * 110, 0, 57), 45, 131, 1.8, white, u)
-        screen(stadium(0, s * 109, 36), u * (-s), 56, 7, "M I A M I    G A R D E N S", white, teal)
-        for j in range(-11, 12):
-            span(stadium(11 * j, 65 * s, 56), stadium(11 * j, 116 * s, 56), 0.51, 2, steel)
-        for t in [-1, 1]:
-            p = stadium(t * 104, s * 94)
-            rod(p, p + Z * 99, 2.12, white, 12, 0.83)
-            for k in range(8):
-                a = k * pi / 4
-                q = p + Z * 58 + u * (32 * cos(a)) + v * (26 * sin(a))
-                rod(p + Z * 95, q, 0.17, chrome, 5)
-            box(p + Z * 24, 6.4, 6.4, 48, concrete, u)
-    for k in range(14):
-        j = k * 2 * pi / 14
-        p = stadium(95 * cos(j), 80 * sin(j), 57)
-        rod(p, p + Z * 0.72, 0.82, white)
-    flush("Hard Rock Stadium   •   canopy, masts and seating bowl")
-    group("09   /   Yacht club")
-    # Painted water surrounds the dry-docked boats at the western loop.
-    c = pt(-631, 266, 0.53)
-    ellipse(c, 81, 51, mint, 96)
-    for k in range(12):
-        a = (k - 5.5) * 0.26
-        yacht(-627 - 48 * cos(a), 266 + 23 * sin(a), az(pi + a), uniform(23, 31))
-    box(pt(-604, 266, 0.49), 82, 34, 0.75, sand)
-    for i in range(6):
-        for j in range(3):
-            p = pt(-635 + i * 11, 254 + j * 12, 1)
-            rod(p, p + Z * 3, 0.083, steel)
-            rod(p + Z * 3, p + Z * 4.25, 3.7, white if i % 2 else mint, 10, 0.01)
-            box(p - X * 2, 0.8, 2.51, 0.35, plaster)
-            box(p + X * 2, 0.8, 2.51, 0.35, plaster)
-    flush("Marina   •   dry dock and cabanas")
-    group("10   /   Beach Club and freeway")
-
-    # Original dark palm silhouettes painted on the large aqua runoffs.
-    def palm_paint(p, r):
-        for i in range(10):
-            d = az(i * pi / 5)
-            lateral = left(d)
-            for j in range(12):
-                q = p + d * (r * j / 12) + lateral * (r * 0.21 * (j / 12) ** 2) + Z * 0.017
-                for k in [-1, 1]:
-                    poly(
-                        [
-                            q,
-                            q + d * (0.095 * r),
-                            q + d * (0.19 * r) + lateral * k * 0.11 * r * sin(pi * j / 12),
-                        ],
-                        teal,
-                    )
-
-    for j in [1100, 1190, 1340, 1480, 1550, 1650]:
-        s = 1 if j < 1200 else -1
-        p = at(j, s * 30, -0.17)
-        ellipse(p, 24, 21, mint)
-        palm_paint(p, 18)
-    for i in [1100, 1160, 1210, 1390, 1440, 1520, 1580, 1640, 3110, 3450, 4840]:
-        stands(i, 1 if i not in [1100, 1160, 1210] else -1, 12, 39)
-    for a, b in [((568, -420), (635, -77)), ((635, -77), (768, 170)), ((768, 170), (895, 414))]:
-        bridge(pt(*a), pt(*b), 31, 12.4)
-    bridge(pt(805, -123), pt(562, 194), 14, 16.7)
-    for i in [647, 911, 1300, 2425, 2934, 4390, 5020]:
-        for k in range(7):
-            p = at(i + 10 * k, -23 if i != 2425 else 24, -0.25)
-            if nearest(p)[1] < 17:
-                continue
-            box(p, 9.5, 9.5, 6.1, plaster, heading(i))
-            rod(p + Z * 3, p + Z * 6.65, 7.18, white, 4, 0.42)
-    avenues(
-        [
-            (740, 1190, 18, 15, Palm),
-            (1360, 1780, -18, 13, Palm),
-            (1820, 2530, 20, 12, Palm),
-            (2510, 3080, -17, 14, Palm),
-            (3690, 4730, -16, 11, Pine),
-            (4930, 5220, 19, 14, Palm),
-        ]
-    )
-    flush("Flyovers and hospitality villages")
-    views = [
-        ("Stadium", pt(-530, 367, 222), pt(-134, 133, 26), 37),
-        ("Yacht Club", pt(-806, 303, 76), pt(-640, 264, 9), 30),
-        ("Miami Gardens", pt(207, -76, 117), pt(-137, 131, 18), 33),
-        ("Underpasses", at(3300, 0.2, 2.1), at(3329, 0, 3.7), 20),
-        ("Marina bend", at(1490, 0, 3.2), at(1523, -2, 3.5), 23),
-        ("Autodrome", pt(140, 1340, 975), pt(-14, 116, 1), 29),
-    ]
-    markers = [
-        (350, "Turn 1"),
-        (1200, "Esses"),
-        (1527, "Marina"),
-        (3065, "Beach"),
-        (3369, "Chicane"),
-        (4816, "Hairpin"),
-        (5150, "Stadium"),
-    ]
-    # Concourse, hospitality suites, car parks and access lanes around the bowl.
-    c = pt(-147, 131, 0)
-    box(stadium(0, 0, -0.52), 303, 261, 1.28, paving, u)
-    for s in [-1, 1]:
-        for j in range(-5, 6):
-            p = stadium(22 * j, 121 * s, 0.16)
-            if nearest(p)[1] < 20:
-                continue
-            plant(Palm, p, 1.4)
-            box(p + v * (4 * s), 19, 5, 0.2, sage, u)
-            for k in [-1, 1]:
-                q = p + u * k * 7 + v * (4 * s)
-                rod(q, q + Z * 6, 0.09, iron)
-                box(q + Z * 6, 1.1, 0.54, 0.13, white)
-        for j in [-1, 1]:
-            p = stadium(111 * j, 87 * s, 0)
-            rod(p, p + Z * 41, 13, concrete, 24)
-            for z in range(5, 42, 5):
-                rod(p + Z * z, p + Z * (z + 0.82), 16, white, 36)
-                rod(p + Z * (z + 0.82), p + Z * (z + 2.01), 15.61, teal, 36)
-    for k in range(14):
-        p = stadium(-95 + 15 * k, -122, 0.3)
-        if nearest(p)[1] < 17:
-            continue
-        box(p + Z * 4, 14, 12, 8, white, u)
-        box(p + Z * 5, 14.2, 12.3, 3.1, glass, u)
-        box(p + Z * 8.3, 15, 14, 0.65, white, u)
-    screen(stadium(0, -123, 18), u, 40, 15, "M I A M I", white, coral)
-    for i in [620, 800, 1030, 1310, 1690, 1930, 2350, 2510, 2860, 3690, 3980, 4470, 4670]:
-        for j in range(8):
-            p = at(i + j * 13, 30, -0.46)
-            if nearest(p)[1] < 21:
-                continue
-            box(p, 12, 17, 9, plaster, heading(i))
-            box(p + Z * 3.5, 12.3, 17.5, 2.9, glass, heading(i))
-            box(p + Z * 5.6, 13, 18, 0.54, white, heading(i))
-            plant(Palm, p + left(heading(i)) * 10, 1.35)
-    flush("Stadium concourses and suites")
-    for k, (x, y, angle, n, m) in enumerate(
-        [
-            (335, 135, 0.04, 33, 16),
-            (476, 64, 0.1, 17, 16),
-            (-483, 33, 0.15, 25, 16),
-            (-643, 12, 0.23, 27, 15),
-            (300, 576, 0.19, 43, 14),
-            (-490, 559, 0.12, 44, 12),
-            (-127, -349, 0.09, 45, 12),
-            (390, -318, 0.04, 28, 10),
-        ]
-    ):
-        a = az(angle)
-        b = left(a)
-        center = pt(x, y, 0.27)
-        box(center - Z * 0.47, n * 3.45 + 14, m * 8 + 8, 1.11, paving, a)
-        for i in range(n):
-            for j in range(m):
-                p = center + a * (i - n * 0.5) * 3.45 + b * ((j - m * 0.5) * 8 + (-1) ** j * 1.38)
-                if nearest(p)[1] < 16:
-                    continue
-                box(p + a * 1.7 + Z * 0.1, 0.12, 5.21, 0.036, white, a)
-                if rng.random() < 0.19:
-                    continue
-                col = choice([white, white, glass, red, black, steel, iron, blue])
-                box(p + Z * 0.66, 1.9, 4.5, 1.07, col, a)
-                box(p + Z * 1.28, 1.75, 2.44, 0.58, glass, a)
-                box(p + Z * 1.61, 1.71, 2.31, 0.096, col, a)
-        for i in range(n // 4):
-            plant(Palm, center + a * (i * 13 - n * 1.5) + b * (m * 4), 1.5)
-        flush("Parking   •   " + str(k))
-    views[3] = ("Freeway chicane", at(3375, 0, 2.3), at(3396, 0, 3.5), 19)
 
 if sg:
     group("08   /   Anderson Bridge and Fullerton")
@@ -1183,41 +961,6 @@ if ba:
     flush("Esplanade and tower square")
     views[2] = ("Maiden Tower", pt(-1290, 776, 31), pt(-1357, 726, 14), 37)
     views[4] = ("Old City climb", pt(-1289, 368, 81), pt(-1404, 437, 9), 32)
-if mi:
-    group("10B   /   Stadium campus")
-    # Keep the transport concourse within the grounds, clear of the race line.
-    for j in range(-9, 10):
-        p = stadium(j * 13, 127, 0.53)
-        if nearest(p)[1] > 20:
-            box(p, 13, 20, 0.32, concrete, u)
-            plant(Palm, p + v * 6, 1.6)
-    for i in range(620, 1090, 13):
-        p = at(i, 21, 0.43)
-        if nearest(p)[1] > 16:
-            plant(Palm, p, 1.35)
-    for i in range(3260, 3620, 8):
-        p = at(i, -23, -0.48)
-        if nearest(p)[1] > 16:
-            plant(Pine, p, 1.3)
-    for x, y in [(165, 149), (-445, 193), (-168, -98), (230, 261), (-623, 377)]:
-        p = pt(x, y, 0.24)
-        if nearest(p)[1] < 22:
-            continue
-        rod(p, p + Z * 23, 0.86, iron)
-        screen(p + Z * 21, u, 28, 13, "M I A M I", white, coral)
-    for j in range(35):
-        p = pt(206 + j * 9, 274, 0.43)
-        if nearest(p)[1] > 20:
-            box(p, 8.97, 43, 0.55, concrete)
-            plant(Palm, p + Y * 15, 1.24)
-            box(p, 8.6, 13, 4.6, glass)
-            rod(p + Z * 2.34, p + Z * 5.42, 6.83, white, 4, 0.08)
-    for j in range(16):
-        p = pt(-637 + 10 * j, 236, 0.97)
-        if nearest(p)[1] > 20:
-            plant(Palm, p, 1.26)
-    flush("Plazas and hospitality")
-    views[2] = ("Start straight", at(-117, 0, 5.3), at(13, 14, 10), 25)
 if lv:
     # Six beams at the starting gantry and a low LED canopy on the pit side.
     for i in range(-118, 127, 6):

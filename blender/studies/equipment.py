@@ -122,7 +122,7 @@ class Equipment:
         # Reject narrow shores, steep grades and previously reserved spaces.
         v = s.left(u)
         samples = [p] + [p + u * (width * i * 0.5) + v * (depth * j * 0.5) for i in (-1, 1) for j in (-1, 1)]
-        if any(self.venue.occupied(k, 0.38) for k in samples):
+        if any(not self.venue.road.outside(k, 0.46) or self.venue.occupied(k, 0.38) for k in samples):
             return False
         heights = [self.venue.floor(k) for k in samples]
         if min(heights) < -0.48 or max(heights) - min(heights) > 0.48:
@@ -141,7 +141,7 @@ class Equipment:
         if television:
             self.place(self.camera, p, u, 3.2, 2.84)
             return
-        if self.venue.occupied(p, 2.45):
+        if not road.outside(p, 2.45) or self.venue.occupied(p, 2.45):
             return
         p.z = self.venue.floor(p)
         if p.z < -0.31:

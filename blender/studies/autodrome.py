@@ -24,6 +24,7 @@ def landscape():
         carpark=s.mat("Service yard", "817f76"),
         path=s.mat("Access path", "a7a395"),
         street=s.mat("Access road", "565758"),
+        court=s.mat("Court", "4789a4"),
     )
     earth = s.mesh(
         "Landform",
@@ -35,6 +36,9 @@ def landscape():
     earth["support_layer"] = "terrain"
     base = ground_index([earth])
     s.sea.name = "Open sea"
+    if s.key == "Miami":
+        for surface, shade in ((turf, "427439"), (meadow, "4d793e"), (distant, "507541")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Suzuka":
         for surface, shade in (
             (turf, "60703b"),
@@ -324,9 +328,9 @@ def service_lane(r, start, finish, width=3.56, side=1, depth=12.1, taper=23):
     return lane
 
 
-def curbs(r, ranges, green, grid, count=20, pole=-1, finish=0):
+def curbs(r, ranges, green, grid, count=20, pole=-1, finish=0, colors=None):
     """Alternating kerb stones and outsides, white lines and a staggered grid."""
-    r.kerbs(ranges, (s.white, s.red))
+    r.kerbs(ranges, colors or (s.white, s.red))
     for d in (-1, 1):
         r.marking(0, s.N, lambda i: d * (r.limit(i, d) - 0.09), 0.158)
     for a, b, side, w in green:

@@ -229,7 +229,7 @@ class Park:
         for i in range(a, b, spacing):
             p = self.road.roadside(i, d, offset + s.uniform(-0.8, 0.8))
             p.z = self.venue.floor(p) - 0.035
-            if p.z < -0.46 or self.venue.occupied(p, 0.44):
+            if p.z < -0.46 or not self.road.outside(p, 1.1) or self.venue.occupied(p, 0.44):
                 continue
             name = s.choice(list(self.bush))
             reuse(self.bush[name], p, s.az(s.uniform(0, 2 * pi)), s.uniform(0.72, 1.61))

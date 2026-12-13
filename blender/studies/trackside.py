@@ -187,6 +187,12 @@ class Road:
     def roadside(self, i, side, shift=0, h=0):
         return self.at(i, side * (self.barrier(i, side) + shift), h)
 
+    def outside(self, p, margin):
+        """An offset from one straight can lie on the next one."""
+        i, distance = s.nearest(p)
+        side = 1 if (p - s.line[i]).dot(self.right[i]) > 0 else -1
+        return distance >= self.barrier(i, side) + margin
+
     def asphalt(self, pit, width):
         for i in range(self.n):
             s.poly(

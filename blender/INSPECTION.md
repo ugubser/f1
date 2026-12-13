@@ -61,6 +61,18 @@ node godot/tools/record.mjs 9496 "$work/suzuka-lap" --driver 4 --lap 51 --fps 30
 node godot/tests/registration.mjs
 ```
 
+## Rebuild Miami
+
+Use the [Miami survey notes](studies/MIAMI.md) and the [Florida map subset](studies/maps/README.md#miami). The driver view should clear the start of pit lane, the three Turnpike ramps and the parallel stretch behind Turn 19. In addition to the visibility rays, the inspector now checks local crowd geometry and the distance from plantings and equipment to either road.
+
+```bash
+node blender/studies/boards.mjs Miami
+python3 blender/produce.py Miami "$work/miami" --build --stills
+python3 blender/produce.py Miami "$work/miami-check" --capture
+node godot/tools/record.mjs 9507 "$work/miami-start" --shotlist blender/studies/reviews/Miami/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9507 "$work/miami-lap" --driver 81 --lap 43 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

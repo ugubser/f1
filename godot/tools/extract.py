@@ -121,7 +121,7 @@ def bake():
         convert([c.evaluate(i) for c in curves])
         for i in range(145, scene.frame_end + 1)
     ]
-    lengths = {"monaco": 3277, "vegas": 6155, "singapore": 4864, "baku": 5962, "miami": 5350}
+    lengths = {"monaco": 3277, "vegas": 6155, "singapore": 4864, "baku": 5962}
     assert len(cams) == 6 and len(path) == lengths.get(venue, scene.get("samples"))
     landmarks = sorted(
         (m.frame - 145, m.name) for m in scene.timeline_markers if m.frame > 145
@@ -322,7 +322,10 @@ def bake():
                         longitudinal = vertex // 8 + (section >= 2)
                     uv = np.column_stack((lateral, longitudinal)).astype("<f4")
                 limit = 0
-                if obj.name.startswith("Middle "):
+                if obj.type == "FONT" and obj.data.size > 2.5:
+                    # Roof signs remain legible from the aerial cameras.
+                    limit = 950
+                elif obj.name.startswith("Middle "):
                     limit = 250
                 elif obj.name.startswith(("Rail fixings", "Post fittings")):
                     limit = 120

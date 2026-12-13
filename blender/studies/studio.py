@@ -4,6 +4,7 @@ Run a study in a fresh Blender process. Geometry is batched until flush()
 and the selected survey supplies one station per metre, positive to the right.
 """
 
+from contextlib import contextmanager
 from pathlib import Path
 from math import sin, cos, pi, radians
 from random import Random
@@ -335,8 +336,8 @@ def cupola(c, r, m):
     rod(c + Z * r * 1.4, c + Z * r * 2.15, r * 0.16, bronze, 10, 0.03)
 
 
-def yacht(x, y, u, L):
-    stern = pt(x, y, -0.84)
+def yacht(x, y, u, L, waterline=-0.84):
+    stern = pt(x, y, waterline)
     v = left(u)
     W = L * uniform(0.177, 0.235)
     hull = choice([white, white, white, blue, slate])
@@ -486,9 +487,24 @@ def plant(kind, p, scale):
     return ob
 
 
+@contextmanager
+def local_mesh():
+    """Isolate reusable geometry from any unfinished world-space batch."""
+    global verts, faces, ids, slots
+    pending = verts, faces, ids, slots
+    verts, faces, ids, slots = [], [], [], {}
+    try:
+        yield
+        if verts:
+            raise ValueError("Unfinished local mesh")
+    finally:
+        verts, faces, ids, slots = pending
+
+
 def prototype(fn):
-    fn()
-    ob = flush(fn.__name__)
+    with local_mesh():
+        fn()
+        ob = flush(fn.__name__)
     geo = ob.data
     bpy.data.objects.remove(ob, do_unlink=True)
     return geo
@@ -514,7 +530,7 @@ def camera(frame, name, p, t, lens):
 
 
 # Map axes, lighting palette and modular details.
-sg, lv, mi, ba = [key == v for v in ("Singapore", "LasVegas", "Miami", "Baku")]
+sg, lv, ba = [key == v for v in ("Singapore", "LasVegas", "Baku")]
 tree = KDTree(N)
 for i, p in enumerate(line):
     tree.insert((p.x, p.y, 0), i)

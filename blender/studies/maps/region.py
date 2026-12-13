@@ -14,6 +14,7 @@ from extract import measurement
 SITES = {
     "Shanghai": ((121.21838, 31.336835), (-3100, -3000, 3800, 2450), (-660, -1300, 1200, 580)),
     "Suzuka": ((136.540283, 34.843344), (-3320, -2320, 2090, 2000), (-1910, -865, 630, 857)),
+    "Miami": ((-80.237371, 25.959092), (-2350, -1700, 2400, 1850), (-960, -400, 1070, 650)),
 }
 WIDTH = {
     "motorway": 11,
@@ -30,6 +31,16 @@ WIDTH = {
     "cycleway": 2.8,
     "path": 2,
     "track": 3,
+}
+
+# Preserve connected approach spans on both sides of each bridge.
+# Short pieces of a ramp sometimes lack an individual bridge tag.
+TURNPIKE = {
+    11105586, 39361892, 39361893, 39362012, 619748382,
+    1233167504, 619748375, 39361952, 39361954,
+    39374256, 39361975, 1309852911,
+    39361815, 619748403, 39361816, 1036406104, 519118997,
+    39360822, 39361802,
 }
 
 
@@ -67,6 +78,8 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if way.id in TURNPIKE:
+            features.setdefault("spans", []).append([way.id, pts])
         if street in WIDTH and t.get("tunnel") not in ("yes", "building_passage"):
             width = measurement(t.get("width", "")) or WIDTH[street]
             if near or width > 4:
@@ -78,6 +91,9 @@ def extract(source, origin, bounds, detail):
             if p.geom_type != "Polygon" or p.area < (10 if near else 100):
                 continue
             ring = list(p.simplify(0.17 if near else 0.9).exterior.coords)[:-1]
+            if near and t.get("leisure") == "pitch" and t.get("sport") in ("tennis", "american_football"):
+                features["pitches"].append([t.get("sport"), ring])
+                continue
             if near and t.get("leisure") == "bleachers":
                 features["structures"].append([way.id, "grandstand", measurement(t.get("height", "")), 0, ring])
                 continue

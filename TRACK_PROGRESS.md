@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G17 Suzuka.** Open the [comparison viewer](blender/studies/reviews/Suzuka/index.html), [standing restart](blender/studies/reviews/Suzuka/start.mp4), [Norris onboard](blender/studies/reviews/Suzuka/lap.mp4) or [Blender scene](blender/studies/output/Suzuka/Suzuka.blend). Use the [Mac launch instructions](godot/README.md#review-suzuka-on-mac) with version **0.12.0** or later. The next circuit is Miami.
+**Current review · G18 Miami.** Open the [comparison viewer](blender/studies/reviews/Miami/index.html), [race start](blender/studies/reviews/Miami/start.mp4), [Piastri onboard](blender/studies/reviews/Miami/lap.mp4) or [Blender scene](blender/studies/output/Miami/Miami.blend). Use the [Mac launch instructions](godot/README.md#review-miami-on-mac) with version **0.13.0** or later. The next circuit is Montreal.
 
 ## How each circuit advances
 
@@ -56,6 +56,19 @@ The [source notes](blender/studies/SUZUKA.md) include the [reference times](blen
 
 **Limits.** The April 2024 garage frontage, slopes, trees, bridge structure and amusement park are approximations shared between years. The recorded restart order supports estimated lateral placement only.
 
+## G18 · Miami
+
+The [source notes](blender/studies/MIAMI.md) include the [reference times](blender/studies/output/Miami/reference.csv) for 226 filmed positions. The [review](blender/studies/reviews/Miami/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Miami/start.mp4) and [Piastri onboard](blender/studies/reviews/Miami/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Miami/geometry.json) | 5,350 road and 730 pit stations. Verified eight canopy footings, 63 freeway piers, 48 crowd prototypes and 6,896 trackside props. |
+| [Godot](blender/studies/reviews/Miami/review.json) | 11,542 High frames at 1280 × 720 and 68,880 wheel contacts. No image flags or failed contacts. |
+| Replay | The 2024 grid straddles the control line with pole on the left. The replay and registration tests include all four seasons. |
+| Manual review | Corrected course-side planting across the parallel straights, isolated the crowd meshes from unfinished buildings, separated the North Beach stands and reframed the grid shot. |
+
+**Limits.** The club terraces, ramp grades, boats and signage use 2024 as the common reference. Structures are modelled from plans and public views. They do not reproduce every event-day installation.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -65,7 +78,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G15 | Melbourne | Reviewed on Mac |
 | G16 | Shanghai | [Complete · both surveys](blender/studies/reviews/Shanghai/index.html) |
 | G17 | Suzuka | [Complete](blender/studies/reviews/Suzuka/index.html) |
-| G18 | Miami | Refine the stadium, marina and hospitality |
+| G18 | Miami | [Complete](blender/studies/reviews/Miami/index.html) |
 | G19 | Montreal | Rebuild the islands, waterways and bridges |
 | G20 | Monaco | Refine the harbour, terrain and street façades |
 | G21 | Barcelona | Rebuild the terraces and Mediterranean landscape |

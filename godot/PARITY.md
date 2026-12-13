@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Miami in 0.13.0
+
+[Miami Gardens](../blender/studies/MIAMI.md) replaces the earlier stadium study. It adds the 19 named turns, an observed pit route, 37 garage bays, the yacht basin, Beach Club and three levels of ramp crossings. The 2024 layout is shared across the four replay seasons. The [viewer](../blender/studies/reviews/Miami/index.html) shows the grid launch and lap 43.
+
 ## Suzuka in 0.12.0
 
 [Suzuka](../blender/studies/SUZUKA.md) brings the total to eight Blender environments and 18 converted venues. The four reference laps cross both decks without changing level. Session 9496 starts with cars leaving the pits. The later standing restart uses the official restart order and measured stops for its optional grid offsets. A seek checks nine starters per side and excludes the two retired drivers.

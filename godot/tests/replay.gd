@@ -424,6 +424,11 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 9507:
+				check(
+					opening <= 92 or finish - 70 <= opening and opening < finish,
+					"Miami grid missed the split between T19 and T1"
+				)
 			elif key == 9673:
 				if number == 2:
 					check(
