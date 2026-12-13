@@ -125,11 +125,12 @@ func build_models(entries: Dictionary = {}, year := 2024):
 	contact.material = shade
 	var lineup := {}
 	if entries.is_empty():
-		# Offline tests of the five original studies.
+		# Offline studies can have substitutions or a vacant seat (zero).
 		for pair in TEAMS:
 			for seat in pair.split("-"):
 				var number: int = Venues.RACES[circuit].seats.get(int(seat), int(seat))
-				lineup[number] = [pair, str(number)]
+				if number > 0:
+					lineup[number] = [pair, str(number)]
 	else:
 		for n in entries:
 			var spec: Dictionary = catalog.get("%d/%s" % [year, entries[n].teamName], {})
@@ -351,21 +352,7 @@ func update():
 		previous_time = time
 		previous_sequence = motion.state.sequence
 		previous_window = motion.window_version
-		markers.clear()
-		stale.clear()
-		var lateral := {}
-		shown = 0
-		for n in motion.cars:
-			var sample: Dictionary = motion.sample(n, time)
-			if not sample.is_empty():
-				markers[n] = sample.xy
-				stale[n] = sample.stale
-				lateral[n] = sample.lateral
-		if native:
-			update_models(lateral)
-			screens.dirty = true
-		else:
-			shown = markers.size()
+		sample_field(time)
 	if native and screens.dirty:
 		for i in screens.count():
 			var car = models.get(driver(i))
@@ -385,6 +372,25 @@ func update():
 			elif not screens.fixed[i] and car and car.visible:
 				track(screens.cameras[i], car, screens.modes[i], i)
 		screens.render()
+
+
+# Both playback and offline review consume the same timestamped API samples.
+func sample_field(at_ms: float):
+	markers.clear()
+	stale.clear()
+	var lateral := {}
+	shown = 0
+	for n in motion.cars:
+		var sample: Dictionary = motion.sample(n, at_ms)
+		if not sample.is_empty():
+			markers[n] = sample.xy
+			stale[n] = sample.stale
+			lateral[n] = sample.lateral
+	if native:
+		update_models(lateral)
+		screens.dirty = true
+	else:
+		shown = markers.size()
 
 
 func update_models(lateral: Dictionary):

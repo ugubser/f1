@@ -1,0 +1,121 @@
+"""Run in Blender. Prove that actual geometry defects trigger the right checks."""
+
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Vector as V
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from inspection import Inspector, Rays
+
+
+def sheet(name, quads):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([p for q in quads for p in q], [], [range(i * 4, i * 4 + 4) for i in range(len(quads))])
+    ob = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def floor(x):
+    return [(x, -2, 0), (x, 2, 0), (x + 1, 2, 0), (x + 1, -2, 0)]
+
+
+def detections(scene, objects):
+    bpy.context.view_layer.update()
+    checks = Inspector(scene)
+    checks.feet(objects)
+    checks.enclosures(objects)
+    for obj in objects:
+        if "strip_lengths" in obj:
+            checks.seams(obj)
+    return checks.problems
+
+
+def check_supports(scene):
+    ground = sheet("Ground", [floor(0), floor(1)])
+    ground.location = (4, 3, 2)
+    ground["support_layer"] = "ground"
+    ground["strip_lengths"] = [2]
+    post = sheet("Tree", [floor(0)])
+    post.location = (4.2, 3, 2)
+    post["rest_on"] = "ground"
+    post["support_type"] = "roots"
+    post.data["footings"] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+    deck = sheet("Stand", [floor(0)])
+    deck["enclosure"] = [0.5, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 4.0]
+    deck.location = (13, 2, 2)
+    deck.rotation_euler.z = 0.18
+    rail = sheet("Fence", [[(-7, 0, 0), (-7, 0, 1), (7, 0, 1), (7, 0, 0)]])
+    rail.location = (13, -2, 0)
+    rail["barrier"] = True
+    things = [ground, post, deck, rail]
+    assert not detections(scene, things)
+    # The two ends of this segment are outside the deck. It crosses the middle.
+    rail.location.y = 2
+    post.location.z += 0.35
+    ground.data.vertices[4].co.x += 0.07
+    faults = detections(scene, things)
+    assert len(faults["roots"]) == 2 and len(faults["joints"]) == 1, faults
+    assert len(faults["barrier clearance"]) == 1, faults
+    post.location.z -= 0.95
+    assert len(detections(scene, things)["roots"]) == 2
+    post.location = (9, 3, 2)
+    assert len(detections(scene, things)["roots"]) == 2
+
+
+def check_rays(scene):
+    # The same mesh is instanced with different rotations and nonuniform scales
+    # across both positive and negative grid boundaries, with a large background.
+    bpy.ops.mesh.primitive_cube_add(size=2, location=(12.3, -13.01, 8))
+    cube = bpy.context.object
+    cube.scale = (0.95, 1.4, 0.48)
+    cube.rotation_euler = (0.2, 0.35, 0.6)
+    for p in [(-12, 12.4, 4), (11.65, -13.3, 4)]:
+        ob = cube.copy()
+        ob.location = p
+        ob.scale = (1.7, 0.64, 1.6)
+        ob.rotation_euler = (0.44, 0.53, 1.83)
+        scene.collection.objects.link(ob)
+    bpy.ops.mesh.primitive_plane_add(size=580, location=(0, 0, -1))
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    rays = Rays(scene, graph)
+    for target in [V((12.3, -13.01, 8)), V((-12, 12.4, 4)), V((-8.5, -13, 0)), V((11.65, -13.3, 4))]:
+        for delta in (V((0, 0, -24)), V((21, 0.76, -19)), V((16, 0, 0)), V((0, 0, 19))):
+            eye = target - delta * 0.6
+            for distance in (delta.length, 0.41):
+                cast = delta.normalized() * distance
+                obj, hit, normal = rays.cast(eye, cast)
+                yes, q, n, _, reference, _ = scene.ray_cast(graph, eye, cast.normalized(), distance=distance)
+                assert (obj is not None) == yes
+                if yes:
+                    assert obj == reference and (q - hit).length < 0.001, (obj, reference, q, hit)
+                    assert normal.dot(n) > 0.999
+    checks = Inspector(scene)
+    checks.rays = rays
+    checks.clear("blocked", V((-12, 12.4, 13)), V((-12, 12.4, 0)), 0)
+    assert len(checks.problems["blocked"]) == 1
+
+
+def check_joins(scene):
+    path = [V((i, 0, 0)) for i in range(35)]
+    pit = [V((i, 0.44, 0)) for i in range(10, 24)]
+    good = Inspector(scene)
+    good.joins(path, pit)
+    assert not good.problems
+    bad = Inspector(scene)
+    bad.joins(path, pit[::-1])
+    assert len(bad.problems["pit merges"]) == 2
+    pit[0].y = 5
+    other = Inspector(scene)
+    other.joins(path, pit)
+    assert len(other.problems["pit merges"]) == 1
+
+
+if __name__ == "__main__":
+    for case in (check_supports, check_rays, check_joins):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        case(bpy.context.scene)
+        print("OK", case.__name__)

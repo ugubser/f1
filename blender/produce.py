@@ -1,0 +1,180 @@
+"""Build a native city study or inspect an installed Blender circuit in Godot."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from review import combine, review
+
+ROOT = Path(__file__).resolve().parents[1]
+STUDIES = ROOT / "blender/studies"
+# The reference session also selects the offline study in the native viewer.
+STUDY = {
+    "Monaco": ("monaco", 9523),
+    "LasVegas": ("vegas", 9644),
+    "Singapore": ("singapore", 9606),
+    "Baku": ("baku", 9598),
+    "Miami": ("miami", 9507),
+}
+PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}
+
+
+def run(*command):
+    print("Running", *command, flush=True)
+    subprocess.run(command, cwd=ROOT, check=True)
+
+
+def build(name, folder, blender, godot, stills):
+    slug, _ = STUDY[name]
+    legacy = name in ("Singapore", "LasVegas", "Miami", "Baku")
+    source = STUDIES / ("build.py" if legacy else slug + ".py")
+    run("node", STUDIES / "survey.mjs", name)
+    run(sys.executable, STUDIES / "land.py", name)
+    native = folder / "native.blend"
+    args = ["--python-exit-code", "1", "-P"]
+    run(blender, "-b", "--factory-startup", *args, source, "--", "--native-base", folder, name)
+    for tool in ["godot/tools/extract.py", "godot/tools/director.py", "blender/inspection.py"]:
+        run(blender, "-b", native, *args, ROOT / tool, "--", folder)
+    target = ROOT / "godot/art" / slug
+    target.mkdir(exist_ok=True)
+    run(godot, "--headless", "--path", "godot", "--import")
+    run(
+        godot,
+        "--path",
+        "godot",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "tools/bake.gd",
+        "--",
+        folder / (slug + ".bin"),
+    )
+    for key in (slug, "road", "shots"):
+        shutil.copyfile(folder / (key + ".json"), target / (key + ".json"))
+    if stills:
+        run(
+            blender,
+            "-b",
+            native,
+            *args,
+            ROOT / "blender/monaco/render.py",
+            "--",
+            "80",
+            "40",
+            "1",
+            "25",
+            "49",
+            "73",
+            "97",
+            "121",
+        )
+
+
+def art_hash(study):
+    slug = STUDY[study][0]
+    directory = ROOT / "godot/art"
+    if slug != "monaco":
+        directory = directory / slug
+    files = sorted(directory.glob("*.scn")) + [directory / (name + ".json") for name in (slug, "shots", "road")]
+    key = hashlib.sha256()
+    for path in files:
+        with path.open("rb") as source:
+            key.update(hashlib.file_digest(source, "sha256").digest())
+    return key.hexdigest()
+
+
+def capture(args):
+    # Isolate the three long passes. A failed pass can be repeated without
+    # replacing another pass's images. A merged report requires matching inputs.
+    folder = args.folder
+    digest = art_hash(args.study)
+    for part, modes in PASSES.items():
+        if args.capture not in ("all", part):
+            continue
+        output = folder / (part + ".json")
+        output.unlink(missing_ok=True)
+        (folder / "inspection.json").unlink(missing_ok=True)
+        run(
+            args.godot,
+            "--path",
+            "godot",
+            "--audio-driver",
+            "Dummy",
+            "--resolution",
+            args.size,
+            "--disable-vsync",
+            "--script",
+            "tools/inspect.gd",
+            "--",
+            str(STUDY[args.study][1]),
+            folder,
+            str(args.stride),
+            modes,
+            str(args.quality),
+            output.name,
+        )
+        if not output.is_file():
+            raise RuntimeError("Missing report for " + part)
+        if art_hash(args.study) != digest:
+            raise ValueError("Circuit assets changed during capture")
+        report = json.loads(output.read_text())
+        report["art_hash"] = digest
+        output.write_text(json.dumps(report) + "\n")
+    if args.capture not in ("all", "assemble"):
+        return
+    reports = [json.loads((folder / (part + ".json")).read_text()) for part in PASSES]
+    manifest = combine(reports)
+    if manifest["art_hash"] != digest or manifest["venue"] != STUDY[args.study][1]:
+        raise ValueError("Inspection reports are stale or for a different venue")
+    (folder / "inspection.json").write_text(json.dumps(manifest) + "\n")
+    ref = STUDIES / "output" / args.study / "reference.csv"
+    result = review(folder, args.baseline, full=manifest["stride"] == 1, reference=ref if ref.exists() else None)
+    if result["wheel_defects"]:
+        raise SystemExit("The vehicle left the contact mesh")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("study", choices=STUDY)
+    parser.add_argument("folder", type=Path, help="Scratch directory for this build or inspection")
+    parser.add_argument(
+        "--build", action="store_true", help="Rebuild a city study and replace its local Godot art"
+    )
+    parser.add_argument(
+        "--stills", action="store_true", help="Render the six Blender review stills after building"
+    )
+    parser.add_argument(
+        "--capture",
+        nargs="?",
+        choices=["all", *PASSES, "assemble"],
+        const="all",
+        help="Inspect installed art, repeat one pass, or assemble and inspect existing passes",
+    )
+    parser.add_argument("--stride", type=int, default=1, help="One for complete coverage, larger for spot checks")
+    parser.add_argument("--quality", type=int, choices=[1, 2, 3], default=3)
+    parser.add_argument("--size", default="1280x720")
+    parser.add_argument("--baseline", type=Path, help="Compare with a previous capture of the same survey")
+    parser.add_argument("--godot", default=os.getenv("GODOT", "godot"))
+    parser.add_argument("--blender", default=os.getenv("BLENDER", "blender"))
+    args = parser.parse_args()
+    if not (args.build or args.capture) or args.stride < 1 or (args.stills and not args.build):
+        parser.error("Choose --build or --capture with positive stride. Stills require --build.")
+    if args.build and args.study == "Monaco":
+        parser.error("Monaco has a separate Fairmont build. See godot/README.md.")
+    args.folder = args.folder.resolve()
+    if args.baseline and args.folder == args.baseline.resolve():
+        parser.error("Use a different directory for the baseline")
+    args.folder.mkdir(parents=True, exist_ok=True)
+    if args.build:
+        build(args.study, args.folder, args.blender, args.godot, args.stills)
+    if args.capture:
+        capture(args)
+
+
+if __name__ == "__main__":
+    main()

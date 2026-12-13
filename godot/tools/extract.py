@@ -44,6 +44,9 @@ def write_array(f, data):
 # Quantized finish IDs for the close-up material, separate from glass and lamps.
 FINISH = {
     "Aggregate": 0.10,
+    "Apron": 0.10,
+    "Road marking": 0.55,
+    "Runoff paint": 0.55,
     "Limewash": 0.20,
     "Limestone": 0.35,
     "Paving": 0.40,
@@ -90,6 +93,7 @@ def bake():
     venue = scene.get("venue", "monaco")
     night = venue in ("vegas", "singapore")
     contact = []
+    aprons = []
     meshes = defaultdict(list)
     cameras = []
     for obj in scene.objects:
@@ -118,12 +122,17 @@ def bake():
         for i in range(145, scene.frame_end + 1)
     ]
     lengths = {"monaco": 3277, "vegas": 6155, "singapore": 4864, "baku": 5962, "miami": 5350}
-    assert len(cams) == 6 and len(path) == lengths[venue]
+    assert len(cams) == 6 and len(path) == lengths.get(venue, scene.get("samples"))
     landmarks = sorted(
         (m.frame - 145, m.name) for m in scene.timeline_markers if m.frame > 145
     )
     pit = np.array(scene["pit_line"]).reshape(-1, 3).round(4).tolist()
     metadata = {"cameras": cams, "path": path, "landmarks": landmarks, "pit": pit}
+    if "passing_width" in scene:
+        metadata["passing_width"] = scene["passing_width"]
+    if "service_bounds" in scene:
+        metadata["service_bounds"] = list(scene["service_bounds"])
+        metadata["service_offsets"] = list(scene["service_offsets"])
     if venue != "monaco":
         metadata["offset"] = list(scene["offset"])
         metadata["fit"] = list(scene["fit"])
@@ -156,7 +165,7 @@ def bake():
                 palette.append([*np.maximum(0, color) ** (1 / 2.2), kind])
             rgba = np.array(palette, dtype="<f4")[mid]
             pos = field(m.vertices, "co", 3, "<f4") @ axes.T
-            repeated = len(objects) > 1 and obj.type == "MESH"
+            repeated = (len(objects) > 1 or obj.get("instanced", False)) and obj.type == "MESH"
             if not repeated:
                 # Bake lettering into the same spatial batches as architecture.
                 transforms = np.asarray([pose(o) for o in objects], dtype="<f4")
@@ -193,6 +202,8 @@ def bake():
                 cells = np.zeros((len(points), 2), dtype=int)
             else:
                 span = 580 if obj.name in ("Distant city lights", "Distant districts") else 110
+                if scene.get("samples") and obj.name.startswith(("Distant districts", "Landform", "Access roads")):
+                    span = 540
                 cells = np.floor(centers[:, [0, 2]] / span).astype(int)
                 if obj.type == "FONT":
                     cells += 1000
@@ -205,6 +216,11 @@ def bake():
                 contact.extend(
                     points[np.isin(mid, ids)].astype(float).round(5).tolist()
                 )
+            if "contact_material" in obj:
+                # Select only the paved faces. Grass, painted dividers and
+                # gravel can share this mesh and must not lift the car.
+                ids = [i for i, mat in enumerate(m.materials) if mat.name == obj["contact_material"]]
+                aprons.extend(points[np.isin(mid, ids)].astype(float).round(5).tolist())
             fence = obj.name.startswith("Mesh fence")
             # Retain the same cell boundaries for all finishes.
             if not (
@@ -223,7 +239,9 @@ def bake():
                         if mtl.name.startswith("Foliage"):
                             finishes[i] = 0.50
                 for i, mat in enumerate(m.materials):
-                    if mat.name.startswith("Render "):
+                    if mat.name.startswith("Turf"):
+                        finishes[i] = 0.85
+                    elif mat.name.startswith("Render "):
                         finishes[i] = 0.20
                     elif obj.name.startswith("Kerb blocks") or (
                         road and mat.name == "Porcelain"
@@ -234,6 +252,7 @@ def bake():
                 detail = finishes[mid] > 0
                 rgba[detail, 3] = finishes[mid[detail]]
                 cells[detail, 0] += 2000
+                cells[finishes[mid] > 0.8, 0] += 2000
             # Drop tiny hidden components. Preserve road lines and lettering.
             keep = areas > (1e-6 if obj.type == "FONT" else 0.00015)
             if obj.type == "FONT":
@@ -279,6 +298,8 @@ def bake():
                     if obj.type == "FONT"
                     else "Seats"
                     if obj.get("distant_crowd")
+                    else "Turf"
+                    if cells[ids[0], 0] > 3900
                     else "Surfaces"
                     if cells[ids[0], 0] > 1900
                     else kind or "City"
@@ -321,6 +342,7 @@ def bake():
                     write_array(f, uv)
             evaluated.to_mesh_clear()
     assert len(contact) == 2 * (len(path) + len(pit) - 1), len(contact)
+    contact.extend(aprons)
     (dest / "road.json").write_text(json.dumps(contact, separators=(",", ":")) + "\n")
     print("Wrote", dest)
 

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit inspection</title>
+<style>
+*{box-sizing:border-box}
+body{background:#121619;color:#f1f3f2;font:15px system-ui;max-width:1840px;margin:0 auto;padding:16px}
+main{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(344px,100%),1fr))}
+a{color:#c3dbe6;text-decoration:none}a:hover{color:white}
+h1,h2{font-size:20px;font-weight:580}h2{grid-column:1/-1;text-transform:capitalize;margin:14px 0 0}
+a img{width:100%;aspect-ratio:16/9;object-fit:contain;display:block;margin-bottom:6px}
+b{color:#ff9874}
+button,input{font:inherit;color:inherit}button{padding:6px 12px;background:#25313b;border:1px solid #4a5e69;border-radius:5px;cursor:pointer}
+header{position:sticky;top:0;z-index:1;background:#121619;border-bottom:1px solid #3d494f;padding:8px 0}
+#pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+#pair[hidden],header[hidden]{display:none}#pair img,video{display:block;width:100%;max-height:36vh;object-fit:contain;background:black}
+#controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+output{color:#c3dbe6}#pair{margin-top:12px}
+</style>
+<h1>{{summary}}</h1>
+<header hidden>
+  <div id="controls">
+    <label>Compare with a local reference lap <input type="file" accept="video/*"></label>
+    <button id="back" disabled>Previous</button><button id="next" disabled>Next</button>
+    <output></output>
+  </div>
+  <div id="pair" hidden>
+    <video controls muted playsinline></video>
+    <img alt="Selected rendered station">
+  </div>
+</header>
+<main>{{cards}}</main>
+<script>
+const shots = Array.from(document.querySelectorAll('a[data-seconds]'));
+const pair = document.querySelector('#pair');
+const clip = pair.querySelector('video');
+const label = document.querySelector('output');
+const file = document.querySelector('input');
+let current = 0;
+document.querySelector('header').hidden = !shots.length;
+function compare(i) {
+  current = (i + shots.length) % shots.length;
+  const card = shots[current];
+  const when = Number(card.dataset.seconds);
+  clip.pause();
+  label.textContent = card.textContent.trim();
+  pair.querySelector('img').src = card.href;
+  if (when >= 0 && when <= clip.duration) clip.currentTime = when;
+  else label.textContent += ' · Outside reference duration';
+}
+clip.onloadedmetadata = () => {
+  pair.hidden = false;
+  for (const button of document.querySelectorAll('button')) button.disabled = false;
+  compare(current);
+};
+clip.onerror = () => { label.textContent = 'Cannot play this file. Choose another local video.'; };
+file.onchange = () => {
+  if (!file.files.length) return;
+  pair.hidden = true;
+  for (const button of document.querySelectorAll('button')) button.disabled = true;
+  if (clip.src) URL.revokeObjectURL(clip.src);
+  clip.src = URL.createObjectURL(file.files[0]);
+};
+document.querySelector('#back').onclick = () => compare(current - 1);
+document.querySelector('#next').onclick = () => compare(current + 1);
+shots.forEach((card, i) => card.onclick = event => {
+  if (pair.hidden || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  compare(i);
+});
+</script>
+</html>

@@ -1,0 +1,63 @@
+# Building and reviewing a circuit
+
+The production tools run locally. The checked-in scenes, stills and native viewer work without these tools. Use a separate scratch directory per build. Do not commit the API cache, raw video, exports, intermediate meshes or individual QA frames.
+
+## Inspect installed art
+
+Use Python 3.11+, NumPy, SciPy, Shapely 2.1+, Pillow, Node 22+ and the standard Godot 4.8 editor on a graphics display. Set `GODOT` and `BLENDER` to executable paths when necessary. The commands below start at the project root.
+
+```sh
+work=$(mktemp -d)
+godot --headless --path godot --import
+python3 blender/produce.py Melbourne "$work/quick" --capture --stride 65
+python3 blender/produce.py Melbourne "$work/full" --capture --baseline "$work/quick"
+```
+
+On macOS the editor is usually `/Applications/Godot.app/Contents/MacOS/Godot`. A Linux machine without an active desktop can run the Python command inside `xvfb-run -a -s '-screen 0 2048x1280x24'` with a working GPU driver. Headless Godot alone cannot render the tests.
+
+Open `index.html` in each output directory. Click an image for the original. Where a station index exists, choosing a matching local reference clip enables paired scrubbing. Click a timed card or use **Previous** and **Next**. The file stays on the machine. The offset belongs to the specific edit of the clip in the study notes. Automated checks find anomalies. Visual likeness still needs a person to compare the two images.
+
+- The default is 1280 × 720, High, one frame at every road and pit station. Allow roughly 4 GB for Melbourne. Use `--size`, `--quality 1|2|3` or `--stride` for a spot check.
+- The three passes are `--capture onboard`, `--capture chase` and `--capture views`. To retry one, use the same folder and settings, then `--capture assemble`. Reports include a hash of the scene and survey files. The assembler rejects mixed revisions, changed settings, mismatched contacts, duplicate modes and missing frames.
+- [inspect.gd](../godot/tools/inspect.gd) uses an offline car as a scale reference. Each station tests four wheel centres against the exported asphalt. Optional survey metadata adds passing offsets and pit box or parking positions. The threshold is 35 mm after suspension travel. This pass measures physical contact independently of a live race or the camera stride.
+- The onboard and chase lenses cover a lap. The other pass visits both ends of the pit lane, every broadcast cut, each marked turn from above and all presets. A turn marker on an older study may represent a sector. Compare camera counts with that study's notes.
+- [review.py](review.py) checks exposure, detail, frozen frames and abrupt changes using reduced images. Temporal comparisons only apply to continuous views with stride at most 3. It writes `review.json` and a local contact sheet. Flagged frames need visual review. A baseline compares common frames and lists the largest differences. It cannot establish geographic accuracy.
+
+## Rebuild the Melbourne study
+
+Install project packages with `npm ci`. Blender 4.5 LTS supplies its own Python environment. The system Python handles the map and survey. The distributed ODbL extract and panel atlas are already included. Refresh those separately using the [map instructions](studies/maps/README.md) and [lettering generator](studies/boards.mjs) if needed. The latter uses @napi-rs/canvas 0.1.80 with Liberation Sans and Liberation Serif. Build-time packages can be installed separately and supplied through `NODE_PATH`.
+
+```sh
+work=$(mktemp -d)
+python3 blender/produce.py Melbourne "$work" --build --stills
+python3 blender/produce.py Melbourne "$work/check" --capture
+```
+
+**Build writes the local Godot artwork.** It reads historical OpenF1 data through the existing history service and cache, generates the survey, terrain and reference index, then creates `native.blend`, extracts the road and meshes, computes broadcast cuts and runs [inspection.py](inspection.py). The geometry check precedes installation. Godot bakes compressed districts and props. Review the packed scene, six Cycles PNGs, geometry and frame reports together. Copy approved source scenes and stills to `studies/output/<name>/` and the compact checks to `studies/reviews/<name>/`. Keep the intermediate files in the scratch directory.
+
+Blender checks the spacing and seams of strips, transformed support points on the appropriate terrain or deck, barrier clearance against oriented spectator enclosures, camera bindings, packed images, fore and overhead clearance, chase views and three director rays per station. It checks pit joins on measured studies. The [ray index](rays.py) shares one local bounding volume hierarchy per mesh and indexes transformed instances spatially. The checks use the static survey frame and authored support points. Unlabelled geometry and motion beyond those tests still need review.
+
+## Review a real race
+
+The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.
+
+```sh
+node godot/tools/record.mjs 9488 "$work/lap" --driver 16 --lap 56
+node godot/tools/record.mjs 9488 "$work/start" --shotlist blender/studies/reviews/Melbourne/start.json --fps 30 --size 1280x720
+ffmpeg -framerate 60 -i "$work/lap/race-%05d.jpg" -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart "$work/lap.mp4"
+```
+
+These are silent renders. Use a new directory per take to avoid mixing numbered frames. The frame clock resamples API coverage at the requested rate. The scheduled inspection tour has a different purpose and moves one station per frame.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s blender -v
+blender -b --factory-startup --python-exit-code 1 -P blender/tests/inspection_fixture.py
+node godot/tests/registration.mjs
+F1_TEST_SEASONS=1 node godot/tests/replay.mjs
+npm test
+npm run test:lines
+```
+
+Use the [Godot graphics checks](../godot/README.md#test-replay-and-rebuild-the-cars) as well. The Blender fixture deliberately displaces objects and breaks joins. A clean render alone cannot prove the detector would catch these mistakes.

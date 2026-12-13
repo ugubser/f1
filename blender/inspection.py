@@ -1,0 +1,202 @@
+"""Inspect the saved Blender scene, including instances and the exported director.
+
+Run with Blender 4.5 after extract.py and director.py, passing the work directory
+after --. Always write the JSON report before failing on a geometric defect.
+"""
+
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Vector as V
+from mathutils.bvhtree import BVHTree
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rays import Rays
+
+UP = V((0, 0, 1))
+
+
+def vector(point):
+    return V((point[0], -point[2], point[1]))
+
+
+class Inspector:
+    def __init__(self, scene):
+        self.scene = scene
+        self.counts = Counter()
+        self.problems = defaultdict(list)
+        self.graph = bpy.context.evaluated_depsgraph_get()
+
+    def test(self, name, ok, detail):
+        self.counts[name] += 1
+        if not ok:
+            self.problems[name].append(detail)
+
+    def clear(self, name, a, b, location):
+        obj, _, _ = self.rays.cast(a, b - a)
+        self.test(name, obj is None, [location, obj.name if obj else ""])
+
+    def feet(self, objects):
+        # Compare each actual planted instance / authored footing with the
+        # corresponding transformed deck or terrain, ignoring the asset itself.
+        layers = defaultdict(list)
+        for obj in objects:
+            if kind := obj.get("support_layer"):
+                layers[kind].append(obj)
+        surfaces = {}
+        for kind, meshes in layers.items():
+            verts, faces = [], []
+            for obj in meshes:
+                start = len(verts)
+                verts.extend(obj.matrix_world @ v.co for v in obj.data.vertices)
+                faces.extend([start + j for j in f.vertices] for f in obj.data.polygons)
+            surfaces[kind] = BVHTree.FromPolygons(verts, faces)
+        for obj in objects:
+            if not (layer := obj.get("rest_on")):
+                continue
+            points = obj.data.get("footings", [0, 0, 0])
+            for i in range(0, len(points), 3):
+                p = obj.matrix_world @ V(points[i : i + 3])
+                above, below = obj.get("tolerance", (0.055, 0.35))
+                hit = surfaces[layer].ray_cast(p + UP * (below + 0.02), -UP, below + above + 0.04)[0]
+                gap = p.z - hit.z if hit is not None else None
+                self.test(
+                    obj["support_type"],
+                    gap is not None and -below <= gap <= above,
+                    [obj.name, *[round(v, 2) for v in p], gap],
+                )
+
+    def seams(self, obj):
+        """Each strip contains disjoint quads with their two ends across the width."""
+        start = 0
+        mesh = obj.data
+        for length in obj["strip_lengths"]:
+            closed = length < 0
+            n = abs(length)
+            for k in range(n if closed else n - 1):
+                a = mesh.polygons[start + k].vertices
+                b = mesh.polygons[start + (k + 1) % n].vertices
+                error = max((mesh.vertices[a[x]].co - mesh.vertices[b[y]].co).length for x, y in [(3, 0), (2, 1)])
+                self.test("joints", error < 0.002, [obj.name, start + k, round(error, 4)])
+            start += n
+        self.test("strips", start == len(mesh.polygons), obj.name)
+
+    def enclosures(self, objects):
+        """Check each surveyed guard segment against the occupied stands in plan.
+
+        A projection on the normal of the segment and both deck axes is a
+        separating-axis test. Include a 45 cm allowance for the wall returns.
+        """
+        fences = [ob for ob in objects if ob.get("barrier")]
+        decks = [ob for ob in objects if ob.get("enclosure")]
+        for barrier in fences:
+            points = np.array([barrier.matrix_world @ v.co for v in barrier.data.vertices])[:, :2]
+            segments = points[[[p.vertices[0], p.vertices[3]] for p in barrier.data.polygons]]
+            for obj in decks:
+                values = obj["enclosure"]
+                center = obj.matrix_world @ V(values[:3])
+                u = V(values[3:6])
+                axes = obj.matrix_world.to_3x3()
+                basis = np.array([axes @ u, axes @ UP.cross(u)])[:, :2]
+                scale = np.linalg.norm(basis, axis=1)
+                half = np.asarray(values[6:]) * scale * 0.5 + 0.45
+                local = (segments - center[:2]) @ (basis / scale[:, None]).T
+                mid = local.mean(axis=1)
+                edge = (local[:, 1] - local[:, 0]) * 0.5
+                along = np.all(abs(mid) <= half + abs(edge), axis=1)
+                normals = edge[:, ::-1] * [1, -1]
+                across = abs((mid * normals).sum(axis=1)) <= abs(normals) @ half
+                overlap = np.flatnonzero(along & across)
+                self.test("barrier clearance", not len(overlap), [obj.name, barrier.name, overlap[:12].tolist()])
+
+    def joins(self, path, pit):
+        """Both merges must lie on the main ribbon and run with traffic."""
+        for i, tip, along in [(0, pit[0], pit[3] - pit[0]), (-1, pit[-1], pit[-1] - pit[-4])]:
+            nearest = min(range(len(path)), key=lambda j: (path[j] - tip).length_squared)
+            tangent = (path[(nearest + 3) % len(path)] - path[nearest - 3]).normalized()
+            dist = (path[nearest] - tip).length
+            heading = tangent.dot(along.normalized())
+            self.test("pit merges", dist < 3.2 and heading > 0.65, [i, nearest, dist, heading])
+
+    def track(self, road, pit, eyes):
+        # Match the engine's chassis orientation, including the wrap and pit endpoints.
+        width = 1.1 if pit else self.scene.get("passing_width", 3.2)
+        target = 1 if pit else 2.4
+        name = "pit" if pit else "lap"
+        for i, p in enumerate(road):
+            if pit:
+                u = (road[min(i + 3, len(road) - 1)] - road[max(0, i - 3)]).normalized()
+            else:
+                u = (road[(i + 3) % len(road)] - road[i - 3]).normalized()
+            side = u.cross(UP).normalized()
+            # Legacy pit splines are sampled by chord, with shorter steps at
+            # clamped endpoints. The main survey is sampled by arc length.
+            if not pit or i:
+                stride = (p - road[i - 1]).length
+                self.test("station spacing", (0.05 if pit else 0.68) < stride < 1.22, [name, i, stride])
+            for k in (-1, 0, 1):
+                q = p + side * (k * width) + UP * 1.42
+                obj, spot, normal = self.rays.cast(q, -UP * 1.8)
+                ok = obj and abs(spot.z - p.z) < 0.13 and abs(normal.z) > 0.85
+                self.test(name + " surface", ok, [i, k, obj.name if obj else "void"])
+                self.clear(name + " headroom", q, q + UP * 2.88, [i, k])
+                self.clear(name + " forward", q, q + u * 1.25, [i, k])
+                self.clear(name + " director", eyes[i], p + side * (k * target) + UP * 0.64, [i, k])
+            self.clear(name + " chase", p - u * 8.8 + UP * 3.03, p + UP * 0.6, i)
+
+    def check(self, folder):
+        s = self.scene
+        venue = s.get("venue", "monaco")
+        data = json.loads((folder / (venue + ".json")).read_text())
+        shots = json.loads((folder / "shots.json").read_text())
+        eyes = [vector(point) for length, *point in shots for _ in range(length)]
+        for n in range(7):
+            s.frame_set(1 + 24 * n)
+            self.test("camera bindings", s.camera.name.startswith(f"{n + 1:02}"), s.camera.name)
+        self.test("camera count", len([m for m in s.timeline_markers if m.camera]) == 7, "timeline")
+        self.test("duration", s.frame_end == len(data["path"]) + 144, s.frame_end)
+        for im in bpy.data.images:
+            self.test("packed", im.source != "FILE" or not im.filepath or im.packed_file is not None, im.name)
+        s.frame_set(1)
+        objects = [o for o in s.objects if o.type == "MESH"]
+        self.rays = Rays(s, self.graph)
+        self.feet(objects)
+        self.enclosures(objects)
+        for obj in objects:
+            if "strip_lengths" in obj:
+                self.seams(obj)
+        print("Foundations and seams", dict(self.counts), flush=True)
+        path = [vector(p) - UP * 1.42 for p in data["path"]]
+        pit = [vector(p) for p in data["pit"]]
+        if len(eyes) != len(path) + len(pit):
+            raise ValueError("Director duration does not cover the lap and pit road")
+        self.track(path, False, eyes)
+        if pit:
+            if s.get("samples"):
+                self.joins(path, pit)
+            self.track(pit, True, eyes[len(path) :])
+        report = dict(
+            venue=venue,
+            stations=len(path),
+            pit=len(pit),
+            cameras=len(shots),
+            objects=len(objects),
+            mesh_faces=sum(len(m.polygons) for m in bpy.data.meshes),
+            checks=self.counts,
+            defects=self.problems,
+        )
+        (folder / "geometry.json").write_text(json.dumps(report, indent=2) + "\n")
+        print("Inspected", venue, dict(self.counts))
+        for name, cases in self.problems.items():
+            print(name, len(cases), cases[:8])
+        if self.problems:
+            raise ValueError("Geometry inspection failed. See geometry.json.")
+
+
+if __name__ == "__main__":
+    Inspector(bpy.context.scene).check(Path(sys.argv[-1]))

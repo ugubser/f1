@@ -16,11 +16,14 @@ scene = bpy.context.scene
 graph = bpy.context.evaluated_depsgraph_get()
 up = Vector((0, 0, 1))
 shots = []
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "blender"))
+from rays import Rays
+
+rays = Rays(scene, graph)
 
 
 def clear(eye, point):
-    delta = point - eye
-    return not scene.ray_cast(graph, eye, delta.normalized(), distance=delta.length)[0]
+    return rays.cast(eye, point - eye)[0] is None
 
 
 def direct(path, offset, width):
@@ -45,7 +48,7 @@ def direct(path, offset, width):
                 break
             anchor = min(len(road) - 1, start + int((end - start) * 0.8))
             tunnel = venue == "monaco" and offset > 0 and 1440 <= anchor <= 1830
-            edge = {"vegas": 6.75, "singapore": 5.7, "miami": 6.45, "baku": 3.54}.get(venue, 4.63) if offset else 1.91
+            edge = {"vegas": 6.75, "singapore": 5.7, "miami": 6.45, "baku": 3.54, "melbourne": 5.75}.get(venue, 4.63) if offset else 1.91
             for dx, height in [
                 (side * edge, 3.74),
                 (-side * edge, 4.04),
