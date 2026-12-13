@@ -18,7 +18,11 @@ export function offsetAt(plan, t) {
   const i = upperBound(plan, t, (segment) => segment.begin) - 1;
   if (i < 0) return 0;
   const {begin, full, release, end, offset, grid, launch} = plan[i];
-  if (grid && t < launch + 3200) {
+  if (grid && (plan[i].align == null || t >= plan[i].align) && t < launch + 3200) {
+    if (plan[i].align != null && t < plan[i].align + RAMP) {
+      const {align, approach} = plan[i];
+      return approach + (grid - approach) * ease(clamp((t - align) / RAMP));
+    }
     return grid + (offset - grid) * ease(clamp((t - launch - 900) / 2300));
   }
   if (t >= end) return 0;
@@ -143,8 +147,68 @@ function parked(rows, path, start, road) {
   return null;
 }
 
+// Some sessions begin at the red-flag pit release. A recorded restart
+// order plus an explicit instruction and a group launch are all required.
+// Work only on the optional historical presentation plan, in decimetres.
+function standingRestart({events, start, geometry, points}) {
+  const signal = events?.find((e) =>
+    e.kind === 'control' && e.message === 'STANDING START PROCEDURE' &&
+    e.time >= start && e.time < start + 180000
+  );
+  if (!signal || !geometry?.points?.length) return;
+  const prefix = 'ORDER FOR RESTART:';
+  const order = events.findLast((e) =>
+    e.kind === 'control' && e.time <= signal.time && e.message?.startsWith(prefix)
+  );
+  if (!order || order.time < start - 3600000) return;
+  const numbers = order.message.slice(prefix.length).split(',').map(Number);
+  if (new Set(numbers).size !== numbers.length || numbers.some((n) => !Number.isInteger(n) || n < 1)) return;
+  const out = [];
+  for (const [slot, n] of numbers.entries()) {
+    const rows = points.get(n);
+    if (!rows) continue;
+    let stop, first;
+    for (let k = upperBound(rows, signal.time); k < rows.length; k++) {
+      const [t, x, y] = rows[k];
+      if (t > signal.time + 360000) break;
+      if (!stop || t - rows[k - 1][0] > 1000) {
+        stop = rows[k];
+        first = k;
+      }
+      if (Math.hypot(x - stop[1], y - stop[2]) <= 12) continue;
+      if (t - stop[0] >= 4000 && distanceToPath(geometry.points, x, y) < TRACK_RADIUS) {
+        const j = upperBound(rows, t + 2000) - 1;
+        const after = rows[j];
+        if (after[0] - t > 1000 && Math.hypot(after[1] - x, after[2] - y) > 100 &&
+            rows.slice(k + 1, j + 1).every((r, i) => r[0] - rows[k + i][0] <= 1000)) {
+          // Ease each car into its own box while approaching the stop.
+          // The front row can be stationary for a minute before the last row arrives.
+          // A short dropout may separate identical parked readings. The final
+          // stop and launch above must still be contiguous. Never add samples.
+          let arrival = first;
+          while (arrival > 0 && rows[arrival][0] - rows[arrival - 1][0] < 2000) {
+            const prev = rows[arrival - 1];
+            if (prev[0] < signal.time || Math.hypot(prev[1] - stop[1], prev[2] - stop[2]) > 12) break;
+            arrival--;
+          }
+          const align = Math.max(signal.time, rows[arrival][0] - RAMP);
+          out.push({n, place: slot + 1, align, t, x, y});
+        }
+      }
+      first = k;
+      stop = rows[k];
+    }
+  }
+  for (const lead of out) {
+    const group = out.filter((c) => Math.abs(c.t - lead.t) <= 1800 && Math.hypot(c.x - lead.x, c.y - lead.y) < 2050);
+    const slots = new Map(group.map((c) => [c.n, c]));
+    if (slots.size >= 10) return {launch: Math.min(...group.map((c) => c.t)) - 400, slots};
+  }
+}
+
 export async function estimatedLines(dataset, pits) {
   const {points, positions, start, end} = dataset;
+  const restart = standingRestart(dataset);
   const pitPath = dataset.geometry?.pitLane?.points.map((p) => [0, ...p]) || [];
   // Assume the outside of the first bend for the pole side. Pole side
   // and driving lines are always illustrative. A pit starter stays in lane.
@@ -171,7 +235,7 @@ export async function estimatedLines(dataset, pits) {
         startSample &&
         start - startSample[0] <= 1000 &&
         (!dataset.geometry?.points?.length || distanceToPath(dataset.geometry.points, startSample[1], startSample[2]) < TRACK_RADIUS);
-      if (onGrid && Number.isInteger(grid) && grid >= 1 && grid <= 22) {
+      if (!restart && onGrid && Number.isInteger(grid) && grid >= 1 && grid <= 22) {
         slots.push({
           first: start - 1000,
           last: start + 3600,
@@ -191,7 +255,8 @@ export async function estimatedLines(dataset, pits) {
         }
         if (exit > start) stops.unshift({entry: start, exit});
       }
-      return {n, rows, stops, plan, slots, index: upperBound(rows, start) - 1, stop: 0, run: 0, valid: false};
+      const staging = restart?.slots.get(n);
+      return {n, rows, stops, plan, slots, staging, index: upperBound(rows, start) - 1, stop: 0, run: 0, valid: false};
     });
   // Some races (Melbourne 2023) lack a pit trace or a timed stop during
   // a red flag. A queue far from the recorded lap cannot be a passing pack.
@@ -213,7 +278,11 @@ export async function estimatedLines(dataset, pits) {
         b = rows[c.index + 1];
       const valid = a && b && b[0] > a[0] && b[0] - a[0] <= 1000 && !(c.stops[c.stop]?.entry <= t);
       if (!valid) {
-        if (c.valid) c.run++;
+        // Repeated, identical parked readings on either side of a short
+        // dropout share the same box. Splitting that slot would allow the
+        // first passing manoeuvre to overlap the stationary grid on seek.
+        const staged = restart && t < restart.launch && c.slots.at(-1)?.align != null;
+        if (c.valid && !staged) c.run++;
         c.valid = false;
         continue;
       }
@@ -224,6 +293,14 @@ export async function estimatedLines(dataset, pits) {
       c.dy = b[2] - a[2];
       c.x = a[1] + f * c.dx;
       c.y = a[2] + f * c.dy;
+      if (c.staging && t >= c.staging.align) {
+        const slot = encounter(c, t, false);
+        slot.align = t;
+        slot.launch = restart.launch;
+        slot.last = restart.launch + 3600;
+        slot.grid = Boolean(c.staging.place % 2) === poleRight ? GRID : -GRID;
+        c.staging = null;
+      }
     }
     for (let i = 0; i < cars.length; i++) {
       const a = cars[i];
@@ -236,12 +313,15 @@ export async function estimatedLines(dataset, pits) {
         // 5.6 m body plus margin for samples between scan instants.
         if (dx * dx + dy * dy > 74 * 74) continue;
         if (!onCircuit(a) || !onCircuit(b)) continue;
+        // The two Suzuka decks overlap in plan. Cars traversing them in
+        // different directions are not a passing pair. Z varies by season.
+        if (dataset.session?.circuit_key === 46 && a.dx * b.dx + a.dy * b.dy < 0) continue;
         const behind = dx * (a.dx + b.dx) + dy * (a.dy + b.dy) > 0;
         const A = encounter(a, t, behind),
           B = encounter(b, t, !behind);
         let proximity = A.peers.get(B);
         if (!proximity) {
-          proximity = {weight: 0, launch: t - start < 3200 && Boolean(A.grid && B.grid)};
+          proximity = {weight: 0, launch: t - (A.launch ?? start) < 3200 && Boolean(A.grid && B.grid)};
           A.peers.set(B, proximity);
           B.peers.set(A, proximity);
         }
@@ -251,11 +331,17 @@ export async function estimatedLines(dataset, pits) {
   }
   assign(cars.flatMap((c) => c.slots));
   for (const c of cars) {
-    for (const {first, last, offset, grid} of c.slots) {
+    for (const {first, last, offset, grid, align, launch = start} of c.slots) {
       if (!offset && !grid) continue;
       const full = first - HOLD,
         release = last + HOLD;
-      c.plan.push({begin: full - RAMP, full, release, end: release + RAMP, offset, grid, launch: start});
+      const segment = {begin: full - RAMP, full, release, end: release + RAMP, offset, grid, launch};
+      if (align != null) {
+        segment.align = align;
+        segment.approach = first < align ? offset : 0;
+        if (first === align) segment.begin = align;
+      }
+      c.plan.push(segment);
     }
     c.plan.sort((a, b) => a.begin - b.begin);
   }

@@ -49,6 +49,18 @@ python3 blender/produce.py Shanghai2026 "$work/alternate" --capture
 
 One build creates the physical scene and the two different paths. Each capture uses its own full pass. The second has no pit road or service offsets. The [scene notes](studies/SHANGHAI.md) cover the reference timing and the join at pit entry.
 
+## Rebuild Suzuka
+
+Use Noto Sans CJK JP when regenerating the [event lettering](studies/boards.mjs). The [survey notes](studies/SUZUKA.md) include the clock alignment, the two decks of the crossover and the separate standing restart. The latter is 218 seconds into the available recording. Run the [season registration test](../godot/tests/registration.gd) to check the lower and upper approaches in every available year.
+
+```bash
+python3 blender/produce.py Suzuka "$work/suzuka" --build --stills
+python3 blender/produce.py Suzuka "$work/suzuka-check" --capture
+node godot/tools/record.mjs 9496 "$work/suzuka-start" --shotlist blender/studies/reviews/Suzuka/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9496 "$work/suzuka-lap" --driver 4 --lap 51 --fps 30 --size 1280x720
+node godot/tests/registration.mjs
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

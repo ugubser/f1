@@ -397,7 +397,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
@@ -434,6 +434,11 @@ func run():
 						opening <= 155 or finish - 30 <= opening and opening < finish,
 						"Off the Shanghai grid at %d" % opening
 					)
+			elif key == 9496:
+				if number in [3, 23]:
+					check(opening > 1000 and opening < 1160, "Retired car on the restart grid")
+				else:
+					check(opening >= finish, "Suzuka restart should begin in the pit lane")
 			elif key == 9598 and number in [31, 44]:
 				check(opening >= finish, "Baku pit starter moved onto grid")
 			else:
@@ -441,6 +446,18 @@ func run():
 					opening < finish and mini(opening, finish - opening) < 150,
 					"Incorrect grid projection %d at %d" % [number, key]
 				)
+		if key == 9496:
+			await api.command({"action": "seek", "time": motion.state.playback.start + 219000})
+			await wait_for_state()
+			var sides := [0, 0]
+			for n in race.models:
+				var offset: float = motion.sample(n, race.time).lateral
+				if n in [3, 23]:
+					check(is_zero_approx(offset), "Retired car given a restart slot")
+				else:
+					check(absf(absf(offset) - 2.75) < .02, "Missing standing restart grid")
+					sides[0 if offset < 0 else 1] += 1
+			check(sides == [9, 9], "Wrong restart lanes")
 		var driver := 50 if key == 9598 else (43 if key == 9606 else 4)
 		viewer.act("driver/%d" % driver)
 		await wait_for_state()

@@ -12,6 +12,7 @@ import numpy as np
 
 from review import analyze, coverage_checks, combine, review
 from studies.cover import GroundCover
+from studies.relief import Crossing, Ponds, terraces
 from studies.reference import inspection_points, reference_times, second_survey, service_road
 
 
@@ -49,6 +50,43 @@ class AlignmentTests(unittest.TestCase):
         pit = np.asarray(service_road(source, self.line))
         np.testing.assert_allclose(pit[[0, -1], :2], source[[0, -1], :2], atol=0.0001)
         self.assertLess(abs(pit[:, 2]).max(), 0.32)
+
+    def test_sloping_pit_preserves_both_attachments(self):
+        line = np.array([[i, 0, i * 0.05] for i in range(51)])
+        pit = np.asarray(service_road(line[::10], line, pin_ends=True))
+        np.testing.assert_allclose(pit[[0, -1], 2], line[[0, -1], 2] + 0.008)
+        self.assertTrue((np.diff(pit[:, 2]) > 0).all())
+
+
+class ReliefTests(unittest.TestCase):
+    def test_cutting_below_bridge_and_reject_implausible_clearance(self):
+        line = np.array([[i - 110, 0.0, 2.0] for i in range(210)] + [[0.0, 0.0, 8.0]])
+        ground = np.array([8.0, 8.0, 8.0])
+        crossing = Crossing(line, 110, 210, 10)
+        crossing.cutting(np.array([[0.0, 0.0], [3.0, 13.0], [92.0, 0.0]]), ground)
+        np.testing.assert_allclose(ground, [1.66, 3.55, 8.0])
+        line[-1, 2] -= 1.0
+        with self.assertRaises(ValueError):
+            Crossing(line, 110, 210, 10)
+
+    def test_separate_basin_levels_preserve_road(self):
+        coast = box(0, 0, 12, 12).union(box(22, 0, 34, 12))
+        ponds = Ponds(coast, lambda p: np.where(p[:, 0] > 15, 18.0, 4.0))
+        self.assertEqual(sorted(ponds.levels), [3.04, 17.04])
+        ground = np.full(4, 21.0)
+        ponds.banks(
+            np.array([[1.0, 1.0], [23.0, 1.0], [23.0, 1.0], [80.0, 80.0]]),
+            ground,
+            np.array([20.0, 20.0, 9.0, 30.0]),
+        )
+        np.testing.assert_allclose(ground, [2.48, 16.48, 21.0, 21.0])
+
+    def test_banks_taper_outside_only(self):
+        line = np.array([[i, 0.0] for i in range(140)])
+        i = np.array([20, 70, 70, 70])
+        points = line[i] + np.array([[0, 35], [0, 35], [0, -35], [0, 10]])
+        h = terraces(points, line, np.abs(points[:, 1]), i, [(10, 130, 1, 15, 5, 20)])
+        np.testing.assert_allclose(h, [50 / 47, 5.0, 0.0, 0.0])
 
 
 class SurveyTests(unittest.TestCase):

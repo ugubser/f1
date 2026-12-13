@@ -1,11 +1,17 @@
 // Original vector lettering and shapes. Never use pixels from race footage.
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
-import melbourne from '../../public/circuits/10.js';
-import shanghai from '../../public/circuits/49.js';
 const study = process.argv[2] ?? 'Melbourne';
-if (!['Melbourne', 'Shanghai'].includes(study)) throw Error('Unknown event artwork');
+const editions = {
+  Melbourne: [10, 'AUSTRALIAN', '#AusGP', 'ALBERT  PARK'],
+  Shanghai: [49, 'CHINESE', '#ChineseGP', '上 海 国 际 赛 车 场'],
+  Suzuka: [46, 'JAPANESE', '#JapaneseGP', '鈴 鹿 サ ー キ ッ ト'],
+};
+if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
+const [id, event, hashtag, localName] = editions[study];
+const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
-const event = china ? 'CHINESE' : 'AUSTRALIAN';
+const japan = study === 'Suzuka';
+const albert = study === 'Melbourne';
 const title = study.toUpperCase();
 import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
@@ -100,7 +106,11 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (china) {
+if (japan) {
+  tile('city', '#faf9f4');
+  disk(158, 128, 78, '#c21138');
+  text('SUZUKA', 592, 118, 161, 590, '#143872', sans, 'italic bold');
+} else if (china) {
   tile('city', '#e11c38');
   text('安 亭', 232, 115, 182, 366, snow, 'Noto Sans CJK SC');
   text('ANTING', 678, 124, 145, 540, snow, sans, 'italic bold');
@@ -139,7 +149,10 @@ if (china) {
 }
 tile('computer', '#e20017');
 text('Lenovo', 512, 125, 194, 715, snow);
-if (china) {
+if (japan) {
+  tile('bridge', '#1c1619');
+  text('P ZERO', 512, 119, 180, 560, yellow, sans, 'italic bold');
+} else if (china) {
   tile('bridge', '#253244');
   for (let x = 0; x < 1024; x += 25) rect(x, 0, 2, 256, '#344353');
   c.fillStyle = '#910820';
@@ -208,8 +221,13 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-text('QATAR', 512, 96, 166, 618, snow, serif);
-text('A I R W A Y S', 512, 195, 55, 380, snow);
+if (japan) {
+  text('QATAR', 305, 119, 164, 470, snow, serif);
+  text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
+} else {
+  text('QATAR', 512, 96, 166, 618, snow, serif);
+  text('A I R W A Y S', 512, 195, 55, 380, snow);
+}
 tile('exchange', '#092552');
 polygon(
   [
@@ -256,19 +274,21 @@ polygon(
 );
 text('crypto.com', 582, 119, 156, 600, snow, sans, 'normal');
 tile('event', '#15161c');
-text(china ? '#ChineseGP' : '#AusGP', 512, 122, 191, 660, snow, sans, 'italic bold');
+text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
 tile('grandprix', '#131641');
 text(event, 512, 81, 109, 728, snow, sans, 'italic bold');
 text('GRAND PRIX', 512, 182, 106, 720, snow, sans, 'italic bold');
-tile('fifty', '#17181a');
-text('50', 512, 116, 245, 571, snow);
-tile('hundred', '#17181a');
-text('100', 512, 116, 245, 692, snow);
-tile('distance', '#17181a');
-text('150', 512, 116, 245, 693, snow);
+for (const [name, metres, width] of [
+  ['fifty', '50', 571],
+  ['hundred', '100', 692],
+  ['distance', '150', 693],
+]) {
+  tile(name, japan ? snow : '#17181a');
+  text(metres, 512, 116, 245, width, japan ? '#17181a' : snow);
+}
 tile('zone', '#ffffff');
 text('DRS', 512, 119, 219, 801, '#14171a');
 tile('speed', '#191e22');
@@ -277,13 +297,13 @@ for (let i = 0; i < 31; i++) {
   rect(0, i * 8, 1024, 7, tint);
 }
 text(
-  china ? '上 海 国 际 赛 车 场' : 'ALBERT  PARK',
+  localName,
   512,
   129,
   149,
   851,
   '#cddcef',
-  china ? 'Noto Sans CJK SC' : sans,
+  china ? 'Noto Sans CJK SC' : japan ? 'Noto Sans CJK JP' : sans,
   'italic bold',
 );
 tile('circuit', '#111722');
@@ -360,12 +380,12 @@ for (let j = 0; j < 9; j++) {
     j % 2 ? '#1c398a' : '#202e75',
   );
 }
-const silhouette = china ? shanghai.route : melbourne.route;
+const silhouette = circuit.route;
 const pts = [];
 for (let j = 0; j < silhouette.length; j += 2) {
   const x = silhouette[j],
     y = silhouette[j + 1];
-  pts.push(china ? [x, y] : [x * 0.78 + y * 0.625, y * 0.78 - x * 0.625]);
+  pts.push(!albert ? [x, y] : [x * 0.78 + y * 0.625, y * 0.78 - x * 0.625]);
 }
 const extent = pts.map((p) => p[0]);
 const height = pts.map((p) => p[1]);
@@ -396,7 +416,7 @@ for (let i = 0; i < 10; i++) {
     'NOR   /   PIA',
     'ALO   /   STR',
     'GAS   /   OCO',
-    china ? 'ALB   /   SAR' : 'ALB',
+    albert ? 'ALB' : 'ALB   /   SAR',
     'TSU   /   RIC',
     'BOT   /   ZHO',
     'HUL   /   MAG',
@@ -415,8 +435,8 @@ for (let i = 0; i < 10; i++) {
     '#ede8df',
   ][i];
   rect(48, 46, 23, 164, col);
-  text(names[i], 522, 124, 178, i === 6 && !china ? 122 : 486, '#fff', sans, 'italic bold');
+  text(names[i], 522, 124, 178, i === 6 && albert ? 122 : 486, '#fff', sans, 'italic bold');
 }
-const dir = new URL('../../godot/art/' + (china ? 'shanghai' : 'trackside') + '/', import.meta.url);
+const dir = new URL('../../godot/art/' + (albert ? 'trackside' : study.toLowerCase()) + '/', import.meta.url);
 writeFileSync(new URL('boards.png', dir), surface.toBuffer('image/png'));
 writeFileSync(new URL('boards.json', dir), JSON.stringify(slots, null, 2) + '\n');

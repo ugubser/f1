@@ -35,8 +35,19 @@ def landscape():
     earth["support_layer"] = "terrain"
     base = ground_index([earth])
     s.sea.name = "Open sea"
+    if s.key == "Suzuka":
+        for surface, shade in (
+            (turf, "60703b"),
+            (meadow, "647443"),
+            (distant, "61764f"),
+        ):
+            surface.diffuse_color = s.rgb(shade)
     water = s.mat("Water", "294744", 0.2, 0.12, grain=0.64)
-    s.box(s.pt(230, -380, -1), 8600, 8200, 0.16, water)
+    if "ponds" in s.data:
+        for height, triangle in s.data["ponds"]:
+            s.poly([s.pt(*xy, height) for xy in reversed(triangle)], water)
+    else:
+        s.box(s.pt(230, -380, -1), 8600, 8200, 0.16, water)
     s.flush("Open water")
     return lambda p: floor_at(base, p.x, p.y)
 
@@ -126,10 +137,10 @@ class Autodrome(Road):
 
             s.poly(pair(i)[::d] + pair(i + 1)[::-d], material or self.pavement)
 
-    def grid(self, front, count, finish=0):
+    def grid(self, front, count, finish=0, pole=-1):
         for j in range(count):
             i = front - j * 8
-            offset = 2.75 if j % 2 else -2.75
+            offset = pole * (-2.75 if j % 2 else 2.75)
             self.across(i, offset - 1.32, offset + 1.32, 0.135)
             for d in (-1, 1):
                 self.marking(i - 2, i, offset + 1.31 * d, 0.115)
@@ -233,6 +244,26 @@ def street_lamps(v, runs, *, height=13.7, twins=False):
         footing(s.flush("Circuit luminaires"), "lamp posts", bases)
 
 
+def facing_rail(r, intervals, colour):
+    """Corrugated guard rail in front of an otherwise unpainted plinth."""
+    profile = [(0, 0.044), (0.07, 0.141), (0.137, 0.046), (0.207, 0.141), (0.28, 0.044)]
+    for start, stop, side in intervals:
+        for i in range(start, stop):
+            for h in (0.056, 0.387, 0.718):
+                for (z0, x0), (z1, x1) in zip(profile, profile[1:]):
+                    s.poly(
+                        [
+                            r.roadside(j, side, -x, h + z)
+                            for j, x, z in ((i, x0, z0), (i + 1, x0, z0), (i + 1, x1, z1), (i, x1, z1))
+                        ][::side],
+                        colour,
+                    )
+            if i % 4 == 0:
+                p = r.roadside(i, side, -0.094, 0.537)
+                s.box(p, 0.086, 0.132, 1.024, s.steel, s.heading(i))
+    s.flush("Rolled rail · track face")
+
+
 def guard_rail(v, intervals):
     """Galvanized three-course Armco behind the catch fence and openings."""
     bases = []
@@ -251,3 +282,170 @@ def guard_rail(v, intervals):
                 s.rod(c + Z * 0.115, e + Z * 0.115, 0.036, s.chrome, 4)
     if bases:
         footing(s.flush("Service side · guard rail"), "guard posts", bases)
+
+
+def start_survey(slug, *, service, reach=(2.65, 4.8), passing=4.6):
+    """Export only presentation geometry. The recorded positions remain in the API."""
+    survey = json.loads((s.out / "survey.json").read_text())
+    s.scene["venue"] = slug
+    s.scene["offset"] = survey["offset"]
+    s.scene["fit"] = survey["fit"]
+    s.scene["samples"] = s.N
+    s.scene["passing_width"] = passing
+    s.scene["service_offsets"] = list(reach)
+    s.scene["service_bounds"] = list(service)
+
+
+def service_lane(r, start, finish, width=3.56, side=1, depth=12.1, taper=23):
+    """Lay the measured service path and blend out the workshop-facing apron."""
+    pit = [s.pt(*p) for p in s.data["pit"]]
+    s.scene["pit_line"] = [v for p in pit for v in (p.x, p.z, -p.y)]
+    lane = r.asphalt(pit, width)
+
+    def strip(j):
+        w = width + depth * min(1, (j - start) / taper, (finish - j) / taper)
+        return [lane(j, side * (width - 0.15), -0.006), lane(j, side * w, -0.016)]
+
+    for i in range(start, finish):
+        s.poly((strip(i) + strip(i + 1)[::-1])[::side], r.pavement)
+    s.flush("Service apron")["contact_material"] = r.pavement.name
+    for i in range(17, len(pit) - 15):
+        for u in (2.59 * side, -1.9 * side):
+            s.poly(
+                [
+                    lane(i, u, 0.021),
+                    lane(i, u + 0.14, 0.021),
+                    lane(i + 1, u + 0.14, 0.021),
+                    lane(i + 1, u, 0.021),
+                ],
+                s.white,
+            )
+    s.flush("Pit separators")
+    return lane
+
+
+def curbs(r, ranges, green, grid, count=20, pole=-1, finish=0):
+    """Alternating kerb stones and outsides, white lines and a staggered grid."""
+    r.kerbs(ranges, (s.white, s.red))
+    for d in (-1, 1):
+        r.marking(0, s.N, lambda i: d * (r.limit(i, d) - 0.09), 0.158)
+    for a, b, side, w in green:
+        r.stripes(a, b, side, w, r.green, 1.45)
+    s.flush("White lines and painted escape roads")
+    r.grid(grid, count, finish, pole)
+
+
+def distance_boards(r, approaches):
+    marks = []
+    for station, side, distances in approaches:
+        for number in distances:
+            marks.append(
+                (
+                    station - number,
+                    side,
+                    {150: "distance", 100: "hundred", 50: "fifty"}[number],
+                )
+            )
+    r.signs(marks)
+
+
+def barrier_paint(r, runs, colours, length=4):
+    """Follow the curved concrete face, alternating adjacent painted sections."""
+    for start, stop, side in runs:
+        for i in range(start, stop):
+            palette = colours[(i // length) % len(colours)]
+            s.poly(
+                [
+                    r.roadside(j, side, -0.023, h)
+                    for j, h in ((i, -0.026), (i + 1, -0.026), (i + 1, 1.05), (i, 1.05))
+                ][::-side],
+                palette,
+            )
+    s.flush("Alternating safety blocks")
+
+
+def bleachers(v, name, guide, rows, *, banner=None, rise=0.392, lift=1.7, fill=0.93, sections=1):
+    """Align short banks to a mapped front edge and maintain access to the wall.
+
+    The map gives the orientation and nominal position. In a tight turn
+    the registered road envelope has priority over the spectator outline.
+    """
+    a, b = (s.pt(*p) for p in guide)
+    step = (b - a).length / sections
+    for j in range(sections):
+        c = a.lerp(b, (j + 0.5) / sections)
+        k, d = s.nearest(c)
+        sign = 1 if (c - s.line[k]).dot(v.road.right[k]) > 0 else -1
+        nominal = s.heading(k, 10) * -sign
+        u = s.unit(b - a)
+        if u.dot(nominal) < 0:
+            u = -u
+        depth = rows * 0.84
+        rear = s.left(u)
+        # Test endpoints too. A tangent fitted to the middle of the stand
+        # may intersect the expanding runoff a few metres along the front.
+        allowance = max((v.road.roadside(i, sign) - c).dot(rear) for i in range(k - 55, k + 56))
+        front = c + rear * max(0, 1.38 + allowance)
+        front.z = s.line[k].z
+        delta = max(
+            v.floor(front + u * dx + rear * (depth * t)) - front.z - rows * rise * t
+            for dx in (-step * 0.5, 0, step * 0.5)
+            for t in (0.0, 0.4, 1.0)
+        )
+        deck = max(lift, delta + 0.64)
+        v.stand(
+            name,
+            k,
+            sign,
+            d,
+            step - 0.72,
+            rows,
+            deck=deck,
+            footprint=(front, u),
+            rise=rise,
+            occupancy=fill,
+            banner=banner,
+        )
+
+
+def equipment(v, staff, posts, cameras, service):
+    """Distribute track workers at selected gaps, leaving both lane merges clear."""
+    from equipment import Equipment
+
+    for i in range(0, len(s.data["pit"]) - 10, 9):
+        a, b = (s.pt(*s.data["pit"][i + j]) for j in (0, 9))
+        v.exclude((a + b) * 0.5, s.unit(b - a), 12.4, 14)
+    kit = Equipment(v, staff)
+    for locations, tv in ((posts, False), (cameras, True)):
+        for i, side in locations:
+            kit.post(i, side, tv)
+    for i, d, depth in service:
+        for n in range(-2, 3):
+            k = i + n * 7
+            p = v.road.roadside(k, d, depth + s.uniform(-0.74, 0.74))
+            kit.place(s.choice(kit.vans) if n else kit.genset, p, s.heading(k), 5.9, 2.65)
+    return kit
+
+
+def forests(v, belts, *, patches=(), palms=(), extra=(), low=8.0, high=15.7):
+    """Add irregular, staggered wind-animated canopies and low scrub."""
+    from park import Park, broadleaf
+
+    park = Park(v, broadleaf)
+    for a, b, side, offset, spacing, h in belts:
+        park.avenue(a, b, side, offset, spacing, h)
+        if spacing < 9:
+            park.avenue(a + 2, b, side, offset + 8, spacing, h * 1.09)
+            park.undergrowth(a, b, side, offset - 0.78, 4)
+    for a, b, side, offset, spacing, h in palms:
+        park.avenue(a, b, side, offset, spacing, h, True)
+    for point in s.data["trees"]:
+        park.plant(s.pt(*point), s.uniform(low, high), minimum=5.64)
+    for x, y, radius, depth, count in patches:
+        for _ in range(count):
+            p = s.pt(x + s.uniform(-radius, radius), y + s.uniform(-depth, depth))
+            park.plant(p, s.uniform(low, high), minimum=5.08)
+    for p, h in extra:
+        park.plant(p, h)
+    s.bpy.data.orphans_purge(do_recursive=True)
+    return park

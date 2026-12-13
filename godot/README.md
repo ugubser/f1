@@ -1,6 +1,12 @@
-# F1 Replay in Godot · 0.11.0
+# F1 Replay in Godot · 0.12.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Review Suzuka on Mac
+
+Run `./godot/Run\ Monaco.command -- --tour Suzuka` from the repository root. **P** should show **0.12.0** or later. Try the underpass lens and watch the wheel from the chicane. The [comparison viewer](../blender/studies/reviews/Suzuka/index.html) works offline.
+
+With the replay server running, press **B**. The 2024 recording opens in the pits after the red flag. Seek to **3:38** for the standing restart. Choose Norris and follow lap **51** to see the lower and upper approaches at speed.
 
 ### Review Shanghai on Mac
 
@@ -14,7 +20,7 @@ From the [checked-out project](#try-it-on-a-mac), run `./godot/Run\ Monaco.comma
 
 To compare the previous build, current scenery and Blender views offline, run `open blender/studies/reviews/Melbourne/index.html` from the project root. Use **Split** to drag the divider and the arrow keys to switch views. The two clips play without an API connection.
 
-From the [checked-out project](#try-it-on-a-mac), run `./godot/Run\ Monaco.command -- --tour Melbourne`. Press **P** and verify **0.11.0**. Choose High for the visual review. With the default Monaco startup, press **Z** five times to reach Melbourne.
+From the [checked-out project](#try-it-on-a-mac), run `./godot/Run\ Monaco.command -- --tour Melbourne`. Press **P** and verify **0.12.0**. Choose High for the visual review. With the default Monaco startup, press **Z** five times to reach Melbourne.
 
 - **1** looks along the grid, **2** covers Jones and Brabham, **3** shows the brick grandstand, **4** follows the palms on Lakeside Drive, **5** overlooks Waite and **6** frames the lake. **I** cycles through additional views, ending in the pit lane. **Space** starts the offline road tour.
 - **B** loads Melbourne 2024 from the configured API. Try the opening 36 seconds, including the pit starter and the run through T4. Follow car 16 on lap 56 for a cleaner view. **O** opens the season browser. All four Melbourne races share the 2024 environment.
@@ -27,7 +33,7 @@ From the [checked-out project](#try-it-on-a-mac), run `./godot/Run\ Monaco.comma
 3. Choose **2024 → Monza**, seek 40 minutes into the replay and open **Notebook → All drivers**. Filter race control, pit stops and radio. Select a timestamp to jump or **Listen** to pause the replay and open a clip. Seeking the race clears the clip.
 4. In **Sessions**, set **TV delay** before joining live timing. Each local viewer remembers its own value from 0 to 300 seconds in tenths of a second.
 
-The [coverage and validation plan](PARITY.md) covers seven detailed Blender environments and 19 converted venues. Lighting, buildings and vehicle artwork are approximate. A map and 3D view need a reference lap from the current session.
+The [coverage and validation plan](PARITY.md) covers eight detailed Blender environments and 18 converted venues. Lighting, buildings and vehicle artwork are approximate. A map and 3D view need a reference lap from the current session.
 
 ### Review Singapore, Baku and Miami
 
@@ -54,7 +60,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap in G5.9
 
-1. Open **P** and check for **0.11.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.12.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 59 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -177,6 +183,7 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G14 · Shared assets and checks | Check scene supports, all director cuts, wheel contact and the reference lap. |
 | G15 · Melbourne | Reviewed on Mac. |
 | G16 · Shanghai | Check [the dual survey](../blender/studies/SHANGHAI.md) and the [camera comparisons](../blender/studies/reviews/Shanghai/index.html). |
+| G17 · Suzuka | Check [the two decks](../blender/studies/SUZUKA.md) and [the standing restart](../blender/studies/reviews/Suzuka/index.html). |
 
 The backend remains authoritative for race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser.
 
@@ -212,7 +219,7 @@ Run `godot --path godot --script tests/scenery.gd` with a graphics driver to che
 
 ### Rebuild a city circuit
 
-For Melbourne, Shanghai and the shared inspection tools, use [Building and reviewing a circuit](../blender/INSPECTION.md). The commands below cover the four earlier city studies.
+For Melbourne, Shanghai, Suzuka and the shared inspection tools, use [Building and reviewing a circuit](../blender/INSPECTION.md). The commands below cover the four earlier city studies.
 
 Use the [city study prerequisites](../blender/studies/README.md#rebuilding). The survey saves the inverse fit used to project both recorded axes. Keep the intermediate files in a fresh working directory. The packed art runs without Blender or an API connection.
 
@@ -238,7 +245,7 @@ godot --path godot --script tests/scenery.gd
 
 ## Test replay and rebuild the cars
 
-Run these from the repository root. The integration test starts a disposable loopback server, loads historical data for seven Blender scenes and Monza, adds three more seasons each for Melbourne and Monza plus Shanghai 2025 and 2026 with `F1_TEST_SEASONS=1`, exercises camera placement, radio with silent fixture audio, and a test-only account and live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
+Run these from the repository root. The integration test starts a disposable loopback server, loads historical data for eight Blender scenes and Monza, adds three more seasons each for Melbourne and Monza plus Shanghai 2025 and 2026 with `F1_TEST_SEASONS=1`, exercises camera placement, radio with silent fixture audio, and a test-only account and live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
 
 ```sh
 godot --headless --path godot --script tests/motion.gd

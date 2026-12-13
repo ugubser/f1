@@ -5,6 +5,8 @@ shader_type sky;
 uniform sampler2D sky_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 sun_direction = vec3(-.73, .54, -.42);
 
+uniform float overcast : hint_range(0., 1.) = 0.;
+
 void sky() {
 	vec2 sun = normalize(sun_direction.xz);
 	float tilt = asin(clamp(sun_direction.y, .01, .99));
@@ -29,5 +31,9 @@ void sky() {
 		float clear_sky = (1. - smoothstep(.400, .417, row)) * smoothstep(.01, .19, h);
 		float glare = pow(max(0., dot(EYEDIR, normalize(sun_direction))), 14.);
 		COLOR = mix(haze, daylight, clear_sky * .69) + vec3(.26, .20, .15) * glare;
+		// Preserve the luminance pattern of the cloud banks on grey mornings.
+		float tone = dot(COLOR, vec3(.21, .72, .07));
+		vec3 cloud = vec3(.78, .81, .86) * (.75 + tone * .64);
+		COLOR = mix(COLOR, cloud, overcast);
 	}
 }

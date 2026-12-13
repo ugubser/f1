@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G16 Shanghai.** Open the [comparison viewer](blender/studies/reviews/Shanghai/index.html), [race start](blender/studies/reviews/Shanghai/start.mp4), [Alonso onboard](blender/studies/reviews/Shanghai/lap.mp4) or [Blender scene](blender/studies/output/Shanghai/Shanghai.blend). Use the [Mac launch instructions](godot/README.md#review-shanghai-on-mac) with version **0.11.0** or later. Melbourne passed its Mac review. The next circuit is Suzuka.
+**Current review · G17 Suzuka.** Open the [comparison viewer](blender/studies/reviews/Suzuka/index.html), [standing restart](blender/studies/reviews/Suzuka/start.mp4), [Norris onboard](blender/studies/reviews/Suzuka/lap.mp4) or [Blender scene](blender/studies/output/Suzuka/Suzuka.blend). Use the [Mac launch instructions](godot/README.md#review-suzuka-on-mac) with version **0.12.0** or later. The next circuit is Miami.
 
 ## How each circuit advances
 
@@ -43,6 +43,19 @@ The [source notes](blender/studies/SHANGHAI.md) cover the [213 filmed positions]
 
 **Limits.** The reflecting pool shoreline, remote towers and road widths are estimates. All three seasons share the 2024 scenic treatment. The 2026 pit trace fails the continuity check. Opening positions are missing in that session. The automatic checks cover contact and camera visibility, while exact likeness still needs human judgement.
 
+## G17 · Suzuka
+
+The [source notes](blender/studies/SUZUKA.md) include the [reference times](blender/studies/output/Suzuka/reference.csv) for 234 filmed positions. The [review](blender/studies/reviews/Suzuka/index.html) includes six onboard pairs and six fixed views. Watch the [standing restart](blender/studies/reviews/Suzuka/start.mp4) and [Norris onboard](blender/studies/reviews/Suzuka/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Suzuka/geometry.json) | 5,772 road and 769 pit stations. Checked 56 bridge abutment samples, 25 V2 roof columns, 909 stand piers and 9,807 plantings. |
+| [Godot](blender/studies/reviews/Suzuka/review.json) | 12,429 High frames at 1280 × 720 and 75,100 wheel contacts. No image flags or failed contacts. |
+| Replay | All four seasons hold the correct deck. Session 9496 opens in the pits. Both retired cars keep their recorded positions. The other 18 cars form nine pairs for the standing restart. |
+| Manual review | Moved a pit-exit screen, cleared a signal gantry from the start shot, closed the grandstand ends and deepened the tree-lined cutting on the return from Spoon. |
+
+**Limits.** The April 2024 garage frontage, slopes, trees, bridge structure and amusement park are approximations shared between years. The recorded restart order supports estimated lateral placement only.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -51,7 +64,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | --- | --- | --- |
 | G15 | Melbourne | Reviewed on Mac |
 | G16 | Shanghai | [Complete · both surveys](blender/studies/reviews/Shanghai/index.html) |
-| G17 | Suzuka | Rebuild the crossover, slopes and amusement park |
+| G17 | Suzuka | [Complete](blender/studies/reviews/Suzuka/index.html) |
 | G18 | Miami | Refine the stadium, marina and hospitality |
 | G19 | Montreal | Rebuild the islands, waterways and bridges |
 | G20 | Monaco | Refine the harbour, terrain and street façades |

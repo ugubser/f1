@@ -124,7 +124,7 @@ export class HistoryService {
         // Draw static grid markings only for a recognisable standing start.
         const boxes = [];
         for (const [driver, plan] of d.linePlan || []) {
-          const grid = plan.find(segment => segment.grid)?.grid;
+          const grid = plan.find(segment => segment.grid && segment.launch === d.start)?.grid;
           if (!grid) continue;
           const rows = d.points.get(driver);
           const [, x, y] = rows[upperBound(rows, d.start) - 1];

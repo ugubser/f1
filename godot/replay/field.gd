@@ -96,6 +96,8 @@ func configure(path: PackedVector3Array, survey: Dictionary, id: int):
 	vehicle = null
 	shots.clear()
 	road = Road.new(path, survey.pit, survey)
+	if id in Venues.RACES:
+		road.crossing = Venues.RACES[id].get("crossing", Vector2i(-1, -1))
 	if not directory:
 		for i in road.line.size():
 			var begin := 0 if i < road.main_size else road.main_size
@@ -379,28 +381,29 @@ func update():
 func sample_field(at_ms: float):
 	markers.clear()
 	stale.clear()
-	var lateral := {}
+	var samples := {}
 	shown = 0
 	for n in motion.cars:
 		var sample: Dictionary = motion.sample(n, at_ms)
 		if not sample.is_empty():
 			markers[n] = sample.xy
 			stale[n] = sample.stale
-			lateral[n] = sample.lateral
+			samples[n] = sample
 	if native:
-		update_models(lateral)
+		update_models(samples)
 		screens.dirty = true
 	else:
 		shown = markers.size()
 
 
-func update_models(lateral: Dictionary):
+func update_models(samples: Dictionary):
 	for n in models:
 		var car: MeshInstance3D = models[n]
 		car.visible = false
 		if not markers.has(n):
 			continue
-		var transform3 := road.pose(markers[n], lateral[n], projections[car])
+		var sample: Dictionary = samples[n]
+		var transform3 := road.pose(sample.xy, sample.lateral, projections[car], sample.course)
 		if transform3 == Transform3D.IDENTITY:
 			continue
 		car.transform = transform3

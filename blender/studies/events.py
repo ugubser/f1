@@ -106,6 +106,7 @@ class Venue:
         self.floor = road.floor
         self.crowd = Crowd()
         self.reserve = []
+        self.plinth = None
 
     def exclude(self, c, u, w, d):
         """Keep planting out of oriented building footprints, including the roof edge."""
@@ -132,10 +133,13 @@ class Venue:
         deck=1.64,
         banner=None,
         yaw=0.0,
+        footprint=None,
     ):
         c = self.road.at(station, radius * side)
         u = s.heading(station, 10) * -side
         u = u * cos(yaw) + s.left(u) * sin(yaw)
+        if footprint is not None:
+            c, u = footprint
         v = s.left(u)
         step = 0.84
         depth = step * rows
@@ -168,6 +172,33 @@ class Venue:
                 for k in range(0, rows + 1, 2):
                     post = a.lerp(b, k / rows)
                     s.rod(post, post + Z * 1.3, 0.045, s.steel, 5)
+        # Permanent stands have a solid stepped end wall. Temporary
+        # bleachers retain an open undercroft and the same audited piers.
+        if self.plinth is not None:
+            for j in range(sections):
+                start = c + u * (j * bay - length * 0.5 + 0.08)
+                end = start + u * (bay - 0.16)
+                ring = [start + v * 0.28, end + v * 0.28, end + v * (depth - 0.28), start + v * (depth - 0.28)]
+                foundation, cap = [], []
+                for k, q in enumerate(ring):
+                    height = (deck if k < 2 else top - rise) - 0.44
+                    peak = q + Z * height
+                    ground = q.copy()
+                    ground.z = min(self.floor(q) - 0.21, peak.z - 0.11)
+                    foundation.append(ground)
+                    cap.append(peak)
+                s.solid(foundation, cap, self.plinth)
+                # Expansion joints and a continuous low concrete sill.
+                s.box((cap[0] + cap[1]) * 0.5 - v * 0.064, bay - 0.2, 0.32, 0.28, s.concrete, u)
+                if deck > 4.0:
+                    levels = int(deck / 3.0)
+                    for level in range(levels):
+                        q = (cap[0] + cap[1]) * 0.5 - Z * (level * 2.82 + 1.34)
+                        s.box(q - v * 0.07, bay - 0.51, 0.16, 1.46, s.slate, u)
+                        for k in range(8):
+                            s.box(
+                                q - v * 0.17 + u * ((k / 7 - 0.5) * (bay - 0.37)), 0.115, 0.073, 1.55, s.steel, u
+                            )
         footing(s.flush(name + " · undercroft"), "stand piers", feet)
         for j in range(rows):
             p = c + v * ((j + 0.5) * step) + Z * (deck + j * rise)
@@ -229,7 +260,11 @@ class Venue:
                         p = a + u * bay * (k / spans)
                         q = a + u * bay * ((k + 1) / spans)
                         s.rod(
-                            p - Z * (0.28 if k % 2 else 0.83), q - Z * (0.83 if k % 2 else 0.28), 0.039, s.steel, 4
+                            p - Z * (0.28 if k % 2 else 0.83),
+                            q - Z * (0.83 if k % 2 else 0.28),
+                            0.039,
+                            s.steel,
+                            4,
                         )
                     s.panel(b - Z * 2.28, b - Z * 2.28 + u * bay, 2.35, s.navy)
         # Each flight has a pair of half-steps between the seat platforms.
@@ -242,7 +277,7 @@ class Venue:
         s.flush(name + " · cover and aisles")
         return c, u, v
 
-    def embankment(self, start, stop, side, rows, setback=3.1):
+    def embankment(self, start, stop, side, rows, setback=3.1, aisle=3.4):
         """Short terraces follow the barrier, leaving access between bays."""
         count = max(1, round((stop - start) / 32))
         step = (stop - start) / count
@@ -256,7 +291,7 @@ class Venue:
             radius = max(
                 (self.road.roadside(j, side) - s.line[i]).dot(normal) for j in range(i - span, i + span + 1)
             )
-            self.lawn(i, side, radius + setback, step - 3.4, rows)
+            self.lawn(i, side, radius + setback, step - aisle, rows)
 
     def lawn(self, station, side, setback, length, rows, pitch=0.16):
         # Turf-covered spectator embankment with independent level footings.
@@ -274,7 +309,18 @@ class Venue:
             self.crowd.row(c + v * i + Z * (i * pitch), u, length, 0.65, True)
 
     def hospitality(
-        self, name, station, side, setback, length, *, levels=2, depth=10.0, roof=True, sign="event", yaw=0.0
+        self,
+        name,
+        station,
+        side,
+        setback,
+        length,
+        *,
+        levels=2,
+        depth=10.0,
+        roof=True,
+        sign="event",
+        yaw=0.0,
     ):
         c = self.road.at(station, side * setback)
         u = s.heading(station, 10) * -side

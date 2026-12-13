@@ -77,6 +77,12 @@ def prepare(source):
             pool = pool.difference(shp.Point(paddock(x, y)).buffer(r))
         coast = coast.union(pool)
     shp.prepare(coast)
+    ponds = crossing = None
+    if key == "Suzuka":
+        from relief import Ponds, Crossing, terraces
+
+        ponds = Ponds(coast, lambda p: np.maximum(0.1, elevation(p) - datum))
+        crossing = Crossing(line, 2505, 4864, 12.3)
 
     def terrain(points):
         x, y = points.T
@@ -104,6 +110,35 @@ def prepare(source):
                 0.32 * np.maximum(0, d - 11),
             )
         )
+        if key == "Suzuka":
+            # Graduated banks at the Esses, Degner, hairpin and Spoon.
+            # The lap controls a flat bench through the near runoffs.
+            weight = np.clip((d - 17) / 102, 0, 1)
+            h = ref - 0.38 + (np.maximum(0.1, elevation(points) - datum) - ref) * weight
+            h += terraces(
+                points,
+                line,
+                d,
+                i,
+                [
+                    (875, 1210, -1, 24, 8.8, 20),
+                    (1280, 1725, -1, 21, 11, 22),
+                    (1640, 1975, 1, 23, 3.6, 23),
+                    (2130, 2360, -1, 42, 5, 24),
+                    (2460, 2740, 1, 14, 7.4, 16),
+                    (2540, 2730, -1, 15, 6.9, 18),
+                    (2770, 3100, 1, 25, 7.2, 24),
+                    (3340, 3650, 1, 18, 3.5, 20),
+                    (3640, 4005, 1, 42, 9.5, 19),
+                    (4080, 4340, -1, 14, 12.6, 16),
+                    (4120, 4400, 1, 14, 10.4, 14),
+                    (4480, 4790, 1, 14, 2.8, 23),
+                    (4935, 5280, -1, 17, 7.5, 16),
+                    (5130, 5510, -1, 24, 6.6, 20),
+                    (5520, 5690, -1, 21, 4.2, 18),
+                ],
+            )
+            crossing.cutting(points, h)
         water = shp.contains_xy(coast, x, y)
         if key == "Singapore":
             water |= (y > 450) & (x > -960) & (x < -305) & (y < 890)
@@ -111,7 +146,9 @@ def prepare(source):
             water |= (y > np.maximum(360 - 0.42 * x, 210 - 0.64 * x)) & (x > -1430)
         if key in ("Melbourne", "Shanghai"):
             water &= d > 9.4
-        if key != "LasVegas":
+        if ponds:
+            ponds.banks(points, h, d)
+        elif key != "LasVegas":
             h = np.where(water, -3.5, h)
         return h, d, i
 
@@ -144,7 +181,7 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    if extra:
+    if extra and not ponds:
         bank = coast.boundary
         if "waters" in extra:
             vicinity = np.zeros(len(xy), dtype=bool)
@@ -166,6 +203,8 @@ def prepare(source):
         faces=faces[:, ::-1].tolist(),
         field=field[faces].max(1).tolist(),
     )
+    if ponds:
+        result["ponds"] = ponds.faces
     if extra:
         result["field"] = cover.apply(xy, faces, field[faces].max(1)).tolist()
         result["surfaces"] = list(cover.regions)
@@ -178,7 +217,16 @@ def prepare(source):
             if len(lane) < 8 or np.linalg.norm(np.array(lane[6][:2]) - [658.1, -155.7]) > 1:
                 raise ValueError("Recheck the Shanghai pit-entry survey")
             lane = [line[5034].tolist(), line[5044].tolist(), *lane[6:]]
-        result["pit"] = service_road(lane, line)
+        if key == "Suzuka":
+            # The attachment to the nearest station points backwards for
+            # twelve metres. Start the apron upstream of the first pit fix.
+            if len(lane) < 9 or np.linalg.norm(np.array(lane[6][:2]) - [-310.62, -291.90]) > 1:
+                raise ValueError("Recheck Suzuka pit entry")
+            # The exit stops four metres from the racing line. Complete
+            # the paved taper at the next point along that line.
+            fork = line[5518] + [-0.31, 2.61, 0]
+            lane = [line[5509].tolist(), fork.tolist(), *lane[6:], line[512].tolist()]
+        result["pit"] = service_road(lane, line, pin_ends=key == "Suzuka")
         result["turns"] = schedule(source.parent, line, data)
     if "variant" in data:
         from reference import second_survey

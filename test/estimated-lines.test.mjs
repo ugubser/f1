@@ -266,3 +266,38 @@ test('a queue away from the lap is not a passing pack when the session lacks a p
   assert.equal(new Set(shifts(17000)).size, 5);
   assert.deepEqual(d.points, source);
 });
+
+test('a post-red-flag standing grid needs the recorded order, instruction and a sustained group stop', async () => {
+  const d = race(...Array.from({length: 12}, (_, i) => samples((t) => 1100 - 80 * i + Math.max(0, t - 12) * 100)));
+  d.geometry = {points: [[0, 0, 0], [1, 2100, 0]]};
+  d.events = [
+    {kind: 'control', time: start - 1000, message: 'ORDER FOR RESTART: 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11'},
+    {kind: 'control', time: start + 2000, message: 'STANDING START PROCEDURE'},
+  ];
+  const plan = await estimatedLines(d, []);
+  assert.equal(offsetAt(plan.get(2), start), 0);
+  assert.equal(offsetAt(plan.get(2), start + 7200), -2.75);
+  assert.equal(offsetAt(plan.get(2), start + 11800), -2.75);
+  assert.equal(offsetAt(plan.get(1), start + 11800), 2.75);
+  assert.equal(offsetAt(plan.get(12), start + 11800), 0);
+  assert.equal(offsetAt(plan.get(2), start + 19000), 0);
+  const staged = new Map(d.points);
+  // The first row has a short loss of signal after coming to rest.
+  staged.set(2, d.points.get(2).filter(([t]) => Math.abs(t - start - 6000) >= 750));
+  // Another car closes right after launch. Its approach ramp must not
+  // pull either car out of the stationary grid before the restart.
+  staged.set(1, samples((t) => 1100 + Math.max(0, t - 12) * 72));
+  const resumed = await estimatedLines({...d, points: staged}, []);
+  for (const elapsed of [4750, 6750, 11300, 11800]) assert.equal(offsetAt(resumed.get(2), start + elapsed), -2.75);
+  const without = await estimatedLines({...d, events: d.events.slice(0, 1)}, []);
+  assert.equal(offsetAt(without.get(2), start + 11800), 0);
+  for (const n of [3, 4]) d.points.set(n, d.points.get(n).filter(([t]) => Math.abs(t - start - 11000) > 800));
+  const gap = await estimatedLines(d, []);
+  assert.equal(offsetAt(gap.get(2), start + 11800), 0);
+});
+
+test('opposing Suzuka decks do not trigger a pass when the plan coordinates coincide', async () => {
+  const d = race(samples((t) => 100 * t), samples((t) => 2000 - 100 * t));
+  d.session = {circuit_key: 46};
+  assert.deepEqual([...(await estimatedLines(d, [])).values()], [[], []]);
+});

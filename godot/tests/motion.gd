@@ -59,6 +59,9 @@ func _initialize():
 	}
 	check(m.coordinates(refill, 1800), "Refill")
 	check(m.points[4].size() == 3 and m.sample(4, 2000).lateral == 0.0, "Boundary correction")
+	check(m.sample(4, 1500).course == Vector2(25, 4), "Course from recorded segment")
+	check(m.sample(4, 4500).course == Vector2(25, 4), "Course at buffer end")
+	check(m.sample(4, 11000).course == Vector2.ZERO, "No course across a long gap")
 	check(m.sample(4, 4500).stale and m.sample(4, 4500).xy.x == 45, "Hold stale position")
 	check(m.sample(4, 8000).is_empty() and m.instruments(4, 8000).is_empty(), "Hide across gaps")
 	check(m.sample(4, 900).is_empty(), "No future position")

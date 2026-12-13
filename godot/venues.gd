@@ -7,6 +7,7 @@ const BAKU := 9598
 const MIAMI := 9507
 const MELBOURNE := 9488
 const SHANGHAI := 9673
+const SUZUKA := 9496
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -17,6 +18,8 @@ const SHANGHAI_DETAILS := [
 ]
 const SHANGHAI_STUDY := {
 	"slug": "shanghai",
+	"park_sun": Vector3(440, -510, -356),
+	"asphalt": Vector3(.31, .32, .36),
 	"title": "SHANGHAI",
 	"night": false,
 	"seats": {},
@@ -114,6 +117,8 @@ const RACES := {
 	MELBOURNE:
 	{
 		"slug": "melbourne",
+		"park_sun": Vector3(600, -452, 340),
+		"asphalt": Vector3(.39, .41, .47),
 		"title": "MELBOURNE",
 		"night": false,
 		"seats": {2: 0},  # One Williams entered the 2024 race.
@@ -129,6 +134,26 @@ const RACES := {
 	},
 	SHANGHAI: SHANGHAI_STUDY,
 	SHANGHAI_2026: SHANGHAI_STUDY,
+	SUZUKA:
+	{
+		"slug": "suzuka",
+		"title": "SUZUKA",
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(-721, -49),
+		"park_sun": Vector3(428, -537, -249),
+		"asphalt": Vector3(.33, .35, .39),
+		"crossing": Vector2i(2505, 4864),
+		"radii": [233., 221., 350., 145., 195., 1965.],
+		"details":
+		[
+			["Pit terrace", Vector3(-14, 21, -22), Vector3(-95, 22, -61), 60.],
+			["Wheel", Vector3(-239, 42, -243), Vector3(-129, 62, -295), 52.],
+			["Underpass", Vector3(-871, 29, -29), Vector3(-884, 29, -71), 72.],
+			["Hairpin", Vector3(-862, 66, -378), Vector3(-899, 39, -424), 62.],
+		]
+	},
 }
 
 

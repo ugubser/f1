@@ -292,7 +292,7 @@ def bake():
                     "Fence"
                     if fence
                     else obj.name.split(".")[0]
-                    if night and obj.name.startswith("Wheel")
+                    if obj.name.startswith(("WheelRim", "WheelPod"))
                     else "Boulevard"
                     if night and road
                     else "Crown"

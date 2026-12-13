@@ -6,6 +6,8 @@ The [Melbourne study](MELBOURNE.md) includes 198 onboard comparison points and i
 
 The [Shanghai study](SHANGHAI.md) includes a [comparison viewer](reviews/Shanghai/index.html), both 2024 and 2026 survey checks and the lap through the overhead galleries. The [progress list](../../TRACK_PROGRESS.md) tracks each venue.
 
+The [Suzuka study](SUZUKA.md) covers the two-level crossover, pit terrace and moving wheel. Follow the [234 comparison points](output/Suzuka/reference.csv) or open the [standing restart](reviews/Suzuka/index.html).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.

@@ -80,7 +80,12 @@ func _initialize():
 		return
 	var input := OS.get_cmdline_user_args()[0]
 	var venue := input.get_file().get_basename()
-	if venue not in ["monaco", "vegas", "singapore", "miami", "baku", "melbourne", "shanghai"]:
+	var settings := {}
+	for site in preload("res://venues.gd").RACES.values():
+		if site.slug == venue:
+			settings = site
+			break
+	if settings.is_empty():
 		push_error("Unknown venue " + venue)
 		quit(1)
 		return
@@ -90,7 +95,7 @@ func _initialize():
 	surface.shader = load("res://art/architecture.gdshader")
 	var sea := ShaderMaterial.new()
 	sea.shader = load("res://art/water.gdshader")
-	sea.set_shader_parameter("lake", venue in ["melbourne", "shanghai"])
+	sea.set_shader_parameter("lake", settings.has("park_sun"))
 	var gum := ShaderMaterial.new()
 	gum.shader = load("res://art/trackside/gum.gdshader")
 	gum.set_shader_parameter("leaves", load("res://art/fairmont/canopy.png"))
@@ -190,7 +195,10 @@ func _initialize():
 				"melbourne": Vector2(150, -430),
 				"shanghai": Vector2(225, -410)
 			}
-			var offset: Vector2 = Vector2(center.x, center.z) - centers[venue]
+			var offset: Vector2 = (
+				Vector2(center.x, center.z)
+				- centers.get(venue, settings.get("center", Vector2.ZERO))
+			)
 			if absf(offset.x) > absf(offset.y):
 				key = "east" if offset.x > 0 else "west"
 			else:

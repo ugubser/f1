@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suzuka Circuit · 2024 Japan review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Suzuka",
+  "session": 9496,
+  "versions": ["0.11.0", "0.12.0"],
+  "stations": [
+    [25, 50, "Pits", "Pit straight · Grandstand V", "Grandstand V"],
+    [350, 700, "First Curve", "Turn 1 · Stands B1 and B2", "Circuit Wheel"],
+    [575, 1150, "Esses", "S Curves · the climb past D", "The Esses"],
+    [1225, 2450, "Bridge", "Degner 2 · under the return straight", "Grade separation"],
+    [1950, 3900, "Spoon", "Second apex · outer bank", "Spoon exit"],
+    [2725, 5450, "Triangle", "Exit towards Circuit Wheel", "Suzuka Circuit"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Suzuka Circuit <small>Japan · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Standing restart <time>0:36</time></a>
+      <a href="lap.mp4">Norris · Lap 51 <time>1:35</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="S Curves · the climb past D">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Suzuka/Suzuka.blend">Blender scene</a>
+      <a href="../../output/Suzuka/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../SUZUKA.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

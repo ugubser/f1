@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Suzuka in 0.12.0
+
+[Suzuka](../blender/studies/SUZUKA.md) brings the total to eight Blender environments and 18 converted venues. The four reference laps cross both decks without changing level. Session 9496 starts with cars leaving the pits. The later standing restart uses the official restart order and measured stops for its optional grid offsets. A seek checks nine starters per side and excludes the two retired drivers.
+
 ## Shanghai in 0.11.0
 
 The [Shanghai scene](../blender/studies/SHANGHAI.md) covers sessions 9673, 9998 and 11245. One physical environment and two registered surveys replace both old conversions. Seven of 26 environments now come from Blender. The season integration opens 16 historical races and checks the 2024 Shanghai pit starter as well as the 2026 opening gap. The [review](../blender/studies/reviews/Shanghai/index.html) provides matched camera views and the in-engine race clips.

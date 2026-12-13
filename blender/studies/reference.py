@@ -9,7 +9,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 
 
-def service_road(positions, line):
+def service_road(positions, line, *, pin_ends=False):
     """Keep the recorded plan, using a common road datum at both merges."""
     raw = np.asarray(positions, dtype=float)
     if raw.ndim != 2 or raw.shape[0] < 2 or raw.shape[1] < 2 or not np.isfinite(raw[:, :2]).all():
@@ -23,6 +23,13 @@ def service_road(positions, line):
     pit = PchipInterpolator(distances[take], xy[take])(distance)
     _, nearest = cKDTree(line[:, :2]).query(pit)
     heights = gaussian_filter1d(line[nearest, 2], 4, mode="nearest")
+    if pin_ends:
+        # A one-sided smoothing kernel cuts into a steep road at the
+        # attachment. Ease the missing height back over the first 9 m.
+        t = np.linspace(0, 1, min(10, len(pit) // 2))
+        for k, step in ((0, 1), (-1, -1)):
+            ids = k + step * np.arange(len(t))
+            heights[ids] += (line[nearest[k], 2] - heights[k]) * (1 - t) ** 2
     # An offset of 8 mm prevents coplanar pavement at entry and exit.
     return np.c_[pit, heights + 0.008].round(4).tolist()
 

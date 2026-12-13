@@ -31,7 +31,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -52,7 +52,10 @@ func run():
 			check(viewer.lights.get_child_count() > 240, "No floodlights")
 		else:
 			check(
-				viewer.lights.get_child_count() == 0 and not viewer.scenery.attraction,
+				(
+					viewer.lights.get_child_count() == 0
+					and (viewer.scenery.attraction != null) == (key == 9496)
+				),
 				"Retained night scenery"
 			)
 			var kinds := {}
@@ -61,13 +64,14 @@ func run():
 					if item.name.begins_with(kind):
 						kinds[kind] = true
 			check("Flags" in kinds and "Sea" in kinds, "Missing animation in " + name)
-			if key in [9488, 9673, 11245]:
+			if key in [9488, 9673, 11245, 9496]:
 				check(
 					"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
 					"Missing crowd or wind"
 				)
 				check(
-					viewer.landmarks.size() == (14 if key == 9488 else 16), "Missing turn markers"
+					viewer.landmarks.size() == {9488: 14, 9673: 16, 11245: 16, 9496: 18}[key],
+					"Missing turn markers"
 				)
 				viewer.scenery.present(4.5)
 				var leaf: ShaderMaterial = viewer.scenery.leaves[0]
@@ -96,6 +100,8 @@ func run():
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
 		if key == 9673:
 			check(road.main_size == 5375 and road.line.size() == 6221, "Incomplete Shanghai survey")
+		if key == 9496:
+			check_suzuka(race, viewer.scenery)
 		viewer.hud.visible = true
 		await capture(name + "-hud")
 		viewer.hud.visible = false
@@ -115,7 +121,7 @@ func run():
 			(
 				race.models.has(50) == (key == 9598)
 				and race.models.has(43) == (key in [9606, 9598])
-				and race.models.has(2) == (key in [9507, 9673, 11245])
+				and race.models.has(2) == (key in [9507, 9673, 11245, 9496])
 				and race.models.has(3)
 			),
 			"Wrong roster"
@@ -138,3 +144,33 @@ func run():
 	)
 	print("City checks completed, failures = ", failures)
 	quit(1 if failures else 0)
+
+
+func check_suzuka(race, scenery):
+	var road = race.road
+	check(road.main_size == 5772 and road.line.size() == 6541, "Suzuka lap or pit missing")
+	var wheel = scenery.attraction
+	check(wheel.cabins.size() == 36 and not wheel.rim.is_empty(), "Incomplete Circuit Wheel")
+	for t in [180., 720., 180., 0.]:
+		scenery.present(t)
+		for pod in wheel.cabins:
+			var distance: float = pod.position.length()
+			check(pod.basis == Basis.IDENTITY, "Cabin tilted")
+			if t == 180.:
+				check(distance > 32.8 and distance < 33.8, "Wheel radius or period")
+			else:
+				check(distance < .0001, "Cabin drift on seek")
+	# The same plan coordinate can be on either deck, even after a seek.
+	var point: Vector3 = road.line[2505].lerp(road.line[4864], .5)
+	var fix: Dictionary = road.session_point(point)
+	var xy := Vector2(fix.x, fix.y)
+	for station in [4864, 2505, 4864]:
+		var next: Dictionary = road.session_point(point + road.tangent(station) * 8.)
+		var sample = race.Road.RoadSample.new()
+		var pose: Transform3D = road.pose(xy, 0., sample, Vector2(next.x, next.y) - xy)
+		check(absi(sample.station - station) <= 1, "Wrong Suzuka deck")
+		check(absf(pose.origin.y - road.line[station].y) < .06, "Wrong bridge elevation")
+		check(
+			absf(pose.origin.x - point.x) < .001 and absf(pose.origin.z - point.z) < .001,
+			"Crossing moved a recorded coordinate"
+		)

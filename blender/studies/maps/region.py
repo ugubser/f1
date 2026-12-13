@@ -11,7 +11,10 @@ import shapely as shp
 from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
-SITES = {"Shanghai": ((121.21838, 31.336835), (-3100, -3000, 3800, 2450))}
+SITES = {
+    "Shanghai": ((121.21838, 31.336835), (-3100, -3000, 3800, 2450), (-660, -1300, 1200, 580)),
+    "Suzuka": ((136.540283, 34.843344), (-3320, -2320, 2090, 2000), (-1910, -865, 630, 857)),
+}
 WIDTH = {
     "motorway": 11,
     "motorway_link": 6,
@@ -30,7 +33,7 @@ WIDTH = {
 }
 
 
-def extract(source, origin, bounds):
+def extract(source, origin, bounds, detail):
     lon, lat = origin
     dx = 111320 * cos(radians(lat))
     west, north, east, south = bounds
@@ -56,7 +59,7 @@ def extract(source, origin, bounds):
         if not inside(first):
             continue
         x, y = first
-        near = -660 < x < 1200 and -1300 < y < 580
+        near = detail[0] < x < detail[2] and detail[1] < y < detail[3]
         t = way.tags
         natural, land = t.get("natural"), t.get("landuse")
         building = t.get("building:part", t.get("building"))
@@ -75,6 +78,9 @@ def extract(source, origin, bounds):
             if p.geom_type != "Polygon" or p.area < (10 if near else 100):
                 continue
             ring = list(p.simplify(0.17 if near else 0.9).exterior.coords)[:-1]
+            if near and t.get("leisure") == "bleachers":
+                features["structures"].append([way.id, "grandstand", measurement(t.get("height", "")), 0, ring])
+                continue
             if building:
                 height = measurement(t.get("height", "")) or measurement(t.get("building:levels", "")) * 3.18
                 if near and ("building:part" in t or building in ("garages", "grandstand")):

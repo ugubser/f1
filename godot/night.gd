@@ -44,7 +44,12 @@ static func setup(view, animate: bool):
 	for item in view.city.get_children():
 		if not item.name.begins_with("Fence"):
 			item.material_override = palms if item is MultiMeshInstance3D else mat
-	view.scenery.attraction = ObservationWheel.new(view.city, bay)
+	var angle := .61 if bay else .29
+	view.scenery.attraction = ObservationWheel.new(
+		view.city,
+		Vector3(-105, 87, 258) if bay else Vector3(-626, 91, -856),
+		Vector3(-sin(angle), 0., -cos(angle))
+	)
 	view.scenery.materials.append(mat)
 	view.scenery.set_enabled(animate)
 	for i in range(0, view.path.size(), 24):
@@ -76,10 +81,12 @@ class ObservationWheel:
 	var rim := []
 	var cabins := {}
 
-	func _init(city: Node3D, bay: bool):
-		center = Vector3(-105, 87, 258) if bay else Vector3(-626, 91, -856)
-		var angle := .61 if bay else .29
-		axis = Vector3(-sin(angle), 0., -cos(angle))
+	var period: float
+
+	func _init(city: Node3D, hub: Vector3, axle: Vector3, seconds := 1800.):
+		center = hub
+		axis = axle
+		period = seconds
 		for item in city.get_children():
 			if item.name.begins_with("WheelRim"):
 				rim.append(item)
@@ -87,7 +94,7 @@ class ObservationWheel:
 				cabins[item] = item.get_aabb().get_center() - center
 
 	func present(seconds: float):
-		var turn := Basis(axis, TAU * fposmod(seconds, 1800.) / 1800.)
+		var turn := Basis(axis, TAU * fposmod(seconds, period) / period)
 		var motion := Transform3D(turn, center - turn * center)
 		for beam in rim:
 			beam.transform = motion

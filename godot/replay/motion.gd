@@ -201,8 +201,16 @@ func sample(number: int, t: float, now := Time.get_ticks_msec()) -> Dictionary:
 	var b: Array = rows[i + 1] if i + 1 < rows.size() else a
 	var blend: bool = b[0] > a[0] and b[0] - a[0] <= gap
 	var f: float = age / (b[0] - a[0]) if blend else 0.0
+	# Course disambiguates the two decks at Suzuka. Only use a contiguous
+	# recorded segment. At a buffer end, use the last valid approach.
+	var course := Vector2.ZERO
+	if blend:
+		course = Vector2(b[1] - a[1], b[2] - a[2])
+	elif i > 0 and a[0] - rows[i - 1][0] <= gap:
+		course = Vector2(a[1] - rows[i - 1][1], a[2] - rows[i - 1][2])
 	return {
 		"xy": Vector2(lerpf(a[1], b[1], f), lerpf(a[2], b[2], f)),
+		"course": course,
 		"lateral": lerpf(a[4], b[4], f),
 		"stale":
 		(

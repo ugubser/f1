@@ -140,10 +140,8 @@ func load_city(id: int, fallback: Dictionary = {}):
 	fence.shader = preload("res://art/monaco/fence.gdshader")
 	var stone := preload("res://art/fairmont/stone.tres").duplicate()
 	stone.set_shader_parameter("tunnel", id == Venues.MONACO)
-	if id == Venues.MELBOURNE:
-		stone.set_shader_parameter("asphalt_gain", Vector3(.39, .41, .47))
-	elif venue.slug == "shanghai":
-		stone.set_shader_parameter("asphalt_gain", Vector3(.31, .32, .36))
+	if venue.has("asphalt"):
+		stone.set_shader_parameter("asphalt_gain", venue.asphalt)
 	for mesh in city.get_children():
 		if mesh.name.begins_with("Fence"):
 			mesh.material_override = fence
@@ -188,13 +186,11 @@ func load_city(id: int, fallback: Dictionary = {}):
 			sun.light_color = Color("ffe3bf")
 			env.fog_light_color = Color("dcd6cf")
 			env.fog_density = .000115
-		elif id == Venues.MELBOURNE or venue.slug == "shanghai":
+		elif venue.has("park_sun"):
 			var sky := ShaderMaterial.new()
 			sky.shader = preload("res://art/trackside/park.gdshader")
 			sky.set_shader_parameter("sky_map", load("res://art/trackside/je_gray_park_2k.hdr"))
-			sun.look_at(
-				Vector3(440, -510, -356) if venue.slug == "shanghai" else Vector3(600, -452, 340)
-			)
+			sun.look_at(venue.park_sun)
 			sky.set_shader_parameter("sun_direction", sun.global_basis.z)
 			env.sky.sky_material = sky
 			sun.light_color = Color("fff0d9")
@@ -202,7 +198,14 @@ func load_city(id: int, fallback: Dictionary = {}):
 			env.ambient_light_color = Color("d2e4ff")
 			env.ambient_light_energy = .49
 			env.fog_density = .000055
-			if venue.slug == "shanghai":
+			if id == Venues.SUZUKA:
+				sky.set_shader_parameter("overcast", .72)
+				sun.light_color = Color("f6f6f3")
+				sun.light_energy = 1.19
+				env.ambient_light_energy = .72
+				env.ambient_light_color = Color("dce2ee")
+				env.fog_density = .000092
+			elif venue.slug == "shanghai":
 				sun.light_energy = 1.52
 				env.fog_density = .000089
 				env.fog_light_color = Color("dad7cc")
@@ -212,7 +215,11 @@ func load_city(id: int, fallback: Dictionary = {}):
 			sun.look_at(Vector3(-185, -530, -172))
 			sun.light_energy = 1.68
 			env.ambient_light_color = Color("cceaff")
-		scenery.setup(city, animate, id == Venues.MELBOURNE or venue.slug == "shanghai")
+		if id == Venues.SUZUKA:
+			scenery.attraction = Night.ObservationWheel.new(
+				city, Vector3(-129., 52., -295.), Vector3(-.804, 0., .595).normalized(), 720.
+			)
+		scenery.setup(city, animate, venue.has("park_sun"))
 	apply_quality()
 
 
@@ -269,11 +276,7 @@ func apply_quality():
 		port.msaa_3d = samples
 		port.scaling_3d_scale = get_viewport().scaling_3d_scale
 	sun.directional_shadow_max_distance = [140, 70, 140, 260][profile]
-	if (
-		race.circuit in [Venues.MELBOURNE, Venues.SHANGHAI, Venues.SHANGHAI_2026]
-		and camera.position.y > 160
-		and profile != 1
-	):
+	if venue.has("park_sun") and camera.position.y > 160 and profile != 1:
 		sun.directional_shadow_max_distance = maxf(400., camera.position.y * 2.28)
 	for instance in foliage:
 		instance.visibility_range_end = (

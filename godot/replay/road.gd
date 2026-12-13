@@ -10,6 +10,7 @@ var original_fit := FIT
 var original_offset := OFFSET
 var cells := {}
 var main_size := 0
+var crossing := Vector2i(-1, -1)
 
 
 class RoadSample:
@@ -63,14 +64,29 @@ func tangent(i: int) -> Vector3:
 	return (line[shift(i, 3)] - line[shift(i, -3)]).normalized()
 
 
-func pose(xy: Vector2, lateral: float, projection: RoadSample = null) -> Transform3D:
+func pose(
+	xy: Vector2, lateral: float, projection: RoadSample = null, course := Vector2.ZERO
+) -> Transform3D:
 	var pos := world(xy)
 	var cell := cell_at(pos)
+	var deck := -1
+	if crossing.x >= 0 and course.length_squared() >= 25.:
+		var delta := pos - line[crossing.x]
+		if delta.x * delta.x + delta.z * delta.z < 20. * 20.:
+			# The session fit may rotate between seasons. Compare in the
+			# survey frame, without moving the car or trusting source Z.
+			var travel := (world(xy + course) - pos).normalized()
+			var low := travel.dot(tangent(crossing.x))
+			var high := travel.dot(tangent(crossing.y))
+			if maxf(low, high) > .8 and absf(low - high) > .45:
+				deck = crossing.x if low > high else crossing.y
 	var best := INF
 	var index := -1
 	for x in range(-1, 2):
 		for z in range(-1, 2):
 			for i in cells.get(cell + Vector2i(x, z), []):
+				if deck >= 0 and absi(i - deck) > 35:
+					continue
 				var d := line[i] - pos
 				var distance := d.x * d.x + d.z * d.z
 				if distance < best:
