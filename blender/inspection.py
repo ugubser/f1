@@ -18,6 +18,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rays import Rays
+from clearance import constrained
 
 UP = V((0, 0, 1))
 
@@ -172,6 +173,7 @@ class Inspector:
         # Match the engine's chassis orientation, including the wrap and pit endpoints.
         width = 1.1 if pit else self.scene.get("passing_width", 3.2)
         target = 1 if pit else 2.4
+        divider = None if pit else self.scene.get("divider")
         name = prefix + ("pit" if pit else "lap")
         for i, p in enumerate(road):
             if pit:
@@ -185,13 +187,14 @@ class Inspector:
                 stride = (p - road[i - 1]).length
                 self.test("station spacing", (0.05 if pit else 0.68) < stride < 1.22, [name, i, stride])
             for k in (-1, 0, 1):
-                q = p + side * (k * width) + UP * 1.42
+                q = p + side * constrained(divider, len(road), i, k * width) + UP * 1.42
                 obj, spot, normal = self.rays.cast(q, -UP * 1.8)
                 ok = obj and abs(spot.z - p.z) < 0.13 and abs(normal.z) > 0.85
                 self.test(name + " surface", ok, [i, k, obj.name if obj else "void"])
                 self.clear(name + " headroom", q, q + UP * 2.88, [i, k])
                 self.clear(name + " forward", q, q + u * 1.25, [i, k])
-                self.clear(name + " director", eyes[i], p + side * (k * target) + UP * 0.64, [i, k])
+                aim = constrained(divider, len(road), i, k * target)
+                self.clear(name + " director", eyes[i], p + side * aim + UP * 0.64, [i, k])
             self.clear(name + " chase", p - u * 8.8 + UP * 3.03, p + UP * 0.6, i)
 
     def check(self, folder):

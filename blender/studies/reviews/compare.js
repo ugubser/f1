@@ -26,8 +26,9 @@ function selection(value) {
 function selectPosition(index) {
   position = index;
   const title = stations[index][scenery ? 4 : 3];
+  const renders = study === 'Monaco' ? '../../../monaco/output' : '../../output/' + study;
   const src = scenery
-    ? '../../output/' + study + '/view-' + String(1 + index * 24).padStart(4, '0') + '.png'
+    ? renders + '/view-' + String(1 + index * 24).padStart(4, '0') + '.png'
     : 'images/before-' + (index + 1) + '.jpg';
   element('current').src = film.children[index].firstChild.src;
   element('old').src = src;

@@ -181,7 +181,7 @@ func load_city(id: int, fallback: Dictionary = {}):
 	else:
 		if id == Venues.MONACO:
 			scenery.gallery(self)
-		elif id == Venues.BAKU:
+		if id == Venues.BAKU:
 			sun.look_at(Vector3(385, -346, 193))
 			sun.light_color = Color("ffe3bf")
 			env.fog_light_color = Color("dcd6cf")

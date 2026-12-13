@@ -10,6 +10,9 @@ var original_fit := FIT
 var original_offset := OFFSET
 var cells := {}
 var main_size := 0
+var garage_side := 0.
+var service_bounds := Vector2i.ZERO
+var estimate_limit := 0.
 var divider_start := 0
 var divider_side := 0.
 var divider := PackedFloat32Array()
@@ -29,6 +32,10 @@ func _init(tour: PackedVector3Array, pit: Array, survey := {}):
 	original_fit = fit
 	original_offset = offset
 	main_size = tour.size()
+	if survey.has("garage_side"):
+		garage_side = float(survey.garage_side)
+		service_bounds = Vector2i(survey.service_bounds[0], survey.service_bounds[1])
+		estimate_limit = float(survey.passing_width)
 	if survey.has("divider"):
 		divider_start = int(survey.divider[0])
 		divider_side = float(survey.divider[1])
@@ -71,13 +78,27 @@ func tangent(i: int) -> Vector3:
 	return (line[shift(i, 3)] - line[shift(i, -3)]).normalized()
 
 
-## Only the optional passing estimate may move towards a tight pit wall.
-## Keep the original fix even if it already lies beyond the usable width.
+## Keep measured coordinates intact. Only adjust optional 3D offsets for
+## the usable width, including pit exits which cross the timing line.
 func estimated_shift(i: int, lateral: float, measured := 0.) -> float:
-	var j := i - divider_start
-	if lateral * divider_side <= 0. or j < 0 or j >= divider.size():
+	if i >= main_size:
+		var j := i - main_size
+		if garage_side != 0.:
+			# Monaco's garages occupy the strip between the road and fast lane.
+			# Blend out a parking offset before the pavement narrows again.
+			var taper := smoothstep(0., 8., float(mini(j - service_bounds.x, service_bounds.y - j)))
+			var room := maxf(0., 4.8 * taper - maxf(0., measured * garage_side))
+			return garage_side * minf(absf(lateral) * taper, room)
 		return lateral
-	var room := maxf(0., divider[j] - measured * divider_side)
+	if estimate_limit > 0. and lateral != 0.:
+		var side := signf(lateral)
+		lateral = side * minf(absf(lateral), maxf(0., estimate_limit - measured * side))
+	if lateral * divider_side <= 0.:
+		return lateral
+	var k := posmod(i - divider_start, main_size)
+	if k >= divider.size():
+		return lateral
+	var room := maxf(0., divider[k] - measured * divider_side)
 	return divider_side * minf(room, absf(lateral))
 
 
@@ -124,7 +145,7 @@ func pose(
 	pos.y = lerpf(line[index].y, line[neighbor].y, f) + 0.032
 	var forward := axis.lerp(tangent(neighbor), f).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
-	if not divider.is_empty() and lateral * divider_side > 0.:
+	if lateral != 0. and (garage_side != 0. or lateral * divider_side > 0.):
 		var measured := (pos - line[index]).dot(right)
 		lateral = lerpf(
 			estimated_shift(index, lateral, measured),

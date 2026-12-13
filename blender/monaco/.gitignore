@@ -1,6 +1,7 @@
 # Keep the Blender master and six full-resolution review stills.
 output/*
 !output/MonteCarlo.blend
+!output/reference.csv
 !output/view-0001.png
 !output/view-0025.png
 !output/view-0049.png

@@ -189,7 +189,7 @@ class Riviera:
                 s.label(str(m), p - u * 0.08, -s.left(u), 0.51, s.black)
         for i in [
             146,
-            226,
+            274,
             638,
             920,
             981,
@@ -343,7 +343,7 @@ class Riviera:
         s.flush("Café rotunda")
         # Stepped roadside retaining walls, lanterns and shop fronts on the descent.
         for a, b, side in [
-            (240, 624, -1),
+            (241, 355, -1),
             (682, 764, -1),
             (941, 1057, 1),
             (1302, 1418, 1),
@@ -631,14 +631,37 @@ class Riviera:
     def pits(self):
         s = self.s
         z = s.Z
+        # Looking out from the garages, the entry and the Red Bull end
+        # are to the left. Stationing here runs in the opposite direction.
+        trim = [s.blue, s.teal, s.red, s.yellow, s.green, s.azure, s.blue, s.slate, s.green, s.white]
         for j, y in enumerate(range(523, 691, 8)):
             k = min(range(len(s.pit)), key=lambda i: abs(s.pit[i].y + y))
             u = s.unit(s.pit[k + 2] - s.pit[k - 2])
             f = -s.left(u)
             c = s.pit_edge(k, -12.5) + f * 4.93
-            paint = [s.red, s.blue, s.black, s.azure, s.yellow][j // 2 % 5]
+            team = (20 - j) // 2
+            paint = trim[team] if j else s.steel
+            name = f"team{team}" if j else "circuit"
+            sign = c + f * .83 + z * 4.27
+            s.box(sign, 7.42, .16, 1.03, s.iron, u)
+            s.graphics.panel(sign + f * .091, u, 7.27, .95, name)
+            s.box(sign + z * .55, 7.6, .22, .086, paint, u)
+            s.box(sign - f * 5.22 + z * 4.72, 7.98, 9.34, .39, s.white, u)
+            for h in (9.63, 10.13):
+                s.box(c + z * h, 8, .08, .07, s.chrome, u)
+            for t in (-3.12, -1.41, .31, 2.39, 3.56):
+                self.guest(c - f * .72 + z * 9.195 + u * t, f)
+                s.rod(c + z * 9.14 + u * t, c + z * 10.17 + u * t, .07, s.steel, 5)
+            for d in (-1, 1):
+                for t in (.15, .71, 1.28, 1.84):
+                    q = c + f * t + u * d * 3.53 + z * 3.46
+                    s.rod(q, c + f * t - d * u * 3.53 + z * 3.46, .048, s.steel, 5)
+                q = c + f * 2.26 + u * d * 3.52
+                s.rod(q + z * 3.53, c + u * d * 3.52 + z * 4.12, .09, s.chrome, 6)
+                s.box(q + z * 3.31, .41, .45, .44, paint, u)
+                s.rod(q + z * 3.31, q + z * 1.08 + f * .25, .047, s.black, 6)
             s.box(c + z * 3.69 + f * 0.37, 6.91, 0.6, 0.1, s.lamp, u)
-            s.label("%02d" % (j + 1), c + f * 0.77 + z * 4.36, u, 0.42, s.white)
+            s.label("%02d" % (21 - j), c + f * 0.99 + u * 3.17 + z * 4.3, u, .37, s.white)
             s.box(c + z * 8.59 - f * 1.91, 7.25, 3.8, 1.07, s.ivory, u)
             for x in [-3.22, -1.63, 0, 1.63, 3.22]:
                 s.box(c + u * x + z * 6.33, 0.075, 0.17, 2.37, s.white, u)
@@ -660,8 +683,24 @@ class Riviera:
                 s.rod(p, p + z * 0.33, 0.365, s.black, 16)
                 s.rod(p + z * 0.04, p + z * 0.063, 0.371, paint, 16)
         s.flush("Middle garage crews")
-        i = 3193
+        # Leave the footbridge at its own location and suspend the actual
+        # signal bridge in front of the pole box, clear of the service road.
+        i = 3257
         u = s.heading(i)
+        f = -s.left(u)
+        for d in (-5.97, 13.54):
+            p = s.at(i, d)
+            s.box(p + z * 2.55, .83, .71, 7.19, s.iron, u)
+            for j in range(4):
+                s.box(p + z * (1.12 * j + 1.87), .96, .81, .11, s.white, u)
+        p = s.at(i, 3.785, 6.65)
+        s.box(p, 1.56, 20.44, 1.24, s.iron, u)
+        s.graphics.panel(p - u * .79, f, 20.4, 1.21, "time", 4)
+        s.graphics.panel(p + u * .79, -f, 20.4, 1.21, "event", 4)
+        for j in range(-2, 3):
+            a = s.at(i, .74 * j, 5.63) - u * .98
+            s.rod(a - u * 1.13, a + z * .58, .066, s.steel)
+            s.rod(a - u * 1.13, a + u * 1.55 + z * .64, .066, s.steel)
         q = s.at(i, 0, 5.2) - u * 2.1
         s.box(q, 3.85, 0.34, 1.31, s.black, -s.left(u))
         for j in range(-2, 3):
@@ -679,4 +718,7 @@ class Riviera:
         self.waterfront()
         self.pits()
         self.decks()
+        from corniche import Corniche
+        Corniche(self.s, self).build()
+        self.s.harbour.promenade(self.s, self)
         (dest / "placements.json").write_text(json.dumps(self.extras))

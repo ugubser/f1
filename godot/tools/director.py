@@ -18,6 +18,7 @@ up = Vector((0, 0, 1))
 shots = []
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "blender"))
 from rays import Rays
+from clearance import constrained
 
 rays = Rays(scene, graph)
 
@@ -28,12 +29,15 @@ def clear(eye, point):
 
 def direct(path, offset, width):
     road = [Vector((x, -south, h - offset)) for x, h, south in path]
-    right = [
-        (road[min(i + 1, len(road) - 1)] - road[max(i - 1, 0)]).cross(up).normalized()
-        for i in range(len(road))
-    ]
+    # Use the same chassis tangent as Road.tangent and the geometry check.
+    # The lap wraps through the timing line. The pit lane has two open ends.
+    def sample(i):
+        return road[i % len(road) if offset else min(len(road) - 1, max(0, i))]
+
+    right = [(sample(i + 3) - sample(i - 3)).cross(up).normalized() for i in range(len(road))]
+    divider = chart.get("divider") if offset else None
     targets = [
-        [p + up * 0.64 + right[i] * x for x in (0, -width, width)]
+        [p + up * 0.64 + right[i] * constrained(divider, len(road), i, x) for x in (0, -width, width)]
         for i, p in enumerate(road)
     ]
     start = 0

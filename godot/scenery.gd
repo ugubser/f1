@@ -81,8 +81,10 @@ func gallery(view):
 	for i in range(4, tunnel.size(), 10):
 		var light := OmniLight3D.new()
 		light.position = tunnel[i] + Vector3.UP * 2.55
-		light.light_color = Color("ffdfb6")
-		light.light_energy = 1.17 if i < 165 else 1.48
+		# Daylight reaches the first open bays. The covered stretch
+		# picks up a much warmer pool of light under the closed ceiling.
+		light.light_color = Color("e4efff").lerp(Color("ffcd8b"), smoothstep(126., 185., i))
+		light.light_energy = lerpf(.92, 1.64, smoothstep(126., 185., i))
 		light.omni_range = 8.6
 		light.omni_attenuation = 0.84
 		view.lights.add_child(light)

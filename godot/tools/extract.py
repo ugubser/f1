@@ -97,6 +97,8 @@ def bake():
     meshes = defaultdict(list)
     cameras = []
     for obj in scene.objects:
+        if obj.get("companion"):  # Already delivered by the separate Fairmont batch
+            continue
         if obj.hide_render and not obj.get("distant_crowd"):
             continue
         if obj.type == "CAMERA" and obj.name[:2] != "07":
@@ -130,6 +132,8 @@ def bake():
     metadata = {"cameras": cams, "path": path, "landmarks": landmarks, "pit": pit}
     if "passing_width" in scene:
         metadata["passing_width"] = scene["passing_width"]
+    if "garage_side" in scene:
+        metadata["garage_side"] = scene["garage_side"]
     if "divider" in scene:
         metadata["divider"] = list(scene["divider"])
     if "service_bounds" in scene:

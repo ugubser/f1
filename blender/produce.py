@@ -37,15 +37,26 @@ def run(*command):
 def build(name, folder, blender, godot, stills):
     slug, _ = STUDY[name]
     legacy = name in ("Singapore", "LasVegas", "Baku")
-    source = STUDIES / ("build.py" if legacy else slug + ".py")
-    run("node", STUDIES / "survey.mjs", name)
-    run(sys.executable, STUDIES / "land.py", name)
     native = folder / "native.blend"
     args = ["--python-exit-code", "1", "-P"]
-    run(blender, "-b", "--factory-startup", *args, source, "--", "--native-base", folder, name)
-    for tool in ["godot/tools/extract.py", "godot/tools/director.py", "blender/inspection.py"]:
-        run(blender, "-b", native, *args, ROOT / tool, "--", folder)
-    target = ROOT / "godot/art" / slug
+    monte_carlo = name == "Monaco"
+    source = STUDIES.parent / "monaco" if monte_carlo else STUDIES
+    for program, command in [("survey.mjs", "node"), ("land.py", sys.executable)]:
+        run(command, source / program, *([] if monte_carlo else [name]))
+    builder = source / ("build.py" if legacy or monte_carlo else slug + ".py")
+    run(blender, "-b", "--factory-startup", *args, builder, "--", "--native-base", folder, *([] if monte_carlo else [name]))
+    run(blender, "-b", native, *args, ROOT / "godot/tools/extract.py", "--", folder)
+    if monte_carlo:
+        for tool in ["canopy.py", "study.py"]:
+            run(blender, "-b", source / "study/Fairmont.blend", *args, ROOT / "godot/tools" / tool, "--", folder)
+        run(blender, "-b", native, *args, source / "dress.py", "--", folder)
+        native = folder / "MonteCarlo.blend"
+        run(blender, "-b", native, *args, source / "validate.py")
+    run(blender, "-b", native, *args, ROOT / "godot/tools/director.py", "--", folder)
+    run(blender, "-b", native, *args, ROOT / "blender/inspection.py", "--", folder)
+    target = ROOT / "godot/art"
+    if not monte_carlo:
+        target = target / slug
     target.mkdir(exist_ok=True)
     run(godot, "--headless", "--path", "godot", "--import")
     run(
@@ -90,6 +101,11 @@ def art_hash(study):
         directory = directory / slug
     files = sorted(directory.glob("*.scn")) + [directory / (name + ".json") for name in (slug, "shots", "road")]
     files.extend(sorted(directory.glob("shots-*.json")))
+    if slug == "monaco":
+        # Monaco predates per-venue folders. Its JSON is in art/ and its
+        # six districts and track lettering are in art/monaco/.
+        files.extend(sorted((directory / slug).glob("*.scn")))
+        files.append(directory / slug / "boards.png")
     key = hashlib.sha256()
     for path in files:
         with path.open("rb") as source:
@@ -141,7 +157,8 @@ def capture(args):
     if manifest["art_hash"] != digest or manifest["venue"] != STUDY[args.study][1]:
         raise ValueError("Inspection reports are stale or for a different venue")
     (folder / "inspection.json").write_text(json.dumps(manifest) + "\n")
-    ref = STUDIES / "output" / args.study / "reference.csv"
+    source = STUDIES.parent / "monaco/output" if args.study == "Monaco" else STUDIES / "output" / args.study
+    ref = source / "reference.csv"
     result = review(folder, args.baseline, full=manifest["stride"] == 1, reference=ref if ref.exists() else None)
     if result["wheel_defects"]:
         raise SystemExit("The vehicle left the contact mesh")
@@ -173,8 +190,6 @@ def main():
     args = parser.parse_args()
     if not (args.build or args.capture) or args.stride < 1 or (args.stills and not args.build):
         parser.error("Choose --build or --capture with positive stride. Stills require --build.")
-    if args.build and args.study == "Monaco":
-        parser.error("Monaco has a separate Fairmont build. See godot/README.md.")
     if args.build and args.study == "Shanghai2026":
         parser.error("Build Shanghai to generate both the earlier survey and the 2026 survey.")
     args.folder = args.folder.resolve()

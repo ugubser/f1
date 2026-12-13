@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit de Monaco · 2024 Monaco review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Monaco",
+  "session": 9523,
+  "versions": ["0.14.0", "0.15.0"],
+  "stations": [
+    [175, 180, "Dévote", "Sainte Dévote · chapel and climb", "Fairmont"],
+    [475, 487, "Beau Rivage", "Beau Rivage · stone gallery", "Hôtel de Paris"],
+    [1200, 1190, "Fairmont", "Hairpin · hotel frontage", "Port Hercule"],
+    [1650, 1650, "Tunnel", "Galerie Louis II · light wells", "Galerie Louis II"],
+    [2375, 2382, "Tabac", "Quayside · grandstands", "Spélugues"],
+    [2800, 2795, "Rascasse", "Port exit · cliff arcade", "Circuit de Monaco"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Circuit de Monaco <small>Monaco · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Standing restart <time>0:36</time></a>
+      <a href="lap.mp4">Hamilton · Lap 63 <time>1:14</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Hairpin · hotel frontage">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../../monaco/output/MonteCarlo.blend">Blender scene</a>
+      <a href="../../../monaco/output/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../../monaco/README.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

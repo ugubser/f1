@@ -41,3 +41,20 @@ Regenerate with `python blender/studies/maps/region.py Miami /path/to/florida.os
 [Montreal.json.gz](Montreal.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The source is the [BBBike Montréal extract](https://download.bbbike.org/osm/bbbike/Montreal/Montreal.osm.pbf) dated 12 December 2026, SHA-256 `f3ef38835ba08e7e747f72e0dff2ff610bed82ad71dcc7c3d48f754ab8c984ca`.
 
 Regenerate with `python blender/studies/maps/region.py Montreal /path/to/Montreal.osm.pbf`. The origin is longitude −73.523246, latitude 45.501816 from the [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/ca-1978.geojson). The regional clip lacks the complete Saint Lawrence River relation. Rebuild the water surface using the mapped banks and islands, close the far edge within the channel and add back the lagoons and rowing basin.
+
+## Monaco
+
+[Monaco.json.gz](Monaco.json.gz) carries 2,896 mapped building outlines and 37 woodland polygons on both sides of the border. The first point in [F1 Circuits](https://github.com/bacinger/f1-circuits/blob/master/circuits/mc-1929.geojson) defines local east and south. [land.py](../../monaco/land.py) excludes lots already covered by the original first row of façades and the detailed central districts. It keeps 2,031 candidate sites. [corniche.py](../../monaco/corniche.py) seats them against the triangulated slope, rejecting submerged sites.
+
+Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), adapted under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Both inputs were retrieved on 13 December 2026.
+
+| Source | SHA-256 |
+| --- | --- |
+| [Geofabrik Monaco](https://download.geofabrik.de/europe/monaco-latest.osm.pbf) | `98d0c8f10eb87d8269d5366a615b08ae1c616eb8d60e05e76ef02cad03053de3` |
+| [OSM France Alpes-Maritimes](https://download.openstreetmap.fr/extracts/europe/france/provence_alpes_cote_d_azur/alpes_maritimes-latest.osm.pbf) | `206a620910e1dd112c65d86f3b7846d76ee580f4663b89e141af985549eff928` |
+
+```sh
+osmium extract -s complete_ways -b 7.368,43.70,7.466,43.773 -o alpes-small.osm.pbf alpes.osm.pbf
+osmium merge monaco.osm.pbf alpes-small.osm.pbf -o local.osm.pbf
+python3 blender/studies/maps/region.py Monaco local.osm.pbf
+```

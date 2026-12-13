@@ -85,6 +85,18 @@ node godot/tools/record.mjs 9531 "$work/montreal-start" --shotlist blender/studi
 node godot/tools/record.mjs 9531 "$work/montreal-lap" --driver 44 --lap 70 --fps 30 --size 1280x720
 ```
 
+## Rebuild Monaco
+
+Use the [Monaco survey notes](monaco/README.md) and the [map subset](studies/maps/README.md#monaco). The current master combines the city with the planting and visitors from the Fairmont study. Check the assembled scene before replacing the six standalone renders. Its intermediate files stay in the scratch directory.
+
+```bash
+node blender/studies/boards.mjs Monaco
+python3 blender/produce.py Monaco "$work/monaco" --build --stills
+python3 blender/produce.py Monaco "$work/monaco-check" --capture
+node godot/tools/record.mjs 9523 "$work/monaco-start" --shotlist blender/studies/reviews/Monaco/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9523 "$work/monaco-lap" --driver 44 --lap 63 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

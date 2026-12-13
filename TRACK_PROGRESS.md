@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G19 Montréal.** Open the [comparison viewer](blender/studies/reviews/Montreal/index.html), [race start](blender/studies/reviews/Montreal/start.mp4), [Hamilton onboard](blender/studies/reviews/Montreal/lap.mp4) or [Blender scene](blender/studies/output/Montreal/Montreal.blend). Use the [Mac launch instructions](godot/README.md#review-montréal-on-mac) with version **0.14.0** or later. The next circuit is Monaco.
+**Current review · G20 Monaco.** Open the [comparison viewer](blender/studies/reviews/Monaco/index.html), [standing restart](blender/studies/reviews/Monaco/start.mp4), [Hamilton onboard](blender/studies/reviews/Monaco/lap.mp4) or [Blender scene](blender/monaco/output/MonteCarlo.blend). Use the [Mac launch instructions](godot/README.md#review-monaco-on-mac) with version **0.15.0** or later. The next circuit is Barcelona.
 
 ## How each circuit advances
 
@@ -82,6 +82,19 @@ The [source notes](blender/studies/MONTREAL.md) include the [reference times](bl
 
 **Limits.** The common 2024 setting approximates planting, terrain and event installations. Skies stay overcast. The model does not recreate the changing rain.
 
+## G20 · Monaco
+
+The [source notes](blender/monaco/README.md) include the [reference times](blender/monaco/output/reference.csv) for 176 filmed positions. The [review](blender/studies/reviews/Monaco/index.html) includes six onboard pairs and six fixed views. Watch the [standing restart](blender/studies/reviews/Monaco/start.mp4) and [Hamilton onboard](blender/studies/reviews/Monaco/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Monaco/geometry.json) | 3,277 road and 672 pit stations. Checked all 19 turns, both pit joins, assembled vegetation and broadcast lines of sight. The scene includes 229 individual umbrella pines and 825 textured trees. |
+| [Godot](blender/studies/reviews/Monaco/review.json) | 7,317 High frames at 1280 × 720 and 43,908 wheel contacts. No image flags or failed contacts. |
+| Replay | Hamilton’s lap 63 supplies the survey. The restart clip starts 183 seconds into the replay. The service lane passes the timing line on the right, with the garage apron to its left. |
+| Manual review | Checked the 176 matched positions. Adjusted the stepped skyline, trackside colours, tunnel bays, lighting, party terraces and yacht spacing. Trimmed overhanging tree meshes at Mirabeau Bas and the harbour. |
+
+**Limits.** The time-matched footage supplies landmark references. Driver line, road width, elevations, light, building heights, tree cover and yacht positions can differ from the actual weekend.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -93,7 +106,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G17 | Suzuka | [Complete](blender/studies/reviews/Suzuka/index.html) |
 | G18 | Miami | [Complete](blender/studies/reviews/Miami/index.html) |
 | G19 | Montreal | [Complete](blender/studies/reviews/Montreal/index.html) |
-| G20 | Monaco | Refine the harbour, terrain and street façades |
+| G20 | Monaco | [Complete](blender/studies/reviews/Monaco/index.html) |
 | G21 | Barcelona | Rebuild the terraces and Mediterranean landscape |
 | G22 | Spielberg | Rebuild the elevation and alpine surroundings |
 | G23 | Silverstone | Rebuild the Wing, hangars and airfield |

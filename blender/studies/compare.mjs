@@ -27,12 +27,13 @@ function select(current, file, station, i) {
   assert.ok(existsSync(input), 'Missing ' + input);
   images.push([input, join(folder, 'images', file + '-' + (i + 1) + '.jpg')]);
 }
+const masters = study === 'Monaco' ? join(import.meta.dirname, '../monaco/output') : join(import.meta.dirname, 'output', study);
 for (const [i, [a, b]] of config.stations.entries()) {
   select(false, 'before', a, i);
   select(true, 'after', b, i);
   select(true, 'preset', i, i);
   const still = 'view-' + String(1 + i * 24).padStart(4, '0') + '.png';
-  assert.ok(existsSync(join(import.meta.dirname, 'output', study, still)), 'Missing ' + still);
+  assert.ok(existsSync(join(masters, still)), 'Missing ' + still);
 }
 mkdirSync(join(folder, 'images'), {recursive: true});
 for (const [input, destination] of images) {

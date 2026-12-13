@@ -12,6 +12,8 @@ The [Miami study](MIAMI.md) includes the 2024 grid, three Turnpike crossings, ma
 
 The [Montréal study](MONTREAL.md) includes the timber paddock roof, Olympic Basin, Expo pavilions, bridge crossings and 14 turns. See the [comparison viewer](reviews/Montreal/index.html) and [176 reference positions](output/Montreal/reference.csv).
 
+The [Monaco study](../monaco/README.md) includes the chapel ravine, Beau Rivage galleries, Casino gardens, Fairmont, the tunnel and Port Hercule. See the [comparison viewer](reviews/Monaco/index.html) and [176 reference positions](../monaco/output/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.

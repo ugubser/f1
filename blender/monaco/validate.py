@@ -1,7 +1,13 @@
 """Check the finished file in a fresh Blender process, including the camera path."""
 
+import sys
+from pathlib import Path
+
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from clearance import constrained  # noqa: E402
 
 s = bpy.context.scene
 g = bpy.context.evaluated_depsgraph_get()
@@ -23,13 +29,16 @@ def pos(f):
 
 
 problems = {}
+divider = s.get("divider")
+width = s.get("passing_width", 3.2)
+count = s.frame_end - 144
 for i in range(145, s.frame_end + 1):
     p = pos(i)
     direction = pos(i + 1) - p
     assert 0.7 < direction.length < 1.2, (i, direction)
     right = direction.cross(Vector((0, 0, 1))).normalized()
-    for r in (-3.2, 0, 3.2):
-        q = p + right * r
+    for r in (-width, 0, width):
+        q = p + right * constrained(divider, count, i - 145, r)
         hit, loc, n, idx, ob, mat = s.ray_cast(g, q, Vector((0, 0, -1)), distance=1.85)
         if not hit or (q - loc).length < 1.26:
             problems.setdefault("road " + (ob.name if hit else "void"), []).append(i - 145)

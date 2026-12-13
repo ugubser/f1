@@ -225,6 +225,7 @@ def light(name, pos, power, size, col, kind="AREA"):
 
 line = [pt(*p) for p in data["line"]]
 N = len(line)
+scene["samples"] = N
 
 
 def at(i, r=0, h=0):
@@ -245,7 +246,7 @@ def strip(i, j, r, s, h, k, m):
 # the continuation past Sainte Dévote. The feed has a flat z on this spur.
 # Grade the surface between the surveyed heights at the two junctions.
 controls = [
-    at(2893), pt(-341, 780, 3.32), pt(-349, 770, 3.18), pt(-350, 743, 2.8),
+    at(2893), pt(-341, 780, 3.40), pt(-349, 770, 3.28), pt(-350, 743, 2.8),
     pt(-354, 733, 2.7), pt(-369, 719, 2.7), pt(-384, 696, 2.7),
     pt(-402, 658, 2.7), pt(-417, 616, 2.7), pt(-434, 554, 2.7),
     pt(-441, 537, 2.7), pt(-454, 515, 2.7), pt(-464, 485, 2.65),
@@ -278,13 +279,14 @@ for vertex in data["ground"]:
             vertex[2] = min(vertex[2], pit[i].z - 0.23)
 
 group("01   /   Côte d’Azur")
-mesh(
+terrain = mesh(
     "Relief   •   Cap to foothills",
     [(x, -s, h) for x, s, h in data["ground"]],
     [f[::-1] for f in data["faces"]],
     [ground, rock, cliff],
     data["field"],
 )
+terrain["support_layer"] = "terrain"
 box(pt(0, 0, -0.94), 18000, 18000, 0.1, sea)
 flush("Méditerranée")
 # Paving, crossfall, the crown of the red-white kerbs and painted lane markings.
@@ -293,15 +295,25 @@ def pit_edge(i, r, h=0):
     u = unit(pit[min(i+2, len(pit)-1)] - pit[max(0, i-2)])
     return pit[i] - left(u)*r + Z*h
 
+# Keep the broad pit apron and the fast lane continuous through both tapers.
+def service_edge(i):
+    s = -pit[i].y
+    width = 3.3 + 4.2 * max(0, min(1, (s - 473) / 7, (729 - s) / 7))
+    return [pit_edge(i, -width, -0.025), pit_edge(i, 3.3, -0.025)]
+
+
+for i in range(len(pit) - 1):
+    poly(service_edge(i) + service_edge(i + 1)[::-1], asphalt)
+flush("Pit lane   •   road bed")["strip_lengths"] = [len(pit) - 1]
+
 for i, p in enumerate(pit[:-1]):
     def lane(a, b, h, mat):
         poly([pit_edge(i, a, h), pit_edge(i, b, h), pit_edge(i+1, b, h), pit_edge(i+1, a, h)], mat)
     s = -p.y
     apron = 480 < s < 722
-    lane(-7.5 if apron else -3.3, 3.3, -0.025, asphalt)
     for side in (-1, 1):
         lane(2.58*side, 2.74*side, -0.006, white)
-        if side == 1 and 276 < s < 775 or side == -1 and 478 < s < 770:
+        if side == 1 and 276 < s < 775 or side == -1 and (489 if native else 478) < s < 770:
             r = (3.15 if side==1 else 7.25)*side
             for h, finish in [(0.42, white), (0.92, red if i//6%2 else white)]:
                 span(pit_edge(i,r,h), pit_edge(i+1,r,h), 0.35, 0.98 if h<0.8 else 0.18, finish)
@@ -331,8 +343,18 @@ turns = [
     (2819, 2876, 1),
     (2925, 2963, 1),
 ]
+# At Fairmont, extending the inner asphalt 6.4 m under the raised island
+# folds the deck back on itself. End it under the kerb at the apex.
+def road_edges(i):
+    inside = min(6.4, 5.36 + max(0, abs(i - 1210) - 6) * 0.15)
+    return [at(i, -inside), at(i, 6.4)]
+
+
 for i in range(N):
-    strip(i, i + 1, -6.4, 6.4, 0, 0, asphalt)
+    poly(road_edges(i) + road_edges((i + 1) % N)[::-1], asphalt)
+flush("Boulevard   •   driving surface")["strip_lengths"] = [-N]
+
+for i in range(N):
     for sign in (-1, 1):
         edge = sign * 5.34
         strip(i, i + 1, edge, edge, 0, -4, stone)
@@ -356,8 +378,8 @@ for i in range(N):
     if i in (599, 1199, 1799, 2399, 2999):
         flush("Boulevard   •   " + str(i + 1))
 for i in range(20):
-    pos = -9 - 8 * i
-    r = (-1) ** i * 2.35
+    pos = (-32 if native else -9) - 8 * i
+    r = (-1) ** i * (3.05 if native else 2.35)
     strip(pos, pos + 1, r - 1.2, r + 1.2, 0.02, 0.02, white)
     for j in (-1, 1):
         strip(pos - 2, pos, r + j * 1.2, r + j * 1.1, 0.02, 0.02, white)
@@ -367,6 +389,15 @@ for r in range(-10, 10):
         box(c, 0.5, 0.5, 0.012, white if (r + i) % 2 else black, heading(0))
 flush("Grid   •   Boulevard Albert Ier")
 group("03   /   Race weekend   •   removable")
+if native:
+    sys.path[:0] = [str(root), str(root.parent)]
+    from artwork import Graphics
+    import weekend
+
+    site = sys.modules[__name__]
+    graphics = Graphics(site, "monaco")
+    weekend.median(site, graphics)
+
 
 
 def board(i):
@@ -401,10 +432,13 @@ for i in range(N):
         m = board(i)
         if 1182 <= i <= 1239 and sign < 0:
             continue
-        if m and (i % 176 < 142 or 1110 < i < 1390):
+        painted = weekend.wall(site, graphics, i, sign) if native else m and (i % 176 < 142 or 1110 < i < 1390)
+        if painted:
+            if not m:
+                m = iron
             strip(i, i + 1, r, r, -0.08, 1.04, m)
             strip(i, i + 1, r, r + 0.22 * sign, 1.04, 1.04, steel)
-            if i % 9 == 0 and (at(i - 3) + at(i + 3) - 2 * at(i)).length < 0.48:
+            if not native and i % 9 == 0 and (at(i - 3) + at(i + 3) - 2 * at(i)).length < 0.48:
                 u = heading(i) * (-sign)
                 caption = "M O N A C O" if i < 630 or i > 1000 else "CASINO    MONTE-CARLO"
                 label(
@@ -436,20 +470,41 @@ for i in range(N):
     if i % 300 == 299:
         flush("Armco & catch fence   •   " + str(i + 1))
 flush("Pit wall")
-for i in (68, 333, 723, 1034, 1327, 1930, 2246, 2478, 2760, 3128):
-    u = heading(i)
-    for sign in (-1, 1):
-        box(at(i, sign * (9 if i==68 else 5.75), 3), 0.8, 0.7, 6, iron, u)
-    box(at(i, 0, 6), 1.6, 19 if i==68 else 13, 1.6, red if i in (723, 2478, 2760) else green, u)
-    label("M O N T E  -  C A R L O", at(i, 0, 6) - u * 0.83, -left(u), 1.06)
-flush("Timing bridges")
+if native:
+    weekend.gantries(site, graphics)
+else:
+    for i in (68, 333, 723, 1034, 1327, 1930, 2246, 2478, 2760, 3128):
+        u = heading(i)
+        for sign in (-1, 1):
+            box(at(i, sign * (9 if i==68 else 5.75), 3), 0.8, 0.7, 6, iron, u)
+        box(at(i, 0, 6), 1.6, 19 if i==68 else 13, 1.6, red if i in (723, 2478, 2760) else green, u)
+        label("M O N T E  -  C A R L O", at(i, 0, 6) - u * 0.83, -left(u), 1.06)
+    flush("Timing bridges")
 group("04   /   Galerie du Portier")
+ceramic = mat("Tunnel tiles", "b3afaa", .43, .06, grain=7)
+grout = mat("Amber grout", "6a6863", .62)
 for i in range(1445, 1826):
-    strip(i, i + 1, -7, 7, 5.9, 5.9, stone)
+    strip(i, i + 1, -7, 7, 5.9, 5.9, slate if native else stone)
     strip(i, i + 1, -7, 7, 6.35, 6.35, ground)
-    strip(i, i + 1, 6.27, 6.27, -1, 5.92, ivory)
+    strip(i, i + 1, 6.27, 6.27, -1, 5.92, ceramic if native else ivory)
+    if native:
+        for side in (1, -1):
+            if side < 0 and i <= 1610:
+                strip(i, i + 1, -6.15, -6.15, .17, 2.18, ceramic)
+                strip(i, i + 1, -6.15, -6.15, 4.7, 5.72, slate)
+                strip(i, i + 1, -6.11, -6.11, 2.11, 2.22, steel)
+                for h in (2.69, 3.23, 3.77, 4.31):
+                    strip(i, i + 1, -6.33, -6.37, h, h + .068, steel)
+            else:
+                for j in range(9):
+                    h = .79 + j * .542
+                    strip(i, i + 1, side * 6.22, side * 6.22, h, h + .022, grout)
+                if i % 2 == 0:
+                    box(at(i, side * 6.225, 2.97), .032, .04, 5.16, grout, heading(i))
+            if i % 3 == 0:
+                box(at(i, side * 4.77, 5.67), 2.84, .52, .14, iron, heading(i))
     if i > 1610:
-        strip(i, i + 1, -6.27, -6.27, -1, 5.92, stone)
+        strip(i, i + 1, -6.27, -6.27, -1, 5.92, ceramic if native else stone)
     if i % 3 == 0:
         box(at(i, 6.24, 3), 0.038, 0.06, 5.9, ground, heading(i))
     for sign in (-1, 1):
@@ -466,6 +521,11 @@ for dz in [1, 1.83, 2.66, 3.49, 4.32, 5.15]:
         strip(i, i + 3, 6.235, 6.235, dz, dz + 0.024, ground)
 for i in (1445, 1825):
     box(at(i, 0, 7), 1.55, 18, 2.36, ivory, heading(i))
+    if native:
+        box(at(i, 0, 6.05), 1.65, 18, .39, red, heading(i))
+        for d in (-1, 1):
+            box(at(i, d * 7.5, 4.1), 1.56, 2.31, 8.73, ivory, heading(i))
+            box(at(i, d * 7.5, 2.72), 1.8, 2.33, .47, red, heading(i))
     label("M O N T E  -  C A R L O", at(i, 0, 7) - heading(i) * 0.82, -left(heading(i)), 1.23, bronze)
 flush("Ventilation slots   •   tiled gallery   •   luminaires")
 
@@ -601,7 +661,7 @@ for idx, base, H, d, points in data["houses"]:
                     box(c - Z * 0.97, L, 0.7, 0.21, plaster, u)
                     for k in range(1, int(L / 4)):
                         box(c + u * (4 * k - L * 0.5) + n * 0.08, 0.38, 0.24, 1.83, wall, u)
-    if native and idx == 29:  # Superseded by the detailed La Rascasse terrace.
+    if native and idx in (24, 29, 32, 34, 36, 154):  # Replaced with surveyed façades.
         del verts[start_v:]
         del faces[start_f:]
         del ids[start_f:]
@@ -683,7 +743,14 @@ fronts = [
 for a, b in zip(fronts, fronts[1:]):
     a, b = b, a
     u = unit(b - a)
-    block(a, b, 23, 5, plaster, 3.57, True, terrace=True)
+    # The seaward edge cantilevers over the portal. Recess the foot of
+    # the hotel behind the gallery without moving the balconies above it.
+    gallery = native and max(a.x, b.x) > 220
+    block(a, b, 23, 5, plaster, 3.57, True, foundation=4.31 if gallery else 12, terrace=True)
+    if gallery:
+        depth = left(u) * 18.7
+        support = [a, b, b + depth, a + depth]
+        solid([p - Z * 13 for p in support], [p - Z * 4.27 for p in support], stone)
     c = (a + b) * 0.5 + Z * 18.11
     box(c, (a - b).length, 2, 1.3, iron, u)
     for j in range(int((a - b).length / 4)):
@@ -754,10 +821,12 @@ flags(fairmont, "Fairmont colours", 2.8)
 group("08   /   Port Hercule")
 
 
-def yacht(x, y, u, L, fixed):
+def yacht(x, y, u, L, fixed, width=None, index=0):
     stern = pt(x, y, -0.84)
     v = left(u)
-    W = L * uniform(0.177, 0.235)
+    W = width or L * uniform(0.177, 0.235)
+    if native:
+        stern += u * 2.46
     hull = choice([white, white, white, blue, slate])
 
     def q(a, b, z):
@@ -785,7 +854,7 @@ def yacht(x, y, u, L, fixed):
             box(q(0.15, side * 0.25, 3.69), L * 0.065, W * 0.21, 0.53, white, u)
             box(q(0.18, side * 0.25, 4.12), 0.28, W * 0.21, 0.54, ivory, u)
             start = len(verts)
-            anchor = stern + v * side * W * 0.54 + Z * 1.72
+            anchor = stern - u * 1.76 + v * side * W * 0.54 + Z * 1.72
             rod(q(0.04, side * 0.39, 3.54), anchor, 0.047, ivory, 5)
             fixed.extend(i for i in range(start, len(verts)) if (V(verts[i]) - anchor).length < 0.06)
             start = len(verts)
@@ -831,9 +900,13 @@ def yacht(x, y, u, L, fixed):
     rod(q(0.084, 0, 3.39), q(0.04, 0, 6.51), 0.048, chrome)
     poly([q(0.04, 0, 6.5), q(-0.002, 0.051, 6.07), q(0, 0.051, 5.26), q(0.05, 0, 5.61)], choice([red, blue]))
 
+    if native:
+        harbour.flybridge(site, q, u, v, L, W, z, index)
 
-for k, (x, y, dx, dy, angle, n, length) in enumerate(
-    [
+
+def old_berths():
+    # Keep the cropped Fairmont study reproducible with its original seed.
+    quays = [
         (-367, 310, 13, -1.65, -1.62, 17, 41),
         (-405, 352, 0.6, 12, -0.08, 7, 37),
         (-318, 454, 1.73, 13, 0.12, 14, 42),
@@ -843,17 +916,27 @@ for k, (x, y, dx, dy, angle, n, length) in enumerate(
         (-298, 687, 13, -1.85, 1.52, 7, 32),
         (-106, 630, 13, -1.75, 1.57, 8, 37),
     ]
-):
-    a = pt(x, y, 0.04)
-    b = pt(x + dx * (n - 1), y + dy * (n - 1), 0.04)
-    span(a, b, 4.5, 1.65, stone)
+    for x, y, dx, dy, angle, n, length in quays:
+        yield (x, y), (x + dx * (n - 1), y + dy * (n - 1)), (
+            (x + dx * j, y + dy * j, angle + uniform(-.05, .05), length + uniform(-7, 3), None, j)
+            for j in range(n)
+        )
+
+
+if native:
+    import harbour
+
+for k, (a, b, boats) in enumerate(harbour.fleet() if native else old_berths()):
+    if native:
+        harbour.quay(site, pt(*a, .04), pt(*b, .04), 4.5)
+    else:
+        span(pt(*a, .04), pt(*b, .04), 4.5, 1.65, stone)
     flush("Quay   •   " + str(k + 1))
     pivots, fixed = [], []
-    for j in range(n):
-        u = az(angle + uniform(-0.05, 0.05))
-        size = length + uniform(-7, 3)
-        yacht(x + dx * j, y + dy * j, u, size, fixed)
-        center = pt(x + dx * j, y + dy * j) + u * (size * 0.5)
+    for x, y, angle, size, beam, key in boats:
+        u = az(angle)
+        yacht(x, y, u, size, fixed, beam, key)
+        center = pt(x, y) + u * (size * .5 + (2.46 if native else 0))
         pivots.extend([(center.x, -center.y)] * (len(verts) - len(pivots)))
     # Zero pivot is reserved for the shore end of the lines and the bollards.
     for vertex in fixed:
@@ -873,10 +956,17 @@ for i, j in [
     a, b = at(j, 13), at(i, 13)
     a.z = b.z = min(a.z, b.z) - 0.5
     block(a, b, 9, 3 if i > 2050 else 6, choice(stucco), 3.24, True)
+v0, f0 = len(verts), len(faces)
 for i, j in [(260, 315), (316, 381), (382, 425), (428, 500), (503, 553), (557, 610), (611, 675)]:
     a, b = at(i, -12), at(j, -12)
     a.z = b.z = min(a.z, b.z) - 0.6
     block(a, b, 11, choice([4, 5, 7]), choice(stucco), 3.34, True)
+if native:
+    # Preserve the procedural sequence of the waterfront below. The native
+    # scene replaces this row with individual fronts and a stepped gallery.
+    del verts[v0:]
+    del faces[f0:]
+    del ids[f0:]
 for i in range(1452, 1794, 32):
     a, b = at(i + 32, -7), at(i, -7)
     a.z = b.z = 12.6
@@ -1127,6 +1217,8 @@ for i in range(0, N, 27):
         continue
     side = choice([1, -1])
     p = at(i, side * (18 if i < 218 else 6.42), -0.35)
+    if pit_tree.find((p.x, p.y, 0))[2] < 4.0:
+        continue
     if 650 < i < 1070:
         rod(p - Z, p + Z * 4.6, 0.094, iron, 7, 0.068)
         for j in (-1, 0, 1):
@@ -1162,12 +1254,22 @@ if not native:
 for s in [-1, 1]:
     box(at(3193, s * 6, 3), 2, 1, 6, white, heading(3193))
 box(at(3193, 0, 6.5), 4, 15, 1.15, white, heading(3193))
+if native:
+    for d in (-1, 1):
+        c = at(3193, 0, 6.57) - heading(3193) * 2.01 * d
+        graphics.panel(c, -left(heading(3193)) * d, 15, 1.27, "time", 3)
+    box(at(3193, 0, 8.16), 4.14, 15.06, .19, steel, heading(3193))
 for k in range(24):
     box(at(3193, k * 0.58 - 6.75, 7.58), 4, 0.047, 1.24, steel, heading(3193))
+v0, f0 = len(verts), len(faces)
 a = pt(-480, 265, 5)
 block(a, a + X * 15, 16, 2, ivory, 3.74)
 rod(a + X * 3, a + X * 3 + Z * 16, 2.75, plaster, 8)
 rod(a + X * 3 + Z * 16, a + X * 3 + Z * 21, 3.25, slate, 8, 0.05)
+if native:
+    del verts[v0:]
+    del faces[f0:]
+    del ids[f0:]
 for x, y, h in [(-476, 263, 22), (-319, 793, 4), (-276, 753, 6)]:
     plant(Pine, pt(x, y, h - 6), 1.16)
 for i in range(6):
@@ -1221,7 +1323,7 @@ for a, b, side in turns:
         def tyre(i):
             return delta + side * (0.38 - 1.83 * cos(2 * pi * (i - start) / (end - start)))
 
-        if a == 1183:  # Continuous rubber wear in the Fairmont asphalt shader.
+        if native or a == 1183:  # Native asphalt already carries continuous rubber wear.
             continue
         for i in range(start, end):
             rr, ss = tyre(i), tyre(i + 1)
@@ -1251,7 +1353,7 @@ for i in range(10):
     plant(Palm, pt(214, -104 - i * 2, 16.1), uniform(0.65, 1.2))
 group("10   /   Street furniture & terraces")
 # Balconies at Mirabeau and the terraces overlooking the switchback.
-mirabeau = block(pt(166, -205, 19), pt(134, -210, 19), 17, 7, stucco[2], 3.15, True)
+mirabeau = block(pt(166, -209, 19), pt(134, -214, 19), 16, 7, stucco[2], 3.15, True)
 facade(mirabeau[2], mirabeau[3], 7, stucco[2], 3.15, True)
 # Plant the retaining bank below the hotel entry, at the height of the street.
 for k in range(16):
@@ -1351,21 +1453,14 @@ for i in range(N + 1):
     last = cam.rotation_quaternion.copy()
     for k in ["location", "rotation_quaternion"]:
         cam.keyframe_insert(k, frame=i + 145)
-for i, name in [
-    (169, "Dévote"),
-    (700, "Massenet"),
-    (855, "Casino"),
-    (1085, "Mirabeau"),
-    (1208, "Fairmont"),
-    (1360, "Portier"),
-    (1445, "Tunnel"),
-    (2040, "Chicane"),
-    (2340, "Tabac"),
-    (2550, "Piscine"),
-    (2840, "Rascasse"),
-    (2950, "Noghès"),
-]:
-    scene.timeline_markers.new(name, frame=i + 145)
+names = [
+    "Sainte Dévote", "Beau Rivage", "Massenet", "Casino", "Mirabeau Haute",
+    "Fairmont", "Mirabeau Bas", "Portier", "Tunnel", "Nouvelle Chicane",
+    "Nouvelle Chicane · sortie", "Tabac", "Louis Chiron · entry", "Louis Chiron · exit",
+    "Piscine right", "Piscine left", "Rascasse approach", "La Rascasse", "Antony Noghès",
+]
+for number, (i, name) in enumerate(zip(data["turns"], names, strict=True), 1):
+    scene.timeline_markers.new(f"T{number:02}  {name}", frame=i + 145)
 scene.frame_end = N + 144
 scene.frame_set(1)
 scene.camera = first
@@ -1410,7 +1505,8 @@ if native:
             ob.matrix_basis.identity()
     sys.path[:0] = [str(root), str(root.parent)]
     from riviera import Riviera
-    Riviera(sys.modules[__name__]).build(study_dir)
+    Riviera(site).build(study_dir)
+    graphics.flush("Grand Prix de Monaco · trackside graphics")
     bpy.ops.wm.save_as_mainfile(filepath=str(study_dir / "native.blend"), compress=True)
 elif study_dir:
     sys.path.insert(0, str(root))

@@ -5,6 +5,7 @@ from collections import defaultdict
 
 import bpy
 import studio as s
+from artwork import canopy
 from trackside import Z, attribute, footing, instance, textured
 
 
@@ -146,23 +147,7 @@ def broadleaf(index, leaf_image, trunks):
 
 
 def foliage(index, leaf_image, clusters):
-    uv = [(0.0, 0.0)] * len(s.verts)
-    for p, size, fwd in clusters:
-        for axis in range(3):
-            for layer in range(3):
-                offset = 1.8 * (1 - layer)
-                corners = []
-                for a, b in ((0, 0), (1, 0), (1, 1), (0, 1)):
-                    x, y = 5.4 * (a - 0.5), 5.4 * (b - 0.5)
-                    if axis < 2:
-                        b = 0.25 + 0.75 * b
-                        y = 5.4 * (b - 0.54)
-                    dx, dy, dz = ((x, -offset, y), (offset, x, y), (x, y, offset))[axis]
-                    corners.append(p + size * (fwd * dx + s.left(fwd) * dy + Z * dz * 0.9))
-                    uv.append(((0.003 + a * 0.994 + layer) / 3, 1 - (0.003 + b * 0.994 + axis) / 3))
-                s.poly(corners, leaf_image)
-    obj = s.flush(f"Gum_{index}")
-    attribute(obj, uv, "Gum", uv=True)
+    obj = canopy(s, str(index), leaf_image, clusters)
     return prototype(obj)
 
 

@@ -1,4 +1,4 @@
-"""Compact ODbL scene data in local survey coordinates for permanent circuits."""
+"""Compact ODbL scene data in local survey coordinates for circuits and their surroundings."""
 
 import argparse
 import gzip
@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Monaco": ((7.427191, 43.739404), (-2050, -1670, 1360, 1320), (-780, -450, 450, 1120)),
     "Shanghai": ((121.21838, 31.336835), (-3100, -3000, 3800, 2450), (-660, -1300, 1200, 580)),
     "Suzuka": ((136.540283, 34.843344), (-3320, -2320, 2090, 2000), (-1910, -865, 630, 857)),
     "Montreal": ((-73.523246, 45.501816), (-3850, -3070, 1920, 1850), (-1260, -1720, 320, 665)),
@@ -178,6 +179,11 @@ def extract(source, origin, bounds, detail):
         ]
         features["buildings"] = [b for b in features["buildings"] if b[1] >= 17 or -1400 < b[2][0][0] < 390]
         features["roads"] = [r for r in features["roads"] if r[0] > 6 or -1440 < r[1][0][0] < 455]
+    if origin == SITES["Monaco"][0]:
+        # The harbour, racing streets, parked craft and first row of façades
+        # use the dedicated survey. Keep the mountain backdrop across the border.
+        features = {"buildings": features["buildings"],
+                    "land": [r for r in features["land"] if r[0] == "forest"]}
     return features
 
 

@@ -1,4 +1,5 @@
 // The local map and surveyed lap use metres east, south and up.
+import {onboardReference} from './reference.mjs';
 import {mkdirSync, writeFileSync} from 'node:fs';
 import {HistoryService} from '../../services/history.mjs';
 import {referenceLap, pitLaneFromStops} from '../../domain/replay.mjs';
@@ -62,21 +63,7 @@ for (const [name, id, session_key, driver, number, pole] of studies) {
     survey.pit = track.pit.center.map(local);
     const {corners} = await history.loadCircuit(session_key);
     survey.corners = corners.map((c) => local([c.x * 0.1, 0, -c.y * 0.1]));
-    // Only visual reference timing. Race positions and the API clock are untouched.
-    const key = {session_key: pole.qualifying};
-    const laps = await history.load('laps', key);
-    const ref = laps.find((l) => l.driver_number === pole.car && l.lap_number === pole.lap);
-    if (!ref?.lap_duration) throw new Error('Missing qualifying reference lap for ' + name);
-    const locations = await history.load('location', {...key, driver_number: String(pole.car)});
-    const timed = (entry, samples) => {
-      const start = Date.parse(entry.date_start);
-      return samples
-        .filter(([t]) => t >= start - 1000 && t <= start + 1000 * (entry.lap_duration + 1))
-        .map(([t, e, north]) => [(t - start) / 1000, ...local([e * 0.1, 0, -north * 0.1]).slice(0, 2)]);
-    };
-    survey.onboard = timed(ref, locations);
-    survey.duration = ref.lap_duration;
-    survey.videoStart = pole.videoStart;
+    Object.assign(survey, await onboardReference(history, pole, local, name));
     if (pole.variant) {
       // Keep the separate survey in the SAME local coordinates. Registering the
       // later lap to the earlier racing line would lose real lateral differences.

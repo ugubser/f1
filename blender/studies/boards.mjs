@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Monaco: [22, 'MONACO', '#MonacoGP', 'MONTE-CARLO'],
   Melbourne: [10, 'AUSTRALIAN', '#AusGP', 'ALBERT  PARK'],
   Montreal: [23, 'CANADIAN', '#CanadianGP', 'GILLES VILLENEUVE'],
   Miami: [151, 'MIAMI', '#MiamiGP', 'MIAMI GARDENS'],
@@ -16,6 +17,7 @@ const japan = study === 'Suzuka';
 const albert = study === 'Melbourne';
 const florida = study === 'Miami';
 const canada = study === 'Montreal';
+const monaco = study === 'Monaco';
 const title = canada ? 'MONTRÉAL' : study.toUpperCase();
 import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
@@ -110,7 +112,11 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (canada) {
+if (monaco) {
+  tile('city', '#ae202b');
+  text('CASINO', 286, 124, 156, 398, snow, serif);
+  text('MONTE-CARLO', 695, 127, 74, 383, snow, serif);
+} else if (canada) {
   tile('city', '#222452');
   text('bonjour', 264, 126, 144, 389, snow, sans, 'normal');
   text('Québec', 706, 120, 180, 490, snow);
@@ -162,7 +168,15 @@ if (canada) {
   );
   text('MELBOURNE', 591, 127, 133, 671, snow);
 }
-if (florida) {
+if (monaco) {
+  tile('watch', '#141519');
+  polygon([[75, 32], [266, 32], [263, 151], [170, 224], [77, 151]], snow);
+  polygon([[83, 41], [258, 41], [257, 104], [84, 104]], '#147045');
+  polygon([[84, 105], [257, 105], [256, 149], [170, 213], [85, 149]], red);
+  text('TAG', 171, 70, 66, 143, snow);
+  text('HEUER', 171, 128, 43, 163, snow);
+  text('TAG Heuer', 624, 124, 144, 623, snow, sans, 'normal');
+} else if (florida) {
   tile('auto', '#bc0063');
   text('AutoNation', 512, 118, 165, 716, snow, sans, 'normal');
   rect(312, 194, 408, 6, snow);
@@ -211,7 +225,20 @@ star(155, 121, 94, red);
 text('Heineken', 497, 120, 161, 514, snow, serif);
 rect(784, 54, 168, 145, '#004786');
 text('0.0', 868, 126, 116, 146, snow);
-if (canada) {
+if (monaco) {
+  tile('bank', snow);
+  for (const a of [0, -1.05, 1.05]) {
+    c.save();
+    c.translate(255, 123);
+    c.rotate(a);
+    rect(-4, -57, 8, 137, '#111520');
+    rect(0, 67, 22, 8, '#111520');
+    disk(0, -64, 15, '#111520');
+    disk(0, -64, 8, snow);
+    c.restore();
+  }
+  text('UBS', 587, 116, 200, 460, '#c8001a', serif, 'normal');
+} else if (canada) {
   tile('consulting', '#181a21');
   text('Globant', 447, 119, 173, 620, snow);
   polygon([[786, 74], [924, 74], [924, 201], [868, 201], [868, 130], [786, 130]], '#bce630');
@@ -263,7 +290,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan) {
+if (japan || monaco) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -320,7 +347,11 @@ text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
-if (canada) {
+if (monaco) {
+  tile('visit', '#f5f2f0');
+  text('Visit', 251, 64, 86, 153, '#bc182f', serif, 'italic');
+  text('MONACO', 512, 153, 162, 766, '#bc182f');
+} else if (canada) {
   tile('travel', '#222445');
   for (let x = 55; x < 186; x += 33) {
     polygon([[x, 118], [x + 15, 99], [x + 15, 196], [x, 196]], snow);

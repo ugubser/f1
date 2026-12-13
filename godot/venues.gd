@@ -50,6 +50,8 @@ const RACES := {
 	MONACO:
 	{
 		"slug": "monaco",
+		"asphalt": Vector3(.37, .39, .43),
+		"park_sun": Vector3(311, -489, -336),
 		"title": "MONACO",
 		"night": false,
 		"seats": {},

@@ -53,6 +53,28 @@ func check_planting(viewer, roots: PackedVector3Array):
 	check(tested >= 20, "Missing foliage on the bank after Fairmont")
 
 
+func check_envelope(road):
+	# The service road approaches on the right and crosses station zero.
+	check(is_equal_approx(road.estimated_shift(3242, 3.05), 3.05), "Lost pole position")
+	for i in [3276, 0, 20, 57]:
+		var room: float = road.estimated_shift(i, 4.6)
+		check(room > 0. and room < 1.5, "Pit divider missed at %d" % i)
+		check(road.estimated_shift(i, 4.6, room + .01) == 0., "Moved beyond divider")
+		check(is_equal_approx(road.estimated_shift(i, -4.6), -3.95), "Wrong passing side")
+	for i in [160, 300, 1445]:
+		check(is_equal_approx(road.estimated_shift(i, 4.6), 3.95), "Too little room away from pit")
+	var pit: int = road.main_size
+	check(road.estimated_shift(pit + 200, 4.8) == -4.8, "Garages are left of the fast lane")
+	check(road.estimated_shift(pit + 200, -4.8, -2.) == -2.8, "Double parking offset")
+	for j in [1, 110, 111, 348, 349, 620]:
+		check(is_zero_approx(road.estimated_shift(pit + j, 4.8)), "Parked outside apron")
+	for i in [0, 57, 1206, pit + 200]:
+		var point: Vector3 = road.line[i] + road.tangent(i).cross(Vector3.UP) * .24
+		var sample: Dictionary = road.session_point(point)
+		var result: Vector3 = road.pose(Vector2(sample.x, sample.y), 0.).origin
+		check(Vector2(result.x - point.x, result.z - point.z).length() < .001, "Recorded trace moved")
+
+
 func run():
 	var viewer = load("res://main.tscn").instantiate()
 	viewer.preferences = ""
@@ -65,6 +87,8 @@ func run():
 		quit(1)
 		return
 	check(viewer.path.size() == 3277, "Incomplete tour")
+	check_envelope(viewer.race.road)
+	check(viewer.landmarks.size() == 19, "Missing surveyed corners")
 	check(viewer.presets.size() == 14, "Missing viewpoint")
 	var scenery = viewer.scenery
 	check(scenery.enabled, "Scenery disabled by default")
@@ -103,8 +127,9 @@ func run():
 	var trees := 0
 	var visitors := 0
 	var plants := 0
+	var pines := 0
 	var roots := PackedVector3Array()
-	check(scenery.leaves.size() == 5, "Missing textured planting")
+	check(scenery.leaves.size() == 6, "Missing textured planting")
 	var invalid := 0
 	for batch in viewer.get_node("MonteCarlo").get_children():
 		if not batch is MultiMeshInstance3D:
@@ -122,6 +147,9 @@ func run():
 				),
 				"Guest lost clothing"
 			)
+		elif batch.name.begins_with("Gum_PinParasol"):
+			pines += instances.instance_count
+			check(batch.material_override == null, "Pines lost their canopy shader")
 		elif batch.name.begins_with("Leaf_"):
 			plants += instances.instance_count
 			check(
@@ -139,13 +167,14 @@ func run():
 		if graphics:
 			for i in instances.instance_count:
 				var pose := instances.get_instance_transform(i)
-				if batch.name.begins_with("Leaf_canopy"):
+				if batch.name.begins_with("Leaf_canopy") or batch.name.begins_with("Gum_PinParasol"):
 					roots.append(pose.origin)
 				if not pose.is_finite() or is_zero_approx(pose.basis.determinant()):
 					invalid += 1
 	if graphics:
 		check_planting(viewer, roots)
 	check(visitors >= 490 and plants >= 3961, "Missing Monaco details")
+	check(pines == 229, "Missing umbrella pines")
 	check(trees == 82 and invalid == 0, "Incomplete planting or missing transforms")
 	for i in viewer.presets.size():
 		if i < 9:
@@ -200,7 +229,7 @@ func run():
 	viewer._process(1.0 / 24)
 	check(not viewer.playing and is_equal_approx(viewer.distance, 2.5), "Pause")
 	viewer.seek(1208)
-	check(viewer.tour_location() == "Fairmont", "Blender marker is out of sync")
+	check(viewer.tour_location() == "T06  Fairmont", "Blender marker is out of sync")
 	viewer._process(0.4)
 	var phase: float = scenery.seconds
 	check(is_equal_approx(phase, 1208. / viewer.TOUR_RATE), "Seek did not set tour time")

@@ -1,0 +1,30 @@
+{
+  "venue": "monaco",
+  "stations": 3277,
+  "pit": 672,
+  "cameras": 58,
+  "objects": 5749,
+  "mesh_faces": 1744180,
+  "checks": {
+    "camera bindings": 7,
+    "camera count": 1,
+    "duration": 1,
+    "packed": 25,
+    "pine roots": 229,
+    "joints": 3947,
+    "strips": 2,
+    "station spacing": 3948,
+    "lap surface": 9831,
+    "lap headroom": 9831,
+    "lap forward": 9831,
+    "lap director": 9831,
+    "lap chase": 3277,
+    "pit merges": 2,
+    "pit surface": 2016,
+    "pit headroom": 2016,
+    "pit forward": 2016,
+    "pit director": 2016,
+    "pit chase": 672
+  },
+  "defects": {}
+}

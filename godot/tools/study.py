@@ -10,6 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "blender"))
 from circuit import corridor, floor_at, ground_index
+from foliage import occupied_rectangles
 
 sys.path.insert(0, str(Path(__file__).parent))
 from extract import axes, pose, field, write_array, dest, scene
@@ -21,7 +22,7 @@ folder = art / "fairmont"
 placements = json.loads((dest / "placements.json").read_text())
 
 
-def ground_trees(instances):
+def ground_trees(instances, extent):
     """Seat the merged tree rows on the native terrain, including raised beds."""
     survey = json.loads((dest / "monaco.json").read_text())
 
@@ -49,9 +50,20 @@ def ground_trees(instances):
         # Ignore vertical separation when testing the footprint. The original
         # hairpin study extends over the downhill road past the camera crop.
         radius = 0.69 * scale
-        if road.find(point)[2] < 5.4 + radius or pit.find(point)[2] < 3.2 + radius:
+        racing, service = road.find(point)[2], pit.find(point)[2]
+        if racing < 5.4 + radius or service < 3.2 + radius:
             continue
         floor = floor_at(surfaces, x, -south)
+        # Do not plant in the water below the new harbour survey.
+        if floor <= -0.89:
+            continue
+        # The full crown (including the transparent filtering guard) must
+        # clear the passing line at Mirabeau Bas and beside the port. Prune
+        # its two horizontal axes while keeping the height and trunk base.
+        available = min(racing - survey["passing_width"], service - 1.1) - 0.18
+        factor = min(1.0, available / (scale * extent))
+        for axis in (0, 1):
+            transform[axis] = [component * factor for component in transform[axis]]
         # Keep already embedded roots. Sink the flared base into sloping soil.
         transform[3][1] = min(height, floor - 0.12 * scale)
         planted.append(transform)
@@ -65,7 +77,8 @@ def batch(f, label, objects, geometry):
     key = "island_tree_01" if label == "Leaf_canopy" else label.partition("_")[2]
     instances = [pose(o) for o in objects] + placements.pop(key, [])
     if label == "Leaf_canopy":
-        instances = ground_trees(instances)
+        extent = np.linalg.norm(geometry[0][:, (0, 2)], axis=1).max()
+        instances = ground_trees(instances, float(extent))
     meta = json.dumps([label, instances, True]).encode()
     f.write(struct.pack("<I", len(meta)))
     f.write(meta)
@@ -128,28 +141,40 @@ def ferrari(f):
 
 def canopy():
     # Match the orientation of the three orthographic cameras in canopy.py.
+    # Skip fully transparent cells. The full quads cut across the apex
+    # even where only air is visible and waste fill rate in close views.
+    image = bpy.data.images.load(str(folder / "canopy.png"))
+    size = image.size[0] // 3
+    buffer = np.empty(4 * size * size * 9, dtype="<f4")
+    image.pixels.foreach_get(buffer)
+    alpha = buffer.reshape(3 * size, 3 * size, 4)[:, :, 3]
+    bpy.data.images.remove(image)
     rows = []
     for axis in range(3):
         for layer in range(3):
             d = 1.8 * (1 - layer)
-            for u, v in ((0, 0), (1, 1), (1, 0), (0, 0), (0, 1), (1, 1)):
-                a, b = 5.4 * (u - 0.5), 5.4 * (v - 0.5)
-                p = np.array(
-                    [(a, 2.5 + b, d), (d, 2.5 + b, -a), (a, 2.5 + d, -b)][axis]
-                )
-                n = p - (0, 1.35, 0)
-                rows.append(
-                    [
-                        *p,
-                        *(n / np.linalg.norm(n)),
-                        1,
-                        1,
-                        1,
-                        1,
-                        (u + layer) / 3,
-                        1 - (v + axis) / 3,
-                    ]
-                )
+            mask = alpha[
+                axis * size : (axis + 1) * size, layer * size : (layer + 1) * size
+            ]
+            for x, y, X, Y in occupied_rectangles(mask):
+                for u, v in ((x, y), (X, Y), (X, y), (x, y), (x, Y), (X, Y)):
+                    a, b = 5.4 * (u - 0.5), 5.4 * (v - 0.5)
+                    p = np.array(
+                        [(a, 2.5 + b, d), (d, 2.5 + b, -a), (a, 2.5 + d, -b)][axis]
+                    )
+                    n = p - (0, 1.35, 0)
+                    rows.append(
+                        [
+                            *p,
+                            *(n / np.linalg.norm(n)),
+                            1,
+                            1,
+                            1,
+                            1,
+                            (u + layer) / 3,
+                            1 - (v + axis) / 3,
+                        ]
+                    )
     return np.array(rows)
 
 

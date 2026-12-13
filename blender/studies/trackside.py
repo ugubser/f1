@@ -1,33 +1,17 @@
 """Reusable track construction. Stations follow the surveyed lap, in local metres."""
 
 from bisect import bisect_right
-import json
 
 import bpy
 
 import studio as s
+from artwork import Graphics as BoardSheet, attribute as attribute, texture, textured as material_with_texture
 
 Z = s.Z
-ART = s.root.parents[1] / "godot" / "art"
-
-
-def texture(path):
-    image = bpy.data.images.load(str(ART / path), check_existing=True)
-    if not image.packed_file:
-        image.pack()
-    return image
 
 
 def textured(name, path, alpha=False):
-    m = s.mat(name, "ffffff")
-    n = m.node_tree
-    image = n.nodes.new("ShaderNodeTexImage")
-    image.image = texture(path)
-    shader = n.nodes.get("Principled BSDF")
-    n.links.new(image.outputs["Color"], shader.inputs["Base Color"])
-    if alpha:
-        n.links.new(image.outputs["Alpha"], shader.inputs["Alpha"])
-    return m
+    return material_with_texture(s, name, path, alpha)
 
 
 def ground_material(name, color, path, scale, factor, existing=None):
@@ -52,21 +36,6 @@ def ground_material(name, color, path, scale, factor, existing=None):
     return m
 
 
-def attribute(obj, values, kind, *, uv=False):
-    """One entry per vertex. The baker reuses UV0 for animated geometry."""
-    mesh = obj.data
-    if len(values) != len(mesh.vertices):
-        raise ValueError(f"{obj.name} has inconsistent coordinates")
-    if uv:
-        layer = mesh.uv_layers.new(name="UVMap")
-        layer.data.foreach_set(
-            "uv", [c for loop in mesh.loops for u, v in [values[loop.vertex_index]] for c in (u, 1 - v)]
-        )
-    obj["motion"] = kind
-    field = mesh.attributes.new("motion", "FLOAT2", "POINT")
-    field.data.foreach_set("vector", [v for pair in values for v in pair])
-
-
 def instance(data, position, direction, scale=1):
     ob = bpy.data.objects.new(data.name, data)
     s.coll.objects.link(ob)
@@ -87,36 +56,9 @@ def footing(obj, category, points=None, layer="terrain", tolerance=(0.05, 0.5)):
     return obj
 
 
-class Graphics:
-    """Always face a panel toward the viewer. The first corner is lower left."""
-
+class Graphics(BoardSheet):
     def __init__(self, directory="trackside"):
-        self.slots = json.loads((ART / directory / "boards.json").read_text())
-        self.sheet = textured("Enamel", directory + "/boards.png")
-        self.points, self.uv = [], []
-
-    def quad(self, corners, tile, start=0, end=1):
-        x, y, w, h = self.slots[tile]
-        self.points.extend(corners)
-        self.uv.extend([(x + w * start, y + h), (x + w * end, y + h), (x + w * end, y), (x + w * start, y)])
-
-    def panel(self, center, u, w, h, tile, repeat=1):
-        dx = u * (w / repeat)
-        a = center - u * w * 0.5 - Z * h * 0.5
-        for i in range(repeat):
-            b = a + dx
-            self.quad([a, b, b + Z * h, a + Z * h], tile)
-            a = b
-
-    def flush(self, label="Track graphics"):
-        if not self.points:
-            return
-        faces = [(i, i + 1, i + 2, i + 3) for i in range(0, len(self.points), 4)]
-        obj = s.mesh(label, self.points, faces, [self.sheet], [0] * len(faces))
-        attribute(obj, self.uv, "Boards", uv=True)
-        self.points.clear()
-        self.uv.clear()
-        return obj
+        super().__init__(s, directory)
 
 
 def interpolate(keys, n):
