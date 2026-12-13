@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G18 Miami.** Open the [comparison viewer](blender/studies/reviews/Miami/index.html), [race start](blender/studies/reviews/Miami/start.mp4), [Piastri onboard](blender/studies/reviews/Miami/lap.mp4) or [Blender scene](blender/studies/output/Miami/Miami.blend). Use the [Mac launch instructions](godot/README.md#review-miami-on-mac) with version **0.13.0** or later. The next circuit is Montreal.
+**Current review · G19 Montréal.** Open the [comparison viewer](blender/studies/reviews/Montreal/index.html), [race start](blender/studies/reviews/Montreal/start.mp4), [Hamilton onboard](blender/studies/reviews/Montreal/lap.mp4) or [Blender scene](blender/studies/output/Montreal/Montreal.blend). Use the [Mac launch instructions](godot/README.md#review-montréal-on-mac) with version **0.14.0** or later. The next circuit is Monaco.
 
 ## How each circuit advances
 
@@ -69,6 +69,19 @@ The [source notes](blender/studies/MIAMI.md) include the [reference times](blend
 
 **Limits.** The club terraces, ramp grades, boats and signage use 2024 as the common reference. Structures are modelled from plans and public views. They do not reproduce every event-day installation.
 
+## G19 · Montréal
+
+The [source notes](blender/studies/MONTREAL.md) include the [reference times](blender/studies/output/Montreal/reference.csv) for 176 filmed positions. The [review](blender/studies/reviews/Montreal/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Montreal/start.mp4) and [Hamilton onboard](blender/studies/reviews/Montreal/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Montreal/geometry.json) | 4,314 road and 762 pit stations. Verified 145 dome bases, 99 viaduct piers, 1,022 building bases and 8,295 props against the paved forks. |
+| [Godot](blender/studies/reviews/Montreal/review.json) | 9,484 High frames at 1280 × 720 and 57,152 wheel contacts. No image flags or failed contacts. |
+| Replay | Hamilton’s lap 70 supplies the road. Cars 24 and 77 start in the pits. The pit wall limits the optional passing estimate on the left, preserving the recorded coordinates. |
+| Manual review | Joined the outside wall to the pit entry, moved a tree off the exit paving, separated the hairpin stands, raised an obstructing footbridge and reframed the island and grid views. |
+
+**Limits.** The common 2024 setting approximates planting, terrain and event installations. Skies stay overcast. The model does not recreate the changing rain.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -79,7 +92,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G16 | Shanghai | [Complete · both surveys](blender/studies/reviews/Shanghai/index.html) |
 | G17 | Suzuka | [Complete](blender/studies/reviews/Suzuka/index.html) |
 | G18 | Miami | [Complete](blender/studies/reviews/Miami/index.html) |
-| G19 | Montreal | Rebuild the islands, waterways and bridges |
+| G19 | Montreal | [Complete](blender/studies/reviews/Montreal/index.html) |
 | G20 | Monaco | Refine the harbour, terrain and street façades |
 | G21 | Barcelona | Rebuild the terraces and Mediterranean landscape |
 | G22 | Spielberg | Rebuild the elevation and alpine surroundings |

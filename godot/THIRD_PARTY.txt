@@ -2363,3 +2363,10 @@ Adapted database under ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/)
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Miami.json.gz
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/gardens.py
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/stadium.py
+
+Circuit Gilles-Villeneuve and the Expo islands
+Map data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright) via BBBike (https://download.bbbike.org/osm/bbbike/Montreal/).
+Adapted database under ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Montreal.json.gz
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/viaduct.py
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/expo.py

@@ -101,6 +101,12 @@ def prepare(source):
             # The parking lots share a flat grade around the stadium.
             # The source DEM includes the roof and highway decks.
             h = np.full_like(h, 0.79)
+        if key == "Montreal":
+            # On the two low-lying islands the 64 m DEM picks up the bridge
+            # and canopy. Keep the quay level along the garage frontage.
+            plateau = np.where((x > -591) & (x < 400), 1.25, np.clip(h, 1, 26))
+            quay = (i > 3900) | (i < 198)
+            h = np.where(quay & (d < 45), ref, plateau)
         if key == "Singapore":
             h = np.clip(h, 0, 2)
         if key == "Baku":
@@ -148,7 +154,7 @@ def prepare(source):
             water |= (y > 450) & (x > -960) & (x < -305) & (y < 890)
         if key == "Baku":
             water |= (y > np.maximum(360 - 0.42 * x, 210 - 0.64 * x)) & (x > -1430)
-        if key in ("Melbourne", "Shanghai", "Miami"):
+        if key in ("Melbourne", "Shanghai", "Miami", "Montreal"):
             water &= d > 9.4
         if ponds:
             ponds.banks(points, h, d)
@@ -236,7 +242,14 @@ def prepare(source):
             if len(lane) < 8 or np.linalg.norm(np.array(lane[6][:2]) - [-356.92, -90.59]) > 1:
                 raise ValueError("Recheck Miami pit entry")
             lane = [line[5035].tolist(), *lane[6:-1], line[464].tolist()]
-        result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami"))
+        if key == "Montreal":
+            # At the box the fixes retrace seven metres before continuing
+            # along the same concrete. Span that dwell in the road mesh so
+            # its tangent cannot reverse under a stopped or passing car.
+            if len(lane) < 216 or np.linalg.norm(np.array(lane[209][:2]) - [45.14, 146.22]) > 0.1:
+                raise ValueError("Recheck the Montréal service road")
+            lane = [line[3808].tolist(), *lane[1:205], *lane[213:-1], line[279].tolist()]
+        result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami", "Montreal"))
         result["turns"] = schedule(source.parent, line, data)
     if "variant" in data:
         from reference import second_survey

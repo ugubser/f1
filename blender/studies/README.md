@@ -10,6 +10,8 @@ The [Suzuka study](SUZUKA.md) covers the two-level crossover, pit terrace and mo
 
 The [Miami study](MIAMI.md) includes the 2024 grid, three Turnpike crossings, marina and Beach Club. See the [comparison viewer](reviews/Miami/index.html) and [226 reference positions](output/Miami/reference.csv).
 
+The [Montréal study](MONTREAL.md) includes the timber paddock roof, Olympic Basin, Expo pavilions, bridge crossings and 14 turns. See the [comparison viewer](reviews/Montreal/index.html) and [176 reference positions](output/Montreal/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -50,6 +52,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Melbourne | 9488 | Charles Leclerc 56 | 5,240 |
 | Shanghai | 9673 | Fernando Alonso 45 | 5,375 |
 | Suzuka | 9496 | Lando Norris 51 | 5,772 |
+| Montréal | 9531 | Lewis Hamilton 70 | 4,314 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.
@@ -58,7 +61,7 @@ The validator reloads each file, checks the seven camera bindings and samples th
 
 ## Rebuilding
 
-For Melbourne, Shanghai, Suzuka and Miami use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The following loop rebuilds the three earlier city studies.
+For Melbourne and later studies use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The following loop rebuilds the three earlier city studies.
 
 Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, and Blender 4.5 LTS. Run the first two commands at the repository root. The survey reads the project cache and can fetch missing historical data through the history service. Rebuilding replaces generated scenes. Save manual changes separately.
 

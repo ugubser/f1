@@ -198,7 +198,7 @@ func load_city(id: int, fallback: Dictionary = {}):
 			env.ambient_light_color = Color("d2e4ff")
 			env.ambient_light_energy = .49
 			env.fog_density = .000055
-			if id == Venues.SUZUKA:
+			if id in [Venues.SUZUKA, Venues.MONTREAL]:
 				sky.set_shader_parameter("overcast", .72)
 				sun.light_color = Color("f6f6f3")
 				sun.light_energy = 1.19

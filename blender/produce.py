@@ -23,6 +23,7 @@ STUDY = {
     "Melbourne": ("melbourne", 9488),
     "Shanghai": ("shanghai", 9673),
     "Suzuka": ("suzuka", 9496),
+    "Montreal": ("montreal", 9531),
     "Shanghai2026": ("shanghai", 11245),
 }
 PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}

@@ -73,6 +73,18 @@ node godot/tools/record.mjs 9507 "$work/miami-start" --shotlist blender/studies/
 node godot/tools/record.mjs 9507 "$work/miami-lap" --driver 81 --lap 43 --fps 30 --size 1280x720
 ```
 
+## Rebuild Montréal
+
+Use the [Montréal survey notes](studies/MONTREAL.md) and the [map subset](studies/maps/README.md#montréal). Check the painted run-off and both pit junctions in the onboard pass. The inspector also tests plantings and trackside equipment against the paved fork triangles, including the space between the main and service routes.
+
+```bash
+node blender/studies/boards.mjs Montreal
+python3 blender/produce.py Montreal "$work/montreal" --build --stills
+python3 blender/produce.py Montreal "$work/montreal-check" --capture
+node godot/tools/record.mjs 9531 "$work/montreal-start" --shotlist blender/studies/reviews/Montreal/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9531 "$work/montreal-lap" --driver 44 --lap 70 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

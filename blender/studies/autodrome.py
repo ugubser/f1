@@ -39,6 +39,9 @@ def landscape():
     if s.key == "Miami":
         for surface, shade in ((turf, "427439"), (meadow, "4d793e"), (distant, "507541")):
             surface.diffuse_color = s.rgb(shade)
+    if s.key == "Montreal":
+        for surface, shade in ((turf, "507534"), (meadow, "526e3a"), (distant, "557846")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Suzuka":
         for surface, shade in (
             (turf, "60703b"),
@@ -151,11 +154,11 @@ class Autodrome(Road):
             self.across(i - 1, offset - 0.17, offset + 0.17, 0.12, self.gold)
         for j in (front + 2, finish):
             self.across(j, -self.limit(j, -1), self.limit(j, 1), 0.25)
-        l = -self.limit(finish, -1)
-        length = self.limit(finish, 1) - l
+        left_edge = -self.limit(finish, -1)
+        length = self.limit(finish, 1) - left_edge
         pieces = ceil(length / 0.29)
         for j in range(pieces):
-            a = l + j * length / pieces
+            a = left_edge + j * length / pieces
             b = a + length / pieces + 0.002
             s.box(
                 self.at(finish, (a + b) * 0.5, 0.027) + s.heading(finish) * 0.30,

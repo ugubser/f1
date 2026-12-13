@@ -10,6 +10,9 @@ var original_fit := FIT
 var original_offset := OFFSET
 var cells := {}
 var main_size := 0
+var divider_start := 0
+var divider_side := 0.
+var divider := PackedFloat32Array()
 var crossing := Vector2i(-1, -1)
 
 
@@ -26,6 +29,10 @@ func _init(tour: PackedVector3Array, pit: Array, survey := {}):
 	original_fit = fit
 	original_offset = offset
 	main_size = tour.size()
+	if survey.has("divider"):
+		divider_start = int(survey.divider[0])
+		divider_side = float(survey.divider[1])
+		divider = PackedFloat32Array(survey.divider.slice(2))
 	for p in tour:
 		line.append(p - Vector3.UP * 1.42)
 	for p in pit:
@@ -62,6 +69,16 @@ func shift(i: int, amount: int) -> int:
 
 func tangent(i: int) -> Vector3:
 	return (line[shift(i, 3)] - line[shift(i, -3)]).normalized()
+
+
+## Only the optional passing estimate may move towards a tight pit wall.
+## Keep the original fix even if it already lies beyond the usable width.
+func estimated_shift(i: int, lateral: float, measured := 0.) -> float:
+	var j := i - divider_start
+	if lateral * divider_side <= 0. or j < 0 or j >= divider.size():
+		return lateral
+	var room := maxf(0., divider[j] - measured * divider_side)
+	return divider_side * minf(room, absf(lateral))
 
 
 func pose(
@@ -107,4 +124,11 @@ func pose(
 	pos.y = lerpf(line[index].y, line[neighbor].y, f) + 0.032
 	var forward := axis.lerp(tangent(neighbor), f).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
+	if not divider.is_empty() and lateral * divider_side > 0.:
+		var measured := (pos - line[index]).dot(right)
+		lateral = lerpf(
+			estimated_shift(index, lateral, measured),
+			estimated_shift(neighbor, lateral, measured),
+			f
+		)
 	return Transform3D(Basis(forward, right.cross(forward), right), pos + right * lateral)

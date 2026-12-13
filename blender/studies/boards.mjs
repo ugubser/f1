@@ -3,6 +3,7 @@
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
   Melbourne: [10, 'AUSTRALIAN', '#AusGP', 'ALBERT  PARK'],
+  Montreal: [23, 'CANADIAN', '#CanadianGP', 'GILLES VILLENEUVE'],
   Miami: [151, 'MIAMI', '#MiamiGP', 'MIAMI GARDENS'],
   Shanghai: [49, 'CHINESE', '#ChineseGP', '上 海 国 际 赛 车 场'],
   Suzuka: [46, 'JAPANESE', '#JapaneseGP', '鈴 鹿 サ ー キ ッ ト'],
@@ -14,7 +15,8 @@ const china = study === 'Shanghai';
 const japan = study === 'Suzuka';
 const albert = study === 'Melbourne';
 const florida = study === 'Miami';
-const title = study.toUpperCase();
+const canada = study === 'Montreal';
+const title = canada ? 'MONTRÉAL' : study.toUpperCase();
 import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
 const {createCanvas} = createRequire(import.meta.url)('@napi-rs/canvas');
@@ -108,7 +110,11 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (japan) {
+if (canada) {
+  tile('city', '#222452');
+  text('bonjour', 264, 126, 144, 389, snow, sans, 'normal');
+  text('Québec', 706, 120, 180, 490, snow);
+} else if (japan) {
   tile('city', '#faf9f4');
   disk(158, 128, 78, '#c21138');
   text('SUZUKA', 592, 118, 161, 590, '#143872', sans, 'italic bold');
@@ -205,14 +211,21 @@ star(155, 121, 94, red);
 text('Heineken', 497, 120, 161, 514, snow, serif);
 rect(784, 54, 168, 145, '#004786');
 text('0.0', 868, 126, 116, 146, snow);
-tile('drive', '#00783a');
-text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
-text('NEVER DRINK', 512, 179, 108, 639, snow);
+if (canada) {
+  tile('consulting', '#181a21');
+  text('Globant', 447, 119, 173, 620, snow);
+  polygon([[786, 74], [924, 74], [924, 201], [868, 201], [868, 130], [786, 130]], '#bce630');
+  polygon([[806, 153], [849, 153], [849, 195], [806, 195]], '#bce630');
+} else {
+  tile('drive', '#00783a');
+  text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
+  text('NEVER DRINK', 512, 179, 108, 639, snow);
+}
 if (florida) {
   tile('gainbridge', '#f3f072');
   text('gainbridge.io', 512, 114, 172, 852, '#191920');
 } else {
-  tile('compute', '#151b27');
+  tile('compute', canada ? '#252958' : '#151b27');
   text('aws', 501, 92, 191, 400, snow, sans, 'normal');
   c.beginPath();
   c.moveTo(293, 166);
@@ -307,9 +320,19 @@ text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
-tile('grandprix', '#131641');
-text(event, 512, 81, 109, 728, snow, sans, 'italic bold');
-text('GRAND PRIX', 512, 182, 106, 720, snow, sans, 'italic bold');
+if (canada) {
+  tile('travel', '#222445');
+  for (let x = 55; x < 186; x += 33) {
+    polygon([[x, 118], [x + 15, 99], [x + 15, 196], [x, 196]], snow);
+  }
+  polygon([[49, 100], [49, 83], [100, 83], [130, 49], [179, 49], [190, 62], [142, 62], [111, 100]], snow);
+  text('Explora', 561, 108, 174, 621, snow, serif, 'normal');
+  text('J O U R N E Y S', 564, 205, 30, 251, snow);
+} else {
+  tile('grandprix', '#131641');
+  text(event, 512, 81, 109, 728, snow, sans, 'italic bold');
+  text('GRAND PRIX', 512, 182, 106, 720, snow, sans, 'italic bold');
+}
 for (const [name, metres, width] of [
   ['fifty', '50', 571],
   ['hundred', '100', 692],
@@ -338,7 +361,18 @@ text(
 tile('circuit', '#111722');
 text(title, 512, 84, 86, 760, snow);
 text('2 0 2 4', 512, 181, 75, 386, '#40eab9');
-if (florida) {
+if (canada) {
+  rect(0, 0, 1024, 256, '#181525');
+  polygon([
+    [177, 26], [201, 79], [223, 65], [214, 120], [252, 91],
+    [254, 115], [280, 111], [263, 139], [272, 149], [223, 177],
+    [230, 191], [185, 186], [185, 226], [170, 226], [170, 186],
+    [125, 191], [132, 177], [83, 149], [92, 139], [75, 111],
+    [101, 115], [103, 91], [141, 120], [132, 65], [154, 79],
+  ], red);
+  text('GRAND PRIX', 604, 78, 85, 524, snow, sans, 'italic bold');
+  text('DU CANADA', 604, 166, 91, 523, snow, sans, 'italic bold');
+} else if (florida) {
   // Brush lettering on the painted apron of the marina.
   rect(0, 0, 1024, 256, '#05b9c1');
   c.save();

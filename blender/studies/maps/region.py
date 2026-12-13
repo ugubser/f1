@@ -14,6 +14,7 @@ from extract import measurement
 SITES = {
     "Shanghai": ((121.21838, 31.336835), (-3100, -3000, 3800, 2450), (-660, -1300, 1200, 580)),
     "Suzuka": ((136.540283, 34.843344), (-3320, -2320, 2090, 2000), (-1910, -865, 630, 857)),
+    "Montreal": ((-73.523246, 45.501816), (-3850, -3070, 1920, 1850), (-1260, -1720, 320, 665)),
     "Miami": ((-80.237371, 25.959092), (-2350, -1700, 2400, 1850), (-960, -400, 1070, 650)),
 }
 WIDTH = {
@@ -42,6 +43,57 @@ TURNPIKE = {
     39361815, 619748403, 39361816, 1036406104, 519118997,
     39360822, 39361802,
 }
+
+
+def waterways(source, project, bounds):
+    """Reassemble the islands and the holes in Montréal's lagoons.
+
+    Several river relations extend past the ends of the Canadian extract.
+    Use the mapped islands and the Seaway bank as the river's edges.
+    """
+    clip = shp.box(*bounds)
+    islands, lakes = {}, []
+    areas = osmium.FileProcessor(source).with_locations().with_areas()
+    for area in areas.with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
+        t = area.tags
+        island = t.get("place") in ("island", "islet")
+        if not (island or t.get("natural") == "water" or t.get("waterway") == "riverbank"):
+            continue
+        for outer in area.outer_rings():
+            shell = [project(p) for p in outer]
+            holes = [[project(p) for p in inner] for inner in area.inner_rings(outer)]
+            p = shp.Polygon(shell, holes).buffer(0).intersection(clip)
+            if p.area < 160:
+                continue
+            if island:
+                islands.setdefault(area.orig_id(), []).append(p)
+            else:
+                lakes.append(p)
+    # The three large islands must be present. Do not silently flatten a
+    # clipped relation and turn the circuit itself into a body of water.
+    if not {3430571, 15956767, 156840794}.issubset(islands):
+        raise ValueError("Missing Montréal, Notre-Dame or Sainte-Hélène shoreline")
+    land = shp.union_all([p for group in islands.values() for p in group])
+    # Outside the Seaway, close the river beyond either end of Notre-Dame.
+    # The east edge stays inside the separately surveyed water channel.
+    river = shp.Polygon(
+        [
+            (-3840, -3060),
+            (-325, -3060),
+            (-343, -2649),
+            (-172, -1810),
+            (309, 342),
+            (494, 764),
+            (912, 1840),
+            (-3840, 1840),
+        ]
+    ).difference(land)
+    water = shp.union_all([river, *lakes]).simplify(0.34)
+    return [
+        [list(r.coords)[:-1] for r in (p.exterior, *p.interiors)]
+        for p in shp.get_parts(water)
+        if p.geom_type == "Polygon" and p.area > 100
+    ]
 
 
 def extract(source, origin, bounds, detail):
@@ -117,6 +169,15 @@ def extract(source, origin, bounds, detail):
             ):
                 kind = "carpark" if t.get("amenity") == "parking" else land or "forest"
                 features["land"].append([kind, ring])
+    if origin == SITES["Montreal"][0]:
+        features["waters"] = waterways(source, project, bounds)
+        # Keep the nearby structures and distant skyline. Exclude small
+        # detached houses across the river and unrelated residential roads.
+        features["trees"] = [
+            p for i, p in enumerate(features["trees"]) if i % 15 == 0 or (-1300 < p[0] < 400 and abs(p[1]) < 1820)
+        ]
+        features["buildings"] = [b for b in features["buildings"] if b[1] >= 17 or -1400 < b[2][0][0] < 390]
+        features["roads"] = [r for r in features["roads"] if r[0] > 6 or -1440 < r[1][0][0] < 455]
     return features
 
 

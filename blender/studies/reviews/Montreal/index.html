@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit Gilles-Villeneuve · 2024 Montréal review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Montreal",
+  "session": 9531,
+  "versions": ["0.13.0", "0.14.0"],
+  "stations": [
+    [2050, 4100, "Grid", "Starting straight · timber lattice", "Paddock"],
+    [100, 206, "Senna", "Opening complex · inside kerbs", "Senna corner"],
+    [900, 1812, "Bridge", "Approach to Pont des Îles", "Pont des Îles"],
+    [1275, 2546, "Hairpin", "L’Épingle · facing terraces", "L’Épingle"],
+    [1925, 3834, "Chicane", "Québec panels · final exit", "Wall of Champions"],
+    [375, 737, "Riverside", "Turn 4 · riverbank", "Île Notre-Dame"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Circuit Gilles-Villeneuve <small>Montréal · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Hamilton · Lap 70 <time>1:15</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Approach to Pont des Îles">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Montreal/Montreal.blend">Blender scene</a>
+      <a href="../../output/Montreal/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../MONTREAL.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

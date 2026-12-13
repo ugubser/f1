@@ -88,6 +88,17 @@ class Inspector:
 
     def trackside(self, objects, path, pit):
         """Catch small props between ray samples or on an adjacent straight."""
+        # A broad pit fork may extend well beyond either centreline.
+        # Test the actual paved area, including the road between both traces.
+        forks = []
+        for obj in objects:
+            if obj.get("pit_fork"):
+                forks.append(
+                    BVHTree.FromPolygons(
+                        [obj.matrix_world @ v.co for v in obj.data.vertices],
+                        [tuple(face.vertices) for face in obj.data.polygons],
+                    )
+                )
         index = KDTree(len(path) + len(pit))
         for station, p in enumerate([*path, *pit]):
             index.insert((p.x, p.y, 0), station)
@@ -98,6 +109,9 @@ class Inspector:
                 continue
             p = obj.matrix_world.translation
             _, i, d = index.find((p.x, p.y, 0))
+            for fork in forks:
+                hit = fork.ray_cast(p + UP * 1.4, -UP, 2.4)[0]
+                self.test("pit fork clearance", hit is None, [obj.name, i, list(p)])
             buffer = 0 if kind == "plantings" else 1.5
             gap = (7.0 if i < len(path) else 3.6) + buffer
             self.test("trackside clearance", d >= gap, [obj.name, i, round(d, 2)])

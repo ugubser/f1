@@ -130,6 +130,8 @@ def bake():
     metadata = {"cameras": cams, "path": path, "landmarks": landmarks, "pit": pit}
     if "passing_width" in scene:
         metadata["passing_width"] = scene["passing_width"]
+    if "divider" in scene:
+        metadata["divider"] = list(scene["divider"])
     if "service_bounds" in scene:
         metadata["service_bounds"] = list(scene["service_bounds"])
         metadata["service_offsets"] = list(scene["service_offsets"])

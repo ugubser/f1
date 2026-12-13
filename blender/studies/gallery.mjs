@@ -11,6 +11,7 @@ const cities = [
   ['Melbourne', 'Fangio straight', 'Jones and Brabham', 'Lakeside Stadium', 'Palm avenue', 'Waite chicane', 'Albert Park Lake'],
   ['Suzuka', 'Grandstand V', 'Circuit Wheel', 'The Esses', 'Grade separation', 'Spoon exit', 'Suzuka Circuit'],
   ['Shanghai', 'Flying bridges', 'First complex', 'Team pavilions', 'Anting', 'Lotus terraces', 'Shanghai International Circuit'],
+  ['Montreal', 'Paddock', 'Senna corner', 'Pont des Îles', 'L’Épingle', 'Wall of Champions', 'Île Notre-Dame'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

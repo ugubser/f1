@@ -84,6 +84,17 @@ def check_verges(scene):
         checks.trackside([tree], road, pit)
         assert bool(checks.problems) != safe
 
+    fork = sheet("Service exit", [floor(0)])
+    fork.location = (1.5, 10, 0.08)
+    fork["pit_fork"] = True
+    for x, blocked in [(2.0, True), (4.0, False)]:
+        tree.location = (x, 10, 0)
+        bpy.context.view_layer.update()
+        checks = Inspector(scene)
+        checks.trackside([tree, fork], road, pit)
+        assert ("pit fork clearance" in checks.problems) == blocked
+        assert "trackside clearance" not in checks.problems
+
 
 def check_rays(scene):
     # The same mesh is instanced with different rotations and nonuniform scales

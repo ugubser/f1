@@ -31,7 +31,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -64,13 +64,13 @@ func run():
 					if item.name.begins_with(kind):
 						kinds[kind] = true
 			check("Flags" in kinds and "Sea" in kinds, "Missing animation in " + name)
-			if key in [9488, 9673, 11245, 9496, 9507]:
+			if key in [9488, 9673, 11245, 9496, 9507, 9531]:
 				check(
 					"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
 					"Missing crowd or wind"
 				)
 				check(
-					viewer.landmarks.size() == {9488: 14, 9673: 16, 11245: 16, 9496: 18, 9507: 19}[key],
+					viewer.landmarks.size() == {9488: 14, 9673: 16, 11245: 16, 9496: 18, 9507: 19, 9531: 14}[key],
 					"Missing turn markers"
 				)
 				viewer.scenery.present(4.5)
@@ -98,6 +98,21 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9531:
+			check(road.main_size == 4314 and road.line.size() == 5076, "Incomplete Montréal survey")
+			for j in range(391, 434):
+				var step: Vector3 = road.line[4315 + j] - road.line[4314 + j]
+				check(step.z > .91, "Service road reverses under a stopped car")
+			check(road.estimated_shift(4234, -4.6) > -4.1, "Passing line clips pit wall")
+			check(road.estimated_shift(4234, -4.6, -4.5) == 0., "Moved an outlying position")
+			check(road.estimated_shift(4234, 4.6) == 4.6, "Limited the open side")
+			check(road.estimated_shift(4734, -4.8) == -4.8, "Limited a pit stop")
+			var right: Vector3 = road.tangent(4234).cross(Vector3.UP).normalized()
+			var recorded: Vector3 = road.line[4234] - 2.3 * right
+			var raw: Dictionary = road.session_point(recorded)
+			var pos: Vector3 = road.pose(Vector2(raw.x, raw.y), 0.).origin
+			pos.y = recorded.y
+			check(pos.distance_to(recorded) < .001, "Changed recorded horizontal position")
 		if key == 9507:
 			check(road.main_size == 5350 and road.line.size() == 6080, "Incomplete Miami survey")
 			var service: Vector3 = road.line[road.main_size]
@@ -129,7 +144,7 @@ func run():
 			(
 				race.models.has(50) == (key == 9598)
 				and race.models.has(43) == (key in [9606, 9598])
-				and race.models.has(2) == (key in [9507, 9673, 11245, 9496])
+				and race.models.has(2) == (key in [9507, 9673, 11245, 9496, 9531])
 				and race.models.has(3)
 			),
 			"Wrong roster"

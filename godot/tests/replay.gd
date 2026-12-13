@@ -397,7 +397,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673, 9496]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
@@ -424,6 +424,11 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 9531:
+				if number in [24, 77]:
+					check(opening >= finish, "Montréal pit starter moved to grid")
+				else:
+					check(opening >= 4090 and opening <= 4255, "Car outside Montréal grid")
 			elif key == 9507:
 				check(
 					opening <= 92 or finish - 70 <= opening and opening < finish,
