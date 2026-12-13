@@ -121,6 +121,18 @@ node godot/tools/record.mjs 9550 "$work/spielberg-start" --shotlist blender/stud
 node godot/tools/record.mjs 9550 "$work/spielberg-lap" --driver 1 --lap 68 --fps 30 --size 1280x720
 ```
 
+## Rebuild Silverstone
+
+Use the [Silverstone survey notes](studies/SILVERSTONE.md) and the [map subset](studies/maps/README.md#silverstone). Inspect the two pit merges, the lower garage apron and the separating wall from the pit camera. Check the bend in the terrace at Club and look down on the two layouts at Becketts.
+
+```bash
+node blender/studies/boards.mjs Silverstone
+python3 blender/produce.py Silverstone "$work/silverstone" --build --stills
+python3 blender/produce.py Silverstone "$work/silverstone-check" --capture
+node godot/tools/record.mjs 9558 "$work/silverstone-start" --shotlist blender/studies/reviews/Silverstone/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9558 "$work/silverstone-lap" --driver 55 --lap 52 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

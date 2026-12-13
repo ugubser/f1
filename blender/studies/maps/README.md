@@ -84,3 +84,22 @@ The origin is 14.765119° E, 47.220023° N from the [circuit outline](https://gi
 python3 blender/studies/maps/region.py Spielberg /path/to/steiermark.osm.pbf
 python3 blender/studies/maps/ridges.py Spielberg -228 -308
 ```
+
+## Silverstone
+
+[Silverstone.json.gz](Silverstone.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The circuit crosses a county boundary. Merge the two Geofabrik extracts before applying the [regional filter](region.py). Both inputs were dated 13 December 2026.
+
+| Source | SHA-256 |
+| --- | --- |
+| [Northamptonshire](https://download.geofabrik.de/europe/united-kingdom/england/northamptonshire.html) | `4acba274beeaf337dd74fd778f982fd7bc4dfccc830024409bb72792b0ba11bd` |
+| [Buckinghamshire](https://download.geofabrik.de/europe/united-kingdom/england/buckinghamshire.html) | `0eccf1740266972f3d661a4ab182ba8bed4a1d75f4e0123347f87729b4f0e443` |
+
+The [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/gb-1948.geojson) supplies the origin at 1.015349° W, 52.07879° N. The subset contains 931 building outlines, 63 structural features, 1,307 road segments, 69 water polygons, 577 land areas, 49 practice or alternative lane sections, two parts of the National pit road and two old airstrips. The [survey](../silverstone_survey.py) uses 215 fences, 84 wall sections and 21 gravel polygons.
+
+[Silverstone-relief.json.gz](Silverstone-relief.json.gz) uses 25 [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 507–511 and rows 335–339. [Elevation credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) include EU-DEM and Copernicus. The distant field supplies the horizon. Pit and road elevations come from the survey.
+
+```bash
+osmium merge northamptonshire.osm.pbf buckinghamshire.osm.pbf -o silverstone.osm.pbf
+python3 blender/studies/maps/region.py Silverstone silverstone.osm.pbf
+python3 blender/studies/maps/ridges.py Silverstone -88 819
+```

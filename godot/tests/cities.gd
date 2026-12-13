@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Numbered corners in the corresponding FIA event drawing.
 const TURNS := {
+	9558: 18,
 	9550: 10,
 	9539: 14,
 	9488: 14,
@@ -42,7 +43,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -109,6 +110,13 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9558:
+			check(road.main_size == 5830 and road.line.size() == 6904, "Incomplete Silverstone survey")
+			var lane = road.line.slice(road.main_size)
+			check(lane[0].distance_to(road.line[5186]) < .3, "Vale pit entry")
+			check(lane[-1].distance_to(road.line[605]) < .3, "Farm Curve pit exit")
+			check(lane[0].z - lane[65].z > 56., "Reversed Vale branch")
+			check(road.line[185].y - lane[675].y > 1.1, "Missing drop to the pit apron")
 		if key == 9550:
 			var sources := {}
 			for material in viewer.scenery.leaves:

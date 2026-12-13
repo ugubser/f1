@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Silverstone": ((-1.015349, 52.07879), (-3370, -2190, 3240, 3860), (-873, -337, 919, 1970)),
     "Spielberg": ((14.765119, 47.220023), (-3340, -3080, 3010, 2390), (-1096, -942, 681, 533)),
     "Barcelona": ((2.261221, 41.570034), (-2870, -2620, 2510, 2600), (-1030, -805, 525, 920)),
     "Monaco": ((7.427191, 43.739404), (-2050, -1670, 1360, 1320), (-780, -450, 450, 1120)),
@@ -133,6 +134,42 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if near and origin == SITES["Silverstone"][0]:
+            if t.get("barrier") in ("wall", "guard_rail", "tyres"):
+                features.setdefault("barriers", []).append(pts)
+            if t.get("barrier") == "fence":
+                features.setdefault("fences", []).append(pts)
+            if natural in ("sand", "shingle") and len(pts) >= 4 and pts[0] == pts[-1]:
+                features.setdefault("traps", []).append(pts)
+            if t.get("aeroway") == "runway":
+                features.setdefault("airfield", []).append([measurement(t.get("width", "")) or 25, pts])
+                continue
+            # The national pits and the three smaller tracks are still
+            # visible on the Grand Prix weekend, as are the club links.
+            if street == "raceway":
+                name = t.get("name", "")
+                if name.lower().startswith("national pit"):
+                    features.setdefault("national", []).append(pts)
+                elif name.startswith("Stowe Circuit"):
+                    features.setdefault("training", []).append([8.7, pts])
+                elif all(-375 < u < -69 and 215 < v < 565 for u, v in pts):
+                    features.setdefault("training", []).append([6.8, pts])
+                elif all(229 < u < 764 and 887 < v < 1521 for u, v in pts):
+                    features.setdefault("training", []).append([6.6, pts])
+                elif way.id in (
+                    227820537,
+                    227820536,
+                    227820535,
+                    227332428,
+                    169609611,
+                    169733771,
+                    3945001,
+                    1588401721,
+                ):
+                    features.setdefault("training", []).append([11.6, pts])
+            if t.get("bridge") == "yes" and street in ("service", "footway"):
+                features.setdefault("crossings", []).append([way.id, pts])
+                continue
         if near and origin == SITES["Spielberg"][0]:
             # Dedicated crash protection and the gravel polygons. Leave
             # fences, footpaths and the public road outside the lap alone.

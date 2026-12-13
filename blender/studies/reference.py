@@ -34,6 +34,32 @@ def service_road(positions, line, *, pin_ends=False):
     return np.c_[pit, heights + 0.008].round(4).tolist()
 
 
+def match_merges(line, lane, selected, *, inner, outer):
+    """Blend only the shared pit pavement into the racing surface.
+
+    Project onto the local tangent to avoid one-metre height steps along a
+    shallow diagonal. The unselected route can run next to the race track
+    at an independent height, even where the two lanes pass close together.
+    """
+    if not 0 <= inner < outer:
+        raise ValueError("Expected increasing merge radii")
+    out = np.array(lane, dtype=float, copy=True)
+    delta = out[selected, :2].copy()
+    _, closest = cKDTree(line[:, :2]).query(delta)
+    tangent = (line[(closest + 4) % len(line), :2] - line[closest - 4, :2]) / 8
+    length2 = np.sum(tangent**2, axis=1)
+    if np.any(length2 < 1e-10):
+        raise ValueError("Collapsed tangent at pit merge")
+    delta -= line[closest, :2]
+    along = np.sum(delta * tangent, axis=1) / length2
+    shared = np.interp(closest + along, np.arange(len(line)), line[:, 2], period=len(line))
+    distance = np.linalg.norm(delta - along[:, None] * tangent, axis=1)
+    mix = np.clip((outer - distance) / (outer - inner), 0, 1)
+    # Recess the secondary mesh by 11 mm where the two strips overlap.
+    out[selected, 2] += (shared - 0.011 - out[selected, 2]) * mix**2 * (3 - 2 * mix)
+    return out
+
+
 def reference_times(line, onboard, duration):
     """Unwrap the short overlap on either side of the timing line. No extrapolation."""
     lap = len(line)

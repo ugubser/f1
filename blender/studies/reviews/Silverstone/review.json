@@ -1,0 +1,38 @@
+{
+  "venue": 9558,
+  "frames": {
+    "onboard": 5830,
+    "chase": 5830,
+    "corner": 18,
+    "director": 92,
+    "pit": 1074,
+    "preset": 11
+  },
+  "checks": 76328,
+  "wheel_defects": [],
+  "stride": 1,
+  "quality": 3,
+  "max_contact_error_m": 6.77514076230512e-06,
+  "flags": [],
+  "comparison": {},
+  "lap_offsets": [
+    -4.6,
+    0.0,
+    4.6
+  ],
+  "service_offsets": [
+    0.0,
+    2.65,
+    4.8
+  ],
+  "service_bounds": [
+    510.0,
+    769.0
+  ],
+  "art_hash": "c100d0a289c223110563cf014952749bd800ddb8bde0792a941512d75f1c93ec",
+  "size": [
+    1280,
+    720
+  ],
+  "reference_views": 232
+}

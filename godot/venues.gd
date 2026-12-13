@@ -11,6 +11,7 @@ const SUZUKA := 9496
 const MONTREAL := 9531
 const BARCELONA := 9539
 const SPIELBERG := 9550
+const SILVERSTONE := 9558
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -217,6 +218,26 @@ const RACES := {
 			["Spielberg bull", Vector3(-315, 35, -330), Vector3(-304, 33, -359), 65.],
 			["Lauda", Vector3(-272, 38, 118), Vector3(-335, 19, 58), 60.],
 			["Rindt", Vector3(427, 53, -381), Vector3(353, 17, -332), 57.],
+		]
+	},
+	SILVERSTONE:
+	{
+		"slug": "silverstone",
+		"cloud_cover": true,
+		"title": "SILVERSTONE",
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(-88, 819),
+		"park_sun": Vector3(324, -572, -288),
+		"asphalt": Vector3(.402, .408, .424),
+		"radii": [259., 347., 340., 372., 348., 2120.],
+		"details":
+		[
+			["The Wing", Vector3(-575, 12, 1165), Vector3(-492, 15, 1140), 61.],
+			["Village", Vector3(46, 36, 634), Vector3(122, 11, 702), 62.],
+			["Copse", Vector3(328, 39, 102), Vector3(233, 11, -4), 56.],
+			["Club", Vector3(-670, 42, 1402), Vector3(-579, 3, 1319), 52.],
 		]
 	},
 }

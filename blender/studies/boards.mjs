@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Silverstone: [2, 'BRITISH', '#BritishGP', 'SILVERSTONE'],
   Spielberg: [19, 'AUSTRIAN', '#AustrianGP', 'RED BULL RING'],
   Barcelona: [15, 'SPANISH', '#SpanishGP', 'BARCELONA-CATALUNYA'],
   Monaco: [22, 'MONACO', '#MonacoGP', 'MONTE-CARLO'],
@@ -15,6 +16,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const britain = study === 'Silverstone';
 const austria = study === 'Spielberg';
 const spain = study === 'Barcelona';
 const japan = study === 'Suzuka';
@@ -116,7 +118,14 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (austria) {
+if (britain) {
+  tile('city', '#1c202a');
+  for (let i = 0; i < 3; i++) {
+    const y = 118 + i * 35;
+    polygon([[43, y], [110, y - 32], [258 - 21 * i, y - 74], [190, y - 35], [90, y]], i === 0 ? red : snow);
+  }
+  text('SILVERSTONE', 601, 128, 141, 695, snow, sans, 'italic bold');
+} else if (austria) {
   tile('city', '#f8f8f8');
   polygon([[75, 121], [172, 66], [266, 39], [191, 76], [138, 121]], '#1b2f61');
   disk(182, 92, 29, yellow);
@@ -201,7 +210,16 @@ if (monaco) {
   tile('computer', '#e20017');
   text('Lenovo', 512, 125, 194, 715, snow);
 }
-if (austria) {
+if (britain) {
+  tile('bridge', '#152342');
+  c.strokeStyle = snow;
+  c.lineWidth = 7;
+  c.beginPath();
+  c.ellipse(153, 128, 91, 83, -0.4, 0, Math.PI * 2);
+  c.stroke();
+  text('H', 153, 131, 162, 140, snow, serif, 'italic bold');
+  text('Hilton', 610, 125, 196, 561, snow, serif);
+} else if (austria) {
   tile('bridge', '#121922');
   text('Red', 222, 128, 169, 285, '#f52449');
   text('Bull', 790, 128, 169, 276, '#f52449');
@@ -276,7 +294,11 @@ if (monaco) {
   text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
   text('NEVER DRINK', 512, 179, 108, 639, snow);
 }
-if (spain) {
+if (britain) {
+  tile('strip', '#442681');
+  text('Vegas', 211, 114, 140, 272, snow, serif, 'italic bold');
+  text('LAS VEGAS', 653, 119, 127, 529, snow, sans, 'italic bold');
+} else if (spain) {
   tile('phone', '#191921');
   disk(199, 128, 87, snow);
   polygon([[138, 170], [170, 70], [199, 150], [228, 70], [260, 170],
@@ -324,7 +346,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan || monaco || austria) {
+if (japan || monaco || austria || britain) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -381,7 +403,12 @@ text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
-if (austria || spain) {
+if (britain) {
+  tile('sales', '#123485');
+  for (const [x, y, r] of [[250, 132, 55], [297, 95, 62], [343, 137, 61], [274, 162, 55], [380, 92, 43]])
+    disk(x, y, r, '#06a8e5');
+  text('salesforce', 637, 118, 117, 509, snow, sans, 'italic bold');
+} else if (austria || spain) {
   tile('black', '#131318');
   text('P ZERO', 512, 119, 180, 580, yellow, sans, 'italic bold');
 } else if (monaco) {
@@ -406,8 +433,8 @@ for (const [name, metres, width] of [
   ['hundred', '100', 692],
   ['distance', '150', 693],
 ]) {
-  tile(name, japan || spain || austria ? snow : '#17181a');
-  text(metres, 512, 116, 245, width, japan || spain || austria ? '#17181a' : snow);
+  tile(name, japan || spain || austria || britain ? snow : '#17181a');
+  text(metres, 512, 116, 245, width, japan || spain || austria || britain ? '#17181a' : snow);
 }
 tile('zone', '#ffffff');
 text('DRS', 512, 119, 219, 801, '#14171a');

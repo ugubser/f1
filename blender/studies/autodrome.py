@@ -57,6 +57,7 @@ def landscape(walls=None):
         path=s.mat("Access path", "a7a395"),
         street=s.mat("Access road", "565758"),
         court=s.mat("Court", "4789a4"),
+        runway=s.mat("Old runway", "69686a", grain=2),
         practice=s.mat("Training lanes", "686361"),
         apron=s.mat("Skid pad", "acaeaf"),
         paint=s.white,
@@ -77,6 +78,14 @@ def landscape(walls=None):
     s.sea.name = "Open sea"
     if s.key == "Miami":
         for surface, shade in ((turf, "427439"), (meadow, "4d793e"), (distant, "507541")):
+            surface.diffuse_color = s.rgb(shade)
+    if s.key == "Silverstone":
+        for surface, shade in (
+            (turf, "54662c"),
+            (meadow, "607235"),
+            (distant, "576343"),
+            (materials["apron"], "777677"),
+        ):
             surface.diffuse_color = s.rgb(shade)
     if s.key == "Spielberg":
         for surface, shade in ((turf, "4e7028"), (meadow, "577337"), (distant, "415736")):

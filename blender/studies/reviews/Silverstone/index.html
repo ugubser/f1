@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silverstone Circuit · 2024 Silverstone review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Silverstone",
+  "session": 9558,
+  "versions": ["0.17.0", "0.18.0"],
+  "stations": [
+    [2900, 5794, "Hamilton", "Hamilton Straight · hotel crossing and pit wall", "Hamilton Straight"],
+    [2850, 5691, "Wing", "Club exit · end fin and open podium", "The Wing"],
+    [400, 785, "Village", "Farm to Village · grandstands and the approach to the Loop", "Village and the Loop"],
+    [1275, 2563, "Woodcote", "Woodcote · national control tower and garages", "National Straight"],
+    [1775, 3568, "Maggotts", "Maggotts · Escapade and the Becketts terrace", "Maggotts and Becketts"],
+    [2200, 4386, "Hangar", "Hangar Straight · service bridge and grass banks", "Silverstone"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Silverstone Circuit <small>Silverstone · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Sainz · Lap 52 <time>1:28</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Farm to Village · grandstands and the approach to the Loop">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Silverstone/Silverstone.blend">Blender scene</a>
+      <a href="../../output/Silverstone/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../SILVERSTONE.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

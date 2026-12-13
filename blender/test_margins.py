@@ -44,6 +44,29 @@ class MarginTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "collapsed"):
             cross_sections(np.zeros((55, 2)), {})
 
+    def test_pit_merge_follows_grade_only_on_the_shared_pavement(self):
+        from studies.reference import match_merges
+
+        x = np.arange(60, dtype=float)
+        line = np.column_stack([x, np.zeros(60), 0.12 * x])
+        positions = np.array([[12.25, 2, 0.1], [14.5, 6, 0.1], [20, 9, 0.1], [26, 1, 0.1]])
+        result = match_merges(line, positions, [True, True, True, False], inner=4, outer=8)
+        np.testing.assert_array_equal(result[:, :2], positions[:, :2])
+        np.testing.assert_allclose(result[:, 2], [12.25 * 0.12 - 0.011, (14.5 * 0.12 - 0.011 + 0.1) / 2, 0.1, 0.1])
+        np.testing.assert_array_equal(positions[:, 2], 0.1)
+
+    def test_pit_merge_wraps_behind_the_timing_line(self):
+        from studies.reference import match_merges
+
+        theta = np.arange(360) * np.pi / 180
+        line = np.column_stack([np.sin(theta), np.cos(theta), np.zeros(360)])
+        line[-1, 2] = 0.1
+        half_step = line[0] + (line[-4] - line[4]) / 16
+        result = match_merges(line, np.array([half_step]), [True], inner=0.02, outer=0.07)
+        self.assertAlmostEqual(result[0, 2], 0.05 - 0.011)
+        with self.assertRaisesRegex(ValueError, "Collapsed tangent"):
+            match_merges(np.zeros((32, 3)), np.array([half_step]), [True], inner=0.02, outer=0.07)
+
     def test_pit_descent_leaves_the_merges_and_plan_untouched(self):
         from studies.margins import pit_descent
 

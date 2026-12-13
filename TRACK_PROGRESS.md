@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G22 Spielberg.** Open the [comparison viewer](blender/studies/reviews/Spielberg/index.html), [race start](blender/studies/reviews/Spielberg/start.mp4), [Verstappen onboard](blender/studies/reviews/Spielberg/lap.mp4) or [Blender scene](blender/studies/output/Spielberg/Spielberg.blend). Use the [Mac launch instructions](godot/README.md#review-spielberg-on-mac) with version **0.17.0** or later. The next circuit is Silverstone.
+**Current review · G23 Silverstone.** Open the [comparison viewer](blender/studies/reviews/Silverstone/index.html), [race start](blender/studies/reviews/Silverstone/start.mp4), [Sainz onboard](blender/studies/reviews/Silverstone/lap.mp4) or [Blender scene](blender/studies/output/Silverstone/Silverstone.blend). Use the [Mac launch instructions](godot/README.md#review-silverstone-on-mac) with version **0.18.0** or later. The next circuit is Spa-Francorchamps.
 
 ## How each circuit advances
 
@@ -121,6 +121,19 @@ The [source notes](blender/studies/SPIELBERG.md) include the [reference times](b
 
 **Limits.** The 2024 event artwork also serves the other seasons. The bull’s panels, temporary stands, spectators, road widths and the remote ridge backdrop are approximations. The map postdates the race.
 
+## G23 · Silverstone
+
+The [source notes](blender/studies/SILVERSTONE.md) include the [reference times](blender/studies/output/Silverstone/reference.csv) for 232 filmed positions. The [review](blender/studies/reviews/Silverstone/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Silverstone/start.mp4) and [Sainz onboard](blender/studies/reviews/Silverstone/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Silverstone/geometry.json) | 5,830 road and 1,074 pit stations. Checked 34,755 barrier heights, 519 retaining wall contacts, 122 spectator enclosures, 7,737 plantings and 400 lorry tyres. |
+| [Godot](blender/studies/reviews/Silverstone/review.json) | 12,855 High frames at 1280 × 720 and 76,328 wheel contacts. No image flags or failed contacts. |
+| Replay | Sainz’s lap 52 supplies the road. His lap 26 pit trace supplies the international pit lane after correcting the backward jump at Vale. The grid leaves Pérez and Gasly in their recorded pit positions. |
+| Manual review | Compared the 2024 pole lap and drone views, tapered the paved areas at the Loop and Becketts, extended the retaining wall below Hamilton Straight and corrected the pit exit where the terrain rose through it. Removed the bank that clipped the fence at Village. A second lap comparison corrected the starting gantry signage and removed an extra crossing before Brooklands. |
+
+**Limits.** All four seasons use the 2024 event. Dimensions of the garages, terraces, temporary equipment and practice lanes are estimated. Several Escapade buildings reflect their finished appearance. The topographic map postdates the race.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -135,7 +148,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G20 | Monaco | [Complete](blender/studies/reviews/Monaco/index.html) |
 | G21 | Barcelona | [Complete](blender/studies/reviews/Barcelona/index.html) |
 | G22 | Spielberg | [Complete](blender/studies/reviews/Spielberg/index.html) |
-| G23 | Silverstone | Rebuild the Wing, hangars and airfield |
+| G23 | Silverstone | [Complete](blender/studies/reviews/Silverstone/index.html) |
 | G24 | Spa-Francorchamps | Rebuild wooded slopes and valley sightlines |
 | G25 | Hungaroring | Rebuild the hillside amphitheatre |
 | G26 | Zandvoort | Rebuild dunes, stands and banking |
