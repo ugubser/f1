@@ -6,6 +6,8 @@ import {distanceToPath, pitWindow, upperBound} from './replay.mjs';
 const STEP = 100,
   RAMP = 1650,
   HOLD = 400;
+// The same 7 m corridor identifies a grid car and a potential pass.
+const TRACK_RADIUS = 70; // Source coordinates are decimetres.
 const GRID = 2.75,
   PASS = 3.05;
 const clamp = (x) => Math.min(1, Math.max(0, x));
@@ -168,7 +170,7 @@ export async function estimatedLines(dataset, pits) {
       const onGrid =
         startSample &&
         start - startSample[0] <= 1000 &&
-        (!dataset.geometry?.points?.length || distanceToPath(dataset.geometry.points, startSample[1], startSample[2]) < 70);
+        (!dataset.geometry?.points?.length || distanceToPath(dataset.geometry.points, startSample[1], startSample[2]) < TRACK_RADIUS);
       if (onGrid && Number.isInteger(grid) && grid >= 1 && grid <= 22) {
         slots.push({
           first: start - 1000,
@@ -191,6 +193,11 @@ export async function estimatedLines(dataset, pits) {
       }
       return {n, rows, stops, plan, slots, index: upperBound(rows, start) - 1, stop: 0, run: 0, valid: false};
     });
+  // Some races (Melbourne 2023) lack a pit trace or a timed stop during
+  // a red flag. A queue far from the recorded lap cannot be a passing pack.
+  // Only project close pairs, once per car per scan even in a crowded restart.
+  const road = dataset.geometry?.points;
+  const onCircuit = (c) => !road?.length || (c.onCircuit ??= distanceToPath(road, c.x, c.y) < TRACK_RADIUS);
   // Scan the whole recorded lap sequence once per shared dataset, independent
   // of rendering speed, seeks, target driver and camera count.
   for (let t = start; t <= end; t += STEP) {
@@ -211,6 +218,7 @@ export async function estimatedLines(dataset, pits) {
         continue;
       }
       c.valid = true;
+      c.onCircuit = undefined;
       const f = (t - a[0]) / (b[0] - a[0]);
       c.dx = b[1] - a[1];
       c.dy = b[2] - a[2];
@@ -227,6 +235,7 @@ export async function estimatedLines(dataset, pits) {
           dy = b.y - a.y;
         // 5.6 m body plus margin for samples between scan instants.
         if (dx * dx + dy * dy > 74 * 74) continue;
+        if (!onCircuit(a) || !onCircuit(b)) continue;
         const behind = dx * (a.dx + b.dx) + dy * (a.dy + b.dy) > 0;
         const A = encounter(a, t, behind),
           B = encounter(b, t, !behind);

@@ -250,3 +250,19 @@ test('a pit-lane restart does not turn a stationary queue into an overtake', asy
   const plan = await estimatedLines(d, []);
   assert.deepEqual([...plan.values()], [[], []]);
 });
+
+test('a queue away from the lap is not a passing pack when the session lacks a pit trace', async () => {
+  // Melbourne 2023. Cars can sit together 14 m from the straight through
+  // a stoppage, with no timed stop and no usable pit polyline.
+  const rows = () => samples((t) => (t < 6 ? t * 100 : t > 13 ? 600 + (t - 13) * 100 : 600))
+    .map(([t, x, y, z]) => [t, x, t >= start + 5500 && t <= start + 13500 ? 140 : y, z]);
+  const d = race(rows(), rows(), rows(), rows(), rows());
+  d.geometry = {points: [[0, 0, 0], [1, 1400, 0], [2, 1400, -400], [3, 0, -400]]};
+  const source = structuredClone(d.points);
+  const plans = await estimatedLines(d, []);
+  const shifts = (ms) => [...plans.values()].map((plan) => offsetAt(plan, start + ms));
+  assert.deepEqual(shifts(10000), [0, 0, 0, 0, 0]);
+  assert.equal(new Set(shifts(2000)).size, 5);
+  assert.equal(new Set(shifts(17000)).size, 5);
+  assert.deepEqual(d.points, source);
+});
