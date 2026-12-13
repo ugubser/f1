@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G15 Melbourne.** Open the [race start](blender/studies/reviews/Melbourne/start.mp4), [full onboard lap](blender/studies/reviews/Melbourne/lap.mp4), [packed Blender scene](blender/studies/output/Melbourne/Melbourne.blend) or [Mac viewer](godot/README.md#review-albert-park-on-mac). Launch with `./godot/Run\ Monaco.command -- --tour Melbourne` and confirm **0.10.0** in Settings. The next circuit is Shanghai after the Mac review.
+**Current review · G15 Melbourne.** Start with the [interactive comparison](blender/studies/reviews/Melbourne/index.html). It opens locally and links to the [race start](blender/studies/reviews/Melbourne/start.mp4), [full onboard lap](blender/studies/reviews/Melbourne/lap.mp4) and [packed Blender scene](blender/studies/output/Melbourne/Melbourne.blend). Launch the [Mac viewer](godot/README.md#review-albert-park-on-mac) with `./godot/Run\ Monaco.command -- --tour Melbourne` and confirm **0.10.0** in Settings. The next circuit is Shanghai after the Mac review.
 
 ## How each circuit advances
 

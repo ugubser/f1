@@ -49,6 +49,18 @@ ffmpeg -framerate 60 -i "$work/lap/race-%05d.jpg" -c:v libx264 -crf 18 -pix_fmt 
 
 These are silent renders. Use a new directory per take to avoid mixing numbered frames. The frame clock resamples API coverage at the requested rate. The scheduled inspection tour has a different purpose and moves one station per frame.
 
+## Publish a comparison for review
+
+Open [Melbourne's comparison](studies/reviews/Melbourne/index.html) directly from the checkout. The onboard images show the two versions. The scenery images pair the six Cycles stills with their Godot presets. The page runs locally and needs no build tools or network.
+
+Keep a capture from the previous viewer before replacing a circuit. After approving the new `review.json`, choose six positions by matching distance, driving direction and visible landmarks. In the review page's `pairing` block, each row contains the old and new station numbers, a short label, the onboard location and the corresponding fixed view's name. The order follows the six Blender cameras. For Melbourne the old survey had 2,620 stations and the new one has 5,240. The old Godot captures are 960 × 540 and the new ones are 1280 × 720. Both use High. The old and new camera images can differ slightly in framing.
+
+```sh
+node blender/studies/compare.mjs Melbourne "$work/previous" "$work/full"
+```
+
+This repacks the selected JPEGs with ffmpeg after checking both manifests, the artwork hash and the six Blender stills. It works across different sampling grids. Use the stricter `--baseline` pass for numeric comparisons on a common survey.
+
 ## Tests
 
 ```sh

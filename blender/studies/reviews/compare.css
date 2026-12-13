@@ -1,0 +1,45 @@
+* { box-sizing: border-box }
+:root { color-scheme: dark; font: 14px/1.48 system-ui, sans-serif; background: #0f1317; color: #f2f5f7 }
+body { margin: 0 }
+main { max-width: 1120px; margin: auto; padding: 22px }
+header, nav, #controls, #controls div, figcaption { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+header, #controls, figcaption { justify-content: space-between }
+header { margin-bottom: 22px }
+h1 { margin: 0; font-size: 22px; line-height: 1.35; letter-spacing: -.025em }
+small, time, figcaption span, footer { color: #a7b2be; font-size: 13px; font-weight: 400; letter-spacing: 0 }
+small { margin-left: 6px }
+time { margin-left: 4px; font-variant-numeric: tabular-nums }
+a { color: #aee0f8; text-decoration: none }
+a:hover { text-decoration: underline }
+nav { column-gap: 18px }
+#controls div { background: #212a32; padding: 3px; border-radius: 9px; gap: 2px }
+button { border: 0; border-radius: 6px; padding: 8px 15px; font: inherit; font-weight: 500; color: #b7c4ce; background: transparent; cursor: pointer }
+button:hover, button[aria-pressed=true] { color: white }
+#controls button[aria-pressed=true] { background: #42505e }
+button:focus-visible, a:focus-visible, #stage:focus-within { outline: 2px solid #81d5ff; outline-offset: 3px }
+figure { margin: 12px 0 17px }
+#stage { position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 10px; --at: 0% }
+#stage img, #slide { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0 }
+#stage img { object-fit: cover; user-select: none; pointer-events: none }
+#old { clip-path: inset(0 calc(100% - var(--at)) 0 0) }
+#divider:not([hidden]) { position: absolute; left: var(--at); top: 50%; transform: translate(-50%,-50%); width: 36px; line-height: 36px; text-align: center; border-radius: 50%; background: white; color: #11161a; font-size: 19px }
+#divider::before { content: ''; position: absolute; top: -700px; bottom: -700px; left: 17px; width: 2px; background: white; z-index: -1 }
+#slide { opacity: 0; cursor: ew-resize }
+figcaption { margin-top: 9px }
+#film { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px }
+#film button { padding: 0; min-width: 0; font-size: 13px }
+#film img { width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 6px; margin-bottom: 5px }
+#film button[aria-pressed=true] img { outline: 2px solid #98d3ff; outline-offset: 2px }
+#film button:not([aria-pressed=true]):not(:hover) img { opacity: .73 }
+footer { border-top: 1px solid #30363e; margin-top: 22px }
+footer p { max-width: 86ch }
+@media (max-width: 620px) {
+  main { padding: 12px }
+  header { margin-bottom: 14px }
+  #film { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+  #controls { gap: 6px }
+  #controls div { flex: auto }
+  #controls button { flex: 1; padding: 8px 7px; font-size: 13px }
+  figcaption { align-items: baseline; gap: 4px }
+  nav { column-gap: 12px; font-size: 13px }
+}

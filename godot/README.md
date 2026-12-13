@@ -4,6 +4,8 @@ The viewer starts offline above Fairmont. Press **O** to browse completed races 
 
 ### Review Albert Park on Mac
 
+To compare the previous build, current scenery and Blender views offline, run `open blender/studies/reviews/Melbourne/index.html` from the project root. Use **Split** to drag the divider and the arrow keys to switch views. The two clips play without an API connection.
+
 From the [checked-out project](#try-it-on-a-mac), run `./godot/Run\ Monaco.command -- --tour Melbourne`. Press **P** and verify **0.10.0**. Choose High for the visual review. With the default Monaco startup, press **Z** five times to reach Melbourne.
 
 - **1** looks along the grid, **2** covers Jones and Brabham, **3** shows the brick grandstand, **4** follows the palms on Lakeside Drive, **5** overlooks Waite and **6** frames the lake. **I** cycles through additional views, ending in the pit lane. **Space** starts the offline road tour.
