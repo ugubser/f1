@@ -1,5 +1,15 @@
 extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
+# Numbered corners in the corresponding FIA event drawing.
+const TURNS := {
+	9539: 14,
+	9488: 14,
+	9673: 16,
+	11245: 16,
+	9496: 18,
+	9507: 19,
+	9531: 14,
+}
 var failures := 0
 var viewer
 
@@ -31,7 +41,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -64,13 +74,13 @@ func run():
 					if item.name.begins_with(kind):
 						kinds[kind] = true
 			check("Flags" in kinds and "Sea" in kinds, "Missing animation in " + name)
-			if key in [9488, 9673, 11245, 9496, 9507, 9531]:
+			if key in TURNS:
 				check(
 					"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
 					"Missing crowd or wind"
 				)
 				check(
-					viewer.landmarks.size() == {9488: 14, 9673: 16, 11245: 16, 9496: 18, 9507: 19, 9531: 14}[key],
+					viewer.landmarks.size() == TURNS[key],
 					"Missing turn markers"
 				)
 				viewer.scenery.present(4.5)
@@ -98,6 +108,12 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9539:
+			check(road.main_size == 4616 and road.line.size() == 5493, "Incomplete Barcelona lap or pit")
+			for j in range(500, 550):
+				check(road.tangent(4616 + j).z > .79, "Service road doubles back at the box")
+			check(road.line[4616].distance_to(road.line[4241]) < .05, "Barcelona pit entry")
+			check(road.line[-1].distance_to(road.line[504]) < .05, "Barcelona pit exit")
 		if key == 9531:
 			check(road.main_size == 4314 and road.line.size() == 5076, "Incomplete Montréal survey")
 			for j in range(391, 434):
@@ -144,7 +160,7 @@ func run():
 			(
 				race.models.has(50) == (key == 9598)
 				and race.models.has(43) == (key in [9606, 9598])
-				and race.models.has(2) == (key in [9507, 9673, 11245, 9496, 9531])
+				and race.models.has(2) == (key in TURNS and key != 9488)
 				and race.models.has(3)
 			),
 			"Wrong roster"

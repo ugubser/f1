@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Barcelona in 0.16.0
+
+[Circuit de Barcelona-Catalunya](../blender/studies/BARCELONA.md) includes the solar roof over the two main tiers, the Rooftop crossing, the stadium terraces and the fast final sector. There are now ten detailed environments and 16 converted venues. The [viewer](../blender/studies/reviews/Barcelona/index.html) shows the race start and Norris on lap 51.
+
 ## Monaco in 0.15.0
 
 [Circuit de Monaco](../blender/monaco/README.md) includes the chapel ravine, Beau Rivage galleries, Casino gardens, Fairmont, the tunnel and Port Hercule. The [viewer](../blender/studies/reviews/Monaco/index.html) shows the standing restart and Hamilton on lap 63.

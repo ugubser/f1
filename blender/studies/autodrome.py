@@ -8,7 +8,35 @@ import studio as s
 from trackside import Z, Road, Graphics, ground_material, footing
 
 
-def landscape():
+def cut_banks(points, walls):
+    """Keep terrain below the runoff until it has passed the retaining wall.
+
+    Limit the height against the closest actual wall as well as the road
+    station. Across a sharp bend or switchback those can be quite different.
+    """
+    from mathutils.kdtree import KDTree
+    from trackside import interpolate
+
+    fence = KDTree(2 * s.N)
+    spans = {side: interpolate(v, s.N) for side, v in walls.items()}
+    normals = [-s.left(s.heading(i, 6)) for i in range(s.N)]
+    for side in (-1, 1):
+        for i, loc in enumerate(s.line):
+            p = loc + normals[i] * (side * spans[side][i])
+            fence.insert((p.x, p.y, 0), i)
+    fence.balance()
+    for p in points:
+        k, distance = s.nearest(p)
+        if distance > 150:
+            continue
+        side = 1 if (p - s.line[k]).dot(normals[k]) > 0 else -1
+        _, j, gap = fence.find((p.x, p.y, 0))
+        outside = min(distance - spans[side][k], gap)
+        height = min(s.line[k].z, s.line[j].z) if gap < 4 else s.line[k].z
+        p.z = min(p.z, height - 0.46 + 0.47 * max(0.0, outside - 3.25))
+
+
+def landscape(walls=None):
     """Fit roads, fields, planting and stepped water edges to one terrain surface."""
     s.group("01   /   Landscape and access")
     turf = ground_material("Turf · circuit", "89994f", "trackside/sparse_grass_diff_1k.jpg", 0.37, 0.35)
@@ -26,9 +54,13 @@ def landscape():
         street=s.mat("Access road", "565758"),
         court=s.mat("Court", "4789a4"),
     )
+    points = [s.pt(*xyz) for xyz in s.data["ground"]]
+    if walls:
+        cut_banks(points, walls)
+        s.scene["exposed_barriers"] = True
     earth = s.mesh(
         "Landform",
-        [(x, -z, y) for x, z, y in s.data["ground"]],
+        points,
         s.data["faces"],
         [turf, meadow, distant, *(materials.get(k, meadow) for k in s.data["surfaces"])],
         s.data["field"],
@@ -38,6 +70,9 @@ def landscape():
     s.sea.name = "Open sea"
     if s.key == "Miami":
         for surface, shade in ((turf, "427439"), (meadow, "4d793e"), (distant, "507541")):
+            surface.diffuse_color = s.rgb(shade)
+    if s.key == "Barcelona":
+        for surface, shade in ((turf, "65713c"), (meadow, "6a723b"), (distant, "686c47")):
             surface.diffuse_color = s.rgb(shade)
     if s.key == "Montreal":
         for surface, shade in ((turf, "507534"), (meadow, "526e3a"), (distant, "557846")):
@@ -49,6 +84,8 @@ def landscape():
             (distant, "61764f"),
         ):
             surface.diffuse_color = s.rgb(shade)
+    if "relief" in s.data:
+        ridges(s.data["relief"])
     water = s.mat("Water", "294744", 0.2, 0.12, grain=0.64)
     if "ponds" in s.data:
         for height, triangle in s.data["ponds"]:
@@ -303,7 +340,7 @@ def start_survey(slug, *, service, reach=(2.65, 4.8), passing=4.6):
     s.scene["service_bounds"] = list(service)
 
 
-def service_lane(r, start, finish, width=3.56, side=1, depth=12.1, taper=23):
+def service_lane(r, start, finish, width=3.56, side=1, depth=12.1, taper=23, grade=None, markings=None):
     """Lay the measured service path and blend out the workshop-facing apron."""
     pit = [s.pt(*p) for p in s.data["pit"]]
     s.scene["pit_line"] = [v for p in pit for v in (p.x, p.z, -p.y)]
@@ -316,7 +353,23 @@ def service_lane(r, start, finish, width=3.56, side=1, depth=12.1, taper=23):
     for i in range(start, finish):
         s.poly((strip(i) + strip(i + 1)[::-1])[::side], r.pavement)
     s.flush("Service apron")["contact_material"] = r.pavement.name
-    for i in range(17, len(pit) - 15):
+    if grade:
+        # The visible edge of a tapered apron can be half a metre above
+        # the underlying terrain. Carry the shoulder down to the real
+        # ground on both sides of the taper and audit each contact.
+        ends = []
+        for j in range(len(pit)):
+            outer = strip(j)[1] if start <= j <= finish else lane(j, side * width)
+            # Recess only where the main track overlaps the pit pavement.
+            if j <= grade[0] or j >= grade[1]:
+                outer -= Z * 0.019
+            base = outer + (lane(j, side * 1.34) - pit[j])
+            base.z = r.floor(base) - 0.094
+            ends.append((outer, base))
+        for (a, b), (c, d) in zip(ends, ends[1:]):
+            s.poly([a, b, d, c][::side], r.grass)
+        footing(s.flush("Pit lane · earth shoulder"), "apron contacts", [b for _, b in ends])
+    for i in range(*(markings or (17, len(pit) - 15))):
         for u in (2.59 * side, -1.9 * side):
             s.poly(
                 [
@@ -434,11 +487,11 @@ def equipment(v, staff, posts, cameras, service):
     return kit
 
 
-def forests(v, belts, *, patches=(), palms=(), extra=(), low=8.0, high=15.7):
+def forests(v, belts, *, patches=(), palms=(), extra=(), low=8.0, high=15.7, tree=None):
     """Add irregular, staggered wind-animated canopies and low scrub."""
     from park import Park, broadleaf
 
-    park = Park(v, broadleaf)
+    park = Park(v, tree or broadleaf)
     for a, b, side, offset, spacing, h in belts:
         park.avenue(a, b, side, offset, spacing, h)
         if spacing < 9:
@@ -456,3 +509,31 @@ def forests(v, belts, *, patches=(), palms=(), extra=(), low=8.0, high=15.7):
         park.plant(p, h)
     s.bpy.data.orphans_purge(do_recursive=True)
     return park
+
+
+def ridges(field):
+    """Show distant relief within the far clip, preserving angles from the centre.
+
+    Near terrain keeps its survey scale. At the edge of the local elevation
+    grid, contract both the horizontal and vertical distance to each sample.
+    """
+    from math import pi
+
+    colors = ("454f40", "525f52", "56645e", "5c6b6c", "687586", "748292", "85929e", "929eae")
+    palette = [s.mat(f"Ridge {j}", color) for j, color in enumerate(colors)]
+    center = s.pt(*field["center"], field["eye"])
+    rings = field["rings"]
+    count = len(rings[0]) - 1
+    axes = [s.az(2 * pi * j / count) for j in range(count)]
+    verts, faces, colors = [], [], []
+    for i, (distance, *heights) in enumerate(rings):
+        radius = 1850 + (distance - 1850) / (1 + (distance - 1850) / 2550)
+        tone = min(len(palette) - 1, int(i * len(palette) / len(rings)))
+        for j, height in enumerate(heights):
+            h = max(0, height) - field["datum"] - field["eye"]
+            verts.append(center + axes[j] * radius + Z * (h * radius / distance))
+            if i:
+                a, b = (i - 1) * count + j, (i - 1) * count + (j + 1) % count
+                faces.append((a, a + count, b + count, b))
+                colors.append(tone)
+    s.mesh("Regional relief", verts, faces, palette, colors)

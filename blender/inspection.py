@@ -58,6 +58,8 @@ class Inspector:
                 verts.extend(obj.matrix_world @ v.co for v in obj.data.vertices)
                 faces.extend([start + j for j in f.vertices] for f in obj.data.polygons)
             surfaces[kind] = BVHTree.FromPolygons(verts, faces)
+        if self.scene.get("exposed_barriers"):
+            self.retaining_walls(objects, surfaces["terrain"])
         for obj in objects:
             if not (layer := obj.get("rest_on")):
                 continue
@@ -72,6 +74,23 @@ class Inspector:
                     gap is not None and -below <= gap <= above,
                     [obj.name, *[round(v, 2) for v in p], gap],
                 )
+
+    def retaining_walls(self, objects, terrain):
+        """Check face exposure at the ends and centre of every wall panel."""
+        for obj in objects:
+            if not obj.get("barrier"):
+                continue
+            mesh = obj.data
+            for i, face in enumerate(mesh.polygons):
+                a, b = [obj.matrix_world @ mesh.vertices[k].co for k in face.vertices[1:3]]
+                for p in (a, a.lerp(b, 0.5), b):
+                    ground = terrain.ray_cast(p + UP * 100, -UP, 200)[0]
+                    height = p.z - ground.z if ground is not None else None
+                    self.test(
+                        "wall exposure",
+                        height is not None and height >= 0.95,
+                        [obj.name, i, [round(x, 2) for x in p], height],
+                    )
 
     def crowds(self, objects):
         """A shared row must contain only its local seats and spectators.

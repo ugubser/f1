@@ -97,6 +97,18 @@ node godot/tools/record.mjs 9523 "$work/monaco-start" --shotlist blender/studies
 node godot/tools/record.mjs 9523 "$work/monaco-lap" --driver 44 --lap 63 --fps 30 --size 1280x720
 ```
 
+## Rebuild Barcelona
+
+Use the [Barcelona survey notes](studies/BARCELONA.md) and the [map subset](studies/maps/README.md#barcelona). Keep the regional terrain survey in the maps directory. The ground inspection checks the exposed height at each end and the centre of every barrier face. Its fixture buries the middle of a panel to exercise this check.
+
+```bash
+node blender/studies/boards.mjs Barcelona
+python3 blender/produce.py Barcelona "$work/barcelona" --build --stills
+python3 blender/produce.py Barcelona "$work/barcelona-check" --capture
+node godot/tools/record.mjs 9539 "$work/barcelona-start" --shotlist blender/studies/reviews/Barcelona/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9539 "$work/barcelona-lap" --driver 4 --lap 51 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

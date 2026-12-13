@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bk1yx3feijex4"
-path="res://.godot/imported/9539.png-e827a5b14d0e42ea7c9be4ad58ecb5e5.ctex"
+uid="uid://by67yq4leu7oe"
+path="res://.godot/imported/overcast_soil_2k.hdr-08b3cdfe92760bec644e81aae688b015.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/calendar/9539.png"
-dest_files=["res://.godot/imported/9539.png-e827a5b14d0e42ea7c9be4ad58ecb5e5.ctex"]
+source_file="res://art/trackside/overcast_soil_2k.hdr"
+dest_files=["res://.godot/imported/overcast_soil_2k.hdr-08b3cdfe92760bec644e81aae688b015.ctex"]
 
 [params]
 

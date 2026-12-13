@@ -78,13 +78,16 @@ def prepare(source):
         coast = coast.union(pool)
     shp.prepare(coast)
     ponds = crossing = None
-    if key == "Suzuka":
-        from relief import Ponds, Crossing, terraces
+    if key in ("Suzuka", "Barcelona"):
+        from relief import Ponds, terraces
 
         ponds = Ponds(coast, lambda p: np.maximum(0.1, elevation(p) - datum))
-        crossing = Crossing(line, 2505, 4864, 12.3)
+        if key == "Suzuka":
+            from relief import Crossing
 
-    def terrain(points):
+            crossing = Crossing(line, 2505, 4864, 12.3)
+
+    def terrain(points, *, smoothing=True):
         x, y = points.T
         d, i = tree.query(points)
         ref = line[i, 2]
@@ -120,6 +123,32 @@ def prepare(source):
                 0.32 * np.maximum(0, d - 11),
             )
         )
+        if key == "Barcelona":
+            # The paddock and gravel traps sit on a cut bench. Blend back
+            # to the Vallès topography behind the public spectator slopes.
+            weight = np.clip((d - 33) / 94, 0, 1)
+            h = ref - 0.43 + (np.maximum(0.1, elevation(points) - datum) - ref) * weight
+            h += terraces(
+                points,
+                line,
+                d,
+                i,
+                [
+                    (440, 756, -1, 18, 3.2, 18),
+                    (748, 1010, 1, 21, 9.6, 23),
+                    (952, 1222, -1, 25, 4.6, 18),
+                    (1270, 1581, 1, 15, 6.7, 20),
+                    (1590, 1770, -1, 43, 3.1, 16),
+                    (1830, 2090, 1, 19, 5.6, 20),
+                    (2210, 2370, -1, 12, 3.5, 14),
+                    (2460, 2640, -1, 22, 5, 19),
+                    (2720, 3000, -1, 29, 5, 18),
+                    (3095, 3228, 1, 15, 4.6, 17),
+                    (3315, 3420, 1, 14, 5.2, 16),
+                    (3650, 3950, -1, 32, 8.1, 24),
+                    (4070, 4220, -1, 32, 4.8, 15),
+                ],
+            )
         if key == "Suzuka":
             # Graduated banks at the Esses, Degner, hairpin and Spoon.
             # The lap controls a flat bench through the near runoffs.
@@ -149,6 +178,10 @@ def prepare(source):
                 ],
             )
             crossing.cutting(points, h)
+        if key == "Barcelona" and smoothing:
+            from relief import blend_benches
+
+            blend_benches(points, d, h, lambda grid: terrain(grid, smoothing=False)[0])
         water = shp.contains_xy(coast, x, y)
         if key == "Singapore":
             water |= (y > 450) & (x > -960) & (x < -305) & (y < 890)
@@ -169,7 +202,9 @@ def prepare(source):
         return np.mgrid[x - pad : X + pad : step, y - pad : Y + pad : step].reshape(2, -1).T
 
     near = grid(55, 4)
-    near = near[tree.query(near)[0] < 39]
+    # A triangle across the edge of a wide gravel trap can hide a barrier.
+    radius = 54 if key == "Barcelona" else 39
+    near = near[tree.query(near)[0] < radius]
     edges = [
         np.array(p.exterior.coords) for p in shp.get_parts(shp.segmentize(coast, 4)) if p.geom_type == "Polygon"
     ]
@@ -213,6 +248,12 @@ def prepare(source):
         faces=faces[:, ::-1].tolist(),
         field=field[faces].max(1).tolist(),
     )
+    panorama = extract.with_name(key + "-relief.json.gz")
+    if panorama.exists():
+        with gzip.open(panorama) as stream:
+            result["relief"] = json.load(stream)
+        result["relief"]["datum"] = round(float(datum), 2)
+        result["relief"]["eye"] = round(float(np.median(line[:, 2])), 2)
     if ponds:
         result["ponds"] = ponds.faces
     if extra:
@@ -249,7 +290,14 @@ def prepare(source):
             if len(lane) < 216 or np.linalg.norm(np.array(lane[209][:2]) - [45.14, 146.22]) > 0.1:
                 raise ValueError("Recheck the Montréal service road")
             lane = [line[3808].tolist(), *lane[1:205], *lane[213:-1], line[279].tolist()]
-        result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami", "Montreal"))
+        if key == "Barcelona":
+            # The recorded pit spline starts with a backwards hook at New
+            # Holland and retraces three metres at the box. Continue the
+            # entrance along the turn and bridge the stationary retrace.
+            if len(lane) != 417 or np.linalg.norm(np.array(lane[256][:2]) - [-63.88, 76.25]) > 0.1:
+                raise ValueError("Recheck the Barcelona service road")
+            lane = [line[4241].tolist(), line[4247].tolist(), *lane[7:254], *lane[261:-1], line[504].tolist()]
+        result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami", "Montreal", "Barcelona"))
         result["turns"] = schedule(source.parent, line, data)
     if "variant" in data:
         from reference import second_survey

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit de Barcelona-Catalunya · 2024 Barcelona review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Barcelona",
+  "session": 9539,
+  "versions": ["0.15.0", "0.16.0"],
+  "stations": [
+    [2275, 4534, "Grid", "Home straight · two grandstand levels", "Tribuna Principal"],
+    [425, 841, "Elf", "Turn 2 · pelouse and screen", "Elf"],
+    [775, 1550, "Repsol", "Approach to Turn 4", "Repsol and Seat"],
+    [1600, 3204, "Rooftop", "Back straight · red Rooftop decks", "Rooftop"],
+    [1850, 3705, "Stadium", "Turn 12 · Graderia G", "Stadium"],
+    [2075, 4133, "Return", "Turn 14 approach and pit fork", "Montmeló"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Circuit de Barcelona-Catalunya <small>Barcelona · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Norris · Lap 51 <time>1:17</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Approach to Turn 4">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Barcelona/Barcelona.blend">Blender scene</a>
+      <a href="../../output/Barcelona/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../BARCELONA.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

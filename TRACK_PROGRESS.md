@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G20 Monaco.** Open the [comparison viewer](blender/studies/reviews/Monaco/index.html), [standing restart](blender/studies/reviews/Monaco/start.mp4), [Hamilton onboard](blender/studies/reviews/Monaco/lap.mp4) or [Blender scene](blender/monaco/output/MonteCarlo.blend). Use the [Mac launch instructions](godot/README.md#review-monaco-on-mac) with version **0.15.0** or later. The next circuit is Barcelona.
+**Current review · G21 Barcelona.** Open the [comparison viewer](blender/studies/reviews/Barcelona/index.html), [race start](blender/studies/reviews/Barcelona/start.mp4), [Norris onboard](blender/studies/reviews/Barcelona/lap.mp4) or [Blender scene](blender/studies/output/Barcelona/Barcelona.blend). Use the [Mac launch instructions](godot/README.md#review-barcelona-on-mac) with version **0.16.0** or later. The next circuit is Spielberg.
 
 ## How each circuit advances
 
@@ -95,6 +95,19 @@ The [source notes](blender/monaco/README.md) include the [reference times](blend
 
 **Limits.** The time-matched footage supplies landmark references. Driver line, road width, elevations, light, building heights, tree cover and yacht positions can differ from the actual weekend.
 
+## G21 · Barcelona
+
+The [source notes](blender/studies/BARCELONA.md) include the [reference times](blender/studies/output/Barcelona/reference.csv) for 184 filmed positions. The [review](blender/studies/reviews/Barcelona/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Barcelona/start.mp4) and [Norris onboard](blender/studies/reviews/Barcelona/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Barcelona/geometry.json) | 4,616 road and 877 pit stations. Checked 26,922 wall heights, 3,274 plantings, 877 pit shoulder contacts, 8 Rooftop columns and 591 grandstand supports. |
+| [Godot](blender/studies/reviews/Barcelona/review.json) | 10,207 High frames at 1280 × 720 and 62,452 wheel contacts. No image flags or failed contacts. |
+| Replay | Norris’s lap 51 supplies the road. The recorded pit entry branches before Turn 14. Albon starts in the pit lane. |
+| Manual review | Reshaped the grass bank above Elf, exposed barriers hidden by the slope at Repsol, graded the pit apron and moved the opening camera beyond the bridge. Matched the turn-by-turn colour changes and the red Rooftop decks to the filmed lap. |
+
+**Limits.** A common June 2024 scene covers all four seasons. Spectator density, runoff depths, placement of equipment and road widths are inferred. The distant relief preserves angles from the centre with approximate parallax.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -107,7 +120,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G18 | Miami | [Complete](blender/studies/reviews/Miami/index.html) |
 | G19 | Montreal | [Complete](blender/studies/reviews/Montreal/index.html) |
 | G20 | Monaco | [Complete](blender/studies/reviews/Monaco/index.html) |
-| G21 | Barcelona | Rebuild the terraces and Mediterranean landscape |
+| G21 | Barcelona | [Complete](blender/studies/reviews/Barcelona/index.html) |
 | G22 | Spielberg | Rebuild the elevation and alpine surroundings |
 | G23 | Silverstone | Rebuild the Wing, hangars and airfield |
 | G24 | Spa-Francorchamps | Rebuild wooded slopes and valley sightlines |

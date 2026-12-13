@@ -58,3 +58,16 @@ osmium extract -s complete_ways -b 7.368,43.70,7.466,43.773 -o alpes-small.osm.p
 osmium merge monaco.osm.pbf alpes-small.osm.pbf -o local.osm.pbf
 python3 blender/studies/maps/region.py Monaco local.osm.pbf
 ```
+
+## Barcelona
+
+[Barcelona.json.gz](Barcelona.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), released under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [Barcelona province extract](https://download.openstreetmap.fr/extracts/europe/spain/catalunya/barcelona-latest.osm.pbf) from OpenStreetMap France was dated 13 December 2026. Its SHA-256 was `01ff5e67dd2a112a5724a97573eaabc9710a704f680dac1e88253fe56545a987`. The registration origin is 2.261221° E, 41.570034° N from the [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/es-1991.geojson). The old chicane in [barcelona.py](../barcelona.py) follows approximate lateral distances from ways 1560896063, 1560896062, 1560896068 and 1560896067. The file includes 1,407 building outlines, 18 additional structures, 2,494 access paths and roads, 20 water polygons and 275 land-use areas.
+
+[Barcelona-relief.json.gz](Barcelona-relief.json.gz) is a separate elevation survey of the Vallès and surrounding mountains. [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) provide Terrarium heights at zoom 10. European terrain uses Copernicus data and information funded by the European Union, EU-DEM layers. See the [data attributions](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The sample centre is 271 m west and 59 m south of the origin.
+
+```sh
+python3 blender/studies/maps/region.py Barcelona /path/to/barcelona.osm.pbf
+python3 blender/studies/maps/ridges.py Barcelona -271 59
+```
+
+The elevation script reads 1,024 directions at 100 m intervals from 1,850 m through 50,050 m. It stores the highest sample in each widening band. [The mesh builder](../autodrome.py) scales the height and radius together beyond the inner ring to keep the distant ridges inside the camera clipping distance. This preserves the angle from the survey centre. The relative motion of far peaks from other positions, particularly aerial views, is approximate. No map tiles or reference footage are needed to run the viewer.

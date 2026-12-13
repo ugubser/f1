@@ -82,3 +82,26 @@ def terraces(points, line, d, i, banks):
         taper = np.clip(np.minimum(j - start, end - j) / 47, 0, 1)
         hills[mask] = np.maximum(hills[mask], height * rise * taper)
     return hills
+
+
+def blend_benches(points, distance, height, profile, *, reach=143, sigma=10, step=4):
+    """Resolve steps where adjacent sections of road are at different heights.
+
+    Smooth on a regular grid to keep the result independent of triangles and
+    streets in the map. Preserve the inner 17 m and the remote topography.
+    """
+    from scipy.ndimage import gaussian_filter, map_coordinates
+
+    active = (distance > 17) & (distance < reach)
+    if not active.any():
+        return
+    area = points[active]
+    margin = 4 * sigma + step
+    corner = np.floor((area.min(axis=0) - margin) / step) * step
+    size = np.ceil((area.max(axis=0) + margin - corner) / step).astype(int) + 1
+    grid = np.indices(size).reshape(2, -1).T * step + corner
+    samples = gaussian_filter(profile(grid).reshape(size), sigma / step)
+    smoothed = map_coordinates(samples, ((area - corner) / step).T, order=1)
+    d = distance[active]
+    amount = np.clip(np.minimum((d - 17) / 14, (reach - d) / 18), 0, 1)
+    height[active] += (smoothed - height[active]) * amount**2 * (3 - 2 * amount)

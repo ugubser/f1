@@ -687,7 +687,26 @@ def tower(c, w, d, h, wall, u=X, trim=None):
     box(c + Z * (h + 2), w * 0.72, d * 0.68, 3.4, wall, u)
 
 
-def finish(views, markers, native_dir=None, *, sun_position=pt(375, 230, 555), notes="README.md"):
+def overcast(world):
+    """Match the cloudy HDR panorama in Godot without borrowing its ground."""
+    from artwork import texture
+
+    world.use_nodes = True
+    graph = world.node_tree
+    direction = graph.nodes.new("ShaderNodeTexCoord")
+    tilt = graph.nodes.new("ShaderNodeVectorMath")
+    tilt.operation = "ADD"
+    tilt.inputs[1].default_value = (0, 0, 0.2)
+    sky = graph.nodes.new("ShaderNodeTexEnvironment")
+    sky.image = texture("trackside/overcast_soil_2k.hdr")
+    background = graph.nodes["Background"]
+    background.inputs["Strength"].default_value = 0.86
+    graph.links.new(direction.outputs["Generated"], tilt.inputs[0])
+    graph.links.new(tilt.outputs[0], sky.inputs["Vector"])
+    graph.links.new(sky.outputs[0], background.inputs["Color"])
+
+
+def finish(views, markers, native_dir=None, *, sun_position=pt(375, 230, 555), notes="README.md", clouds=False):
     group("11   /   Atmosphere")
     if night:
         world = bpy.data.worlds.new("City sky")
@@ -705,6 +724,11 @@ def finish(views, markers, native_dir=None, *, sun_position=pt(375, 230, 555), n
         glare.quality = "HIGH"
         nt.links.new(nt.nodes.get("Render Layers").outputs[0], glare.inputs[0])
         nt.links.new(glare.outputs[0], nt.nodes.get("Composite").inputs[0])
+    elif clouds:
+        scene.world = bpy.data.worlds.new("Cloud deck")
+        overcast(scene.world)
+        sun = light("Sunlight", sun_position, 1.48, 0.34, (1, 0.975, 0.93), "SUN")
+        sun.rotation_euler = (-sun.location).to_track_quat("-Z", "Y").to_euler()
     else:
         sky = bpy.data.worlds.new("June sky")
         scene.world = sky

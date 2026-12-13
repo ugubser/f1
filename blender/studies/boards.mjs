@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Barcelona: [15, 'SPANISH', '#SpanishGP', 'BARCELONA-CATALUNYA'],
   Monaco: [22, 'MONACO', '#MonacoGP', 'MONTE-CARLO'],
   Melbourne: [10, 'AUSTRALIAN', '#AusGP', 'ALBERT  PARK'],
   Montreal: [23, 'CANADIAN', '#CanadianGP', 'GILLES VILLENEUVE'],
@@ -13,6 +14,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const spain = study === 'Barcelona';
 const japan = study === 'Suzuka';
 const albert = study === 'Melbourne';
 const florida = study === 'Miami';
@@ -112,7 +114,12 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (monaco) {
+if (spain) {
+  tile('city', '#ce1925');
+  polygon([[83, 192], [172, 51], [247, 51], [209, 108], [253, 108], [244, 127], [187, 127], [145, 192]], snow);
+  text('Circuit de Barcelona', 613, 90, 79, 610, snow, sans, 'italic bold');
+  text('CATALUNYA', 577, 162, 74, 535, snow, sans, 'italic bold');
+} else if (monaco) {
   tile('city', '#ae202b');
   text('CASINO', 286, 124, 156, 398, snow, serif);
   text('MONTE-CARLO', 695, 127, 74, 383, snow, serif);
@@ -238,7 +245,7 @@ if (monaco) {
     c.restore();
   }
   text('UBS', 587, 116, 200, 460, '#c8001a', serif, 'normal');
-} else if (canada) {
+} else if (canada || spain) {
   tile('consulting', '#181a21');
   text('Globant', 447, 119, 173, 620, snow);
   polygon([[786, 74], [924, 74], [924, 201], [868, 201], [868, 130], [786, 130]], '#bce630');
@@ -248,7 +255,13 @@ if (monaco) {
   text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
   text('NEVER DRINK', 512, 179, 108, 639, snow);
 }
-if (florida) {
+if (spain) {
+  tile('phone', '#191921');
+  disk(199, 128, 87, snow);
+  polygon([[138, 170], [170, 70], [199, 150], [228, 70], [260, 170],
+           [227, 132], [199, 171], [171, 132]], '#191921');
+  text('motorola', 585, 128, 157, 556, snow, sans, 'normal');
+} else if (florida) {
   tile('gainbridge', '#f3f072');
   text('gainbridge.io', 512, 114, 172, 852, '#191920');
 } else {
@@ -347,7 +360,10 @@ text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
-if (monaco) {
+if (spain) {
+  tile('black', '#131318');
+  text('P ZERO', 512, 119, 180, 580, yellow, sans, 'italic bold');
+} else if (monaco) {
   tile('visit', '#f5f2f0');
   text('Visit', 251, 64, 86, 153, '#bc182f', serif, 'italic');
   text('MONACO', 512, 153, 162, 766, '#bc182f');
@@ -369,8 +385,8 @@ for (const [name, metres, width] of [
   ['hundred', '100', 692],
   ['distance', '150', 693],
 ]) {
-  tile(name, japan ? snow : '#17181a');
-  text(metres, 512, 116, 245, width, japan ? '#17181a' : snow);
+  tile(name, japan || spain ? snow : '#17181a');
+  text(metres, 512, 116, 245, width, japan || spain ? '#17181a' : snow);
 }
 tile('zone', '#ffffff');
 text('DRS', 512, 119, 219, 801, '#14171a');

@@ -53,6 +53,17 @@ def check_supports(scene):
     rail["barrier"] = True
     things = [ground, post, deck, rail]
     assert not detections(scene, things)
+    # Bury just the middle of a retaining wall, leaving both ends visible.
+    bank = sheet("Bank", [floor(i) for i in range(3)])
+    bank["support_layer"] = "terrain"
+    wall = sheet("Low wall", [[(0.1, 0, 0), (0.1, 0, 1.1), (2.9, 0, 1.1), (2.9, 0, 0)]])
+    wall["barrier"] = True
+    scene["exposed_barriers"] = True
+    assert not detections(scene, [bank, wall])
+    for point in list(bank.data.vertices)[4:8]:
+        point.co.z += 0.72
+    assert len(detections(scene, [bank, wall])["wall exposure"]) == 1
+    del scene["exposed_barriers"]
     fans = sheet("Spectators", [[(-0.5, 0, 0), (0.5, 0, 0), (0.5, 0, 1.7), (-0.5, 0, 1.7)]])
     fans["support_type"] = "spectator rows"
     fans.data["footings"] = [0.0, 0.0, 0.0]

@@ -368,12 +368,15 @@ class Venue:
         u = u * cos(tilt) + s.left(u) * sin(tilt)
         v = s.left(u)
         c = self.road.at(station, 0, clearance)
-        l, r = spans or (self.road.barrier(station, -1) + 2.3, self.road.barrier(station, 1) + 2.3)
-        length = l + r
-        center = c + u * (r - l) * 0.5
+        left_span, right_span = spans or (
+            self.road.barrier(station, -1) + 2.3,
+            self.road.barrier(station, 1) + 2.3,
+        )
+        length = left_span + right_span
+        center = c + u * (right_span - left_span) * 0.5
         s.box(center + Z * 0.23, length, width, 0.46, s.iron, u)
         feet = []
-        for off in (-l + 0.46, r - 0.46):
+        for off in (-left_span + 0.46, right_span - 0.46):
             for d in (-1, 1):
                 p = c + u * off + v * d * width * 0.38
                 base = p.copy()
@@ -383,7 +386,7 @@ class Venue:
                 s.box(base + Z * 0.67, 1, 1, 1.6, s.concrete, u)
         footing(s.flush(f"Crossing {station} · deck"), "bridge piers", feet)
         for d in (-1, 1):
-            a = c - u * l + v * (width * 0.5 - 0.086) * d + Z * 0.42
+            a = c - u * left_span + v * (width * 0.5 - 0.086) * d + Z * 0.42
             for h in (0, 2.42):
                 s.rod(a + Z * h, a + Z * h + u * length, 0.112, s.steel, 6)
             n = ceil(length / 1.6)
@@ -448,3 +451,71 @@ def fabric(front, back, u, width, rise):
         a = point(j, 0)
         b = point(j + 1, 0)
         s.poly([a - Z * 0.36, b - Z * 0.36, b, a], s.plaster)
+
+
+def curved_stand(venue, name, guide, level, rows, *, rise=0.405, break_at=10, banner=None):
+    """Continuous spectator terraces following a surveyed front curve.
+
+    The guide follows the front with the stand on the left. Adjacent
+    sections share a mitre, so the aisles do not open out into wedges.
+    """
+    path = [s.pt(*xy, level) for xy in guide]
+    axes = [s.unit(b - a) for a, b in zip(path, path[1:])]
+    normals = [s.left(u) for u in axes]
+    across = [normals[0]]
+    for a, b in zip(normals, normals[1:]):
+        across.append((a + b) / (1 + a.dot(b)))
+    across.append(normals[-1])
+    depth = rows * 0.84 + 1.84
+    top = rows * rise + 1.4
+    for j, (a, b, u, n) in enumerate(zip(path, path[1:], axes, normals)):
+
+        def pair(d, h):
+            return a + across[j] * d + Z * h, b + across[j + 1] * d + Z * h
+
+        width = (b - a).length
+        rear, far = pair(depth, top)
+        mid = (a + b) * 0.5 + n * depth * 0.5
+        venue.exclude(mid, u, max(width, (far - rear).length) + 1, depth + 2)
+        feet = []
+        for offset in (0, depth * 0.5, depth):
+            for edge in pair(offset, top * offset / depth - 0.19):
+                q = edge.copy()
+                q.z = venue.floor(q) - 0.106
+                feet.append(q)
+                s.rod(q, edge, 0.177, s.concrete, 6)
+        s.rod(a - Z * 0.23, rear - Z * 0.23, 0.18, s.steel, 6)
+        s.rod(b - Z * 0.23, far - Z * 0.23, 0.18, s.steel, 6)
+        for left, right in [(a, b), (far, rear)]:
+            low = min(venue.floor(left), venue.floor(right)) - 0.4
+            s.poly([left, right, s.V((right.x, right.y, low)), s.V((left.x, left.y, low))], s.concrete)
+            for h in [0.22, 0.64, 1.1]:
+                s.rod(left + Z * h, right + Z * h, 0.033, s.chrome, 5)
+            for i in range(8):
+                p = left.lerp(right, i / 7)
+                s.rod(p, p + Z * 1.1, 0.046, s.steel, 5)
+        if banner:
+            venue.graphics.panel(
+                (a + b) * 0.5 - Z * 0.45 - n * 0.022, u, width, 0.84, banner, max(1, round(width / 5))
+            )
+        footing(s.flush(name + " · struts"), "stand piers", feet)
+        for k in range(rows):
+            offset = k * 0.84 + (1.84 if k >= break_at else 0)
+            h = k * rise + (1.4 if k >= break_at else 0)
+            near_left, near_right = pair(offset, h)
+            end_l, end_r = pair(offset + 0.84, h)
+            s.poly([near_left, near_right, end_r, end_l], s.steel)
+            s.poly([near_left - Z * rise, near_right - Z * rise, near_right, near_left], s.iron)
+            if k == break_at:
+                l0, r0 = pair(offset - 1.84, h - 1.4)
+                s.poly([l0, r0, near_right - Z * 1.4, near_left - Z * 1.4], s.concrete)
+                s.poly([near_left - Z * 1.4, near_right - Z * 1.4, near_right, near_left], s.slate)
+                s.rod(near_left + Z * 1.05, near_right + Z * 1.05, 0.05, s.steel, 5)
+            left, right = pair(offset + 0.42, h)
+            venue.crowd.row((left + right) * 0.5, u, (right - left).length - 1.63)
+            # White stair nosing and yellow half-step on the radial aisle.
+            s.box(left - Z * 0.12, 0.98, 0.82, 0.26, s.white, u)
+            s.box(left + n * 0.184 + Z * 0.065, 0.94, 0.41, 0.13, s.concrete, u)
+            s.box(left + Z * 0.137, 0.94, 0.055, 0.021, s.gold, u)
+        deck = enclosure(s.flush(name + " · rake"), mid, u, width, depth)
+        deck["support_layer"] = "seats"

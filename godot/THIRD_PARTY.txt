@@ -2377,3 +2377,17 @@ Adapted geographic database under ODbL 1.0 (https://opendatacommons.org/licenses
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Monaco.json.gz
 https://github.com/ugubser/f1/blob/godot-ui/blender/monaco/corniche.py
 https://github.com/ugubser/f1/blob/godot-ui/blender/monaco/harbour.py
+
+Barcelona-Catalunya and the Vallès
+Map data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright) via OpenStreetMap France (https://download.openstreetmap.fr/extracts/europe/spain/catalunya/).
+Adapted geographic database under ODbL 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Barcelona.json.gz
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/barcelona.py
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/montmelo.py
+Regional relief uses Mapzen terrain tiles on AWS. European terrain produced using Copernicus data and information funded by the European Union, EU-DEM layers.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Barcelona-relief.json.gz
+Overcast Soil by Sergej Majboroda, Poly Haven. CC0 1.0.
+https://polyhaven.com/a/overcast_soil
+https://polyhaven.com/license

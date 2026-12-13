@@ -9,6 +9,7 @@ const MELBOURNE := 9488
 const SHANGHAI := 9673
 const SUZUKA := 9496
 const MONTREAL := 9531
+const BARCELONA := 9539
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -176,6 +177,26 @@ const RACES := {
 			["Biosphère", Vector3(-235, 84, -1230), Vector3(-574, 28, -1373), 52.],
 			["Casino", Vector3(32, 79, -556), Vector3(-193, 15, -401), 58.],
 			["Olympic Basin", Vector3(202, 123, 642), Vector3(-141, 4, -583), 62.],
+		]
+	},
+	BARCELONA:
+	{
+		"slug": "barcelona",
+		"title": "BARCELONA",
+		"cloud_cover": true,
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(-271, 59),
+		"park_sun": Vector3(269, -662, -332),
+		"asphalt": Vector3(.385, .387, .419),
+		"radii": [220., 247., 264., 199., 176., 1870.],
+		"details":
+		[
+			["Pit wall", Vector3(60, 13, -115), Vector3(-8, 16, -27), 61.],
+			["Rooftop", Vector3(-165, 35, -208), Vector3(-43, 41, -246), 58.],
+			["Campsa", Vector3(-380, 75, -104), Vector3(-410, 27, 12), 69.],
+			["Stadium", Vector3(-28, 68, -253), Vector3(-162, 35, -410), 60.],
 		]
 	},
 }

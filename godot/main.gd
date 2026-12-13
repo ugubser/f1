@@ -188,17 +188,29 @@ func load_city(id: int, fallback: Dictionary = {}):
 			env.fog_density = .000115
 		elif venue.has("park_sun"):
 			var sky := ShaderMaterial.new()
-			sky.shader = preload("res://art/trackside/park.gdshader")
-			sky.set_shader_parameter("sky_map", load("res://art/trackside/je_gray_park_2k.hdr"))
 			sun.look_at(venue.park_sun)
-			sky.set_shader_parameter("sun_direction", sun.global_basis.z)
+			var cloudy: bool = venue.get("cloud_cover", false)
+			if cloudy:
+				sky.shader = preload("res://art/trackside/overcast.gdshader")
+				sky.set_shader_parameter("sky_map", load("res://art/trackside/overcast_soil_2k.hdr"))
+			else:
+				sky.shader = preload("res://art/trackside/park.gdshader")
+				sky.set_shader_parameter("sky_map", load("res://art/trackside/je_gray_park_2k.hdr"))
+				sky.set_shader_parameter("sun_direction", sun.global_basis.z)
 			env.sky.sky_material = sky
 			sun.light_color = Color("fff0d9")
 			sun.light_energy = 1.92
 			env.ambient_light_color = Color("d2e4ff")
 			env.ambient_light_energy = .49
 			env.fog_density = .000055
-			if id in [Venues.SUZUKA, Venues.MONTREAL]:
+			if cloudy:
+				sun.light_energy = 1.07
+				sun.light_color = Color("fffcf9")
+				env.ambient_light_color = Color("e2e5ef")
+				env.ambient_light_energy = .58
+				env.fog_light_color = Color("c2c8d4")
+				env.fog_density = .000097
+			elif id in [Venues.SUZUKA, Venues.MONTREAL]:
 				sky.set_shader_parameter("overcast", .72)
 				sun.light_color = Color("f6f6f3")
 				sun.light_energy = 1.19
