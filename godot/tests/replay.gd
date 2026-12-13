@@ -17,7 +17,7 @@ func check(value: bool, reason: String):
 		failures += 1
 
 
-func wait_for_state(timeout := 10000):
+func wait_for_state(timeout := 10000, require_car := true):
 	var deadline := Time.get_ticks_msec() + timeout
 	await process_frame
 	while (
@@ -26,7 +26,7 @@ func wait_for_state(timeout := 10000):
 		or api.busy
 		or (race.native and race.screens.pending)
 		or race.time < 0
-		or race.shown == 0
+		or (require_car and race.shown == 0)
 		or api.motion.coverage < 0
 		or race.previous_sequence != api.motion.state.sequence
 	):
@@ -353,6 +353,15 @@ func run():
 		viewer.hud.menu.races.any(func(item): return item.session_key == 9523),
 		"Missing Monaco in picker"
 	)
+	var menu = viewer.hud.menu
+	await menu.select_filter("month", 9)
+	check(
+		menu.races.size() > 0 and menu.races.all(func(r): return r.date_start.substr(5, 2) == "09"),
+		"Month filter"
+	)
+	var monza: int = menu.circuits.find_key("Monza")
+	await menu.select_filter("circuit", monza)
+	check(menu.races.size() == 1 and menu.races[0].session_key == 9590, "Circuit filter")
 	check(api.view_path == id, "Catalog interrupted replay")
 	viewer.open_session(9644)
 	await wait_for_state(200000)
@@ -424,18 +433,106 @@ func run():
 		check(viewer.camera.position == race.shots[station], "Wrong broadcast camera %d" % key)
 	viewer.open_session(9590)
 	await wait_for_state(200000)
-	check(
-		not race.native and race.motion.state.session.key == 9590 and screens.tiles.is_empty(),
-		"2D switch"
-	)
-	check(
-		not race.models[16].visible and race.motion.state.geometry.points.size() > 10,
-		"Wrong geometry or car leak"
-	)
+	check(race.native and race.circuit == 9590 and not screens.tiles.is_empty(), "Monza 3D switch")
+	check(race.models[16].visible and race.motion.state.geometry.points.size() > 10, "Monza grid")
+	viewer.act("map_only")
+	await process_frame
+	check(viewer.map_only and screens.tiles.is_empty(), "Map-only switch")
 	viewer.act("driver/4")
 	await wait_for_state()
 	check(race.target == 4 and api.motion.state.settings.selectedDriver == 4, "2D selection")
+	viewer.act("overlay/names")
+	await wait_for_state()
+	check(motion.state.settings.overlays.names, "Name overlay")
+	viewer.act("turn/1")
+	await wait_for_state()
+	check(motion.state.settings.selectedTurn == "1", "Turn selection")
+	menu.camera_action("mount_turn/1")
+	await wait_for_state()
+	var mount = motion.state.settings.cameras[screens.active]
+	check(
+		mount.mode == "trackside" and mount.position != null and not viewer.map_only, "Turn camera"
+	)
+	menu.camera_action("mode/orbit")
+	await wait_for_state()
+	check(motion.state.settings.cameras[screens.active].mode == "orbit", "Orbit camera")
+	viewer.zoom(.75)
+	viewer.orbit(Vector2(30., 10.))
+	await process_frame
+	await process_frame
+	var pose: Transform3D = viewer.camera.transform
+	menu.camera_action("pin")
+	await wait_for_state()
+	check(
+		(
+			motion.state.settings.cameras[screens.active].target != null
+			and viewer.camera.position.distance_to(pose.origin) < .01
+		),
+		"Orbit pin drift"
+	)
+	menu.camera_action("telemetry")
+	await wait_for_state()
+	check(not motion.state.settings.cameras[screens.active].hud, "Per-camera telemetry")
+	await api.command({"action": "seek", "time": motion.state.playback.start + 2400000})
+	await wait_for_state()
+	for hit in ["all", "filter/control", "filter/pit"]:
+		menu.notebook_action(hit, Vector2.ZERO)
+		await wait_for_state()
+	check(
+		(
+			motion.state.events.total > 0
+			and motion.state.events.items.all(func(item): return item.kind == "radio")
+		),
+		"Radio filter"
+	)
+	var clip = motion.state.events.items[0].clipId
+	menu.notebook_action("clip/" + clip, Vector2.ZERO)
+	await wait_for_state()
+	limit = Time.get_ticks_msec() + 5000
+	while not api.radio.stream and Time.get_ticks_msec() < limit:
+		await process_frame
+	check(api.radio.stream != null and api.radio.clip == clip, "Radio download")
+	menu.camera_action("lens/1")
+	await wait_for_state()
+	check(
+		api.radio.stream != null and motion.state.settings.selectedDriver == null,
+		"Camera adjustment cleared radio"
+	)
+	menu.notebook_action("audio_toggle", Vector2.ZERO)
+	await wait_for_state()
+	await api.radio.control("seek", "", 1.5)
+	await wait_for_state()
+	check(api.radio.stream_paused and api.radio.last_time == 1.5, "Radio pause and seek")
+	viewer.act("restart")
+	await wait_for_state()
+	check(
+		(
+			not api.radio.stream
+			and motion.state.radio == null
+			and race.time == motion.state.playback.start
+		),
+		"Rewind leaked audio"
+	)
+	if OS.get_environment("F1_TEST_SEASONS") == "1":
+		for key in [9157, 9912, 11361, 11245]:
+			viewer.open_session(key)
+			await wait_for_state(240000, key != 11245)
+			var count := 22 if key in [11361, 11245] else 20
+			check(race.native and race.models.size() == count, "Wrong season grid for %d" % key)
+			for model in race.models.values():
+				check(
+					not model.material_override.get_shader_parameter("neutral"),
+					"Unknown livery at %d" % key
+				)
+			if key == 11245:
+				check(
+					race.circuit == 11245 and race.shown == 0, "Invalid Shanghai opening positions"
+				)
+				await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
+				await wait_for_state()
+				check(race.shown == 18, "Wrong Shanghai field at one minute")
 	if OS.get_environment("F1_TEST_LIVE_FIXTURE") == "1":
+		viewer.set_delay(17000)
 		viewer.open_session(0)
 		limit = Time.get_ticks_msec() + 5000
 		while api.motion.state.is_empty() and Time.get_ticks_msec() < limit:
@@ -449,11 +546,20 @@ func run():
 			),
 			"Joining started a live connection or retained old cars"
 		)
+		check(motion.state.settings.liveDelayMs == 17000, "Initial TV delay")
+		viewer.set_delay(0)
 		viewer.act("sessions")
 		limit = Time.get_ticks_msec() + 5000
 		while not viewer.hud.menu.live_status and Time.get_ticks_msec() < limit:
 			await process_frame
-		await viewer.hud.menu.connect_live()
+		menu.email.text = "example@example.invalid"
+		menu.password.text = "fixture"
+		await menu.submit_login()
+		check(
+			menu.signed_in and menu.live_status == "disconnected" and menu.password.text.is_empty(),
+			"Separate sign-in"
+		)
+		await menu.connect_live()
 		await wait_for_state()
 		check(
 			api.live and not race.native and race.shown == 1 and race.target == 4,
@@ -463,6 +569,24 @@ func run():
 			motion.state.geometry == null and motion.telemetry.is_empty(),
 			"Live inherited historical geometry or telemetry"
 		)
+		viewer.act("delay/5")
+		await create_timer(.25).timeout
+		check(motion.state.playback.delayMs == 5000, "TV delay setting")
+		await race.stop()
+		await menu.check_live(menu.current)
+		check(menu.live_status == "streaming", "Leaving a view disconnected the feed")
+		viewer.set_delay(0)
+		viewer.open_session(0)
+		await wait_for_state()
+		await menu.shared_action("disconnect")
+		check(
+			not api.active and race.shown == 0 and motion.state.is_empty(),
+			"Disconnect spoiled delayed view"
+		)
+		await menu.shared_action("logout")
+		await menu.check_live(menu.current)
+		check(not menu.signed_in, "Logout")
+		viewer.set_delay(13000)
 	await race.stop()
 	check(not api.active and race.shown == 0 and motion.cars.is_empty(), "Replay cleanup")
 	viewer.queue_free()
@@ -482,6 +606,7 @@ func run():
 	)
 	check(screens.cameras[1].transform.is_equal_approx(custom), "Lost free camera pose")
 	check(not viewer.race.api.active, "Auto-connected on launch")
+	check(screens.delay_ms == 13000, "Lost TV delay preference")
 	check(not viewer.scenery.enabled and screens.presets[2] == 8, "Missing scenery preferences")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(preferences))
 	print("Native replay checks finished, failures = ", failures)

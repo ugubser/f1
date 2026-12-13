@@ -85,7 +85,13 @@ func draw_tour():
 			RED if i < 2 else Color.WHITE
 		)
 	button("venue", Rect2(28, 26, 230, 58))
-	label(Vector2(97, 63), view.venue.title, 17, Color.WHITE, true)
+	label(
+		Vector2(97, 63),
+		view.venue.title,
+		14 if view.venue.title.length() > 10 else 17,
+		Color.WHITE,
+		true
+	)
 	label(Vector2(215, 62), "⇄ Z", 15, MUTED)
 	box(Rect2(w - 260, 26, 232, 48), PANEL)
 	button("quality", Rect2(w - 255, 31, 173, 38))

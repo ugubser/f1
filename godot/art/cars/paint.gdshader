@@ -6,6 +6,8 @@ uniform vec3 compound : source_color = vec3(0.08);
 uniform bool stale = false;
 
 uniform vec3 helmet : source_color;
+uniform bool neutral = false;
+uniform vec3 team_color : source_color;
 uniform bool night = false;
 uniform bool bay = false;
 varying vec3 world;
@@ -29,7 +31,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 paint = texture(decals, UV).rgb;
+	vec3 paint = neutral ? team_color : texture(decals, UV).rgb;
 	// Same sidewall annulus as public/livery.js, in atlas pixel coordinates.
 	float radius = length(UV * vec2(2048.0, 1024.0) - vec2(1576.0, 256.0));
 	float aa = clamp(fwidth(radius), 0.6, 10.0);

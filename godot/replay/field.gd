@@ -30,6 +30,12 @@ const HELMETS := {
 	27: "caed28"
 }
 var circuit := MONACO
+var catalog: Dictionary = JSON.parse_string(
+	FileAccess.get_file_as_string("res://art/cars/catalog.json")
+)
+var faces: Array = []
+var night := false
+var prepared := ""
 var directory := "res://art/"
 const TEAMS := [
 	"16-55", "4-81", "44-63", "1-11", "14-18", "2-23", "10-31", "3-22", "24-77", "20-27"
@@ -80,7 +86,9 @@ func setup():
 
 func configure(path: PackedVector3Array, survey: Dictionary, id: int):
 	circuit = id
-	directory = Venues.directory(id)
+	directory = Venues.directory(id) if id in Venues.RACES else ""
+	faces = []
+	prepared = ""
 	for car in models.values():
 		car.free()
 	models.clear()
@@ -88,6 +96,15 @@ func configure(path: PackedVector3Array, survey: Dictionary, id: int):
 	vehicle = null
 	shots.clear()
 	road = Road.new(path, survey.pit, survey)
+	if not directory:
+		for i in road.line.size():
+			var begin := 0 if i < road.main_size else road.main_size
+			var end := road.main_size if i < road.main_size else road.line.size()
+			var anchor := mini(end - 1, begin + floori((i - begin) / 30.) * 30 + 22)
+			shots.append(
+				road.line[anchor] + Vector3.UP * 4.8 + road.tangent(anchor).cross(Vector3.UP) * 4.
+			)
+		return
 	for shot in JSON.parse_string(FileAccess.get_file_as_string(directory + "shots.json")):
 		var eye := Vector3(shot[1], shot[2], shot[3])
 		for i in int(shot[0]):
@@ -95,54 +112,81 @@ func configure(path: PackedVector3Array, survey: Dictionary, id: int):
 	assert(shots.size() == road.line.size())
 
 
-func build_models():
-	vehicle = Vehicle.new(road, directory)
+func build_models(entries: Dictionary = {}, year := 2024):
+	for car in models.values():
+		car.free()
+	models.clear()
+	projections.clear()
+	vehicle = Vehicle.new(road, directory, faces)
 	var contact := PlaneMesh.new()
 	contact.size = Vector2(6.4, 2.8)
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://art/cars/contact.gdshader")
 	contact.material = shade
-	var venue: Dictionary = Venues.RACES[circuit]
-	for pair in TEAMS:
+	var lineup := {}
+	if entries.is_empty():
+		# Offline tests of the five original studies.
+		for pair in TEAMS:
+			for seat in pair.split("-"):
+				var number: int = Venues.RACES[circuit].seats.get(int(seat), int(seat))
+				lineup[number] = [pair, str(number)]
+	else:
+		for n in entries:
+			var spec: Dictionary = catalog.get("%d/%s" % [year, entries[n].teamName], {})
+			var key: String = spec.get("chassis", "4-81")
+			var image := (
+				""
+				if not float(n) in spec.get("numbers", [])
+				else (str(n) if year == 2024 else key + "-" + str(n))
+			)
+			lineup[n] = [key, image]
+	for number in lineup:
+		var pair: String = lineup[number][0]
+		var art: String = lineup[number][1]
 		var mesh = null if pair == "16-55" else load("res://art/cars/" + pair + ".res")
-		for seat in pair.split("-"):
-			var number := int(seat)
-			number = venue.seats.get(number, number)
-			var car := MeshInstance3D.new()
-			car.mesh = mesh
-			car.visible = false
-			var paint := ShaderMaterial.new()
-			paint.shader = PAINT
-			paint.set_shader_parameter("helmet", Color(HELMETS[number]))
-			paint.set_shader_parameter("night", venue.night)
-			paint.set_shader_parameter("bay", circuit == Venues.SINGAPORE)
-			var shadow := MeshInstance3D.new()
-			shadow.mesh = contact
-			shadow.position.y = -0.007
-			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			shadow.visibility_range_end = 65
-			car.add_child(shadow)
-			paint.set_shader_parameter("decals", load("res://art/cars/" + str(number) + ".png"))
-			car.material_override = paint
-			vehicle.attach(car)
-			projections[car] = vehicle.projections[car]
-			models[number] = car
-			add_child(car)
+		var car := MeshInstance3D.new()
+		car.mesh = mesh
+		car.visible = false
+		var paint := ShaderMaterial.new()
+		paint.shader = PAINT
+		paint.set_shader_parameter("helmet", Color(HELMETS.get(number, "f4dc58")))
+		paint.set_shader_parameter("night", night)
+		paint.set_shader_parameter("bay", circuit == Venues.SINGAPORE)
+		var shadow := MeshInstance3D.new()
+		shadow.mesh = contact
+		shadow.position.y = -0.007
+		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shadow.visibility_range_end = 65
+		car.add_child(shadow)
+		paint.set_shader_parameter(
+			"decals", load("res://art/cars/" + art + ".png") if art else null
+		)
+		if not art:
+			paint.set_shader_parameter("neutral", true)
+			paint.set_shader_parameter("team_color", Color(entries[number].color))
+		car.material_override = paint
+		vehicle.attach(car)
+		projections[car] = vehicle.projections[car]
+		models[number] = car
+		add_child(car)
 
 
 func start(id := 9523):
-	native = id == circuit
+	native = false
+	prepared = ""
 	first_load = id != 0
-	if native:
-		if models.is_empty():
-			build_models()
-		for i in 4:
-			if not models.has(screens.drivers[i]):
-				screens.drivers[i] = 0
-		var driver: int = screens.drivers[screens.active]
-		api.start(id, screens.settings(), driver if driver else null)
-	else:
-		api.start(id)
+	api.start(id, screens.delay_ms)
+
+
+func activate_scene(year: int):
+	build_models(motion.cars, year)
+	for i in 4:
+		if not models.has(screens.drivers[i]):
+			screens.drivers[i] = 0
+	native = true
+	screens.pending = true
+	screens.dirty = true
+	previous_sequence = -1
 
 
 func clear_field():
@@ -205,6 +249,7 @@ func choose(n: int):
 		return
 	if native:
 		screens.drivers[screens.active] = n
+		screens.last_assignment = ""
 		if not screens.broadcast[screens.active]:
 			following = true
 		update_selection()
@@ -338,7 +383,7 @@ func update():
 			elif screens.broadcast[i] and car and car.visible:
 				direct(i, car)
 			elif not screens.fixed[i] and car and car.visible:
-				track(screens.cameras[i], car, screens.modes[i])
+				track(screens.cameras[i], car, screens.modes[i], i)
 		screens.render()
 
 
@@ -376,7 +421,7 @@ func direct(i: int, car: MeshInstance3D):
 	camera.look_at(aim, up)
 
 
-func track(camera: Camera3D, car: MeshInstance3D, perspective: String):
+func track(camera: Camera3D, car: MeshInstance3D, perspective: String, i: int):
 	var forward := car.basis.x
 	var up := car.basis.y
 	var pos := car.position
@@ -386,13 +431,49 @@ func track(camera: Camera3D, car: MeshInstance3D, perspective: String):
 			2
 			* atan(
 				(
-					tan(deg_to_rad(68 if perspective == "onboard" else 55) * 0.5)
+					tan(deg_to_rad(screens.fov(i)) * 0.5)
 					* camera.get_viewport().get_visible_rect().size.aspect()
 				)
 			)
 		)
 	)
 	match perspective:
+		"orbit":
+			camera.position = (
+				pos
+				+ Vector3(
+					cos(screens.angles[i]) * screens.orbit_distance[i],
+					screens.heights[i],
+					sin(screens.angles[i]) * screens.orbit_distance[i]
+				)
+			)
+			camera.look_at(pos + Vector3.UP * .6)
+		"trackside":
+			var mount: Dictionary = screens.mounts[i]
+			camera.position = road.world(Vector2(mount.x, mount.y)) + Vector3.UP * mount.z * .1
+			var target_point := pos + Vector3.UP * .65
+			var aim: Dictionary = screens.aims[i]
+			if aim:
+				target_point = road.world(Vector2(aim.x, aim.y)) + Vector3.UP * aim.z * .1
+			if camera.position.distance_squared_to(target_point) > .001:
+				camera.look_at(
+					target_point,
+					(
+						Vector3.FORWARD
+						if (
+							(
+								Vector2(
+									camera.position.x - target_point.x,
+									camera.position.z - target_point.z
+								)
+								. length()
+							)
+							< .01
+						)
+						else Vector3.UP
+					)
+				)
+
 		"onboard":
 			camera.position = pos + forward * 0.88 + up * 1.12
 			camera.look_at(camera.position + forward * 20 - up * 1.65)

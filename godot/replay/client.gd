@@ -21,6 +21,12 @@ var generation := 0
 var loaded := false
 var race_id := 9523
 var live := false
+var radio := preload("res://replay/radio.gd").new()
+
+
+func _init():
+	add_child(radio)
+	radio.setup(self)
 
 
 func valid_origin(value: String) -> bool:
@@ -34,7 +40,7 @@ func valid_origin(value: String) -> bool:
 func request(method: HTTPClient.Method, path: String, data: Dictionary = {}) -> Dictionary:
 	var http := HTTPRequest.new()
 	http.max_redirects = 0
-	http.timeout = 12
+	http.timeout = 65 if path == "/api/v1/f1/auth/login" else 12
 	http.body_size_limit = 4194304
 	add_child(http)
 	var headers := PackedStringArray(["Accept: application/json"])
@@ -84,7 +90,7 @@ func authenticate() -> bool:
 	return true
 
 
-func start(id := 9523, cameras := [], selected = null):
+func start(id := 9523, delay_ms := 0):
 	if active:
 		return
 	active = true
@@ -111,9 +117,10 @@ func start(id := 9523, cameras := [], selected = null):
 		fail("Cannot create a view. Check API access and available views.")
 		return
 	view_path = VIEWS + "/" + view.id
-	var settings := await request(
-		HTTPClient.METHOD_PATCH, view_path, {"cameras": cameras, "selectedDriver": selected}
-	)
+	var initial := {"cameras": [], "selectedDriver": null}
+	if live:
+		initial.liveDelayMs = delay_ms
+	var settings := await request(HTTPClient.METHOD_PATCH, view_path, initial)
 	if run != generation:
 		return
 	if not matches_view(settings):
@@ -139,14 +146,17 @@ func open_stream(run: int):
 		reconnect()
 
 
-func command(data: Dictionary, settings := false):
-	if not loaded or busy:
+func command(data: Dictionary, settings := false, endpoint := "/playback"):
+	var waiting_live := (
+		live and settings and data.has("liveDelayMs") and not motion.state.is_empty()
+	)
+	if busy or (not loaded and not waiting_live):
 		return
 	busy = true
 	var run := generation
 	var result := await request(
 		HTTPClient.METHOD_PATCH if settings else HTTPClient.METHOD_POST,
-		view_path + ("" if settings else "/playback"),
+		view_path + ("" if settings else endpoint),
 		data
 	)
 	if run != generation:
@@ -157,6 +167,7 @@ func command(data: Dictionary, settings := false):
 
 
 func drop_stream():
+	radio.clear()
 	generation += 1
 	if socket:
 		socket.close()

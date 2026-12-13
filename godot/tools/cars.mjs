@@ -1,4 +1,4 @@
-// Offline conversion of our existing 2024 race models. No Node or canvas dependency at runtime.
+// Offline conversion of our seasonal race models. No Node or canvas dependency at runtime.
 import {createRequire} from 'node:module';
 import {writeFile} from 'node:fs/promises';
 import * as T from 'three';
@@ -9,10 +9,10 @@ import {scheme, teamKey} from '../../public/teams.js';
 
 const args = process.argv.slice(2);
 const geometryOnly = args.includes('--geometry-only');
-const [destination, team] = args.filter(arg => arg !== '--geometry-only');
+const [destination, team] = args.filter((arg) => arg !== '--geometry-only');
 const canvasKit = geometryOnly ? null : createRequire(import.meta.url)('@napi-rs/canvas');
 if (canvasKit) globalThis.Path2D = canvasKit.Path2D;
-const entry = {
+const baseEntries = {
   Ferrari: [16, 55],
   McLaren: [4, 81],
   Mercedes: [44, 63],
@@ -50,35 +50,46 @@ function detachWheels(geometry) {
 }
 
 const output = new URL('../art/cars/', import.meta.url);
-for (const [teamName, numbers] of Object.entries(entry)) {
-  if (team && teamName !== team) continue;
-  const ferrari = teamName === 'Ferrari';
-  const key = ferrari ? 'ferrari' : teamKey({teamName}, 2024);
-  const base = carGeometry(T, key);
-  const geometry = detailedBody(base, scheme(key));
-  if (!ferrari) detachWheels(geometry);
-  const {position, normal, color, uv} = geometry.attributes;
-  const rgba = new Float32Array(color.count * 4);
-  for (let i = 0; i < color.count; i++) {
-    rgba.set([color.getX(i), color.getY(i), color.getZ(i), 1], 4 * i);
-    uv.setY(i, 1 - uv.getY(i));
-  }
-  const indices = Int32Array.from(geometry.index.array).reverse();
-  const data = [position.array, normal.array, rgba, uv.array, indices].flatMap(array => {
-    const size = Buffer.alloc(4);
-    size.writeUInt32LE(array.byteLength);
-    return [size, Buffer.from(array.buffer)];
-  });
-  await writeFile(destination + '/' + numbers.join('-') + '.bin', Buffer.concat(data));
-  if (geometryOnly) continue;
-  const substitutes = {Williams: [43], RB: [30], 'Haas F1 Team': [50]};
-  for (const number of numbers.concat(substitutes[teamName] ?? [])) {
-    const width = 4096;
-    const canvas = canvasKit.createCanvas(width, width / 2);
-    const context = canvas.getContext('2d');
-    context.scale(width / 2048, width / 2048);
-    paintLivery(context, key, number, null);
-    if (ferrari) raceTrim(context);
-    await writeFile(new URL(number + '.png', output), canvas.toBuffer('image/png'));
+const seasons = team === '--seasons' ? (await import('./entries.json', {with: {type: 'json'}})).default : null;
+const catalog = {};
+for (const [season, entries] of Object.entries(seasons ?? {2024: baseEntries})) {
+  for (const [teamName, numbers] of Object.entries(entries)) {
+    if (!seasons && team && teamName !== team) continue;
+    const ferrari = teamName === 'Ferrari' && season === '2024';
+    const key = ferrari ? 'ferrari' : teamKey({teamName}, Number(season));
+    if (!key) throw Error('Unknown entry ' + season + ' ' + teamName);
+    const chassis = season === '2024' ? baseEntries[teamName].join('-') : key;
+    catalog[season + '/' + teamName] = {chassis, numbers};
+    const base = carGeometry(T, key);
+    const geometry = detailedBody(base, scheme(key));
+    if (!ferrari) detachWheels(geometry);
+    const {position, normal, color, uv} = geometry.attributes;
+    const rgba = new Float32Array(color.count * 4);
+    for (let i = 0; i < color.count; i++) {
+      rgba.set([color.getX(i), color.getY(i), color.getZ(i), 1], 4 * i);
+      uv.setY(i, 1 - uv.getY(i));
+    }
+    const indices = Int32Array.from(geometry.index.array).reverse();
+    const data = [position.array, normal.array, rgba, uv.array, indices].flatMap((array) => {
+      const size = Buffer.alloc(4);
+      size.writeUInt32LE(array.byteLength);
+      return [size, Buffer.from(array.buffer)];
+    });
+    if (!seasons || season !== '2024') await writeFile(destination + '/' + chassis + '.bin', Buffer.concat(data));
+    if (geometryOnly) continue;
+    const substitutes = {Williams: [43], RB: [30], 'Haas F1 Team': [50]};
+    for (const number of seasons ? numbers : numbers.concat(substitutes[teamName] ?? [])) {
+      const width = 4096;
+      const canvas = canvasKit.createCanvas(width, width / 2);
+      const context = canvas.getContext('2d');
+      context.scale(width / 2048, width / 2048);
+      paintLivery(context, key, number, null);
+      if (ferrari) raceTrim(context);
+      await writeFile(
+        new URL((season === '2024' ? '' : key + '-') + number + '.png', output),
+        canvas.toBuffer('image/png'),
+      );
+    }
   }
 }
+if (seasons) await writeFile(new URL('catalog.json', output), JSON.stringify(catalog, null, 2) + '\n');

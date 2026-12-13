@@ -1,6 +1,15 @@
-# F1 Replay in Godot · 0.8.0
+# F1 Replay in Godot · 0.9.0
 
-The viewer starts offline above Fairmont. Choose **Sessions** to browse completed races by season and circuit. The API supplies the list from 2023 through the current year. Five 2024 races open native 3D scenes. Other races and live timing use their own 2D map and standings. A map needs a reference lap from that session. Press **Z** or click the circuit name to cycle through Monaco, Las Vegas, Singapore, Baku and Miami.
+The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Try the new controls
+
+1. Choose **2026 → Monza**. The 22 entries come from the race roster. Pick a driver in the tower, choose a four-pane layout and use **Cameras** to assign each pane. **Orbit** supports drag, zoom and **Pin this orbit view**. Use **Director** for automatic cuts.
+2. Switch to **Map**. Inspect the intervals, tyres and lap counts. Toggle sectors and names. Select a turn and choose **Camera at turn**, or choose **Cameras → Place on map** and click a point. To aim that mount at a fixed spot, use **Aim on map**. **Esc** cancels placement.
+3. Choose **2024 → Monza**, seek 40 minutes into the replay and open **Notebook → All drivers**. Filter race control, pit stops and radio. Select a timestamp to jump or **Listen** to pause the replay and open a clip. Seeking the race clears the clip.
+4. In **Sessions**, set **TV delay** before joining live timing. Each local viewer remembers its own value from 0 to 300 seconds in tenths of a second.
+
+The [coverage and validation plan](PARITY.md) distinguishes five hand-built Blender environments from 21 converted web scenes. Lighting, buildings and vehicle artwork are approximate. A map and 3D view need a reference lap from the current session.
 
 ### Review Singapore, Baku and Miami
 
@@ -27,7 +36,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap in G5.9
 
-1. Open **P** and check for **0.8.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.9.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 59 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -76,7 +85,7 @@ You can also double-click **Run Monaco.command** in Finder or import [project.go
 
 Race mode defaults to `https://f1.tribecans.com`. It obtains the same application credential as the web client from that origin’s `/ui-config.json`, creates a private view and uses a single-use WebSocket ticket. Historical replay needs no F1 login. Switching sessions or returning to the tour closes only this client’s view. A cold server cache may take several minutes to load.
 
-**Open live view** joins the existing feed, including when it is idle. **Connect to F1** explicitly requests an upstream connection using the server’s saved sign-in. For initial sign-in or renewed verification use the existing web interface. Leaving live timing keeps the shared connection running. Live data must be streaming and fresh for positions to appear. The native live view has no TV delay control or car telemetry.
+**Open live view** joins the existing feed, including when it is idle. **Sign in to F1** uses the configured API and leaves the shared connection idle. Only the server retains the F1 token. Follow any verification requirements on formula1.com. **Connect to F1** explicitly starts the shared feed. Leaving the live view keeps the connection running. **Disconnect shared feed** and **Sign out** affect all clients. Live positions require fresh samples. Live 3D becomes available after a complete usable reference lap. The live API does not supply car telemetry or turn markers.
 
 To use the local Node server, start it as described in the [project README](../README.md) and run `F1_API_URL=http://127.0.0.1:3000 ./godot/Run\ Monaco.command`. Custom remote origins require HTTPS. An explicit `F1_API_URL` can be paired with an application token supplied via `F1_API_TOKEN` instead of the UI bootstrap. Keep credentials out of this repository and command history.
 
@@ -84,7 +93,8 @@ To use the local Node server, start it as described in the [project README](../R
 | --- | --- |
 | O / P | Sessions / Settings, including version, server status, GPU, graphics and frame timing |
 | Z | Switch offline circuit |
-| B | Open the current circuit’s 2024 race or return to its offline tour |
+| B | Open the current circuit’s reference race or return to its offline tour |
+| Ctrl + 2 / Shift + R | Switch between full map and 3D / reset the replay clock |
 | V / Tab | Cycle layouts / select next pane |
 | X / M | Expand selected pane / toggle map and standings |
 | F11 | Toggle application full screen |
@@ -110,7 +120,7 @@ To use the local Node server, start it as described in the [project README](../R
 
 In race mode, moving the camera leaves playback running. Seeking pauses the API clock. The minimap shows recorded positions, with a white ring around the selected car. Each pane’s speed and gear refer to its assigned driver, including in a fixed view. Telemetry is held only within the API freshness limits. Stale cars turn grey. Missing samples and long gaps hide cars. The follow camera holds its last view if the selected car disappears.
 
-The viewer maps the session’s horizontal coordinates into the same local frame as the Blender survey. Height and heading come from the nearest main road or pit lane segment. Optional estimated offsets apply only to the 3D models and the cameras following them. Recorded points are approximate. Nearby cars can still overlap and buildings or the tunnel roof can obstruct a camera. The cars use the project’s original 2024 designs. Each team has a shared detailed body, individual 4096 × 2048 paint maps, helmet colors and separate surface finishes. The two 2024 fields include 22 driver designs. Lawson and Colapinto take the seats of Ricciardo and Sargeant at Las Vegas. The models share suspension and aerodynamic details. The artwork represents season designs with approximate sponsor marks, helmet patterns and event trim.
+The viewer maps the session’s horizontal coordinates into the same local frame as the Blender survey. Height and heading come from the nearest main road or pit lane segment. Optional estimated offsets apply only to the 3D models and the cameras following them. Recorded points are approximate. Nearby cars can still overlap and buildings or the tunnel roof can obstruct a camera. The cars use the project’s original season designs. Each team has a shared detailed body, individual 4096 × 2048 paint maps, helmet colors and separate surface finishes. The four seasons include 96 team, year and driver-number combinations. Lawson and Colapinto take the seats of Ricciardo and Sargeant at Las Vegas. The models share suspension and aerodynamic details. The artwork represents season designs with approximate sponsor marks, helmet patterns and event trim.
 
 ## What to review
 
@@ -139,8 +149,11 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G6.3 · Night presentation | Check LED ribbons, marquees, gondolas, fountains, body reflections and articulated cars on both circuits. |
 | G7 · Singapore | Apply the night lighting to Marina Bay, the Flyer, bridges, towers and waterfront. |
 | G8 · Baku and Miami | Review historic streets and the stadium circuit in daylight with 2024 replays. |
-
-Remaining circuits and the browser companion are separate follow-ups.
+| G9 · Calendar | Check all 26 venues and four seasons of liveries. |
+| G10 · Race workspace | Compare timing, map overlays, camera placement and telemetry. |
+| G11 · Notebook | Filter events and listen to radio at the displayed session time. |
+| G12 · Live | Check the account controls, explicit connection and per-view TV delay. |
+| G13 · Delivery | Validate the arm64 build and review on Apple silicon. |
 
 The backend remains authoritative for race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser.
 
@@ -200,23 +213,28 @@ godot --path godot --script tests/scenery.gd
 
 ## Test replay and rebuild the cars
 
-Run these from the repository root. The integration test starts a disposable loopback server, loads historical data for all five supported races and Monza for the map view, exercises a test-only live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
+Run these from the repository root. The integration test starts a disposable loopback server, loads historical data for the five Blender scenes and Monza, adds three more Monza seasons and the Shanghai variant with `F1_TEST_SEASONS=1`, exercises camera placement, radio with silent fixture audio, and a test-only account and live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
 
 ```sh
 godot --headless --path godot --script tests/motion.gd
-node godot/tests/replay.mjs
+F1_TEST_SEASONS=1 node godot/tests/replay.mjs
+node godot/tests/registration.mjs
+godot --path godot --script tests/calendar.gd
 npm test
 ```
 
 The motion suite checks epoch invalidation, clock synchronization, interpolation, boundary corrections, telemetry freshness and gaps. Integration checks compare REST locations with streamed samples at four timestamps, exercise camera and driver changes, advance the clock at 1×, 10× and 60×, then reconnect with a fresh ticket. They check four separate telemetry streams on one clock, camera preferences across restart, map-only session switching and explicit live connection behaviour.
 
-The ten team meshes and 23 individual paint maps are checked in. The viewer uses the SF24 wheel and guard resources across the grid. The Ferrari chassis comes from the Cycles study. The converter detaches the same wheel groups from the other nine chassis. Rebuild the study and native art above after changing the Ferrari mesh. To refresh after editing the web model, install the canvas tool in a temporary directory and run the two offline converters.
+All calendar assets and 96 paint maps are checked in. The registration test downloads a reference lap and checks the entries at every completed race. The calendar test uses a graphics driver and local assets. The viewer uses the SF24 wheel and guard resources across the grid. The Ferrari chassis comes from the Cycles study. The converter detaches the same wheel groups from the other chassis. Rebuild the study and native art above after changing the Ferrari mesh. To refresh after editing the web model, install the canvas tool in a temporary directory and run the two offline converters.
 
 ```sh
 work=$(mktemp -d)
 mkdir "$work/geometry"
 npm install --prefix "$work" @napi-rs/canvas@0.1.80
 NODE_PATH="$work/node_modules" node godot/tools/cars.mjs "$work/geometry"
+node godot/tools/entries.mjs
+NODE_PATH="$work/node_modules" node godot/tools/cars.mjs "$work/geometry" --seasons
+NODE_PATH="$work/node_modules" node godot/tools/calendar.mjs
 godot --headless --path godot --script tools/cars.gd -- "$work/geometry"
 godot --headless --editor --path godot --import
 ```

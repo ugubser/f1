@@ -1,0 +1,188 @@
+{
+  "2023": {
+    "Red Bull Racing": [
+      1,
+      11
+    ],
+    "Williams": [
+      2,
+      23
+    ],
+    "McLaren": [
+      4,
+      81
+    ],
+    "Alpine": [
+      10,
+      31
+    ],
+    "Aston Martin": [
+      14,
+      18
+    ],
+    "Ferrari": [
+      16,
+      55
+    ],
+    "Haas F1 Team": [
+      20,
+      27
+    ],
+    "AlphaTauri": [
+      21,
+      22,
+      3,
+      40
+    ],
+    "Alfa Romeo": [
+      24,
+      77
+    ],
+    "Mercedes": [
+      44,
+      63
+    ]
+  },
+  "2024": {
+    "Red Bull Racing": [
+      1,
+      11
+    ],
+    "Williams": [
+      2,
+      23,
+      43
+    ],
+    "RB": [
+      3,
+      22,
+      30
+    ],
+    "McLaren": [
+      4,
+      81
+    ],
+    "Alpine": [
+      10,
+      31,
+      61
+    ],
+    "Aston Martin": [
+      14,
+      18
+    ],
+    "Ferrari": [
+      16,
+      55,
+      38
+    ],
+    "Haas F1 Team": [
+      20,
+      27,
+      50
+    ],
+    "Kick Sauber": [
+      24,
+      77
+    ],
+    "Mercedes": [
+      44,
+      63
+    ]
+  },
+  "2025": {
+    "Red Bull Racing": [
+      1,
+      30,
+      22
+    ],
+    "McLaren": [
+      4,
+      81
+    ],
+    "Kick Sauber": [
+      5,
+      27
+    ],
+    "Racing Bulls": [
+      6,
+      22,
+      30
+    ],
+    "Alpine": [
+      7,
+      10,
+      43
+    ],
+    "Mercedes": [
+      12,
+      63
+    ],
+    "Aston Martin": [
+      14,
+      18
+    ],
+    "Ferrari": [
+      16,
+      44
+    ],
+    "Williams": [
+      23,
+      55
+    ],
+    "Haas F1 Team": [
+      31,
+      87
+    ]
+  },
+  "2026": {
+    "McLaren": [
+      1,
+      81
+    ],
+    "Red Bull Racing": [
+      3,
+      6,
+      30
+    ],
+    "Audi": [
+      5,
+      27
+    ],
+    "Alpine": [
+      10,
+      43
+    ],
+    "Cadillac": [
+      11,
+      77
+    ],
+    "Mercedes": [
+      12,
+      63
+    ],
+    "Aston Martin": [
+      14,
+      18
+    ],
+    "Ferrari": [
+      16,
+      44
+    ],
+    "Williams": [
+      23,
+      55
+    ],
+    "Racing Bulls": [
+      30,
+      41,
+      22
+    ],
+    "Haas F1 Team": [
+      31,
+      87,
+      50,
+      51
+    ]
+  }
+}

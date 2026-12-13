@@ -6,6 +6,8 @@ const CELL := 16.0
 var line := PackedVector3Array()
 var offset := OFFSET
 var fit := FIT
+var original_fit := FIT
+var original_offset := OFFSET
 var cells := {}
 var main_size := 0
 
@@ -20,6 +22,8 @@ func _init(tour: PackedVector3Array, pit: Array, survey := {}):
 	if survey.has("fit"):
 		fit = Vector2(survey.fit[0], survey.fit[1])
 		offset = Vector2(survey.offset[0], survey.offset[1])
+	original_fit = fit
+	original_offset = offset
 	main_size = tour.size()
 	for p in tour:
 		line.append(p - Vector3.UP * 1.42)
@@ -40,6 +44,13 @@ func cell_at(p: Vector3) -> Vector2i:
 func world(xy: Vector2) -> Vector3:
 	var uv := xy * Vector2(0.1, -0.1) - offset
 	return Vector3(uv.dot(fit), 0, fit.cross(uv)) / fit.length_squared()
+
+
+func session_point(p: Vector3) -> Dictionary:
+	var xy: Vector2 = (
+		(offset + Vector2(p.x, p.z).rotated(fit.angle()) * fit.length()) * Vector2(10., -10.)
+	)
+	return {"x": xy.x, "y": xy.y, "z": p.y * 10.}
 
 
 func shift(i: int, amount: int) -> int:

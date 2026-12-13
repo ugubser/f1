@@ -97,7 +97,7 @@ func run():
 				check(false, "%s road contact lost at %d, depth %.3f" % [name, i, hit])
 				break
 		print(name, " checked ", road.line.size(), " m")
-	viewer.act("venue")
+	viewer.load_city(9523)
 	check(
 		race.circuit == 9523 and viewer.scenery.tunnel.size() > 300, "Cycle did not restore Monaco"
 	)

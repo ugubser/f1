@@ -1,0 +1,187 @@
+{
+  "Silverstone": {
+    "id": 9558,
+    "light": "day",
+    "width": 12,
+    "accent": 1531476,
+    "trim": 1275296
+  },
+  "Hungaroring": {
+    "id": 9566,
+    "light": "day",
+    "width": 12,
+    "accent": 30787,
+    "trim": 11674155
+  },
+  "Imola": {
+    "id": 9515,
+    "light": "day",
+    "width": 12,
+    "accent": 33363,
+    "trim": 13963809
+  },
+  "Spa-Francorchamps": {
+    "id": 9574,
+    "light": "day",
+    "width": 12,
+    "accent": 15084838,
+    "trim": 15255348
+  },
+  "Austin": {
+    "id": 9617,
+    "light": "day",
+    "width": 14,
+    "accent": 14234413,
+    "trim": 2181521
+  },
+  "Melbourne": {
+    "id": 9488,
+    "light": "day",
+    "width": 12,
+    "accent": 31073,
+    "trim": 1206990
+  },
+  "Kuala Lumpur": {
+    "id": 11731,
+    "light": "day",
+    "width": 12,
+    "accent": 30828,
+    "trim": 16699962
+  },
+  "Interlagos": {
+    "id": 9636,
+    "light": "day",
+    "width": 12,
+    "accent": 1472331,
+    "trim": 16504626
+  },
+  "Catalunya": {
+    "id": 9539,
+    "light": "day",
+    "width": 12,
+    "accent": 12986663,
+    "trim": 16108589
+  },
+  "Spielberg": {
+    "id": 9550,
+    "light": "day",
+    "width": 12,
+    "accent": 13902118,
+    "trim": 2250408
+  },
+  "Monte Carlo": {
+    "id": 9523,
+    "light": "day",
+    "width": 10.5,
+    "accent": 13050418,
+    "trim": 15263449
+  },
+  "Montreal": {
+    "id": 9531,
+    "light": "day",
+    "width": 12,
+    "accent": 13441077,
+    "trim": 3568827
+  },
+  "Monza": {
+    "id": 9590,
+    "light": "day",
+    "width": 12,
+    "accent": 1476952,
+    "trim": 12657710
+  },
+  "Suzuka": {
+    "id": 9496,
+    "light": "day",
+    "width": 12,
+    "accent": 12523050,
+    "trim": 3184728
+  },
+  "Shanghai": {
+    "id": 9673,
+    "light": "day",
+    "width": 14,
+    "accent": 12858156,
+    "trim": 2711723,
+    "variants": [
+      11245
+    ]
+  },
+  "Zandvoort": {
+    "id": 9582,
+    "light": "day",
+    "width": 12,
+    "accent": 16740387,
+    "trim": 3503268
+  },
+  "Singapore": {
+    "id": 9606,
+    "light": "night",
+    "width": 11.5,
+    "accent": 2442673,
+    "trim": 16730422
+  },
+  "Sakhir": {
+    "id": 9472,
+    "light": "night",
+    "width": 14,
+    "accent": 14559036,
+    "trim": 15259576
+  },
+  "Mexico City": {
+    "id": 9625,
+    "light": "day",
+    "width": 12,
+    "accent": 753739,
+    "trim": 12661299
+  },
+  "Yas Marina Circuit": {
+    "id": 9662,
+    "light": "dusk",
+    "width": 12,
+    "accent": 1489600,
+    "trim": 2320828
+  },
+  "Baku": {
+    "id": 9598,
+    "light": "day",
+    "width": 11.5,
+    "accent": 1334440,
+    "trim": 12790120
+  },
+  "Jeddah": {
+    "id": 9480,
+    "light": "night",
+    "width": 11.5,
+    "accent": 177048,
+    "trim": 6564264
+  },
+  "Lusail": {
+    "id": 9655,
+    "light": "night",
+    "width": 14,
+    "accent": 9050438,
+    "trim": 1825230
+  },
+  "Miami": {
+    "id": 9507,
+    "light": "day",
+    "width": 12,
+    "accent": 52669,
+    "trim": 16336784
+  },
+  "Las Vegas": {
+    "id": 9644,
+    "light": "night",
+    "width": 11.5,
+    "accent": 14553923,
+    "trim": 6239688
+  },
+  "Madring": {
+    "id": 11369,
+    "light": "day",
+    "width": 12,
+    "accent": 14955575,
+    "trim": 1592246
+  }
+}

@@ -1,5 +1,5 @@
 extends RefCounted
-## Each survey and roster belongs to one historical session. Other sessions stay in 2D.
+## The five Blender surveys. Calendar registers other sessions against these reference frames.
 const MONACO := 9523
 const VEGAS := 9644
 const SINGAPORE := 9606

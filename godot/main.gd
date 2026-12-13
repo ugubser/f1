@@ -7,6 +7,9 @@ var city: Node3D
 var lights: Node3D
 var details: Array
 var venue: Dictionary
+var calendar := preload("res://calendar.gd").new()
+var map_only := false
+var placement := ""
 const Hud = preload("res://hud.gd")
 const SPEEDS := [0.5, 1.0, 2.0]
 const TOUR_RATE := 24.0
@@ -64,7 +67,7 @@ func _ready():
 	Engine.max_fps = 60
 
 
-func load_city(id: int):
+func load_city(id: int, fallback: Dictionary = {}):
 	var initial := city == null
 	if not initial:
 		city.free()
@@ -75,12 +78,21 @@ func load_city(id: int):
 		scenery = preload("res://scenery.gd").new()
 		camera = tour_camera
 		distance = 0
-	venue = Venues.RACES[id]
+	var study := id in Venues.RACES and fallback.is_empty()
+	venue = (
+		Venues.RACES[id]
+		if study
+		else (calendar.info(id) if fallback.is_empty() else fallback.venue)
+	)
 	details = venue.details.duplicate()
-	var survey := Venues.directory(id) + str(venue.slug) + ".json"
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(survey))
+	var data: Dictionary
+	if study:
+		var survey := Venues.directory(id) + str(venue.slug) + ".json"
+		data = JSON.parse_string(FileAccess.get_file_as_string(survey))
+	else:
+		data = calendar.survey(id) if fallback.is_empty() else fallback
 	var radii: Array = venue.radii
-	if id in [Venues.SINGAPORE, Venues.BAKU, Venues.MIAMI]:
+	if study and id in [Venues.SINGAPORE, Venues.BAKU, Venues.MIAMI]:
 		var mid := floori(data.pit.size() * .5)
 		details.append(
 			[
@@ -142,7 +154,12 @@ func load_city(id: int):
 			foliage.append(mesh)
 	env = Environment.new()
 	daylight()
+	race.night = venue.night
 	race.configure(path, data, id)
+	if not study:
+		calendar.landscape(self, data)
+		race.faces = calendar.pavement(self, race.road)
+		calendar.viewpoints(self)
 	select_view(0)
 	if initial:
 		screens.setup(tour_camera, preferences, presets.size())
@@ -152,7 +169,11 @@ func load_city(id: int):
 	var animate: bool = screens.config.get_value("viewer", "scenery", true)
 	for cam in screens.cameras + [tour_camera]:
 		cam.attributes = null
-	if venue.night:
+	if not study:
+		if venue.night:
+			calendar.illuminate(self)
+		scenery.set_enabled(animate)
+	elif venue.night:
 		Night.setup(self, animate)
 	else:
 		if id == Venues.MONACO:
@@ -338,13 +359,18 @@ func open_session(id: int):
 	playing = false
 	free = false
 	touring = false
-	if id in Venues.RACES and race.circuit != id:
+	map_only = false
+	placement = ""
+	if id in calendar.names and race.circuit != id:
 		load_city(id)
 	get_viewport().disable_3d = id >= 0
 	if id >= 0:
+		screens.clear_mounts()
 		race.start(id)
 	use_camera()
 	if id < 0:
+		if race.circuit < 0:
+			load_city(Venues.MONACO)
 		select_view(preset)
 
 
@@ -367,13 +393,88 @@ func fairmont_portrait(measure: bool):
 			benchmark.start(self)
 
 
+func place_camera(point: Vector2, at_turn := false):
+	if not race.native:
+		return
+	var pos := race.road.world(point)
+	var nearest := INF
+	var height := 0.
+	var index := -1
+	for j in race.road.line.size():
+		var p: Vector3 = race.road.line[j]
+		var d := Vector2(p.x - pos.x, p.z - pos.z).length_squared()
+		if d < nearest:
+			nearest = d
+			height = p.y
+			index = j
+	if at_turn and placement == "mount" and index >= 0:
+		var road = race.road
+		var across: Vector3 = road.tangent(index).cross(Vector3.UP).normalized()
+		var eye: Vector3 = road.line[index] + across * (float(venue.get("width", 12.)) * .5 + 1.5)
+		var mounted: Dictionary = road.session_point(eye)
+		point = Vector2(mounted.x, mounted.y)
+	var i: int = screens.active
+	var aim := placement == "aim"
+	var item := {
+		"x": point.x, "y": point.y, "z": (height + (.7 if aim else screens.heights[i])) * 10.
+	}
+	if aim:
+		screens.aims[i] = item
+	else:
+		screens.mounts[i] = item
+		screens.aims[i] = {}
+	placement = ""
+	map_only = false
+	race.following = true
+	screens.modes[i] = "trackside"
+	race.update_selection()
+	hud.queue_redraw()
+
+
+func set_delay(value: int):
+	screens.delay_ms = clampi(value, 0, 300000)
+	screens.remember()
+
+
 func act(action: String):
+	if action == "at_turn" and race.native and race.api.loaded:
+		hud.menu.camera_action("mount_turn/" + str(race.motion.state.settings.selectedTurn))
+		return
+	if action == "map_only" and race.native:
+		placement = ""
+		map_only = not map_only
+		screens.suspend()
+		screens.dirty = true
+		hud.queue_redraw()
+		return
+	if action.begins_with("overlay/") and race.api.loaded:
+		var key := action.get_slice("/", 1)
+		race.api.command(
+			{"overlays": {key: not race.motion.state.settings.overlays.get(key, false)}}, true
+		)
+		return
+	if action.begins_with("turn/") and race.api.loaded:
+		var key := action.get_slice("/", 1)
+		race.api.command(
+			{"selectedTurn": null if race.motion.state.settings.selectedTurn == key else key}, true
+		)
+		return
+	if action in ["notes", "cameras"] and race.api.loaded:
+		hud.menu.open(action)
+		return
+	if action == "restart" and race.api.loaded and not race.api.live:
+		race.api.command({"action": "reset"})
+		return
+	if action.begins_with("delay/") and race.api.live and race.api.loaded:
+		var delay := clampi(screens.delay_ms + int(action.get_slice("/", 1)) * 1000, 0, 300000)
+		set_delay(delay)
+		return
 	if action in ["sessions", "settings"]:
 		hud.menu.open(action)
 		return
 	if action == "venue":
 		if not race.api.active:
-			var ids := Venues.RACES.keys()
+			var ids := calendar.ids()
 			load_city(ids[(ids.find(race.circuit) + 1) % ids.size()])
 		return
 	if action == "race":
@@ -386,11 +487,19 @@ func act(action: String):
 			var enable: bool = not screens.broadcast[screens.active]
 			race.following = true
 			screens.broadcast[screens.active] = enable
+			race.update_selection()
 			free = false
 			hud.queue_redraw()
 		return
 	if action in ["fairmont", "portrait", "profile_fairmont", "hairpin"]:
-		if race.circuit != Venues.MONACO or not race.native or not race.api.loaded or race.api.busy:
+		if (
+			race.api.live
+			or race.api.race_id != Venues.MONACO
+			or race.circuit != Venues.MONACO
+			or not race.native
+			or not race.api.loaded
+			or race.api.busy
+		):
 			return
 		if action == "hairpin":
 			# Match lens 06 of the approved Blender study. Preserve pane assignments.
@@ -503,6 +612,13 @@ func translate_view(shift: Vector3):
 
 
 func orbit(motion: Vector2):
+	if race.following and race.mode() == "orbit" and not screens.broadcast[screens.active]:
+		screens.angles[screens.active] -= motion.x * .01
+		screens.heights[screens.active] = clampf(
+			screens.heights[screens.active] + motion.y * .05, .5, 100.
+		)
+		screens.dirty = true
+		return
 	var before := camera.basis.z * radius
 	camera.rotation.y -= motion.x * 0.004
 	camera.rotation.x = clampf(camera.rotation.x - motion.y * 0.004, -1.55, 1.55)
@@ -510,6 +626,11 @@ func orbit(motion: Vector2):
 
 
 func zoom(factor: float):
+	if race.following and race.mode() == "orbit" and not screens.broadcast[screens.active]:
+		var i: int = screens.active
+		screens.orbit_distance[i] = clampf(screens.orbit_distance[i] * factor, 2., 250.)
+		screens.dirty = true
+		return
 	var new_radius := clampf(radius * factor, 0.4, 2600)
 	translate_view(camera.basis.z * (new_radius - radius))
 	radius = new_radius
@@ -518,13 +639,17 @@ func zoom(factor: float):
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.keycode
-		if key >= KEY_1 and key <= KEY_9 and (not race.api.active or race.native):
+		if (
+			not event.ctrl_pressed
+			and key >= KEY_1
+			and key <= KEY_9
+			and (not race.api.active or race.native)
+		):
 			select_view(key - KEY_1)
 		var commands := {
 			KEY_LEFT: "prev",
 			KEY_RIGHT: "next",
 			KEY_SPACE: "play",
-			KEY_R: "reset",
 			KEY_H: "hide",
 			KEY_SLASH: "help",
 			KEY_G: "quality",
@@ -546,19 +671,22 @@ func _unhandled_input(event):
 			KEY_TAB: "tab",
 			KEY_X: "expand",
 			KEY_M: "dock",
+			KEY_2: "map_only" if event.ctrl_pressed else "",
+			KEY_R: "restart" if event.shift_pressed else "reset",
 			KEY_F11: "fullscreen",
 			KEY_P: "settings"
 		}
 		if commands.has(key):
 			act(commands[key])
 		if key == KEY_ESCAPE:
+			placement = ""
 			if screens.enlarged and not hud.clean and not hud.help_open:
 				act("expand")
 			hud.clean = false
 			hud.help_open = false
 			hud.visible = true
 			hud.queue_redraw()
-	elif race.api.active and not race.native:
+	elif race.api.active and (not race.native or map_only):
 		return
 	elif event is InputEventMouseMotion:
 		if (
@@ -581,7 +709,56 @@ func _unhandled_input(event):
 		zoom(exp(event.delta.y * 0.03))
 
 
+func prepare_session():
+	var state: Dictionary = race.motion.state
+	if not race.api.loaded or not state.get("session"):
+		return
+	var key := (
+		"%s/%s/%s/%d"
+		% [state.id, state.session.key, state.geometryRevision, race.motion.cars.size()]
+	)
+	if race.prepared == key:
+		return
+	race.native = false
+	race.clear_field()
+	screens.suspend()
+	var shape = state.get("geometry")
+	if not shape or shape.points.size() < 3 or race.motion.cars.is_empty():
+		race.prepared = key
+		return
+	var id := calendar.reference_id(state.session.get("circuit", ""), race.api.race_id)
+	if id >= 0 and race.circuit != id:
+		load_city(id)
+	if id >= 0:
+		var fit: Dictionary
+		if not race.api.live and race.api.race_id == id:
+			fit = {"fit": race.road.original_fit, "offset": race.road.original_offset}
+		else:
+			fit = calendar.register(path, shape.points)
+		if fit:
+			race.road.fit = fit.fit
+			race.road.offset = fit.offset
+		else:
+			id = -1
+	if id < 0:
+		load_city(-1, calendar.fallback(shape))
+	var year := int(str(state.session.get("start", "")).left(4))
+	race.activate_scene(year)
+	race.prepared = key
+	use_camera()
+
+
 func _process(delta):
+	if race.api.active:
+		prepare_session()
+		var api = race.api
+		if (
+			api.live
+			and not api.busy
+			and not api.motion.state.is_empty()
+			and api.motion.state.settings.liveDelayMs != screens.delay_ms
+		):
+			api.command({"liveDelayMs": screens.delay_ms}, true)
 	benchmark.tick(self)
 	if (
 		not race.api.active
@@ -609,7 +786,7 @@ func _process(delta):
 		var last_shown := race.shown
 		var last_sequence := race.previous_sequence
 		var previous_time := race.time
-		if race.native:
+		if race.native and not map_only:
 			store_camera()
 			screens.arrange(hud.camera_area(), get_viewport().get_final_transform().get_scale().x)
 		race.update()

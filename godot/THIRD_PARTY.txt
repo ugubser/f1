@@ -4,7 +4,32 @@ Surroundings
 
 Map data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright) via OpenFreeMap (https://openfreemap.org/) and © OpenMapTiles (https://openmaptiles.org/).
 The adapted building outlines, roads, vegetation and water database is available under the Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). Features were cropped, simplified and converted to metres. Tree locations are sampled within land cover polygons. Each link includes the machine-readable adapted data in the same form used by this viewer.
-10 · 12 · 14 · 144 (https://github.com/ugubser/f1/blob/godot-ui/public/circuits/144.js) · 149 · 15 · 150 · 151 (https://github.com/ugubser/f1/blob/godot-ui/public/circuits/151.js) · 152 (https://github.com/ugubser/f1/blob/godot-ui/public/circuits/152.js) · 153 · 19 · 2 · 22 (https://github.com/ugubser/f1/blob/godot-ui/public/circuits/22.js) · 23 · 39 · 4 · 46 · 49 · 55 · 6 · 61 (https://github.com/ugubser/f1/blob/godot-ui/public/circuits/61.js) · 63 · 65 · 7 · 70 · 9
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/10.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/12.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/14.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/144.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/149.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/15.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/150.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/151.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/152.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/153.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/19.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/2.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/22.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/23.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/39.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/4.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/46.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/49.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/55.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/6.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/61.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/63.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/65.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/7.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/70.js
+https://github.com/ugubser/f1/blob/godot-ui/public/circuits/9.js
 Registration outlines
 The route used to align scenery comes from F1 Circuits (https://github.com/bacinger/f1-circuits) under the MIT license.
 Copyright (c) 2019-2025 Tomislav Bacinger

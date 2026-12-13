@@ -1,0 +1,85 @@
+extends SceneTree
+## Optional capture directory after -- for a visual review on a graphics driver.
+var failures := 0
+var viewer
+
+
+func _initialize():
+	run.call_deferred()
+
+
+func check(condition: bool, message: String):
+	if not condition:
+		push_error(message)
+		failures += 1
+
+
+func capture(title: String):
+	if OS.get_cmdline_user_args().is_empty():
+		return
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var file := OS.get_cmdline_user_args()[0].path_join(title + ".jpg")
+	check(root.get_texture().get_image().save_jpg(file, .94) == OK, "Failed capture " + title)
+
+
+func run():
+	viewer = load("res://main.tscn").instantiate()
+	viewer.preferences = ""
+	root.add_child(viewer)
+	viewer.set_quality(3)
+	var race = viewer.race
+	check(viewer.calendar.sites.size() == 26, "Incomplete calendar")
+	for team in race.catalog:
+		var spec = race.catalog[team]
+		check(
+			(
+				spec.chassis == "16-55"
+				or ResourceLoader.exists("res://art/cars/" + spec.chassis + ".res")
+			),
+			"Missing chassis " + team
+		)
+		for n in spec.numbers:
+			var image: String = (
+				("" if team.begins_with("2024") else spec.chassis + "-") + str(int(n))
+			)
+			check(
+				ResourceLoader.exists("res://art/cars/" + image + ".png"), "Missing livery " + image
+			)
+	viewer.hud.visible = false
+	for id in viewer.calendar.ids():
+		if id in viewer.Venues.RACES:
+			continue
+		viewer.load_city(id)
+		check(
+			viewer.city.get_child_count() >= 4 and viewer.path.size() > 1500,
+			"Missing scene " + str(id)
+		)
+		check(race.road.line.size() == race.shots.size(), "Invalid director coverage")
+		# The 2026 Shanghai source jumps hundreds of metres on pit exit.
+		if id == 11245:
+			check(race.road.main_size == race.road.line.size(), "Invented a Shanghai pit lane")
+		else:
+			check(race.road.main_size < race.road.line.size(), "No pit trace at %d" % id)
+		var vehicle = preload("res://replay/vehicle.gd").new(race.road, "", race.faces)
+		for i in range(0, race.road.line.size(), 5):
+			var q: Vector3 = race.road.line[i] + Vector3.UP * .5
+			if absf(vehicle.surface_distance(q, Vector3.DOWN) - .5) > .09:
+				check(
+					false,
+					(
+						"Road contact %d at %d depth %.3f"
+						% [id, i, vehicle.surface_distance(q, Vector3.DOWN)]
+					)
+				)
+				break
+		print(id, " ", viewer.venue.title, " ", viewer.path.size())
+		viewer.seek(30)
+		await capture(str(id))
+		viewer.select_view(5)
+		await capture(str(id) + "air")
+	viewer.act("venue")
+	check(race.circuit == 9523, "Calendar did not cycle")
+	print("Calendar checks completed, failures = ", failures)
+	quit(1 if failures else 0)

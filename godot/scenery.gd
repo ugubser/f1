@@ -123,7 +123,13 @@ func update(view, delta: float):
 		expose(view.tour_camera)
 	if view.race.api.active:
 		if view.race.native and view.race.api.loaded and view.race.time >= 0:
-			present((view.race.time - view.race.motion.state.playback.start) / 1000.)
+			present(
+				(
+					fposmod(view.race.time / 1000., 86400.)
+					if view.race.api.live
+					else (view.race.time - view.race.motion.state.playback.start) / 1000.
+				)
+			)
 	elif view.touring:
 		present(view.distance / view.TOUR_RATE)
 	else:

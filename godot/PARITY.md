@@ -1,0 +1,36 @@
+# Native replay and live parity
+
+Scope follows the web application. The historical API lists completed grands prix from 2023 through the current year. On 13 December 2026 it listed 22, 24, 24 and 23 races in those four seasons. Live timing can also cover other session types. Historical replays require no F1 sign-in. Live timing uses the existing shared account.
+
+| Stage | Implementation | Review |
+| --- | --- | --- |
+| G9 · Calendar and field | Convert the web terrain, landmarks and season liveries into local Godot resources. Keep the five Blender studies. Register each new session against its own reference geometry and use its own driver list. | Open a race from each season. Check substitutions, night venues, pit lanes and the 2026 field. |
+| G10 · Race workspace | Full map and timing, sector and turn controls, telemetry, movable cameras and a director alongside the existing layouts. | Switch from map to four panes and place a camera at a turn without moving the clock. |
+| G11 · Notebook | Use the view’s events, selection and filters. Play authenticated MP3s in memory and synchronize clip controls through the API. | Seek to a pit message. Play, pause and scrub a clip. Rewind before it and verify it closes. |
+| G12 · Sessions and live timing | Filter by month and circuit. Keep F1 sign-in separate from connecting. Apply TV delay to the individual API view. | Test with a disposable live fixture. Confirm disconnect clears the screen and never reconnects automatically. |
+| G13 · Delivery | Run historical integration, offline geometry checks, graphics checks and an arm64 export. | Review the new version in Settings on a Mac. |
+
+The API owns timing, classification, tire age, availability and delayed state. Godot owns camera transforms, lighting, geometry and audio playback. Circuit scenery is approximate. The shared web artwork provides calendar coverage. Hand-modelled street scenes remain a separate level of visual detail.
+
+## How the implementation works
+
+1. [The offline converter](tools/calendar.mjs) reads the same venue definitions and landscape builders as the web viewer. It pairs them with an OpenF1 reference lap and looks for a continuous pit-stop trace in that race. It writes compressed indexed meshes, textures and road coordinates. Only the active circuit is loaded. The [roster converter](tools/entries.mjs) collects the actual entries for each team and season. [The car converter](tools/cars.mjs) produces 96 numbered liveries across 41 team and season combinations. Unknown entries use the supplied team color.
+2. [The calendar](calendar.gd) uses 27 surveys for 26 venues. For other sessions, it compares 512 samples around the lap, searches for the position of the timing line and solves for rotation, scale and translation. Incompatible laps get a plain surface built from the session geometry. Without a usable lap, the client keeps the standings and waits for geometry. [The road](replay/road.gd) supplies orientation and height. It preserves recorded horizontal coordinates and applies only the API’s optional lateral offsets in 3D.
+3. [The dashboard](dashboard.gd) draws timing, map layers and telemetry. [The workspace](workspace.gd) assigns drivers, lenses and trackside mounts, and filters the event list. [Camera panes](replay/screens.gd) share one field, API view, WebSocket and clock. Changing a lens leaves the selected radio clip playing.
+4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
+5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
+
+## Verification for 0.9.0
+
+| Check | Coverage |
+| --- | --- |
+| Calendar | 93 race rosters and reference laps checked. The largest root mean square discrepancy between sampled lap shapes was 1.69 m. This measures alignment between traces, not absolute geographic accuracy. |
+| Historical playback | Ten races opened across four seasons. The five Blender races, Monza 2023–2026 and Shanghai 2026 exercise different rosters, substitutions, maps and recorded positions. |
+| Graphics | Godot 4.8 Forward+ on Linux with an RTX 4090. Checked the five Blender environments, the additional venues, pit and road contact, and scenery pause and rewind. |
+| Audio | Decoded real Monza and Singapore 2024 clips in memory with the dummy output driver. The repeatable integration test uses silent MP3 frames. Speaker output still needs a listening check. |
+| Account and live timing | A disposable loopback fixture exercises login, joining an idle feed, explicit connect, delay, leaving, disconnect and logout. Real F1 credentials and an upstream session were not used. |
+| macOS | Exported an ad hoc signed arm64 build and exercised the packaged resources on Linux. Native Metal rendering and performance need a Mac review. |
+
+**Shanghai 2026** has a separate survey. Using the older survey gave an 8 m discrepancy. At the opening timestamp, the field shares an off-circuit coordinate. At one minute 18 of 22 entries have usable positions. The pit samples jump hundreds of metres on exit, so there is no continuous pit road for this variant. The older Shanghai survey has a recorded pit path.
+
+**Scope of the artwork** is one environment per venue plus the Shanghai variant. Circuit furniture, buildings, temporary advertising, liveries and lighting are approximations. The 21 added venues use the web artwork and do not have the five Blender studies’ individual animation passes. The catalog follows the backend’s completed races. Historical practice and qualifying would require broader API support.

@@ -3,7 +3,14 @@ extends Node
 const NAMES := ["Single", "Split", "Trio", "Grid", "Focus"]
 const COUNTS := [1, 2, 3, 4, 4]
 const MODES := ["chase", "onboard", "birdseye"]
-const TITLES := {"chase": "Chase", "onboard": "Onboard", "birdseye": "Overhead"}
+const TITLES := {
+	"orbit": "Orbit",
+	"trackside": "Trackside",
+	"director": "Director",
+	"chase": "Chase",
+	"onboard": "Onboard",
+	"birdseye": "Overhead"
+}
 var venue := 9523
 var layout := 0
 var active := 0
@@ -15,14 +22,23 @@ var tiles: Array[Rect2] = []
 var drivers := [0, 81, 55, 4]
 var modes := ["chase", "onboard", "birdseye", "chase"]
 var fixed := [false, false, false, false]
+var orbit_distance := [10., 10., 10., 10.]
+var angles := [0., 0., 0., 0.]
+var heights := [5., 5., 5., 5.]
+var lenses := [0., 0., 0., 0.]
+var instruments := [true, true, true, true]
+var mounts := [{}, {}, {}, {}]
+var aims := [{}, {}, {}, {}]
 var broadcast := [false, false, false, false]
 var hairpin := [false, false, false, false]
 var radii := [9., 5., 39., 9.]
 var presets := [0, 0, 0, 0]
+var delay_ms := 0
 var config := ConfigFile.new()
 var file := "user://viewer.cfg"
 var dirty := true
 var pending := false
+var last_assignment := ""
 var arrangement := []
 
 
@@ -30,6 +46,7 @@ func setup(tour: Camera3D, preferences: String, preset_count: int):
 	file = preferences
 	if file:
 		config.load(file)
+	delay_ms = clampi(config.get_value("viewer", "delay_ms", 0), 0, 300000)
 	layout = clampi(config.get_value("viewer", "layout", 0), 0, NAMES.size() - 1)
 	active = clampi(config.get_value("viewer", "active", 0), 0, count() - 1)
 	dock = config.get_value("viewer", "dock", true)
@@ -48,8 +65,10 @@ func setup(tour: Camera3D, preferences: String, preset_count: int):
 		cameras.append(cam)
 		var key := str(i)
 		drivers[i] = clampi(config.get_value(key, "driver", drivers[i]), 0, 999)
+		instruments[i] = config.get_value(key, "instruments", true)
+		lenses[i] = config.get_value(key, "lens", 0.)
 		var mode = config.get_value(key, "mode", modes[i])
-		if mode in MODES:
+		if mode in MODES or mode == "orbit":
 			modes[i] = mode
 	switch_venue(venue, tour, preset_count)
 
@@ -58,8 +77,17 @@ func view_key(i: int) -> String:
 	return str(i) if venue == 9523 else "%d/%d" % [venue, i]
 
 
+func clear_mounts():
+	for i in 4:
+		mounts[i] = {}
+		aims[i] = {}
+		if modes[i] == "trackside":
+			modes[i] = "chase"
+
+
 func switch_venue(id: int, tour: Camera3D, preset_count: int):
 	venue = id
+	clear_mounts()
 	for i in 4:
 		var cam := cameras[i]
 		cam.attributes = null
@@ -76,6 +104,7 @@ func switch_venue(id: int, tour: Camera3D, preset_count: int):
 func remember():
 	if not file:
 		return
+	config.set_value("viewer", "delay_ms", delay_ms)
 	config.set_value("viewer", "layout", layout)
 	config.set_value("viewer", "active", active)
 	config.set_value("viewer", "dock", dock)
@@ -83,6 +112,8 @@ func remember():
 		var key := str(i)
 		config.set_value(key, "driver", drivers[i])
 		config.set_value(key, "mode", modes[i])
+		config.set_value(key, "lens", lenses[i])
+		config.set_value(key, "instruments", instruments[i])
 		key = view_key(i)
 		config.set_value(key, "preset", presets[i])
 		config.set_value(key, "fixed", fixed[i])
@@ -102,15 +133,24 @@ func count() -> int:
 func settings() -> Array:
 	var items := []
 	for i in count():
-		items.append(
-			{
-				"id": "cam-%d" % (i + 1),
-				"driver": drivers[i] if drivers[i] else null,
-				"mode": modes[i],
-				"fov": 68 if modes[i] == "onboard" else 55
-			}
-		)
+		var mode: String = "director" if broadcast[i] else modes[i]
+		var item := {
+			"id": "cam-%d" % (i + 1),
+			"mode": mode,
+			"driver": drivers[i] if drivers[i] else null,
+			"hud": instruments[i],
+			"fov": fov(i)
+		}
+		if mode == "trackside":
+			item.position = mounts[i]
+			if aims[i]:
+				item.target = aims[i]
+		items.append(item)
 	return items
+
+
+func fov(i: int) -> float:
+	return lenses[i] if lenses[i] else (68. if modes[i] == "onboard" else 55.)
 
 
 func sync(api):
@@ -119,10 +159,13 @@ func sync(api):
 		return
 	if api.loaded:
 		pending = false
-		await api.command(
-			{"cameras": settings(), "selectedDriver": drivers[active] if drivers[active] else null},
-			true
-		)
+		# A driver PATCH also clears team radio. A lens adjustment must leave it playing.
+		var patch: Dictionary = {"cameras": settings()}
+		var assignment := "%s/%d/%d" % [api.view_path, active, drivers[active]]
+		if assignment != last_assignment:
+			last_assignment = assignment
+			patch.selectedDriver = drivers[active] if drivers[active] else null
+		await api.command(patch, true)
 
 
 static func rectangles(kind: int, area: Rect2) -> Array[Rect2]:

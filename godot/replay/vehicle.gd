@@ -11,7 +11,7 @@ var headings := PackedFloat64Array()
 var lap_size := 0
 
 
-func _init(road, directory: String):
+func _init(road, directory: String, faces := []):
 	lap_size = road.main_size
 	var distance := 0.0
 	var angle := 0.0
@@ -24,7 +24,8 @@ func _init(road, directory: String):
 			angle += road.tangent(i - 1).signed_angle_to(road.tangent(i), Vector3.UP)
 		stations.append(distance)
 		headings.append(angle)
-	var faces = JSON.parse_string(FileAccess.get_file_as_string(directory + "road.json"))
+	if directory:
+		faces = JSON.parse_string(FileAccess.get_file_as_string(directory + "road.json"))
 	for points in faces:
 		var triangle := PackedVector3Array()
 		var bounds := AABB()
@@ -68,18 +69,21 @@ func attach(car: MeshInstance3D):
 	projections[car] = preload("res://replay/road.gd").RoadSample.new()
 
 
-func surface_distance(center: Vector3, down: Vector3) -> float:
+func surface_distance(center: Vector3, down: Vector3, expected := .5) -> float:
 	var cell := Vector2i(floori(center.x / TILE), floori(center.z / TILE))
 	var gap := INF
 	for tri in surface.get(cell, []):
 		var hit = Geometry3D.ray_intersects_triangle(center, down, tri[0], tri[1], tri[2])
 		if hit != null:
-			gap = minf(gap, center.distance_to(hit))
+			# At a pit merge or crossover two surfaces may share the same XZ.
+			var distance := center.distance_to(hit)
+			if absf(distance - expected) < absf(gap - expected):
+				gap = distance
 	return gap
 
 
 func clearance(center: Vector3, down: Vector3) -> float:
-	var gap := surface_distance(center, down)
+	var gap := surface_distance(center, down, .392)
 	# Outside the surveyed ribbon fall back to the fitted plane.
 	return gap if gap > 0.2 and gap < 0.55 else 0.392
 
