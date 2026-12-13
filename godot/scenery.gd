@@ -3,16 +3,6 @@ extends RefCounted
 const MOTION = preload("res://art/scenery.gdshader")
 const WATER = preload("res://art/water.gdshader")
 const TYPES := ["Foliage", "Flags", "Yachts", "Fans", "Sea"]
-const DETAILS := [
-	["Fairmont flags", Vector3(179, 27.7, -96), Vector3(188, 28.3, -85), 66.0],
-	["Moorings", Vector3(-336, 10, 367), Vector3(-298, 6, 326), 60.0],
-	["Tabac", Vector3(-431, 6, 380), Vector3(-447, 5.9, 396), 59.0],
-	["Casino clock", Vector3(30, 55, -64), Vector3(56, 53.4, -26), 65.],
-	["Louis II", Vector3(208, 9, 70), Vector3(192, 8, 96), 70.],
-	["Swimming pool", Vector3(-435, 15, 574), Vector3(-413, 2, 535), 63.],
-	["La Rascasse", Vector3(-347, 13, 782), Vector3(-330, 4.9, 759), 72.],
-	["Pit lane", Vector3(-407, 7.6, 642), Vector3(-421, 4, 594), 58.]
-]
 var attraction: RefCounted
 var enabled := true
 var seconds := -1.0

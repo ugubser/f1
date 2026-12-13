@@ -1,4 +1,4 @@
-// Opt-in integration test with real Monaco, Las Vegas and Monza data and a disposable loopback API.
+// Opt-in integration test with all five 3D races plus Monza and a disposable loopback API.
 import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';

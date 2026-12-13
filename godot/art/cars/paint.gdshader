@@ -7,6 +7,7 @@ uniform bool stale = false;
 
 uniform vec3 helmet : source_color;
 uniform bool night = false;
+uniform bool bay = false;
 varying vec3 world;
 uniform vec3 hub = vec3(0.0);
 uniform bool rolling = false;
@@ -95,6 +96,7 @@ void fragment() {
 			float bank = pow(max(0.,cos(dot(hit,vec2(.058,.262)))),48.);
 			float strip = smoothstep(760.,1000.,-world.x);
 			vec3 tint = mix(vec3(.06,.35,1.),vec3(1.,.095,.28),.5+.5*sin(hit.y*.11));
+			if (bay) tint = mix(vec3(.055,.72,1.),vec3(1.,.52,.16),.5+.5*sin(hit.x*.09));
 			EMISSION += (0.065+0.81*pow(1.0-max(0.,dot(VIEW,NORMAL)),3.)) *
 				(bank * vec3(.84,.92,1.) * height + strip*tint*.076*(1.-height));
 		}

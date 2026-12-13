@@ -388,10 +388,10 @@ def yacht(x, y, u, L):
     poly([q(0.04, 0, 6.5), q(-0.002, 0.051, 6.07), q(0, 0.051, 5.26), q(0.05, 0, 5.61)], choice([red, blue]))
 
 
-def stands(i, side, rows, length):
+def stands(i, side, rows, length, setback=12):
     u = heading(i)
     v = -left(u) * side
-    start = at(i, side * 12)
+    start = at(i, side * setback)
     for j in range(rows):
         p = start + v * (j * 0.86) + Z * (1.5 + j * 0.49)
         box(p, length, 0.86, 0.58, steel, u)
@@ -599,7 +599,7 @@ def wheel(c, r, u, n, rim):
             rod(c + v * j * 3, c + v * j * 17 + u * k * 22 - Z * (c.z + 1), 1.25, plaster, 10, 2.42)
     rod(c - v * 10, c + v * 10, r * 0.064, steel, 24)
     if native:
-        flush("High Roller base")
+        flush("Observation wheel base")
     for k in range(n * 3):
         a = k * 2 * pi / (n * 3)
         b = (k + 1) * 2 * pi / (n * 3)
@@ -664,19 +664,25 @@ def tower(c, w, d, h, wall, u=X, trim=None):
 native_dir = Path(sys.argv[-2]) if sys.argv[-3:-2] == ["--native-base"] else None
 native = native_dir is not None
 if native:
-    assert lv
     sys.path[:0] = [str(root), str(root.parent)]
-    import vegas, circuit
+    import vegas, circuit, native as infrastructure
     site = sys.modules[__name__]
-    pit, pit_tree = vegas.lane(site)
-    scene["venue"] = "vegas"
+    pit, pit_tree = vegas.lane(site) if lv else infrastructure.service_lane(site, infrastructure.CONTROLS[key])
+    if ba:
+        infrastructure.highland(data["ground"])
+    scene["venue"] = "vegas" if lv else key.lower()
     survey = json.loads((out / "survey.json").read_text())
     scene["offset"] = survey["offset"]
     scene["fit"] = survey["fit"]
 
 
 def pit_open(i, side):
-    return native and side < 0 and (5920 < i < 5985 or 247 < i < 390)
+    if not native:
+        return False
+    if lv:
+        return side < 0 and (5920 < i < 5985 or 247 < i < 390)
+    p = at(i, side * (width(i) + 0.34))
+    return pit_tree.find((p.x, p.y, 0))[2] < (3.5 if ba else 5.5)
 
 
 group("01   /   Terrain and streets")
@@ -691,6 +697,8 @@ mesh(
 )
 if not lv:
     box(pt(0, 0, -1.04), 14500, 14500, 0.2, sea)
+    if native:
+        flush("Open water")
 for width, points in data["roads"]:
     for a, b in zip(points, points[1:]):
         if min(a[3], b[3]) < 14 or min(a[2], b[2]) < -1:
@@ -838,10 +846,12 @@ for i in range(0, N, 2):
         flush("Wall and mesh   •   " + str(i))
 flush("Wall and mesh")
 if native:
-    circuit.catch_fence(site, 7.70, pit_open, (1.18, 3.85, 4.41, 0.58))
+    circuit.catch_fence(site, lambda i: width(i) + 0.34, pit_open, (1.18, 3.85, 4.41, 0.58))
 for i in [44] + [t - 86 for t in turns if t > 320 and t % 3 != 2]:
     u = heading(i)
     for s in [-1, 1]:
+        if native and not lv and pit_open(i, s):
+            continue
         box(at(i, s * (width(i) + 1.12), 3.17), 0.85, 0.76, 6.84, steel, u)
     screen(at(i, 0, 6.85), -left(u), width(i) * 2 + 3.6, 1.82, caption, pearl, barrier(i), 1.02)
 flush("Gantry signage")
@@ -876,6 +886,8 @@ if night:
 else:
     for i in range(0, N, 34):
         s = 1 if i % 68 == 0 else -1
+        if pit_open(i, s):
+            continue
         p = at(i, s * (width(i) + 1.76), -0.65)
         rod(p, p + Z * 7, 0.103, iron, 7, 0.06)
         q = p + Z * 7 + left(heading(i)) * s * 2.2
@@ -942,7 +954,7 @@ def avenues(intervals):
 
 
 group("07   /   Paddock and spectators")
-side = -1 if sg or native else 1
+side = infrastructure.GARAGES[key][0] if native else (-1 if sg else 1)
 for t in [] if native else [-108, -65, -22, 21, 64, 107]:
     a, b = at(t + 21, side * 19), at(t - 21, side * 19)
     if side < 0:
@@ -1035,7 +1047,7 @@ if ba:
     flush("Qız Qalası")
     group("09   /   Baku waterfront")
     # Palace arcade facing the boulevard.
-    c = pt(19, -173, 1)
+    c = pt(5 if native else 19, -173, 1)
     u = az(0.41)
     for t in [-64, 0, 64]:
         p = c + u * t
@@ -1496,7 +1508,7 @@ if sg:
         ]
     )
     for i in (337, 614, 938, 1830, 2370, 3910, 3970, 4030, 4090):
-        stands(i, -1, 13, 40)
+        stands(i, -1, 13, 40, 28 if native and i == 337 else 12)
     views = [
         ("Anderson Bridge", at(d - 44, 0.23, 2.2), at(d + 6, 0, 6.35), 24),
         ("Singapore Flyer", pt(68, 465, 92), pt(-105, 258, 83), 24),
@@ -1873,10 +1885,13 @@ if lv:
     flush("Pit canopy")
     views[4] = ("Bellagio", pt(-952, -127, 135), pt(-1223, -330, 65), 26)
 if native:
-    vegas.apron(site)
-    vegas.strip(site)
-    vegas.plazas(site)
-    vegas.seat_plants(site)
+    infrastructure.apron(site, *infrastructure.GARAGES[key])
+    if lv:
+        vegas.strip(site)
+        vegas.plazas(site)
+    else:
+        infrastructure.dress(site)
+    infrastructure.seat_plants(site)
 
 group("11   /   Atmosphere")
 if night:

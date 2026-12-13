@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform bool tunnel = true;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -77,7 +78,7 @@ void fragment() {
 		ROUGHNESS = 0.22 + 0.2 * scrub;
 	}
 	// Fade out indirect daylight under the concrete roof, more gently at the open bays.
-	if (world.x > 62.0 && world.y > 5.9 && world.y < 12.5 && world.z > -120.0 && world.z < 188.0) {
+	if (tunnel && world.x > 62.0 && world.y > 5.9 && world.y < 12.5 && world.z > -120.0 && world.z < 188.0) {
 		float roof = smoothstep(-120.,-102.,world.z)*smoothstep(62.,84.,world.x);
 		AO = 1.0 - roof * (0.38 + 0.48 * smoothstep(28., 60., world.z));
 	}

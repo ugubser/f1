@@ -88,7 +88,7 @@ def night_finish(name, material):
 
 def bake():
     venue = scene.get("venue", "monaco")
-    vegas = venue == "vegas"
+    night = venue in ("vegas", "singapore")
     contact = []
     meshes = defaultdict(list)
     cameras = []
@@ -117,13 +117,14 @@ def bake():
         convert([c.evaluate(i) for c in curves])
         for i in range(145, scene.frame_end + 1)
     ]
-    assert len(cams) == 6 and len(path) == (6155 if vegas else 3277)
+    lengths = {"monaco": 3277, "vegas": 6155, "singapore": 4864, "baku": 5962, "miami": 5350}
+    assert len(cams) == 6 and len(path) == lengths[venue]
     landmarks = sorted(
         (m.frame - 145, m.name) for m in scene.timeline_markers if m.frame > 145
     )
     pit = np.array(scene["pit_line"]).reshape(-1, 3).round(4).tolist()
     metadata = {"cameras": cams, "path": path, "landmarks": landmarks, "pit": pit}
-    if vegas:
+    if venue != "monaco":
         metadata["offset"] = list(scene["offset"])
         metadata["fit"] = list(scene["fit"])
     (dest / (venue + ".json")).write_text(
@@ -150,7 +151,7 @@ def bake():
                     if mat.name == "Sodium"
                     else 0
                 )
-                if vegas:
+                if night:
                     kind = night_finish(obj.name, mat.name)
                 palette.append([*np.maximum(0, color) ** (1 / 2.2), kind])
             rgba = np.array(palette, dtype="<f4")[mid]
@@ -176,7 +177,7 @@ def bake():
             areas = np.linalg.norm(raw, axis=1)
             normals = raw / np.maximum(areas[:, None], 1e-9)
             centers = points.mean(axis=1)
-            water = obj.name == "Méditerranée"
+            water = obj.name in ("Méditerranée", "Open water")
             kind = obj.get("motion")
             if kind:
                 motion = field(m.attributes["motion"].data, "vector", 2, "<f4")
@@ -191,7 +192,7 @@ def bake():
             ):
                 cells = np.zeros((len(points), 2), dtype=int)
             else:
-                span = 580 if obj.name == "Distant city lights" else 110
+                span = 580 if obj.name in ("Distant city lights", "Distant districts") else 110
                 cells = np.floor(centers[:, [0, 2]] / span).astype(int)
                 if obj.type == "FONT":
                     cells += 1000
@@ -207,7 +208,7 @@ def bake():
             fence = obj.name.startswith("Mesh fence")
             # Retain the same cell boundaries for all finishes.
             if not (
-                vegas
+                night
                 or water
                 or repeated
                 or kind
@@ -228,7 +229,7 @@ def bake():
                         road and mat.name == "Porcelain"
                     ):
                         finishes[i] = 0.55
-                    elif mat.name.startswith("Glazing"):
+                    elif mat.name.startswith(("Glazing", "Midnight glass")):
                         finishes[i] = 0.65
                 detail = finishes[mid] > 0
                 rgba[detail, 3] = finishes[mid[detail]]
@@ -265,9 +266,9 @@ def bake():
                     "Fence"
                     if fence
                     else obj.name.split(".")[0]
-                    if vegas and obj.name.startswith("Wheel")
+                    if night and obj.name.startswith("Wheel")
                     else "Boulevard"
-                    if vegas and road
+                    if night and road
                     else "Crown"
                     if obj.name.startswith("Phoenix ·")
                     else "Sea"

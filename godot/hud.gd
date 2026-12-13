@@ -18,6 +18,8 @@ const ROWS := [
 ]
 var help_open := false
 var resume := false
+var map_center: Vector2
+var map_scale: float
 var course := PackedVector2Array()
 var menu := preload("res://sessions.gd").new()
 var refresh := 0.0
@@ -33,14 +35,19 @@ func setup(viewer):
 
 func rebuild_course():
 	course.clear()
+	var bounds := Rect2(Vector2(view.path[0].x, view.path[0].z), Vector2.ZERO)
+	for point in view.path:
+		bounds = bounds.expand(Vector2(point.x, point.z))
+	map_center = bounds.get_center()
+	map_scale = 74. / maxf(bounds.size.x, bounds.size.y)
 	for i in range(0, view.path.size(), 9):
 		course.append(map_point(view.path[i]))
 	course.append(course[0])
 
 
 func map_point(point: Vector3) -> Vector2:
-	if view.vegas:
-		return (Vector2(point.x, point.z) - Vector2(-519, -753)) * 0.037
+	if view.race.circuit != view.race.MONACO:
+		return (Vector2(point.x, point.z) - map_center) * map_scale
 	return (Vector2(point.x, point.z) - Vector2(-113, 294)).rotated(1.04) * 0.082
 
 
@@ -78,7 +85,7 @@ func draw_tour():
 			RED if i < 2 else Color.WHITE
 		)
 	button("venue", Rect2(28, 26, 230, 58))
-	label(Vector2(97, 63), "LAS VEGAS" if view.vegas else "MONACO", 19, Color.WHITE, true)
+	label(Vector2(97, 63), view.venue.title, 17, Color.WHITE, true)
 	label(Vector2(215, 62), "⇄ Z", 15, MUTED)
 	box(Rect2(w - 260, 26, 232, 48), PANEL)
 	button("quality", Rect2(w - 255, 31, 173, 38))
@@ -170,7 +177,7 @@ func draw_help():
 	label(p + Vector2(24, 38), "Camera controls", 20, Color.WHITE, true)
 	for i in ROWS.size():
 		var row: Array = ROWS[i]
-		if i == 2 and (view.vegas or not view.race.api.active):
+		if i == 2 and (view.race.circuit != view.race.MONACO or not view.race.api.active):
 			row = ["Z", "Switch circuit in offline tour"]
 		label(p + Vector2(24, 78 + i * 33), row[0], 15, Color.WHITE, true)
 		label(p + Vector2(164, 78 + i * 33), row[1], 15, MUTED)

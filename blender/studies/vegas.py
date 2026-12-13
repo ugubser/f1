@@ -1,7 +1,7 @@
 """Native Las Vegas race dressing. Source coordinates are east/south/up."""
 
-from math import ceil, pi
-from circuit import corridor, floor_at, ground_index
+from math import pi
+from native import service_lane
 
 
 def lane(s):
@@ -28,64 +28,7 @@ def lane(s):
         (-9, -133, 6.12),
         (-29, -128, 6.28),
     ]
-    points = [s.pt(*t) for t in controls]
-    pit = []
-    for i, (a, b) in enumerate(zip(points, points[1:])):
-        m = (b - points[max(0, i - 1)]) * 0.5
-        n = (points[min(len(points) - 1, i + 2)] - a) * 0.5
-        steps = ceil((b - a).length * 1.2)
-        for j in range(steps):
-            t = j / steps
-            pit.append(a.lerp(b, t * t * (3 - 2 * t)) + m * t * (1 - t) ** 2 - n * t * t * (1 - t))
-    pit.append(points[-1])
-    s.scene["pit_line"] = [x for p in pit for x in (p.x, p.z, -p.y)]
-    idx = corridor(pit)
-    for v in s.data["ground"]:
-        _, k, d = idx.find((v[0], -v[1], 0))
-        if d < 8:
-            v[2] = min(v[2], pit[k].z - 0.21)
-    return pit, idx
-
-
-def apron(s):
-    z = s.Z
-
-    def edge(k, r, h):
-        t = s.unit(s.pit[min(k + 1, len(s.pit) - 1)] - s.pit[max(k - 1, 0)])
-        return s.pit[k] - s.left(t) * r + z * h
-
-    for i, a in enumerate(s.pit[:-1]):
-        for left, r, h, m in [
-            (-7.5, 3.2, -0.032, s.asphalt),
-            (-2.85, -2.71, -0.018, s.yellow),
-            (2.56, 2.74, -0.018, s.white),
-        ]:
-            if h > -0.03 and s.nearest(a)[1] < 5:
-                continue
-            s.poly([edge(i, left, h), edge(i, r, h), edge(i + 1, r, h), edge(i + 1, left, h)], m)
-    s.flush("Pit lane")
-    for j, i in enumerate(range(135, 425, 10)):
-        a = s.pit[i]
-        u = s.unit(s.pit[i + 2] - s.pit[i - 2])
-        f = -s.left(u)
-        q = a - f * 8
-        w = 9.1
-        s.box(q - f * 5 + z * 5.62, w, 10, 12.2, s.navy, u)
-        s.box(q + z * 2.15, w - 0.56, 0.19, 4.3, s.nightglass, u)
-        s.box(q + z * 3.94, w - 0.98, 0.31, 0.09, s.tube, u)
-        s.box(q + z * 4.57, w, 0.36, 0.64, [s.pink, s.ice, s.hot, s.indigo, s.gold][j // 3 % 5], u)
-        s.label("%02d" % (j + 1), q + z * 4.55 + f * 0.21, u, 0.49, s.black)
-        for k in range(-3, 4):
-            s.box(q + u * k * 1.19 + z * 8, 0.99, 0.24, 4.5, s.rooms[(j + k) % 5], u)
-        for h in (5.24, 10.67, 11.42):
-            s.box(q + z * h, w, 1.21, 0.16, s.pearl, u)
-        s.box(q + z * 11.85 - f * 4, w, 14, 0.32, s.steel, u)
-        for d in (-1, 1):
-            c = q + u * d * 3.6 + f * 0.8
-            s.box(c + z * 0.86, 1.05, 1.22, 1.73, s.slate, u)
-            for k in range(6):
-                s.box(c + z * (0.45 + k * 0.18) + f * 0.62, 0.86, 0.04, 0.06, s.chrome, u)
-    s.flush("Paddock club and pit wall")
+    return service_lane(s, controls)
 
 
 def strip(s):
@@ -165,18 +108,6 @@ def strip(s):
             s.box(p, 0.14, 1.47, 0.77, s.white, u)
             s.label(str(d), p - u * 0.081, -s.left(u), 0.57, s.black)
     s.flush("Brake markers")
-
-
-def seat_plants(s):
-    surface = ground_index([s.bpy.data.objects["Landform"]])
-    for ob in list(s.scene.objects):
-        if ob.data not in (s.Palm, s.Shrub):
-            continue
-        p = ob.location
-        if s.nearest(p)[1] < 8.4 or s.pit_tree.find((p.x, p.y, 0))[2] < 4.1:
-            s.bpy.data.objects.remove(ob, do_unlink=True)
-        else:
-            p.z = floor_at(surface, p.x, p.y) - 0.08
 
 
 def plazas(s):

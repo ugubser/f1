@@ -32,7 +32,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	var road = race.road
-	check(viewer.vegas and viewer.path.size() == 6155, "Wrong venue")
+	check(race.circuit == 9644 and viewer.path.size() == 6155, "Wrong venue")
 	check(road.line.size() == 6831 and race.shots.size() == 6831, "Missing pit or cameras")
 	check(viewer.lights.get_child_count() > 290 and viewer.env.glow_enabled, "No night lighting")
 	check(viewer.scenery.tunnel.is_empty(), "Monaco exposure retained")
@@ -76,8 +76,8 @@ func run():
 	for i in road.line.size():
 		var hit: float = race.vehicle.surface_distance(road.line[i] + Vector3.UP * .5, Vector3.DOWN)
 		check(absf(hit - .5) < .09, "Lost road at %d" % i)
-	viewer.act("venue")
-	check(not viewer.vegas and viewer.path.size() == 3277, "Return to Monaco")
+	viewer.load_city(race.MONACO)
+	check(race.circuit == 9523 and viewer.path.size() == 3277, "Return to Monaco")
 	check(race.models.is_empty() and not viewer.env.glow_enabled, "Vegas assets retained")
 	check(
 		viewer.scenery.tunnel.size() > 300 and viewer.lights.get_child_count() < 50, "Lighting leak"

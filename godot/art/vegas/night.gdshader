@@ -5,9 +5,19 @@ uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repe
 uniform sampler2D asphalt_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_rough : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float scene_seconds = 0.;
+uniform bool bay = false;
+uniform bool foliage = false;
 varying vec3 world;
+#include "res://art/monaco/wind.gdshaderinc"
 
 void vertex() {
+	if (foliage) {
+		vec3 root = MODEL_MATRIX[3].xyz;
+		float gust = gust_at(root.xz, scene_seconds);
+		float flex = smoothstep(0., 7., VERTEX.y);
+		VERTEX += vec3(.13, 0., -.06) * mat3(MODEL_MATRIX) * gust * flex;
+		VERTEX.y += .09 * flex * sin(scene_seconds*3.2 + VERTEX.z + root.z);
+	}
 	if (abs(COLOR.a - .8) < .03) {
 		float beat = .5 + .5*cos(VERTEX.z*.116+scene_seconds*2.4);
 		float height = .28 + .72*beat*beat;
@@ -50,6 +60,23 @@ void fragment() {
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(bump.x,0.,bump.y)*.36);
 		ROUGHNESS = .33+.24*rough+.09*worn;
 		SPECULAR = .32;
+	} else if (finish == 2 && bay) {
+		// Break the reflected window columns into interrupted bands with two crossing swells.
+		vec2 p = world.xz;
+		float a = sin(dot(p, vec2(.45, .73)) + t*.92);
+		float b = sin(dot(p, vec2(-1.36, 2.31)) - t*1.35 + a);
+		float c = sin(dot(p, vec2(1.63, 5.11)) + t*2.1 + b) * fine;
+		vec3 n = normalize(vec3(.035*a+.046*b, 1., .06*b+.04*c));
+		NORMAL = mat3(VIEW_MATRIX) * n;
+		vec3 r = reflect(normalize(world-CAMERA_POSITION_WORLD), n);
+		float az = atan(r.z, r.x);
+		float tower = hash(vec2(floor(az*11.), .31));
+		float window = hash(floor(vec2(az*174., r.y*131.)));
+		float glow = smoothstep(.4,1.,window) * (1.-smoothstep(.08,.21+tower*.18,abs(r.y)));
+		ALBEDO = vec3(.003,.021,.034);
+		ROUGHNESS = .18;
+		METALLIC = .6;
+		EMISSION = mix(vec3(.036,.33,.68),vec3(.78,.4,.12),tower) * glow * (1.-smoothstep(620.,2050.,length(world-CAMERA_POSITION_WORLD)));
 	} else if (finish == 2) {
 		float ripple = sin(world.z*5.+t*1.7+cos(world.x*3.+t))*.5+.5;
 		ALBEDO *= .16;

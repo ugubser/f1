@@ -1,9 +1,11 @@
 shader_type sky;
+uniform bool bay = false;
 void sky() {
 	float h = abs(EYEDIR.y);
 	float horizon = exp(-h*12.);
 	float amber = .55+.45*sin(EYEDIR.z*7.+EYEDIR.x*4.);
 	vec3 haze = mix(vec3(.039,.026,.062),vec3(.084,.042,.034),amber);
+	if (bay) haze = mix(vec3(.013,.038,.091),vec3(.063,.051,.071),amber);
 	COLOR = vec3(.0016,.0024,.009) + haze*horizon;
 	// Distant windows reflected by glass and bodywork.
 	if (AT_CUBEMAP_PASS) {

@@ -356,7 +356,7 @@ func run():
 	check(api.view_path == id, "Catalog interrupted replay")
 	viewer.open_session(9644)
 	await wait_for_state(200000)
-	check(viewer.vegas and race.native and motion.state.session.key == 9644, "Vegas scene")
+	check(race.circuit == 9644 and race.native and motion.state.session.key == 9644, "Vegas scene")
 	check(race.shown == 20 and motion.cars.size() == 20, "Missing cars on the Vegas grid")
 	check(race.models.has(30) and race.models.has(43), "Missing replacement drivers")
 	check(not screens.fixed[1], "Restored Monaco camera at Vegas")
@@ -388,6 +388,40 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
+	for key in [9606, 9598, 9507]:
+		viewer.open_session(key)
+		await wait_for_state(200000)
+		check(
+			race.native and race.circuit == key and motion.state.session.key == key,
+			"Wrong venue %d" % key
+		)
+		check(
+			race.shown == 20 and motion.cars.size() == 20,
+			"Incomplete grid %d (%d cars)" % [key, race.shown]
+		)
+		for number in race.models:
+			var model = race.models[number]
+			check(model.visible, "Missing driver %d at %d" % [number, key])
+			var opening: int = race.projections[model].station
+			var finish: int = race.road.main_size
+			if key == 9598 and number in [31, 44]:
+				check(opening >= finish, "Baku pit starter moved onto grid")
+			else:
+				check(
+					opening < finish and mini(opening, finish - opening) < 150,
+					"Incorrect grid projection %d at %d" % [number, key]
+				)
+		var driver := 50 if key == 9598 else (43 if key == 9606 else 4)
+		viewer.act("driver/%d" % driver)
+		await wait_for_state()
+		await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
+		await wait_for_state()
+		check(race.target == driver and race.models[driver].visible, "Missing car after seek")
+		viewer.act("broadcast")
+		await process_frame
+		await process_frame
+		var station: int = race.projections[race.models[driver]].station
+		check(viewer.camera.position == race.shots[station], "Wrong broadcast camera %d" % key)
 	viewer.open_session(9590)
 	await wait_for_state(200000)
 	check(

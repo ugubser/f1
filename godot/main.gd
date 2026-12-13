@@ -1,13 +1,13 @@
 extends Node3D
 ## Offline tour, server-timed multiview replay and live timing.
-const Vegas = preload("res://vegas.gd")
+const Venues = preload("res://venues.gd")
+const Night = preload("res://night.gd")
 var world := WorldEnvironment.new()
 var city: Node3D
 var lights: Node3D
 var details: Array
-var vegas := false
+var venue: Dictionary
 const Hud = preload("res://hud.gd")
-const RADII := [40.7, 54.2, 173.0, 20.0, 23.0, 1449.0]
 const SPEEDS := [0.5, 1.0, 2.0]
 const TOUR_RATE := 24.0
 const PROFILES := ["Auto", "Eco", "Balanced", "High"]
@@ -75,11 +75,21 @@ func load_city(id: int):
 		scenery = preload("res://scenery.gd").new()
 		camera = tour_camera
 		distance = 0
-	vegas = id == race.VEGAS
-	details = Vegas.DETAILS if vegas else scenery.DETAILS
-	var survey := "res://art/vegas/vegas.json" if vegas else "res://art/monaco.json"
+	venue = Venues.RACES[id]
+	details = venue.details.duplicate()
+	var survey := Venues.directory(id) + str(venue.slug) + ".json"
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(survey))
-	var radii := Vegas.RADII if vegas else RADII
+	var radii: Array = venue.radii
+	if id in [Venues.SINGAPORE, Venues.BAKU, Venues.MIAMI]:
+		var mid := floori(data.pit.size() * .5)
+		details.append(
+			[
+				"Pit lane",
+				vec(data.pit[mid - 34]) + Vector3.UP * 3.5,
+				vec(data.pit[mid + 12]) + Vector3.UP * 1.4,
+				64.
+			]
+		)
 	for i in data.cameras.size():
 		var source: Array = data.cameras[i]
 		var p: Array = source[1]
@@ -102,15 +112,12 @@ func load_city(id: int):
 	for p in data.path:
 		path.append(vec(p))
 	city = Node3D.new()
-	city.name = "LasVegas" if vegas else "MonteCarlo"
+	city.name = "MonteCarlo" if id == Venues.MONACO else venue.title.to_pascal_case()
 	add_child(city)
 	lights = Node3D.new()
 	add_child(lights)
-	var directory := "res://art/vegas/" if vegas else "res://art/monaco/"
-	var sections := (
-		Vegas.SECTIONS if vegas else ["coast", "casino", "tunnel", "port", "pits", "props"]
-	)
-	for section in sections:
+	var directory := "res://art/%s/" % venue.slug
+	for section in venue.sections:
 		var district: Node3D = load(directory + section + ".scn").instantiate()
 		for child in district.get_children():
 			child.owner = null
@@ -118,13 +125,15 @@ func load_city(id: int):
 		district.free()
 	var fence := ShaderMaterial.new()
 	fence.shader = preload("res://art/monaco/fence.gdshader")
+	var stone := preload("res://art/fairmont/stone.tres").duplicate()
+	stone.set_shader_parameter("tunnel", id == Venues.MONACO)
 	for mesh in city.get_children():
 		if mesh.name.begins_with("Fence"):
 			mesh.material_override = fence
 			mesh.visibility_range_end = 80
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif mesh.name.begins_with("Surfaces"):
-			mesh.material_override = preload("res://art/fairmont/stone.tres")
+			mesh.material_override = stone
 		elif mesh.name.begins_with("Guest_"):
 			mesh.visibility_range_end = 110
 		elif mesh.name.begins_with("Leaf_") and not mesh.name.begins_with("Leaf_canopy"):
@@ -141,10 +150,22 @@ func load_city(id: int):
 		screens.switch_venue(id, tour_camera, presets.size())
 		hud.rebuild_course()
 	var animate: bool = screens.config.get_value("viewer", "scenery", true)
-	if vegas:
-		Vegas.setup(self, animate)
+	for cam in screens.cameras + [tour_camera]:
+		cam.attributes = null
+	if venue.night:
+		Night.setup(self, animate)
 	else:
-		scenery.gallery(self)
+		if id == Venues.MONACO:
+			scenery.gallery(self)
+		elif id == Venues.BAKU:
+			sun.look_at(Vector3(385, -346, 193))
+			sun.light_color = Color("ffe3bf")
+			env.fog_light_color = Color("dcd6cf")
+			env.fog_density = .000115
+		elif id == Venues.MIAMI:
+			sun.look_at(Vector3(-185, -530, -172))
+			sun.light_energy = 1.68
+			env.ambient_light_color = Color("cceaff")
 		scenery.setup(city, animate)
 	apply_quality()
 
@@ -317,7 +338,7 @@ func open_session(id: int):
 	playing = false
 	free = false
 	touring = false
-	if id in [race.MONACO, race.VEGAS] and race.circuit != id:
+	if id in Venues.RACES and race.circuit != id:
 		load_city(id)
 	get_viewport().disable_3d = id >= 0
 	if id >= 0:
@@ -352,7 +373,8 @@ func act(action: String):
 		return
 	if action == "venue":
 		if not race.api.active:
-			load_city(race.MONACO if vegas else race.VEGAS)
+			var ids := Venues.RACES.keys()
+			load_city(ids[(ids.find(race.circuit) + 1) % ids.size()])
 		return
 	if action == "race":
 		open_session(-1 if race.api.active else race.circuit)
@@ -368,7 +390,7 @@ func act(action: String):
 			hud.queue_redraw()
 		return
 	if action in ["fairmont", "portrait", "profile_fairmont", "hairpin"]:
-		if vegas or not race.native or not race.api.loaded or race.api.busy:
+		if race.circuit != Venues.MONACO or not race.native or not race.api.loaded or race.api.busy:
 			return
 		if action == "hairpin":
 			# Match lens 06 of the approved Blender study. Preserve pane assignments.
@@ -432,7 +454,7 @@ func act(action: String):
 		"speed":
 			speed = (speed + 1) % SPEEDS.size()
 		"details":
-			var first := RADII.size()
+			var first := presets.size() - details.size()
 			select_view(first if preset < first else first + (preset - first + 1) % details.size())
 		"scenery":
 			scenery.set_enabled(not scenery.enabled)

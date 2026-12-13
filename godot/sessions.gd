@@ -187,7 +187,7 @@ func draw_catalog(at: Vector2):
 		var race: Dictionary = races[i + offset]
 		var p := at + Vector2(30 + (i % 2) * 446, 124 + floori(i / 2.) * 38)
 		var key := int(race.session_key)
-		var native := key in [view.race.MONACO, view.race.VEGAS]
+		var native: bool = key in view.Venues.RACES
 		var rect := Rect2(p, Vector2(434, 34))
 		box(rect, Color("253844") if native else Color("182130"), 6)
 		button("race/%d" % key, rect)
@@ -285,7 +285,7 @@ func draw_settings(at: Vector2):
 	else:
 		label(at + Vector2(30, 365), "Play to profile this view.", 15, MUTED)
 	if (
-		not view.vegas
+		view.race.circuit == view.race.MONACO
 		and view.race.native
 		and api.loaded
 		and not api.busy

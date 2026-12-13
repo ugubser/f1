@@ -71,7 +71,7 @@ for (const [teamName, numbers] of Object.entries(entry)) {
   });
   await writeFile(destination + '/' + numbers.join('-') + '.bin', Buffer.concat(data));
   if (geometryOnly) continue;
-  const substitutes = {Williams: [43], RB: [30]};
+  const substitutes = {Williams: [43], RB: [30], 'Haas F1 Team': [50]};
   for (const number of numbers.concat(substitutes[teamName] ?? [])) {
     const width = 4096;
     const canvas = canvasKit.createCanvas(width, width / 2);

@@ -2,8 +2,8 @@ extends Node3D
 const Road = preload("res://replay/road.gd")
 const Vehicle = preload("res://replay/vehicle.gd")
 const PAINT = preload("res://art/cars/paint.gdshader")
-const MONACO := 9523
-const VEGAS := 9644
+const Venues = preload("res://venues.gd")
+const MONACO := Venues.MONACO
 const HELMETS := {
 	16: "ea102c",
 	55: "ffb817",
@@ -26,6 +26,7 @@ const HELMETS := {
 	24: "8a52d3",
 	77: "82cdf8",
 	20: "e64238",
+	50: "ffda32",
 	27: "caed28"
 }
 var circuit := MONACO
@@ -79,7 +80,7 @@ func setup():
 
 func configure(path: PackedVector3Array, survey: Dictionary, id: int):
 	circuit = id
-	directory = "res://art/vegas/" if id == VEGAS else "res://art/"
+	directory = Venues.directory(id)
 	for car in models.values():
 		car.free()
 	models.clear()
@@ -101,19 +102,20 @@ func build_models():
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://art/cars/contact.gdshader")
 	contact.material = shade
+	var venue: Dictionary = Venues.RACES[circuit]
 	for pair in TEAMS:
 		var mesh = null if pair == "16-55" else load("res://art/cars/" + pair + ".res")
 		for seat in pair.split("-"):
 			var number := int(seat)
-			if circuit == VEGAS:
-				number = {2: 43, 3: 30}.get(number, number)
+			number = venue.seats.get(number, number)
 			var car := MeshInstance3D.new()
 			car.mesh = mesh
 			car.visible = false
 			var paint := ShaderMaterial.new()
 			paint.shader = PAINT
 			paint.set_shader_parameter("helmet", Color(HELMETS[number]))
-			paint.set_shader_parameter("night", circuit == VEGAS)
+			paint.set_shader_parameter("night", venue.night)
+			paint.set_shader_parameter("bay", circuit == Venues.SINGAPORE)
 			var shadow := MeshInstance3D.new()
 			shadow.mesh = contact
 			shadow.position.y = -0.007

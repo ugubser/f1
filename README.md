@@ -2,7 +2,7 @@
 
 An API-first Formula 1 dashboard with historical OpenF1 replay and direct F1 subscription live timing. The included web UI is a client of the same API intended for native applications.
 
-For the native Apple silicon pilot, see [F1 Replay in Godot](godot/README.md). The tour runs offline. Monaco and Las Vegas 2024 support up to four synchronized 3D cameras. Press **Z** to switch offline tours. Other races and live timing use 2D maps and standings through the same API as the browser.
+For the native Apple silicon pilot, see [F1 Replay in Godot](godot/README.md). The tour runs offline. The 2024 races in Monaco, Las Vegas, Singapore, Baku and Miami support up to four synchronized 3D cameras. Press **Z** to switch offline tours. Other races and live timing use 2D maps and standings through the same API as the browser.
 
 ## Start locally
 

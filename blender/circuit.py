@@ -34,7 +34,20 @@ def catch_fence(site, width, skip, profile):
         for side in (-1, 1):
             if skip(i, side):
                 continue
-            r = side * width
-            site.strip(i, i + 1, r, r, low, top, site.iron)
-            site.strip(i, i + 1, r, r - side * inset, top, tip, site.iron)
+            r = side * (width(i) if callable(width) else width)
+            end = side * width(i + 1) if callable(width) else r
+            if r == end:
+                site.strip(i, i + 1, r, r, low, top, site.iron)
+                site.strip(i, i + 1, r, r - side * inset, top, tip, site.iron)
+            else:
+                for h, k, bend in [(low, top, 0), (top, tip, side * inset)]:
+                    site.poly(
+                        [
+                            site.at(i, r, h),
+                            site.at(i, r - bend, k),
+                            site.at(i + 1, end - bend, k),
+                            site.at(i + 1, end, h),
+                        ],
+                        site.iron,
+                    )
     site.flush("Mesh fence")

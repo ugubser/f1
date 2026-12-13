@@ -45,7 +45,7 @@ def direct(path, offset, width):
                 break
             anchor = min(len(road) - 1, start + int((end - start) * 0.8))
             tunnel = venue == "monaco" and offset > 0 and 1440 <= anchor <= 1830
-            edge = (6.75 if venue == "vegas" else 4.63) if offset else 1.91
+            edge = {"vegas": 6.75, "singapore": 5.7, "miami": 6.45, "baku": 3.54}.get(venue, 4.63) if offset else 1.91
             for dx, height in [
                 (side * edge, 3.74),
                 (-side * edge, 4.04),

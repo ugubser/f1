@@ -79,14 +79,20 @@ func _initialize():
 		quit(1)
 		return
 	var input := OS.get_cmdline_user_args()[0]
-	var vegas := OS.get_cmdline_user_args().has("vegas")
+	var venue := input.get_file().get_basename()
+	if venue not in ["monaco", "vegas", "singapore", "miami", "baku"]:
+		push_error("Unknown venue " + venue)
+		quit(1)
+		return
 	var root := Node3D.new()
-	root.name = "LasVegas" if vegas else "MonteCarlo"
+	root.name = venue
 	var surface := ShaderMaterial.new()
 	surface.shader = load("res://art/architecture.gdshader")
 	var sea := ShaderMaterial.new()
 	sea.shader = load("res://art/water.gdshader")
-	for path in [input] if vegas else [input, input.get_base_dir().path_join("study.bin")]:
+	for path in (
+		[input] if venue != "monaco" else [input, input.get_base_dir().path_join("study.bin")]
+	):
 		var file := FileAccess.open(path, FileAccess.READ)
 		if not file:
 			push_error("Missing " + path)
@@ -129,14 +135,16 @@ func _initialize():
 				meta[3] if meta.size() > 3 else 0.0
 			)
 	print("Baking ", root.get_child_count(), " draws")
-	if not vegas:
+	if venue == "monaco":
 		pair_crowds(root)
 	# Partition spatial draws after pairing the two crowd meshes. A shared
 	# props scene keeps every MultiMesh based on a single copy of its geometry.
 	var sections := {}
 	var names := ["coast", "casino", "tunnel", "port", "pits", "props"]
-	if vegas:
+	if venue == "vegas":
 		names = ["strip", "sphere", "paddock", "koval", "props"]
+	elif venue != "monaco":
+		names = ["west", "east", "north", "south", "props"]
 	for key in names:
 		var part := Node3D.new()
 		part.name = key
@@ -146,12 +154,23 @@ func _initialize():
 		var key := "pits"
 		if object is MultiMeshInstance3D:
 			key = "props"
-		elif vegas:
+		elif venue == "vegas":
 			key = (
 				"strip"
 				if center.x < -900
 				else "sphere" if center.z < -900 else "paddock" if center.z > -80 else "koval"
 			)
+		elif venue != "monaco":
+			var centers := {
+				"singapore": Vector2(-680, 120),
+				"baku": Vector2(-860, 320),
+				"miami": Vector2(0, 110)
+			}
+			var offset: Vector2 = Vector2(center.x, center.z) - centers[venue]
+			if absf(offset.x) > absf(offset.y):
+				key = "east" if offset.x > 0 else "west"
+			else:
+				key = "south" if offset.y > 0 else "north"
 		elif object.name.begins_with("Sea") or object.get_aabb().size.length() > 420:
 			key = "coast"
 		elif center.z < 125 and (center.y > 14 or center.z < -110):
@@ -173,9 +192,7 @@ func _initialize():
 		var err := packed.pack(sections[key])
 		if err == OK:
 			err = ResourceSaver.save(
-				packed,
-				("res://art/vegas/" if vegas else "res://art/monaco/") + key + ".scn",
-				ResourceSaver.FLAG_COMPRESS
+				packed, "res://art/" + venue + "/" + key + ".scn", ResourceSaver.FLAG_COMPRESS
 			)
 		if err != OK:
 			result = err
