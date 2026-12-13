@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G21 Barcelona.** Open the [comparison viewer](blender/studies/reviews/Barcelona/index.html), [race start](blender/studies/reviews/Barcelona/start.mp4), [Norris onboard](blender/studies/reviews/Barcelona/lap.mp4) or [Blender scene](blender/studies/output/Barcelona/Barcelona.blend). Use the [Mac launch instructions](godot/README.md#review-barcelona-on-mac) with version **0.16.0** or later. The next circuit is Spielberg.
+**Current review · G22 Spielberg.** Open the [comparison viewer](blender/studies/reviews/Spielberg/index.html), [race start](blender/studies/reviews/Spielberg/start.mp4), [Verstappen onboard](blender/studies/reviews/Spielberg/lap.mp4) or [Blender scene](blender/studies/output/Spielberg/Spielberg.blend). Use the [Mac launch instructions](godot/README.md#review-spielberg-on-mac) with version **0.17.0** or later. The next circuit is Silverstone.
 
 ## How each circuit advances
 
@@ -108,6 +108,19 @@ The [source notes](blender/studies/BARCELONA.md) include the [reference times](b
 
 **Limits.** A common June 2024 scene covers all four seasons. Spectator density, runoff depths, placement of equipment and road widths are inferred. The distant relief preserves angles from the centre with approximate parallax.
 
+## G22 · Spielberg
+
+The [source notes](blender/studies/SPIELBERG.md) include the [reference times](blender/studies/output/Spielberg/reference.csv) for 157 filmed positions. The [review](blender/studies/reviews/Spielberg/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Spielberg/start.mp4) and [Verstappen onboard](blender/studies/reviews/Spielberg/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Spielberg/geometry.json) | 4,297 road and 899 pit stations. Checked 25,626 barrier heights, 8,511 plantings, 562 scaffold feet, 400 lorry tyres, 8 arch supports and 18 bull contacts. |
+| [Godot](blender/studies/reviews/Spielberg/review.json) | 9,583 High frames at 1280 × 720 and 58,000 wheel contacts. No image flags or failed contacts. |
+| Replay | Verstappen’s lap 68 supplies the road and his stop on lap 23 supplies the pit route. The start follows the 20-car field, including Zhou leaving the pit lane. |
+| Manual review | Reopened the club entrance at the motorcycle crossing, adjusted the descent to the pits, added a separate texture for the spruce forest and fitted the aerial camera to the hilltop stands and valley. Compared the two branches, painted escape roads, bridges and grandstand silhouettes with the filmed lap. |
+
+**Limits.** The 2024 event artwork also serves the other seasons. The bull’s panels, temporary stands, spectators, road widths and the remote ridge backdrop are approximations. The map postdates the race.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -121,7 +134,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G19 | Montreal | [Complete](blender/studies/reviews/Montreal/index.html) |
 | G20 | Monaco | [Complete](blender/studies/reviews/Monaco/index.html) |
 | G21 | Barcelona | [Complete](blender/studies/reviews/Barcelona/index.html) |
-| G22 | Spielberg | Rebuild the elevation and alpine surroundings |
+| G22 | Spielberg | [Complete](blender/studies/reviews/Spielberg/index.html) |
 | G23 | Silverstone | Rebuild the Wing, hangars and airfield |
 | G24 | Spa-Francorchamps | Rebuild wooded slopes and valley sightlines |
 | G25 | Hungaroring | Rebuild the hillside amphitheatre |

@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Numbered corners in the corresponding FIA event drawing.
 const TURNS := {
+	9550: 10,
 	9539: 14,
 	9488: 14,
 	9673: 16,
@@ -41,7 +42,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -108,6 +109,20 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9550:
+			var sources := {}
+			for material in viewer.scenery.leaves:
+				var atlas = material.get_shader_parameter("leaves")
+				if atlas is Texture2D:
+					sources[atlas.resource_path.get_file()] = true
+			check("spruce.png" in sources and "canopy.png" in sources, "Missing mixed forest foliage")
+			check(road.main_size == 4297 and road.line.size() == 5196, "Incomplete Spielberg survey")
+			check(road.line[1343].y - road.line[0].y > 60., "Missing Spielberg climb")
+			var lane = road.line.slice(road.main_size)
+			check(lane[0].distance_to(road.line[3865]) < 2.4, "Spielberg pit entry")
+			check(lane[-1].distance_to(road.line[524]) < .85, "Spielberg pit exit")
+			check(lane[810].distance_to(road.line[437]) > 15., "Pit exit cut across Lauda")
+			check(lane[-1].y - lane[464].y > 18., "Flat Spielberg pit exit")
 		if key == 9539:
 			check(road.main_size == 4616 and road.line.size() == 5493, "Incomplete Barcelona lap or pit")
 			for j in range(500, 550):

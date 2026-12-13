@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqix7n20hlbab"
-path="res://.godot/imported/9550.png-12db43c3efa86258c9ca81e9227b88da.ctex"
+uid="uid://dfgta3wodi8wr"
+path="res://.godot/imported/spruce.png-e5a4136e99273c323b92860ca9371bc1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/calendar/9550.png"
-dest_files=["res://.godot/imported/9550.png-12db43c3efa86258c9ca81e9227b88da.ctex"]
+source_file="res://art/trackside/spruce.png"
+dest_files=["res://.godot/imported/spruce.png-e5a4136e99273c323b92860ca9371bc1.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

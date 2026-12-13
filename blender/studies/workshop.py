@@ -188,3 +188,55 @@ def signal_bridge(v, station, center=0, spans=None, height=7.68):
             s.rod(lens, lens - f * 0.18, 0.215, s.iron, 12)
             s.rod(lens - f * 0.17, lens - f * 0.19, 0.172, red if j < 2 else s.glass, 12)
     s.flush("Suspended starting lights")
+
+
+def transporters(v, pit, bays):
+    """Park the team trucks on the delivery side of a pit building.
+
+    Each bay supplies the team, centre and cab direction. Set each wheel
+    on the local ground and only use sites flat enough for the chassis.
+    """
+    trim = s.mat("Trailer · enamel", "e9e9e9", 0.37, 0.15)
+    window = s.mat("Lorry · visor", "192833", 0.20, 0.47)
+    contacts = []
+    for team, p, u in bays:
+        n = s.left(u)
+        tyre_points = []
+        for axle in (-5.24, -3.94, -2.64, 3.49, 5.81):
+            for side in (-1, 1):
+                q = p + u * axle + n * (1.128 * side)
+                q.z = v.floor(q)
+                tyre_points.append((q, side))
+        z = [q.z for q, _ in tyre_points]
+        if max(z) - min(z) > 0.54 or any(v.occupied(q, 0.39) for q, _ in tyre_points):
+            continue
+        p = p.copy()
+        p.z = sum(z) / len(z)
+        v.exclude(p, u, 14.18, 2.99)
+        color = pit.trim[team]
+
+        def box(x, y, h, w, d, t, m):
+            s.box(p + u * x + n * y + Z * h, w, d, t, m, u)
+
+        box(-0.31, 0, 0.79, 13.51, 2.18, 0.55, s.iron)
+        box(-1.21, 0, 2.51, 11.61, 2.61, 3.26, trim)
+        box(-1.21, 0, 2.22, 11.68, 2.65, 1.92, color)
+        box(5.87, 0, 2.07, 2.45, 2.52, 3.32, color)
+        box(6.33, 0, 2.59, 1.67, 2.56, 1.05, window)
+        box(7.13, 0, 1.5, 0.15, 1.97, 0.87, s.black)
+        box(5.91, 0, 3.76, 2.18, 2.47, 0.42, trim)
+        for side in (-1, 1):
+            face = p - u * 1.18 + n * (side * 1.34) + Z * 2.28
+            v.graphics.panel(face, -side * u, 6.72, 1.7, f"team{team}")
+            box(6.44, 1.43 * side, 2.52, 0.29, 0.16, 0.69, s.iron)
+            box(7.12, 1.02 * side, 0.88, 0.15, 0.36, 0.22, s.white)
+            box(-7.07, 1.03 * side, 0.91, 0.15, 0.28, 0.24, s.red)
+            box(-7.07, 0.08 * side, 2.41, 0.12, 0.03, 2.92, s.steel)
+        for q, side in tyre_points:
+            contacts.append(q)
+            hub = q + Z * 0.493
+            s.rod(hub - n * (side * 0.221), hub + n * (side * 0.223), 0.499, s.black, 12)
+            s.rod(hub + n * (side * 0.224), hub + n * (side * 0.256), 0.281, s.chrome, 12)
+            s.rod(hub + n * (side * 0.254), hub + n * (side * 0.299), 0.123, s.iron, 8)
+    if contacts:
+        footing(s.flush("Paddock · team transporters"), "transporter tyres", contacts)

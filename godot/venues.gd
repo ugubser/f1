@@ -10,6 +10,7 @@ const SHANGHAI := 9673
 const SUZUKA := 9496
 const MONTREAL := 9531
 const BARCELONA := 9539
+const SPIELBERG := 9550
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -197,6 +198,25 @@ const RACES := {
 			["Rooftop", Vector3(-165, 35, -208), Vector3(-43, 41, -246), 58.],
 			["Campsa", Vector3(-380, 75, -104), Vector3(-410, 27, 12), 69.],
 			["Stadium", Vector3(-28, 68, -253), Vector3(-162, 35, -410), 60.],
+		]
+	},
+	SPIELBERG:
+	{
+		"slug": "spielberg",
+		"title": "SPIELBERG",
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(-228, -308),
+		"park_sun": Vector3(339, -639, -244),
+		"asphalt": Vector3(.409, .413, .431),
+		"radii": [240., 287., 230., 180., 280., 1960.],
+		"details":
+		[
+			["Start–Ziel", Vector3(102, 15, -34), Vector3(32, 16, 24), 64.],
+			["Spielberg bull", Vector3(-315, 35, -330), Vector3(-304, 33, -359), 65.],
+			["Lauda", Vector3(-272, 38, 118), Vector3(-335, 19, 58), 60.],
+			["Rindt", Vector3(427, 53, -381), Vector3(353, 17, -332), 57.],
 		]
 	},
 }

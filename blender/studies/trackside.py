@@ -135,7 +135,7 @@ class Road:
         side = 1 if (p - s.line[i]).dot(self.right[i]) > 0 else -1
         return distance >= self.barrier(i, side) + margin
 
-    def asphalt(self, pit, width):
+    def asphalt(self, pit, width, crossfall=None):
         for i in range(self.n):
             s.poly(
                 [self.at(j, d * self.limit(j, d)) for j, d in ((i, -1), (i, 1), (i + 1, 1), (i + 1, -1))],
@@ -149,6 +149,8 @@ class Road:
         rights = [s.unit(pit[min(i + 2, len(pit) - 1)] - pit[max(0, i - 2)]).cross(Z) for i in range(len(pit))]
 
         def lane(i, d, h=0):
+            if crossfall:
+                h += d * crossfall(i)
             return pit[i] + rights[i] * d + Z * h
 
         for i in range(len(pit) - 1):

@@ -105,3 +105,29 @@ class GroundCover:
         xy = np.unique(np.vstack(trees), axis=0)
         touched, _ = self.avoid.query(shp.points(xy), predicate="dwithin", distance=0.62)
         return np.delete(xy, np.unique(touched), axis=0)
+
+    def woodland(self, line, *, seed, near=360, reach=900, spacing=8.3):
+        """Break up the forest outline with trunks, thinning on the distant hills.
+
+        Keep planting off mapped paths, streets and other land cover. Local
+        density depends on distance to the circuit, not scene object order.
+        """
+        from scipy.spatial import cKDTree
+
+        forest = self.regions.get("forest")
+        if forest is None or forest.is_empty:
+            return []
+        extent = line[:, :2]
+        x, y = extent.min(axis=0) - reach
+        u, v = extent.max(axis=0) + reach
+        p = np.mgrid[x:u:spacing, y:v:spacing].reshape(2, -1).T
+        rng = np.random.default_rng(seed)
+        p += rng.uniform(-0.45, 0.45, p.shape) * spacing
+        p = p[shp.contains_xy(forest, *p.T)]
+        d = cKDTree(extent).query(p)[0]
+        keep = (d <= reach) & (rng.random(len(d)) <= np.minimum(1, (near / np.maximum(d, 1)) ** 2))
+        # The avoid index contains the forest itself. Use its geometry key
+        # to keep other polygons, including individual buildings, clear.
+        i, j = self.avoid.query(shp.points(p), predicate="dwithin", distance=2.1)
+        keep[i[j != list(self.regions).index("forest")]] = False
+        return p[keep].round(2).tolist()

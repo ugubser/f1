@@ -32,6 +32,10 @@ def cut_banks(points, walls):
         side = 1 if (p - s.line[k]).dot(normals[k]) > 0 else -1
         _, j, gap = fence.find((p.x, p.y, 0))
         outside = min(distance - spans[side][k], gap)
+        # A hairpin fans out to several metres per panel at the far
+        # side of a large trap. Keep a full terrain cell clear there.
+        if distance > 90:
+            outside -= 5
         height = min(s.line[k].z, s.line[j].z) if gap < 4 else s.line[k].z
         p.z = min(p.z, height - 0.46 + 0.47 * max(0.0, outside - 3.25))
 
@@ -53,6 +57,9 @@ def landscape(walls=None):
         path=s.mat("Access path", "a7a395"),
         street=s.mat("Access road", "565758"),
         court=s.mat("Court", "4789a4"),
+        practice=s.mat("Training lanes", "686361"),
+        apron=s.mat("Skid pad", "acaeaf"),
+        paint=s.white,
     )
     points = [s.pt(*xyz) for xyz in s.data["ground"]]
     if walls:
@@ -70,6 +77,9 @@ def landscape(walls=None):
     s.sea.name = "Open sea"
     if s.key == "Miami":
         for surface, shade in ((turf, "427439"), (meadow, "4d793e"), (distant, "507541")):
+            surface.diffuse_color = s.rgb(shade)
+    if s.key == "Spielberg":
+        for surface, shade in ((turf, "4e7028"), (meadow, "577337"), (distant, "415736")):
             surface.diffuse_color = s.rgb(shade)
     if s.key == "Barcelona":
         for surface, shade in ((turf, "65713c"), (meadow, "6a723b"), (distant, "686c47")):
@@ -340,11 +350,13 @@ def start_survey(slug, *, service, reach=(2.65, 4.8), passing=4.6):
     s.scene["service_bounds"] = list(service)
 
 
-def service_lane(r, start, finish, width=3.56, side=1, depth=12.1, taper=23, grade=None, markings=None):
+def service_lane(
+    r, start, finish, width=3.56, side=1, depth=12.1, taper=23, grade=None, markings=None, crossfall=None
+):
     """Lay the measured service path and blend out the workshop-facing apron."""
     pit = [s.pt(*p) for p in s.data["pit"]]
     s.scene["pit_line"] = [v for p in pit for v in (p.x, p.z, -p.y)]
-    lane = r.asphalt(pit, width)
+    lane = r.asphalt(pit, width, crossfall)
 
     def strip(j):
         w = width + depth * min(1, (j - start) / taper, (finish - j) / taper)

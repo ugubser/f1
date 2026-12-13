@@ -16,6 +16,8 @@ The [Monaco study](../monaco/README.md) includes the chapel ravine, Beau Rivage 
 
 The [Barcelona study](BARCELONA.md) includes the solar roof over the two main tiers, the Rooftop crossing, the stadium terraces and the fast final sector. See the [comparison viewer](reviews/Barcelona/index.html) and [184 reference positions](output/Barcelona/reference.csv).
 
+The [Spielberg study](SPIELBERG.md) includes the Wing, the motorcycle chicane, the steel bull, the split pit approach and mixed woodland across the Murtal. See the [comparison viewer](reviews/Spielberg/index.html) and [157 reference positions](output/Spielberg/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -58,6 +60,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Suzuka | 9496 | Lando Norris 51 | 5,772 |
 | Montréal | 9531 | Lewis Hamilton 70 | 4,314 |
 | Barcelona | 9539 | Lando Norris 51 | 4,616 |
+| Spielberg | 9550 | Max Verstappen 68 | 4,297 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.

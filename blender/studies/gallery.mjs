@@ -13,6 +13,7 @@ const cities = [
   ['Shanghai', 'Flying bridges', 'First complex', 'Team pavilions', 'Anting', 'Lotus terraces', 'Shanghai International Circuit'],
   ['Montreal', 'Paddock', 'Senna corner', 'Pont des Îles', 'L’Épingle', 'Wall of Champions', 'Île Notre-Dame'],
   ['Barcelona', 'Tribuna Principal', 'Elf', 'Repsol and Seat', 'Rooftop', 'Stadium', 'Montmeló'],
+  ['Spielberg', 'Start–Ziel', 'Niki Lauda', 'Hairpin', 'Steel bull', 'Rindt and pit entry', 'Murtal'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

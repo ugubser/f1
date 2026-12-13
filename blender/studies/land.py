@@ -78,14 +78,26 @@ def prepare(source):
         coast = coast.union(pool)
     shp.prepare(coast)
     ponds = crossing = None
-    if key in ("Suzuka", "Barcelona"):
+    if key in ("Suzuka", "Barcelona", "Spielberg"):
         from relief import Ponds, terraces
 
-        ponds = Ponds(coast, lambda p: np.maximum(0.1, elevation(p) - datum))
+        # At Spielberg the timing line lies above much of the valley. Do
+        # not lift its lakes to the level of the grid.
+        def shore(p):
+            h = elevation(p) - datum
+            return h if key == "Spielberg" else np.maximum(0.1, h)
+
+        ponds = Ponds(coast, shore)
         if key == "Suzuka":
             from relief import Crossing
 
             crossing = Crossing(line, 2505, 4864, 12.3)
+
+    if key == "Spielberg":
+        from margins import pit_descent, spielberg
+
+        service = pit_descent(service_road(data["pit"], line, pin_ends=True))
+        apron = cKDTree(service[:, :2])
 
     def terrain(points, *, smoothing=True):
         x, y = points.T
@@ -178,7 +190,36 @@ def prepare(source):
                 ],
             )
             crossing.cutting(points, h)
-        if key == "Barcelona" and smoothing:
+        if key == "Spielberg":
+            # The pit building and the main grandstand share a shelf at
+            # the foot of the slope. Preserve the descent into the valley
+            # south of the pits instead of clamping it at road level.
+            weight = np.clip((d - 22) / 74, 0, 1)
+            h = ref - 0.47 + (elevation(points) - datum - ref) * weight
+            h += terraces(
+                points,
+                line,
+                d,
+                i,
+                [
+                    (254, 381, -1, 25, 4.1, 19),
+                    (481, 896, -1, 21, 4.8, 19),
+                    (1309, 1480, -1, 38, 7.4, 20),
+                    (1477, 1760, -1, 23, 5.2, 21),
+                    (1752, 1959, -1, 20, 3.7, 24),
+                    (2200, 2374, 1, 23, 4.1, 21),
+                    (3003, 3170, -1, 32, 3.3, 22),
+                    (3414, 3666, -1, 16, 6.6, 18),
+                    (3814, 3911, -1, 35, 4.6, 27),
+                ],
+            )
+            # Level the small hilltop supporting the sculpture. The
+            # adjacent grandstand descends towards the track to its west.
+            hill = np.clip((46 - np.hypot(x + 304, y + 359)) / 23, 0, 1)
+            h += (24.66 - h) * hill
+            distance, station = apron.query(points)
+            h = np.minimum(h, service[station, 2] - 0.47 + np.maximum(0.0, distance - 8) * 0.4)
+        if key in ("Barcelona", "Spielberg") and smoothing:
             from relief import blend_benches
 
             blend_benches(points, d, h, lambda grid: terrain(grid, smoothing=False)[0])
@@ -201,9 +242,9 @@ def prepare(source):
     def grid(pad, step):
         return np.mgrid[x - pad : X + pad : step, y - pad : Y + pad : step].reshape(2, -1).T
 
-    near = grid(55, 4)
     # A triangle across the edge of a wide gravel trap can hide a barrier.
-    radius = 54 if key == "Barcelona" else 39
+    radius = {"Barcelona": 54, "Spielberg": 127}.get(key, 39)
+    near = grid(max(radius + 1, 55), 4)
     near = near[tree.query(near)[0] < radius]
     edges = [
         np.array(p.exterior.coords) for p in shp.get_parts(shp.segmentize(coast, 4)) if p.geom_type == "Polygon"
@@ -212,6 +253,17 @@ def prepare(source):
         # Constrain both sides of the bank. A bare terrain grid produces
         # triangular teeth when a long triangle cuts through the lake level.
         cover = GroundCover(extra, line, coast)
+        if key == "Spielberg":
+            # Follow the individual course outlines from the Driving Center.
+            # Cut its broad skid pad into the same mesh as the practice lanes.
+            training = shp.union_all([shp.LineString(p).buffer(3.24) for p in extra["training"]])
+            centre = shp.Point(-161, -189)
+            pad = centre.buffer(34, quad_segs=26).difference(centre.buffer(19, quad_segs=22))
+            practice = training.union(pad).difference(shp.LineString(line[:, :2]).buffer(32))
+            cover.add("practice", practice.simplify(0.18), 6)
+            cover.add("apron", pad, 5)
+            cover.add("paint", practice.boundary.buffer(0.145, quad_segs=2), 7)
+
         edges = []
         for buffer in (-1.2, 0, 1.6, 4.6):
             outline = shp.segmentize(coast.buffer(buffer, quad_segs=3), 3.2)
@@ -259,6 +311,10 @@ def prepare(source):
     if extra:
         result["field"] = cover.apply(xy, faces, field[faces].max(1)).tolist()
         result["surfaces"] = list(cover.regions)
+    if key == "Spielberg":
+        result["margins"] = spielberg(line, extra)
+        trunks = np.array(cover.woodland(line, seed=19)).reshape(-1, 2)
+        result["woodland"] = trunks[~shp.contains_xy(coast, *trunks.T)].tolist()
     if "pit" in data:
         lane = data["pit"]
         if key == "Shanghai":
@@ -297,7 +353,10 @@ def prepare(source):
             if len(lane) != 417 or np.linalg.norm(np.array(lane[256][:2]) - [-63.88, 76.25]) > 0.1:
                 raise ValueError("Recheck the Barcelona service road")
             lane = [line[4241].tolist(), line[4247].tolist(), *lane[7:254], *lane[261:-1], line[504].tolist()]
-        result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami", "Montreal", "Barcelona"))
+        if key == "Spielberg":
+            result["pit"] = service.tolist()
+        else:
+            result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami", "Montreal", "Barcelona"))
         result["turns"] = schedule(source.parent, line, data)
     if "variant" in data:
         from reference import second_survey
@@ -314,6 +373,8 @@ def prepare(source):
         poly = shp.Polygon(np.reshape(f, (-1, 2))).buffer(0)
         if poly.geom_type != "Polygon" or poly.area < 32 or poly.distance(center) < 10:
             continue
+        if key == "Spielberg" and shp.intersects(coast, poly):
+            continue
         poly = shp.orient_polygons(poly, exterior_cw=True)
         pts = np.array(poly.exterior.coords)[:-1]
         h, d, i = terrain(pts)
@@ -323,7 +384,8 @@ def prepare(source):
     if extra:
         pts = cover.planting(extra, pts)
     h, d, i = terrain(pts)
-    result["trees"] = np.c_[pts, h][(d > 14) & (h >= 0)].round(2).tolist()
+    dry = ~shp.contains_xy(coast, *pts.T) if key == "Spielberg" else h >= 0
+    result["trees"] = np.c_[pts, h][(d > 14) & dry].round(2).tolist()
     if extra and "water" in extra:
         result["shores"] = extra["water"]
     if extra and "structures" in extra:

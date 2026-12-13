@@ -99,6 +99,7 @@ func _initialize():
 	var gum := ShaderMaterial.new()
 	gum.shader = load("res://art/trackside/gum.gdshader")
 	gum.set_shader_parameter("leaves", load("res://art/fairmont/canopy.png"))
+	var spruce: ShaderMaterial
 	var boards := ShaderMaterial.new()
 	boards.shader = load("res://art/trackside/boards.gdshader")
 	var panels := "res://art/%s/boards.png" % venue
@@ -127,7 +128,12 @@ func _initialize():
 			var indices := read_array(file).to_int32_array()
 			var kind: String = meta[0]
 			var material: Material = sea if kind == "Sea" else surface
-			if kind.begins_with("Gum_"):
+			if kind.begins_with("Gum_Spruce_"):
+				if spruce == null:
+					spruce = gum.duplicate()
+					spruce.set_shader_parameter("leaves", load("res://art/trackside/spruce.png"))
+				material = spruce
+			elif kind.begins_with("Gum_"):
 				material = gum
 			elif kind == "Boards":
 				material = boards

@@ -71,3 +71,16 @@ python3 blender/studies/maps/ridges.py Barcelona -271 59
 ```
 
 The elevation script reads 1,024 directions at 100 m intervals from 1,850 m through 50,050 m. It stores the highest sample in each widening band. [The mesh builder](../autodrome.py) scales the height and radius together beyond the inner ring to keep the distant ridges inside the camera clipping distance. This preserves the angle from the survey centre. The relative motion of far peaks from other positions, particularly aerial views, is approximate. No map tiles or reference footage are needed to run the viewer.
+
+## Spielberg
+
+[Spielberg.json.gz](Spielberg.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), released under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [Styria extract](https://download.openstreetmap.fr/extracts/europe/austria/steiermark-latest.osm.pbf) from OpenStreetMap France was dated 13 December 2026. SHA-256 was `bc032f7a6493fb2acd3e88ffea03c3e9c7b05749366a2b26a50f37b838451369`.
+
+The origin is 14.765119° E, 47.220023° N from the [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/at-1969.geojson). The extract includes 1,745 building outlines, 9 structures, 871 roads, 55 water polygons, 266 areas of land cover and 14 practice lane segments. The [margin survey](../margins.py) uses 80 sections of wall or tyre barrier and 15 gravel polygons. Gaps at branches and ambiguous intersections at hairpins need separate review against the event drawings and footage.
+
+[Spielberg-relief.json.gz](Spielberg-relief.json.gz) compresses the distant ridges in the same way as the Barcelona survey. The source was [Mapzen Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), Terrarium zoom 10, columns 552–555 and rows 357–361. The European data uses Copernicus data and information funded by the European Union, EU-DEM layers. See the [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+```sh
+python3 blender/studies/maps/region.py Spielberg /path/to/steiermark.osm.pbf
+python3 blender/studies/maps/ridges.py Spielberg -228 -308
+```

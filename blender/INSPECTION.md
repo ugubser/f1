@@ -109,6 +109,18 @@ node godot/tools/record.mjs 9539 "$work/barcelona-start" --shotlist blender/stud
 node godot/tools/record.mjs 9539 "$work/barcelona-lap" --driver 4 --lap 51 --fps 30 --size 1280x720
 ```
 
+## Rebuild Spielberg
+
+Use the [Spielberg survey notes](studies/SPIELBERG.md) and the [map subset](studies/maps/README.md#spielberg). Reopen the saved scene to check the arch feet, transporters and scaffold bases. Confirm both foliage atlases load in the baked client and the wide camera includes the entire lap.
+
+```bash
+node blender/studies/boards.mjs Spielberg
+python3 blender/produce.py Spielberg "$work/spielberg" --build --stills
+python3 blender/produce.py Spielberg "$work/spielberg-check" --capture
+node godot/tools/record.mjs 9550 "$work/spielberg-start" --shotlist blender/studies/reviews/Spielberg/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9550 "$work/spielberg-lap" --driver 1 --lap 68 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

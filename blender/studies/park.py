@@ -178,7 +178,7 @@ class Park:
                 if any((q - p).xy.length < minimum for q in self.used.get((key[0] + x, key[1] + y), [])):
                     return
         h = self.venue.floor(p)
-        if h < -0.48:
+        if h < -0.48 and s.key != "Spielberg":
             return
         point = s.V((p.x, p.y, h - 0.046))
         plant = self.palm if palm else s.choice(self.gums)
@@ -218,3 +218,61 @@ class Park:
                 continue
             name = s.choice(list(self.bush))
             reuse(self.bush[name], p, s.az(s.uniform(0, 2 * pi)), s.uniform(0.72, 1.61))
+
+
+def conifers(*, broadleaves=(1, 6)):
+    """Share the existing animated trunk and UV layout with a spruce needle atlas."""
+    from math import cos
+
+    needles = textured("Norway spruce · sprays", "trackside/spruce.png", True)
+    interior = [s.mat("Conifer core", x) for x in ("244430", "203f2a", "375734")]
+
+    def tree(index, leaves, trunks):
+        if index in broadleaves:
+            return broadleaf(index, leaves, trunks)
+        # A real stem and an irregular inner crown hold the silhouette
+        # when the small outer needles disappear into distant mip levels.
+        height = 13.5 + 0.43 * (index % 4)
+        base = 1.45 + (index % 3) * 0.68
+        lean = s.az(index * 1.72) * (0.39 + 0.14 * (index % 4))
+
+        def axis(t):
+            return Z * (base + (height - base) * t) + lean * t**2
+
+        s.rod(-Z * 0.24, axis(0), 0.29, trunks[3], 7, 0.185)
+        s.rod(axis(0), axis(1), 0.19, trunks[1], 7, 0.041)
+        sprays = []
+        for j in range(11):
+            t = j / 11
+            count = 6 - (j // 6)
+            size = (2.52 + index * 0.062) * (1.0 - t**1.47)
+            skirt = []
+            for k in range(count):
+                # Lower whorls droop. Young sprays at the crown turn up.
+                u = s.az(k * 2 * pi / count + j * 1.31 + index)
+                p = axis(t) + Z * (0.18 * cos(4 * j + k))
+                b = size * s.uniform(0.82, 1.19)
+                tip = p + u * b + Z * (1.5 * t - 0.86)
+                skirt.append(p.lerp(tip, 0.58) - Z * 0.33)
+                sprays.append((p, tip, s.left(u) * b * 0.42, (2, 2) if k % 3 == 0 else (1, 0)))
+                sprays.append(
+                    (p, tip, Z * (0.49 + b * 0.24) + s.left(u) * (0.31 * b), (0, 1) if k % 2 else (1, 2))
+                )
+            for a, b in s.ring(skirt):
+                s.poly([a, b, axis(min(1, t + 0.22))], interior[j % 3])
+        for a in (0, pi * 0.5):
+            sprays.append((axis(0.89), axis(1) + Z * 0.7, s.az(a) * 0.7, (2, 0)))
+        uv = [(0, 0)] * len(s.verts)
+        for p, q, u, (x, y) in sprays:
+            s.poly([p - u, p + u, q + u, q - u], needles)
+            uv.extend(
+                [
+                    ((x + a) / 3, (y + b) / 3)
+                    for a, b in ((0.008, 0.991), (0.991, 0.991), (0.991, 0.008), (0.008, 0.008))
+                ]
+            )
+        ob = s.flush(f"Gum_Spruce_{index}")
+        attribute(ob, uv, "Gum", uv=True)
+        return prototype(ob)
+
+    return tree

@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Spielberg": ((14.765119, 47.220023), (-3340, -3080, 3010, 2390), (-1096, -942, 681, 533)),
     "Barcelona": ((2.261221, 41.570034), (-2870, -2620, 2510, 2600), (-1030, -805, 525, 920)),
     "Monaco": ((7.427191, 43.739404), (-2050, -1670, 1360, 1320), (-780, -450, 450, 1120)),
     "Shanghai": ((121.21838, 31.336835), (-3100, -3000, 3800, 2450), (-660, -1300, 1200, 580)),
@@ -132,6 +133,20 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if near and origin == SITES["Spielberg"][0]:
+            # Dedicated crash protection and the gravel polygons. Leave
+            # fences, footpaths and the public road outside the lap alone.
+            if t.get("barrier") in ("wall", "tyres"):
+                features.setdefault("barriers", []).append(pts)
+            if natural == "shingle" and len(pts) >= 4 and pts[0] == pts[-1]:
+                features.setdefault("traps", []).append(pts)
+            # Driving Center between Würth and the garages. These separate
+            # raceway ways exclude the Grand Prix, club and pit layouts.
+            if street == "raceway" and all(-350 < u < -69 and -315 < v < -65 for u, v in pts):
+                features.setdefault("training", []).append(pts)
+            if street == "service" and t.get("area") == "yes" and len(pts) > 3 and pts[0] == pts[-1]:
+                features["land"].append(["carpark", pts[:-1]])
+                continue
         if way.id in TURNPIKE:
             features.setdefault("spans", []).append([way.id, pts])
         if street in WIDTH and t.get("tunnel") not in ("yes", "building_passage"):

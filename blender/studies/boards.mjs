@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Spielberg: [19, 'AUSTRIAN', '#AustrianGP', 'RED BULL RING'],
   Barcelona: [15, 'SPANISH', '#SpanishGP', 'BARCELONA-CATALUNYA'],
   Monaco: [22, 'MONACO', '#MonacoGP', 'MONTE-CARLO'],
   Melbourne: [10, 'AUSTRALIAN', '#AusGP', 'ALBERT  PARK'],
@@ -14,6 +15,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const austria = study === 'Spielberg';
 const spain = study === 'Barcelona';
 const japan = study === 'Suzuka';
 const albert = study === 'Melbourne';
@@ -114,7 +116,15 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (spain) {
+if (austria) {
+  tile('city', '#f8f8f8');
+  polygon([[75, 121], [172, 66], [266, 39], [191, 76], [138, 121]], '#1b2f61');
+  disk(182, 92, 29, yellow);
+  text('Red Bull', 200, 137, 66, 254, '#dc153d');
+  text('RING', 193, 186, 43, 176, '#1b2f61', sans, 'italic bold');
+  text('SPIELBERG', 629, 145, 116, 550, '#1b2f61', sans, 'italic bold');
+  polygon([[394, 88], [567, 63], [905, 42], [665, 72]], '#1b2f61');
+} else if (spain) {
   tile('city', '#ce1925');
   polygon([[83, 192], [172, 51], [247, 51], [209, 108], [253, 108], [244, 127], [187, 127], [145, 192]], snow);
   text('Circuit de Barcelona', 613, 90, 79, 610, snow, sans, 'italic bold');
@@ -191,7 +201,18 @@ if (monaco) {
   tile('computer', '#e20017');
   text('Lenovo', 512, 125, 194, 715, snow);
 }
-if (florida) {
+if (austria) {
+  tile('bridge', '#121922');
+  text('Red', 222, 128, 169, 285, '#f52449');
+  text('Bull', 790, 128, 169, 276, '#f52449');
+  disk(500, 124, 69, '#ffe624');
+  for (const direction of [-1, 1]) {
+    const bull = [[31, 108], [83, 82], [113, 96], [138, 82], [124, 99],
+                  [117, 129], [144, 168], [124, 159], [97, 137], [53, 156],
+                  [86, 178], [70, 187], [28, 161], [9, 151], [30, 140], [11, 121]];
+    polygon(bull.map(([x, y]) => [500 + direction * x, y]), '#ef2143');
+  }
+} else if (florida) {
   tile('summit', '#055ccb');
   for (let j = -5; j <= 5; j++) {
     const a = j * 0.31;
@@ -303,7 +324,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan || monaco) {
+if (japan || monaco || austria) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -360,7 +381,7 @@ text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
-if (spain) {
+if (austria || spain) {
   tile('black', '#131318');
   text('P ZERO', 512, 119, 180, 580, yellow, sans, 'italic bold');
 } else if (monaco) {
@@ -385,8 +406,8 @@ for (const [name, metres, width] of [
   ['hundred', '100', 692],
   ['distance', '150', 693],
 ]) {
-  tile(name, japan || spain ? snow : '#17181a');
-  text(metres, 512, 116, 245, width, japan || spain ? '#17181a' : snow);
+  tile(name, japan || spain || austria ? snow : '#17181a');
+  text(metres, 512, 116, 245, width, japan || spain || austria ? '#17181a' : snow);
 }
 tile('zone', '#ffffff');
 text('DRS', 512, 119, 219, 801, '#14171a');
