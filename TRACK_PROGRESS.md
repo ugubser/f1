@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G23 Silverstone.** Open the [comparison viewer](blender/studies/reviews/Silverstone/index.html), [race start](blender/studies/reviews/Silverstone/start.mp4), [Sainz onboard](blender/studies/reviews/Silverstone/lap.mp4) or [Blender scene](blender/studies/output/Silverstone/Silverstone.blend). Use the [Mac launch instructions](godot/README.md#review-silverstone-on-mac) with version **0.18.0** or later. The next circuit is Spa-Francorchamps.
+**Current review · G24 Spa-Francorchamps.** Open the [comparison viewer](blender/studies/reviews/Spa/index.html), [race start](blender/studies/reviews/Spa/start.mp4), [Norris onboard](blender/studies/reviews/Spa/lap.mp4) or [Blender scene](blender/studies/output/Spa/Spa.blend). Use the [Mac launch instructions](godot/README.md#review-spa-on-mac) with version **0.19.0** or later. The next circuit is Hungaroring.
 
 ## How each circuit advances
 
@@ -134,6 +134,19 @@ The [source notes](blender/studies/SILVERSTONE.md) include the [reference times]
 
 **Limits.** All four seasons use the 2024 event. Dimensions of the garages, terraces, temporary equipment and practice lanes are estimated. Several Escapade buildings reflect their finished appearance. The topographic map postdates the race.
 
+## G24 · Spa-Francorchamps
+
+The [source notes](blender/studies/SPA.md) include the [reference times](blender/studies/output/Spa/reference.csv) for 266 filmed positions. The [review](blender/studies/reviews/Spa/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Spa/start.mp4) and [Norris onboard](blender/studies/reviews/Spa/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Spa/geometry.json) | 6,958 road and 716 pit stations. Checked 41,499 barrier points, 30,331 pavement faces, 119 spectator enclosures, 20,387 plantings and 54 camera rays. |
+| [Godot](blender/studies/reviews/Spa/review.json) | 14,764 High frames at 1280 × 720 and 88,488 wheel contacts. No image flags or failed contacts. |
+| Replay | Norris’s lap 31 supplies the road. His lap 15 stop supplies the pit path beyond the Bus Stop jump. Leclerc starts on the right and Pérez on the left with estimated lines enabled. |
+| Manual review | Compared the wet qualifying lap with the dry race. Reframed the camera behind the Endurance garages, braced the stands, reshaped the gravel at La Source, graded the island beneath the recovery vehicles and turned the fan-zone wheel towards the approach. |
+
+**Limits.** All four seasons use the 2024 event. The survey estimates the service road, levels, buildings, wheel dimensions, crowd layout and temporary facilities. Map sources postdate the event.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -149,7 +162,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G21 | Barcelona | [Complete](blender/studies/reviews/Barcelona/index.html) |
 | G22 | Spielberg | [Complete](blender/studies/reviews/Spielberg/index.html) |
 | G23 | Silverstone | [Complete](blender/studies/reviews/Silverstone/index.html) |
-| G24 | Spa-Francorchamps | Rebuild wooded slopes and valley sightlines |
+| G24 | Spa-Francorchamps | [Complete](blender/studies/reviews/Spa/index.html) |
 | G25 | Hungaroring | Rebuild the hillside amphitheatre |
 | G26 | Zandvoort | Rebuild dunes, stands and banking |
 | G27 | Monza | Rebuild the park, historic banking and trees |

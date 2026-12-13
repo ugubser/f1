@@ -27,6 +27,7 @@ STUDY = {
     "Barcelona": ("barcelona", 9539),
     "Spielberg": ("spielberg", 9550),
     "Silverstone": ("silverstone", 9558),
+    "Spa": ("spa", 9574),
     "Shanghai2026": ("shanghai", 11245),
 }
 PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}

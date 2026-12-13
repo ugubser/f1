@@ -12,6 +12,7 @@ const MONTREAL := 9531
 const BARCELONA := 9539
 const SPIELBERG := 9550
 const SILVERSTONE := 9558
+const SPA := 9574
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -238,6 +239,25 @@ const RACES := {
 			["Village", Vector3(46, 36, 634), Vector3(122, 11, 702), 62.],
 			["Copse", Vector3(328, 39, 102), Vector3(233, 11, -4), 56.],
 			["Club", Vector3(-670, 42, 1402), Vector3(-579, 3, 1319), 52.],
+		]
+	},
+	SPA:
+	{
+		"slug": "spa",
+		"title": "SPA",
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(253, 813),
+		"park_sun": Vector3(-335, -516, -288),
+		"asphalt": Vector3(.351, .357, .367),
+		"radii": [288., 394., 389., 399., 422., 2260.],
+		"details":
+		[
+			["La Source", Vector3(-177, 99, -244), Vector3(-89, 55, -191), 52.],
+			["Eau Rouge", Vector3(272, 64, 152), Vector3(437, 32, 216), 59.],
+			["Raidillon", Vector3(428, 76, 457), Vector3(496, 47, 337), 63.],
+			["Pouhon", Vector3(501, 81, 1047), Vector3(441, 22, 1117), 54.],
 		]
 	},
 }

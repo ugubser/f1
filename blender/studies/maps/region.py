@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Spa": ((5.96502, 50.444251), (-3140, -2240, 3530, 4060), (-681, -481, 1188, 2186)),
     "Silverstone": ((-1.015349, 52.07879), (-3370, -2190, 3240, 3860), (-873, -337, 919, 1970)),
     "Spielberg": ((14.765119, 47.220023), (-3340, -3080, 3010, 2390), (-1096, -942, 681, 533)),
     "Barcelona": ((2.261221, 41.570034), (-2870, -2620, 2510, 2600), (-1030, -805, 525, 920)),
@@ -134,6 +135,25 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if near and origin == SITES["Spa"][0]:
+            if t.get("barrier") in ("wall", "guard_rail", "tyres"):
+                features.setdefault("barriers", []).append(pts)
+            if t.get("barrier") == "fence":
+                features.setdefault("fences", []).append(pts)
+            if natural in ("shingle", "sand") and len(pts) > 3 and pts[0] == pts[-1]:
+                features.setdefault("traps", []).append(pts)
+            if street == "raceway":
+                if t.get("sport") == "karting" or t.get("name") == "Kart":
+                    features.setdefault("karting", []).append(pts)
+                elif t.get("name") == "Support Pit Lane":
+                    features["endurance"] = pts
+                elif t.get("name") == "Pit Lane":
+                    features["pit"] = pts
+                elif t.get("name") == "Moto layout":
+                    features["moto"] = pts
+                else:
+                    features.setdefault("circuit", []).append(pts)
+                continue
         if near and origin == SITES["Silverstone"][0]:
             if t.get("barrier") in ("wall", "guard_rail", "tyres"):
                 features.setdefault("barriers", []).append(pts)

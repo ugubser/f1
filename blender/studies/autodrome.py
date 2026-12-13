@@ -21,8 +21,11 @@ def cut_banks(points, walls):
     spans = {side: interpolate(v, s.N) for side, v in walls.items()}
     normals = [-s.left(s.heading(i, 6)) for i in range(s.N)]
     for side in (-1, 1):
+        course = s.data.get("margins", {}).get(str(side), {}).get("course", {})
         for i, loc in enumerate(s.line):
             p = loc + normals[i] * (side * spans[side][i])
+            if str(i) in course:
+                p += s.pt(*course[str(i)])
             fence.insert((p.x, p.y, 0), i)
     fence.balance()
     for p in points:
@@ -34,6 +37,13 @@ def cut_banks(points, walls):
         outside = min(distance - spans[side][k], gap)
         # A hairpin fans out to several metres per panel at the far
         # side of a large trap. Keep a full terrain cell clear there.
+        if s.key == "Spa":
+            # Follow both sides of the Endurance road and the skewed
+            # Bus Stop outside wall, including the strip between them.
+            if side > 0 and 460 <= k < 1504:
+                outside -= 11.6
+            if 96 < p.x < 153 and -303 < p.y < -253:
+                p.z = min(p.z, 39.42)
         if distance > 90:
             outside -= 5
         height = min(s.line[k].z, s.line[j].z) if gap < 4 else s.line[k].z
@@ -86,6 +96,9 @@ def landscape(walls=None):
             (distant, "576343"),
             (materials["apron"], "777677"),
         ):
+            surface.diffuse_color = s.rgb(shade)
+    if s.key == "Spa":
+        for surface, shade in ((turf, "648237"), (meadow, "5c732e"), (distant, "35482c"), (materials["forest"], "283c21")):
             surface.diffuse_color = s.rgb(shade)
     if s.key == "Spielberg":
         for surface, shade in ((turf, "4e7028"), (meadow, "577337"), (distant, "415736")):
@@ -152,6 +165,11 @@ class Autodrome(Road):
         from trackside import interpolate
 
         super().__init__({-1: {0: 7}, 1: {0: 7}}, walls, Graphics(directory), floor)
+        self.course = {
+            (int(side), int(i)): s.pt(*delta)
+            for side, profile in s.data.get("margins", {}).items()
+            for i, delta in profile.get("course", {}).items()
+        }
         offsets = s.data.get("variant", {}).get("lateral", [0.0] * s.N)
         self.edge = envelope(offsets, interpolate(widths, s.N))
         for d in (-1, 1):
@@ -161,6 +179,15 @@ class Autodrome(Road):
         self.buff = s.mat("Runoff paint", "d8c671", grain=4)
         self.olive = s.mat("Runoff paint", "5e7649", grain=4)
         self.maroon = s.mat("Runoff paint", "932635", grain=4)
+
+    def at(self, i, r=0, h=0):
+        p = super().at(i, r, h)
+        if self.course and abs(r) > 10:
+            side = 1 if r > 0 else -1
+            shift = self.course.get((side, i % self.n))
+            if shift is not None:
+                p += shift * min(1, (abs(r) - 10) / max(0.01, self.barrier(i, side) - 10))
+        return p
 
     def signs(self, marks):
         """Single-sided distance boards oriented across the approach, outside the white line."""

@@ -35,14 +35,37 @@ def hits(origin, rays, shapes, *, area=False):
     return result
 
 
-def cross_sections(line, features, reach=139):
-    """Use the same twelve-metre tangent as the Blender road generator."""
+def normals(line):
+    """Right-hand normals on the same twelve-metre tangent as the Blender road."""
     origin = line[:, :2]
     step = np.roll(origin, -6, axis=0) - np.roll(origin, 6, axis=0)
     lengths = np.linalg.norm(step, axis=1)
     if np.any(lengths < 0.01):
         raise ValueError("Undefined cross-section on collapsed road")
-    right = np.column_stack([-step[:, 1], step[:, 0]]) / lengths[:, None]
+    return np.column_stack([-step[:, 1], step[:, 0]]) / lengths[:, None]
+
+
+def follow_wall(points, first, last, anchors):
+    """Sample an independent wall course through a fold in the road normals.
+
+    Leave both ends and all other stations fixed. The offsets apply to the
+    apron and fence only and are in metres east and south.
+    """
+    if not 0 <= first < last < len(points):
+        raise ValueError("The wall must have two distinct endpoints")
+    guide = shp.LineString([points[first], *anchors, points[last]])
+    if not guide.is_simple or guide.length < 0.1:
+        raise ValueError("Invalid wall course")
+    ids = np.arange(first + 1, last)
+    along = (ids - first) / (last - first)
+    xy = shp.get_coordinates(shp.line_interpolate_point(guide, along, normalized=True))
+    return {int(i): delta.tolist() for i, delta in zip(ids, (xy - points[ids]).round(3))}
+
+
+def cross_sections(line, features, reach=139):
+    """Cast each side separately, preserving the first visible gravel bed."""
+    origin = line[:, :2]
+    right = normals(line)
     walls = [shp.LineString(c) for c in features["barriers"]]
     gravel = [shp.Polygon(c).buffer(0) for c in features["traps"]]
     answer = {}

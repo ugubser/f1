@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Spa-Francorchamps in 0.19.0
+
+[Circuit de Spa-Francorchamps](../blender/studies/SPA.md) includes two pit complexes, La Source, the animated fan-zone wheel, the cantilevered grandstand at Raidillon and the wooded hillsides at Pouhon and Blanchimont. There are now thirteen detailed environments and 13 converted venues. The [viewer](../blender/studies/reviews/Spa/index.html) shows the race start and Norris on lap 31.
+
 ## Silverstone in 0.18.0
 
 [Silverstone Circuit](../blender/studies/SILVERSTONE.md) includes the folded Wing, hotel and pedestrian bridge, both pit complexes, the training circuits and the residences between Copse and Maggotts. There are now twelve detailed environments and 14 converted venues. The [viewer](../blender/studies/reviews/Silverstone/index.html) shows the race start and Sainz on lap 52.

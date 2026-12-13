@@ -5,10 +5,24 @@ import unittest
 import numpy as np
 import shapely as shp
 
-from studies.margins import cross_sections, fairing, hits
+from studies.margins import cross_sections, fairing, follow_wall, hits
 
 
 class MarginTests(unittest.TestCase):
+    def test_inside_wall_follows_a_separate_course_across_folded_normals(self):
+        wall = np.array([[-1, 4], [0, 4], [2, 2], [1, 1], [0, 2], [2, 4], [3, 4]], dtype=float)
+        self.assertFalse(shp.LineString(wall).is_simple)
+        shift = follow_wall(wall, 1, 5, [(0, 3), (2, 3)])
+        self.assertEqual(set(shift), {2, 3, 4})
+        for k, delta in shift.items():
+            wall[k] += delta
+        np.testing.assert_allclose(wall[1:6], [[0, 4], [0, 3], [1, 3], [2, 3], [2, 4]])
+        self.assertTrue(shp.LineString(wall).is_simple)
+
+    def test_wall_guide_rejects_another_fold(self):
+        with self.assertRaisesRegex(ValueError, "wall course"):
+            follow_wall([[0, 0], [2, 0]], 0, 1, [(2, 2), (0, 2)])
+
     def test_two_traps_and_a_service_gap(self):
         origin = np.array([[0, 0], [0, 3], [0, 6]])
         rays = shp.linestrings(np.stack([origin, origin + [40, 0]], axis=1))

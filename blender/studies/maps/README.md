@@ -103,3 +103,16 @@ osmium merge northamptonshire.osm.pbf buckinghamshire.osm.pbf -o silverstone.osm
 python3 blender/studies/maps/region.py Silverstone silverstone.osm.pbf
 python3 blender/studies/maps/ridges.py Silverstone -88 819
 ```
+
+## Spa-Francorchamps
+
+[Spa.json.gz](Spa.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [Wallonia extract from OpenStreetMap France](https://download.openstreetmap.fr/extracts/europe/belgium/wallonia_french_community-latest.osm.pbf) was dated 9 December 2026. Its SHA-256 is `fc2040bc78de5d1e835f1ebed3fe4dee2e6f121b24722cf9e01fa038828eddf3`.
+
+The [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/be-1925.geojson) sets the origin at 5.96502° E, 50.444251° N. The subset includes 1,364 buildings, eight structures, 1,054 road segments, 42 water features, 1,180 land polygons, 77 barriers, 81 fences and 20 gravel areas. Separate road sections describe the 24-hour pits, Grand Prix pit lane, karting track and motorcycle link. The [survey](../spa_survey.py) combines these with the driven line and the slope model.
+
+[Spa-relief.json.gz](Spa-relief.json.gz) uses 25 [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 526–530 and rows 343–347. [Elevation source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) include EU-DEM and Copernicus. The local survey controls the track elevations.
+
+```bash
+python3 blender/studies/maps/region.py Spa wallonia_french_community-latest.osm.pbf
+python3 blender/studies/maps/ridges.py Spa 253 813
+```

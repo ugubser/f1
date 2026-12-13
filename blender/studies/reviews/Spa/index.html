@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit de Spa-Francorchamps · 2024 Spa-Francorchamps review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Spa",
+  "session": 9574,
+  "versions": ["0.18.0", "0.19.0"],
+  "stations": [
+    [3450, 6920, "Pit straight", "Red grandstand, timing gantry and sloping pits", "Formula 1 pit straight"],
+    [150, 318, "La Source", "Inside island, trackside crews and outer gravel bed", "La Source"],
+    [400, 818, "Eau Rouge", "Original garage row, fan-zone wheel and chalet", "Eau Rouge"],
+    [525, 1073, "Raidillon", "Approach to the crest under the high silver canopy", "Raidillon"],
+    [1850, 3702, "Pouhon", "First left at Double Gauche and the spectator banks", "Double Gauche"],
+    [3050, 6095, "Blanchimont", "Fast sweep along the Ardennes hillside", "Ardennes"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Circuit de Spa-Francorchamps <small>Spa-Francorchamps · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Norris · Lap 31 <time>1:46</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Original garage row, fan-zone wheel and chalet">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Spa/Spa.blend">Blender scene</a>
+      <a href="../../output/Spa/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../SPA.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

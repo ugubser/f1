@@ -35,7 +35,7 @@ python3 blender/produce.py Melbourne "$work/check" --capture
 
 **Build writes the local Godot artwork.** It reads historical OpenF1 data through the existing history service and cache, generates the survey, terrain and reference index, then creates `native.blend`, extracts the road and meshes, computes broadcast cuts and runs [inspection.py](inspection.py). The geometry check precedes installation. Godot bakes compressed districts and props. Review the packed scene, six Cycles PNGs, geometry and frame reports together. Copy approved source scenes and stills to `studies/output/<name>/` and the compact checks to `studies/reviews/<name>/`. Keep the intermediate files in the scratch directory.
 
-Blender checks the spacing and seams of strips, transformed support points on the appropriate terrain or deck, barrier clearance against oriented spectator enclosures, camera bindings, packed images, fore and overhead clearance, chase views and three director rays per station. It checks pit joins on measured studies. The [ray index](rays.py) shares one local bounding volume hierarchy per mesh and indexes transformed instances spatially. The checks use the static survey frame and authored support points. Unlabelled geometry and motion beyond those tests still need review.
+Blender checks the spacing and seams of strips, transformed support points on the appropriate terrain or deck, barrier clearance against oriented spectator enclosures, camera bindings, packed images, fore and overhead clearance, chase views and three director rays per station. For meshes marked `exposed_surface`, it checks each horizontal or sloping face centre against the local terrain and skips any tagged side skirt. It casts nine rays eight metres into the central area of each exported fixed view to catch nearby obstructions. It checks pit joins on measured studies. The [ray index](rays.py) shares one local bounding volume hierarchy per mesh and indexes transformed instances spatially. The checks use the static survey frame and authored support points. Unlabelled geometry and motion beyond those tests still need review.
 
 ## Rebuild Shanghai
 
@@ -131,6 +131,18 @@ python3 blender/produce.py Silverstone "$work/silverstone" --build --stills
 python3 blender/produce.py Silverstone "$work/silverstone-check" --capture
 node godot/tools/record.mjs 9558 "$work/silverstone-start" --shotlist blender/studies/reviews/Silverstone/start.json --fps 30 --size 1280x720
 node godot/tools/record.mjs 9558 "$work/silverstone-lap" --driver 55 --lap 52 --fps 30 --size 1280x720
+```
+
+## Rebuild Spa-Francorchamps
+
+Use the [Spa-Francorchamps survey notes](studies/SPA.md) and the [map subset](studies/maps/README.md#spa-francorchamps). Check clearance under each fixed lens and around the service island. Inspect the old garages and the second road beside Eau Rouge. Seek through the climb and confirm the wheel cabins stay level.
+
+```bash
+node blender/studies/boards.mjs Spa
+python3 blender/produce.py Spa "$work/spa" --build --stills
+python3 blender/produce.py Spa "$work/spa-check" --capture
+node godot/tools/record.mjs 9574 "$work/spa-start" --shotlist blender/studies/reviews/Spa/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9574 "$work/spa-lap" --driver 4 --lap 31 --fps 30 --size 1280x720
 ```
 
 ## Review a real race

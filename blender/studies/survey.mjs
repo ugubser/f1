@@ -28,6 +28,7 @@ const studies = [
   ['Barcelona', 15, '9539', 4, 51, {qualifying: '9535', car: 4, lap: 11, videoStart: 5.20}],
   ['Spielberg', 19, '9550', 1, 68, {qualifying: '9541', car: 1, lap: 17, videoStart: 5.20}],
   ['Silverstone', 2, '9558', 55, 52, {qualifying: '9554', car: 63, lap: 25, videoStart: 5.20}],
+  ['Spa', 7, '9574', 4, 31, {qualifying: '9570', car: 1, lap: 17, videoStart: 5.64}],
 ];
 const requested = process.argv[2];
 if (requested && !studies.some(([name]) => name === requested)) throw new Error('Unknown study ' + requested);

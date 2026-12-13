@@ -27,7 +27,7 @@ def city(venue, omit=(), replacements=()):
         # The lowest actual footprint vertex anchors the skirt of every building.
         levels = [venue.floor(p) for p in pts]
         low = min(levels)
-        if low < -0.63 and s.key != "Spielberg":
+        if low < -0.63 and s.key not in ("Spielberg", "Spa"):
             continue
         p = pts[levels.index(low)] + Z * (low - 0.24)
         bases.append(p)

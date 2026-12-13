@@ -232,6 +232,10 @@ func load_city(id: int, fallback: Dictionary = {}):
 			scenery.attraction = Night.ObservationWheel.new(
 				city, Vector3(-129., 52., -295.), Vector3(-.804, 0., .595).normalized(), 720.
 			)
+		elif id == Venues.SPA:
+			scenery.attraction = Night.ObservationWheel.new(
+				city, Vector3(401., 49.4, 98.), Vector3(.88, 0., .48).normalized(), 600.
+			)
 		scenery.setup(city, animate, venue.has("park_sun"))
 	apply_quality()
 

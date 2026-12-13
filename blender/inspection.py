@@ -43,6 +43,17 @@ class Inspector:
         obj, _, _ = self.rays.cast(a, b - a)
         self.test(name, obj is None, [location, obj.name if obj else ""])
 
+    def fixed_views(self, cameras):
+        # Test the exported horizontal FOV in camera space. A photo taken
+        # behind a roof can be bright and detailed yet miss the race.
+        for name, basis, fov in cameras:
+            right, up, back, eye = map(vector, basis)
+            half = float(np.tan(np.deg2rad(fov) * 0.5))
+            for x in (-1, 0, 1):
+                for y in (-1, 0, 1):
+                    aim = -back + right * (x * half * 0.24) + up * (y * half * 0.15)
+                    self.clear("fixed view clearance", eye, eye + aim * 8, [name, x, y])
+
     def feet(self, objects):
         # Compare each actual planted instance / authored footing with the
         # corresponding transformed deck or terrain, ignoring the asset itself.
@@ -61,6 +72,8 @@ class Inspector:
         if self.scene.get("exposed_barriers"):
             self.retaining_walls(objects, surfaces["terrain"])
         for obj in objects:
+            if obj.get("exposed_surface"):
+                self.pavement(obj, surfaces["terrain"])
             if not (layer := obj.get("rest_on")):
                 continue
             points = obj.data.get("footings", [0, 0, 0])
@@ -74,6 +87,18 @@ class Inspector:
                     gap is not None and -below <= gap <= above,
                     [obj.name, *[round(v, 2) for v in p], gap],
                 )
+
+    def pavement(self, obj, terrain):
+        """Detect terrain poking through the centre of an authored road or apron."""
+        matrix = obj.matrix_world
+        skirt = obj.get("skirt_material", -1)
+        for face in obj.data.polygons:
+            if face.material_index == skirt or abs(face.normal.z) < 0.6:
+                continue
+            p = matrix @ face.center
+            hit = terrain.ray_cast(p + UP * 100, -UP, 200)[0]
+            gap = p.z - hit.z if hit is not None else None
+            self.test("pavement exposure", gap is not None and gap > 0.005, [obj.name, face.index, gap])
 
     def retaining_walls(self, objects, terrain):
         """Check face exposure at the ends and centre of every wall panel."""
@@ -232,6 +257,7 @@ class Inspector:
         s.frame_set(1)
         objects = [o for o in s.objects if o.type == "MESH"]
         self.rays = Rays(s, self.graph)
+        self.fixed_views(data["cameras"])
         self.feet(objects)
         self.crowds(objects)
         self.enclosures(objects)

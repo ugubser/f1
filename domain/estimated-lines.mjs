@@ -210,9 +210,10 @@ export async function estimatedLines(dataset, pits) {
   const {points, positions, start, end} = dataset;
   const restart = standingRestart(dataset);
   const pitPath = dataset.geometry?.pitLane?.points.map((p) => [0, ...p]) || [];
-  // Assume the outside of the first bend for the pole side. Pole side
-  // and driving lines are always illustrative. A pit starter stays in lane.
-  const poleRight = [9, 14, 22, 61, 65, 70, 144, 149, 152].includes(dataset.session?.circuit_key);
+  // Use the event grid where known. At Spa pole is on the pit side,
+  // inside La Source (see the Belgian GP pit drawings in SPA.md).
+  // The lateral spacing is illustrative. A pit starter stays in lane.
+  const poleRight = [7, 9, 14, 22, 61, 65, 70, 144, 149, 152].includes(dataset.session?.circuit_key);
   const cars = [...points]
     .sort(([a], [b]) => a - b)
     .map(([n, rows]) => {

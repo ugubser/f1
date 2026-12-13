@@ -20,6 +20,8 @@ The [Spielberg study](SPIELBERG.md) includes the Wing, the motorcycle chicane, t
 
 The [Silverstone study](SILVERSTONE.md) includes the folded Wing, hotel and pedestrian bridge, both pit complexes, the training circuits and the residences between Copse and Maggotts. See the [comparison viewer](reviews/Silverstone/index.html) and [232 reference positions](output/Silverstone/reference.csv).
 
+The [Spa-Francorchamps study](SPA.md) includes two pit complexes, La Source, the animated fan-zone wheel, the cantilevered grandstand at Raidillon and the wooded hillsides at Pouhon and Blanchimont. See the [comparison viewer](reviews/Spa/index.html) and [266 reference positions](output/Spa/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -64,6 +66,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Barcelona | 9539 | Lando Norris 51 | 4,616 |
 | Spielberg | 9550 | Max Verstappen 68 | 4,297 |
 | Silverstone | 9558 | Carlos Sainz 52 | 5,830 |
+| Spa-Francorchamps | 9574 | Lando Norris 31 | 6,958 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.

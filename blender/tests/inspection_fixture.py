@@ -83,6 +83,19 @@ def check_supports(scene):
     assert len(detections(scene, things)["roots"]) == 2
 
 
+def check_pavement(scene):
+    ground = sheet("Terrain", [floor(2)])
+    ground["support_layer"] = "terrain"
+    island = sheet("Service island", [floor(0)])
+    island["exposed_surface"] = True
+    for x, z, blocked in [(2, 0.1, False), (2, -0.3, True), (2, 0, True), (4, 0.5, True)]:
+        island.location = (x, 0, z)
+        problems = detections(scene, [island, ground])
+        assert ("pavement exposure" in problems) == blocked
+    island["skirt_material"] = 0
+    assert not detections(scene, [island, ground])
+
+
 def check_verges(scene):
     tree = sheet("Shrub", [floor(0)])
     tree["support_type"] = "plantings"
@@ -141,6 +154,19 @@ def check_rays(scene):
     assert len(checks.problems["blocked"]) == 1
 
 
+def check_fixed(scene):
+    sheet("roof", [floor(0)])
+    bpy.context.view_layer.update()
+    checks = Inspector(scene)
+    checks.rays = Rays(scene, checks.graph)
+    basis = [[1, 0, 0], [0, 0, 1], [0, 1, 0]]
+    checks.fixed_views([("far", [*basis, [0.5, 20, 0]], 45), ("near", [*basis, [0.5, 3, 0]], 45)])
+    key = "fixed view clearance"
+    assert checks.counts[key] == 18
+    assert len(checks.problems[key]) == 9
+    assert all(point[0] == "near" and ob == "roof" for point, ob in checks.problems[key])
+
+
 def check_joins(scene):
     path = [V((i, 0, 0)) for i in range(35)]
     pit = [V((i, 0.44, 0)) for i in range(10, 24)]
@@ -157,7 +183,7 @@ def check_joins(scene):
 
 
 if __name__ == "__main__":
-    for case in (check_supports, check_rays, check_joins, check_verges):
+    for case in (check_supports, check_rays, check_joins, check_fixed, check_pavement, check_verges):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         case(bpy.context.scene)
         print("OK", case.__name__)

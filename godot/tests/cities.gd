@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Numbered corners in the corresponding FIA event drawing.
 const TURNS := {
+	9574: 19,
 	9558: 18,
 	9550: 10,
 	9539: 14,
@@ -43,7 +44,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -66,7 +67,7 @@ func run():
 			check(
 				(
 					viewer.lights.get_child_count() == 0
-					and (viewer.scenery.attraction != null) == (key == 9496)
+					and (viewer.scenery.attraction != null) == (key in [9496, 9574])
 				),
 				"Retained night scenery"
 			)
@@ -110,6 +111,12 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9574:
+			check(road.main_size == 6958 and road.line.size() == 7674, "Incomplete Spa survey")
+			check(road.line[6958].distance_to(road.line[6678]) < .18, "Chicane pit entry")
+			check(road.line[-1].distance_to(road.line[473]) < .18, "La Source pit exit")
+			check(road.line[1230].y - road.line[1000].y > 22.9, "Missing Raidillon climb")
+			check_wheel(viewer.scenery, 32, 600., 21.65)
 		if key == 9558:
 			check(road.main_size == 5830 and road.line.size() == 6904, "Incomplete Silverstone survey")
 			var lane = road.line.slice(road.main_size)
@@ -208,20 +215,24 @@ func run():
 	quit(1 if failures else 0)
 
 
-func check_suzuka(race, scenery):
-	var road = race.road
-	check(road.main_size == 5772 and road.line.size() == 6541, "Suzuka lap or pit missing")
+func check_wheel(scenery, seats: int, period: float, radius: float):
 	var wheel = scenery.attraction
-	check(wheel.cabins.size() == 36 and not wheel.rim.is_empty(), "Incomplete Circuit Wheel")
-	for t in [180., 720., 180., 0.]:
+	check(wheel.cabins.size() == seats and not wheel.rim.is_empty(), "Incomplete Circuit Wheel")
+	for t in [period * .25, period, period * .25, 0.]:
 		scenery.present(t)
 		for pod in wheel.cabins:
 			var distance: float = pod.position.length()
 			check(pod.basis == Basis.IDENTITY, "Cabin tilted")
-			if t == 180.:
-				check(distance > 32.8 and distance < 33.8, "Wheel radius or period")
+			if t == period * .25:
+				check(absf(distance - radius * sqrt(2.)) < .1, "Wheel radius or period")
 			else:
 				check(distance < .0001, "Cabin drift on seek")
+
+
+func check_suzuka(race, scenery):
+	var road = race.road
+	check(road.main_size == 5772 and road.line.size() == 6541, "Suzuka lap or pit missing")
+	check_wheel(scenery, 36, 720., 23.53)
 	# The same plan coordinate can be on either deck, even after a seek.
 	var point: Vector3 = road.line[2505].lerp(road.line[4864], .5)
 	var fix: Dictionary = road.session_point(point)

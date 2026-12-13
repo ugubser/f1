@@ -78,14 +78,14 @@ def prepare(source):
         coast = coast.union(pool)
     shp.prepare(coast)
     ponds = crossing = None
-    if key in ("Suzuka", "Barcelona", "Spielberg", "Silverstone"):
+    valley = key in ("Spielberg", "Spa")
+    if key in ("Suzuka", "Barcelona", "Spielberg", "Silverstone", "Spa"):
         from relief import Ponds, terraces
 
-        # At Spielberg the timing line lies above much of the valley. Do
-        # not lift its lakes to the level of the grid.
+        # Keep shorelines below the timing datum on mountain circuits.
         def shore(p):
             h = elevation(p) - datum
-            return h if key == "Spielberg" else np.maximum(0.1, h)
+            return h if valley else np.maximum(0.1, h)
 
         ponds = Ponds(coast, shore)
         if key == "Suzuka":
@@ -103,6 +103,12 @@ def prepare(source):
         from silverstone_survey import airfield, margins, pit_road
 
         service = pit_road(line, data["pit"])
+        apron = cKDTree(service[:, :2])
+
+    if key == "Spa":
+        import spa_survey
+
+        service = spa_survey.pit_road(line, data["pit"], extra)
         apron = cKDTree(service[:, :2])
 
     def terrain(points, *, smoothing=True):
@@ -250,13 +256,17 @@ def prepare(source):
                     (5401, 5653, -1, 34, 3.74, 21),
                 ],
             )
-        if key in ("Barcelona", "Spielberg", "Silverstone") and smoothing:
+        if key == "Spa":
+            h = spa_survey.terrain(points, line, d, i, elevation(points) - datum)
+        if key in ("Barcelona", "Spielberg", "Silverstone", "Spa") and smoothing:
             from relief import blend_benches
 
             blend_benches(points, d, h, lambda grid: terrain(grid, smoothing=False)[0])
-        if key == "Silverstone":
-            # Cut the lane after bank smoothing. Otherwise the higher
-            # track at Abbey lifts the ground through the exit ramp.
+        if key == "Spa":
+            spa_survey.paddock(points, h, service)
+        if key in ("Silverstone", "Spa"):
+            # Cut the lane after bank smoothing so the higher track at
+            # Abbey or La Source cannot lift the ground through pit exit.
             distance, station = apron.query(points)
             shelf = service[station, 2] - 0.51
             h = np.minimum(h, shelf + np.maximum(distance - 9, 0) * 0.37)
@@ -281,7 +291,7 @@ def prepare(source):
         return np.mgrid[x - pad : X + pad : step, y - pad : Y + pad : step].reshape(2, -1).T
 
     # A triangle across the edge of a wide gravel trap can hide a barrier.
-    radius = {"Barcelona": 54, "Spielberg": 127, "Silverstone": 112}.get(key, 39)
+    radius = {"Barcelona": 54, "Spielberg": 127, "Silverstone": 112, "Spa": 97}.get(key, 39)
     near = grid(max(radius + 1, 55), 4)
     near = near[tree.query(near)[0] < radius]
     edges = [
@@ -293,6 +303,8 @@ def prepare(source):
         cover = GroundCover(extra, line, coast)
         if key == "Silverstone":
             airfield(cover, line, service, extra)
+        if key == "Spa":
+            spa_survey.infield(cover, line, extra, service)
         if key == "Spielberg":
             # Follow the individual course outlines from the Driving Center.
             # Cut its broad skid pad into the same mesh as the practice lanes.
@@ -358,6 +370,11 @@ def prepare(source):
     if key == "Silverstone":
         result["margins"] = margins(line, extra)
         result["woodland"] = cover.woodland(line, seed=2, reach=700, spacing=9.4)
+    if key == "Spa":
+        result["margins"] = spa_survey.margins(line, extra)
+        trees = np.asarray(cover.woodland(line, seed=7, near=272, reach=1030, spacing=8.45)).reshape(-1, 2)
+        result["woodland"] = trees[~shp.contains_xy(coast, *trees.T)].tolist()
+        result["endurance"] = extra["endurance"]
     if "pit" in data:
         lane = data["pit"]
         if key == "Shanghai":
@@ -396,7 +413,7 @@ def prepare(source):
             if len(lane) != 417 or np.linalg.norm(np.array(lane[256][:2]) - [-63.88, 76.25]) > 0.1:
                 raise ValueError("Recheck the Barcelona service road")
             lane = [line[4241].tolist(), line[4247].tolist(), *lane[7:254], *lane[261:-1], line[504].tolist()]
-        if key in ("Spielberg", "Silverstone"):
+        if key in ("Spielberg", "Silverstone", "Spa"):
             result["pit"] = service.tolist()
         else:
             result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami", "Montreal", "Barcelona"))
@@ -416,7 +433,7 @@ def prepare(source):
         poly = shp.Polygon(np.reshape(f, (-1, 2))).buffer(0)
         if poly.geom_type != "Polygon" or poly.area < 32 or poly.distance(center) < 10:
             continue
-        if key == "Spielberg" and shp.intersects(coast, poly):
+        if valley and shp.intersects(coast, poly):
             continue
         poly = shp.orient_polygons(poly, exterior_cw=True)
         pts = np.array(poly.exterior.coords)[:-1]
@@ -427,7 +444,7 @@ def prepare(source):
     if extra:
         pts = cover.planting(extra, pts)
     h, d, i = terrain(pts)
-    dry = ~shp.contains_xy(coast, *pts.T) if key == "Spielberg" else h >= 0
+    dry = ~shp.contains_xy(coast, *pts.T) if valley else h >= 0
     result["trees"] = np.c_[pts, h][(d > 14) & dry].round(2).tolist()
     if extra and "water" in extra:
         result["shores"] = extra["water"]

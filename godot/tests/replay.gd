@@ -397,7 +397,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
@@ -424,6 +424,14 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 9574:
+				if number in [16, 11]:
+					var side: float = motion.sample(number, race.time).lateral
+					check(side > 2.5 if number == 16 else side < -2.5, "Reversed Spa front row")
+				check(
+					opening <= 82 or finish - 91 <= opening and opening < finish,
+					"Outside the La Source grid"
+				)
 			elif key == 9558:
 				if number in [10, 11]:
 					check(opening >= finish, "Silverstone pit starters on the grid")

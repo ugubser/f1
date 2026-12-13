@@ -36,6 +36,7 @@ func run():
 		check(calendar.tour_id(["--tour", label]) == 9539, "Missing Barcelona alias")
 	check(calendar.tour_id(["--tour", "Spielberg"]) == 9550, "Wrong Austrian circuit")
 	check(calendar.tour_id(["--tour", "Silverstone"]) == 9558, "Wrong British circuit")
+	check(calendar.tour_id(["--tour", "Spa-Francorchamps"]) == 9574, "Wrong Belgian circuit")
 	check(calendar.tour_id([]) == viewer.Venues.MONACO, "Wrong default tour")
 	check(calendar.tour_id(["--tour", "Shanghai"]) == 9673, "Wrong default survey")
 	check(calendar.tour_id(["--tour", "Shanghai2026"]) == 11245, "Wrong second survey")
