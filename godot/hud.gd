@@ -28,12 +28,19 @@ func setup(viewer):
 	super.setup(viewer)
 	add_child(menu)
 	menu.setup(viewer)
+	rebuild_course()
+
+
+func rebuild_course():
+	course.clear()
 	for i in range(0, view.path.size(), 9):
 		course.append(map_point(view.path[i]))
 	course.append(course[0])
 
 
 func map_point(point: Vector3) -> Vector2:
+	if view.vegas:
+		return (Vector2(point.x, point.z) - Vector2(-519, -753)) * 0.037
 	return (Vector2(point.x, point.z) - Vector2(-113, 294)).rotated(1.04) * 0.082
 
 
@@ -70,8 +77,9 @@ func draw_tour():
 			[p, p + Vector2(11, -24), p + Vector2(19, -24), p + Vector2(8, 0)],
 			RED if i < 2 else Color.WHITE
 		)
-	label(Vector2(99, 63), "MONACO", 22, Color.WHITE, true)
-	label(Vector2(210, 62), "’24", 17, MUTED)
+	button("venue", Rect2(28, 26, 230, 58))
+	label(Vector2(97, 63), "LAS VEGAS" if view.vegas else "MONACO", 19, Color.WHITE, true)
+	label(Vector2(215, 62), "⇄ Z", 15, MUTED)
 	box(Rect2(w - 260, 26, 232, 48), PANEL)
 	button("quality", Rect2(w - 255, 31, 173, 38))
 	label(Vector2(w - 240, 56), view.PROFILES[view.profile], 15, Color.WHITE, true)
@@ -161,8 +169,11 @@ func draw_help():
 	box(Rect2(p, Vector2(458, 606)), PANEL, 14)
 	label(p + Vector2(24, 38), "Camera controls", 20, Color.WHITE, true)
 	for i in ROWS.size():
-		label(p + Vector2(24, 78 + i * 33), ROWS[i][0], 15, Color.WHITE, true)
-		label(p + Vector2(164, 78 + i * 33), ROWS[i][1], 15, MUTED)
+		var row: Array = ROWS[i]
+		if i == 2 and (view.vegas or not view.race.api.active):
+			row = ["Z", "Switch circuit in offline tour"]
+		label(p + Vector2(24, 78 + i * 33), row[0], 15, Color.WHITE, true)
+		label(p + Vector2(164, 78 + i * 33), row[1], 15, MUTED)
 	label(p + Vector2(24, 585), "OpenF1   ·   Map © OpenStreetMap contributors", 13, MUTED)
 
 

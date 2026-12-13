@@ -71,7 +71,7 @@ func run():
 		var side := (b - a).cross(Vector3.UP).normalized()
 		for tire in [-0.83, 0.83]:
 			var center: Vector3 = a.lerp(b, 0.5) + side * tire + Vector3.UP * 0.392
-			var gap: float = race.ferrari.surface_distance(center, Vector3.DOWN)
+			var gap: float = race.vehicle.surface_distance(center, Vector3.DOWN)
 			if gap < 0.2 or gap > 0.55:
 				misses += 1
 	check(misses == 0, "Missing road contact at %d wheel samples" % misses)
@@ -354,6 +354,40 @@ func run():
 		"Missing Monaco in picker"
 	)
 	check(api.view_path == id, "Catalog interrupted replay")
+	viewer.open_session(9644)
+	await wait_for_state(200000)
+	check(viewer.vegas and race.native and motion.state.session.key == 9644, "Vegas scene")
+	check(race.shown == 20 and motion.cars.size() == 20, "Missing cars on the Vegas grid")
+	check(race.models.has(30) and race.models.has(43), "Missing replacement drivers")
+	check(not screens.fixed[1], "Restored Monaco camera at Vegas")
+	check(not viewer.scenery.enabled, "Lost motion preference")
+	var grid_hits := 0
+	for n in race.models:
+		var car = race.models[n]
+		var station: int = race.projections[car].station
+		if car.visible and (station < 150 or (station > 5850 and station < 6155)):
+			grid_hits += 1
+	# Number 43 has an off-grid location in the historical opening samples.
+	check(grid_hits == 19, "Misaligned grid: %d cars on start straight" % grid_hits)
+	check(race.markers[43].distance_to(Vector2(1603, 14326)) < 1., "Unexpected source position")
+	check(race.projections[race.models[43]].station == 2367, "Moved 43 to the grid")
+	viewer.act("driver/43")
+	await wait_for_state()
+	check(race.target == 43, "Wrong Williams driver")
+	var vegas_start: float = motion.state.playback.start
+	await api.command({"action": "seek", "time": vegas_start + 60000})
+	await wait_for_state()
+	var williams = race.models[43]
+	var at: int = race.projections[williams].station
+	check(williams.visible and at > 1200 and at < 4800, "Wrong road projection")
+	check(
+		williams.get_node("RearL/RearL").material_override.get_shader_parameter("spin") != 0.,
+		"Static rear wheel"
+	)
+	viewer.act("broadcast")
+	await process_frame
+	await process_frame
+	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
 	viewer.open_session(9590)
 	await wait_for_state(200000)
 	check(
@@ -416,5 +450,5 @@ func run():
 	check(not viewer.race.api.active, "Auto-connected on launch")
 	check(not viewer.scenery.enabled and screens.presets[2] == 8, "Missing scenery preferences")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(preferences))
-	print("Native Monaco replay checks finished, failures = ", failures)
+	print("Native replay checks finished, failures = ", failures)
 	quit(1 if failures else 0)

@@ -1,10 +1,19 @@
-# F1 Replay in Godot · 0.5.9
+# F1 Replay in Godot · 0.6.3
 
-The viewer starts offline above Fairmont. Choose **Sessions** to browse completed races by season and circuit. The API supplies the list from 2023 through the current year. Monte Carlo 2024 opens the native Monaco scene. Other races and live timing use their own 2D map and standings. A map needs a reference lap from that session. The offline circuit tour lasts about 137 seconds at 1×.
+The viewer starts offline above Fairmont. Choose **Sessions** to browse completed races by season and circuit. The API supplies the list from 2023 through the current year. Monaco and Las Vegas 2024 open native 3D scenes. Other races and live timing use their own 2D map and standings. A map needs a reference lap from that session. At 1× the offline tours last about 137 seconds in Monaco and 256 seconds in Las Vegas.
+
+### Review Las Vegas in G6.3
+
+1. Press **Z** or click the circuit name to leave Monaco for Las Vegas. **1** opens the Sphere, **2** Paris, **3** the Strip, **4** the High Roller, **5** Bellagio and **6** the aerial view. Press **I** repeatedly for five closer views including the pit lane. **N** freezes scenery motion.
+2. Select **High** in settings to see screen-space reflections. Press **Space** to follow the road, then scrub to the Sphere at about 1:20 or Paris at 3:10. Pause and rewind to check the LED patterns, fountains and wheel cabins.
+3. Press **B** to open Las Vegas 2024. At about 0:30 compare an onboard and a broadcast camera near the Sphere. At 1:16 inspect the cars under the lights on the Strip. Press **U** to toggle the active pane’s trackside camera. **B** returns to the offline tour. You can also open either race directly from **Sessions**.
+4. Each circuit remembers its own fixed camera positions. Layout, driver selection, camera mode and quality are shared. A missing driver falls back to the leader. **0**, **F**, **Y** and the Fairmont profile are specific to Monaco.
+
+The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit centreline uses controls fitted to stop traces. The [Blender study and reference videos](../blender/studies/README.md) and [Bellagio grandstand reference](https://www.fox5vegas.com/2022/11/10/grandstands-be-built-lake-bellagio-f1s-las-vegas-grand-prix/) informed the landmarks and trackside decks. The skyline outside the study, building details, lighting, fountains and animated displays are artistic approximations. No footage or photo textures were copied. The 92 camera mounts cover the road and pit lane. No. 43 appears away from the grid in the opening OpenF1 samples. The viewer preserves that position.
 
 ### Review the whole Monaco lap in G5.9
 
-1. Open **P** and check for **0.5.9**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.6.3**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 59 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -22,13 +31,13 @@ The original close-up study covers the hairpin. Hotel room layouts, the garden, 
 
 The native viewer shares the study's kerb, palm, plants, hotel guests, marshals and surface scans. [Sources and licences](../blender/monaco/study/README.md#sources) cover the Poly Haven and Mint assets. The tree uses nine intersecting slices of its canopy, while smaller plants and people use simplified meshes. The renderer uses the existing daylight environment and real-time shadows.
 
-Both Ferraris use the study's articulated geometry with separate paint and current tyre compounds. Steering uses local curvature. Wheel phase comes from the projected road distance with an inside/outside correction. Contact height follows the 7,896 exported road triangles on the circuit and pit lane. A wheel beyond the mesh falls back to the fitted road plane. The wheel animation and flattened contact patch are estimates. These details never change the recorded position, lateral hints, or camera target.
+All ten teams share the study’s articulated wheel assemblies and use separate paint and current tyre compounds. Steering uses local curvature. Wheel phase comes from the projected road distance with an inside/outside correction. Contact height follows the 7,896 Monaco or 13,660 Las Vegas road triangles on the circuit and pit lane. A wheel beyond the mesh falls back to the fitted road plane. The wheel animation and flattened contact patch are estimates. These details never change the recorded position, lateral hints, or camera target.
 
 ### See the scenery move
 
 Choose **Scenery** on the offline screen to cycle through the Fairmont flags (**7**), Port Hercule moorings (**8**) and Tabac grandstand (**9**), followed by the five new close-ups. The fixed viewpoints and free camera have ambient motion as soon as you open them. The palms at Fairmont (**1**) are a good place to see the wind. Toggle motion with **N** or **Settings → Scenery motion**. The preference defaults to on and is saved locally.
 
-During the circuit tour the animation follows the tour timeline. During Monaco replay it follows the server-timed position buffer across all cameras, including at high playback speeds. Pause, change viewpoints or seek back to check that the same timestamp gives the same scenery. Flags, trees, spectators, water and boats are illustrative. They carry no information about the actual race, wind, marshal signals or spectator reactions.
+During the circuit tour the animation follows the tour timeline. During race replay it follows the server-timed position buffer across all cameras, including at high playback speeds. Pause, change viewpoints or seek back to check that the same timestamp gives the same scenery. Flags, trees, spectators, water and boats are illustrative. They carry no information about the actual race, wind, marshal signals or spectator reactions.
 
 ### Try four cameras
 
@@ -60,15 +69,16 @@ To use the local Node server, start it as described in the [project README](../R
 | Control | Action |
 | --- | --- |
 | O / P | Sessions / Settings, including version, server status, GPU, graphics and frame timing |
-| B | Open Monaco 2024 or return to the offline tour |
+| Z | Switch offline circuit |
+| B | Open the current circuit’s 2024 race or return to its offline tour |
 | V / Tab | Cycle layouts / select next pane |
 | X / M | Expand selected pane / toggle map and standings |
 | F11 | Toggle application full screen |
 | Left or right arrow | Previous or next driver by classification in the race, previous or next viewpoint in the tour |
 | C, or click the camera badge | Chase, onboard and overhead. Returns to chase from a fixed or free view |
 | 0 | Pause at the trackside Ferrari portrait, 42 seconds into Monaco 2024 |
-| U | Toggle broadcast coverage in the active Monaco replay pane |
-| I | Cycle all eight scenery close-ups |
+| U | Toggle broadcast coverage in the active 3D replay pane |
+| I | Cycle scenery close-ups for this circuit |
 | Y | Cue the Fairmont pan at 0:40, then press Space |
 | F | Pause at Fairmont, 44.5 seconds into the replay |
 | J / K | Seek back or forward five race seconds |
@@ -86,7 +96,7 @@ To use the local Node server, start it as described in the [project README](../R
 
 In race mode, moving the camera leaves playback running. Seeking pauses the API clock. The minimap shows recorded positions, with a white ring around the selected car. Each pane’s speed and gear refer to its assigned driver, including in a fixed view. Telemetry is held only within the API freshness limits. Stale cars turn grey. Missing samples and long gaps hide cars. The follow camera holds its last view if the selected car disappears.
 
-The viewer maps the session’s horizontal coordinates into the same local frame as the Blender survey. Height and heading come from the nearest main road or pit lane segment. Optional estimated offsets apply only to the 3D models and the cameras following them. Recorded points are approximate. Nearby cars can still overlap and buildings or the tunnel roof can obstruct a camera. The cars use the project’s original 2024 designs. For numbers 16 and 55 the native viewer adds a shared detailed SF-24 mesh, individual 4096 × 2048 paint maps and separate surface finishes. Some sponsor marks and race-specific trim remain approximate.
+The viewer maps the session’s horizontal coordinates into the same local frame as the Blender survey. Height and heading come from the nearest main road or pit lane segment. Optional estimated offsets apply only to the 3D models and the cameras following them. Recorded points are approximate. Nearby cars can still overlap and buildings or the tunnel roof can obstruct a camera. The cars use the project’s original 2024 designs. Each team has a shared detailed body, individual 4096 × 2048 paint maps, helmet colors and separate surface finishes. The two 2024 fields include 22 driver designs. Lawson and Colapinto take the seats of Ricciardo and Sargeant at Las Vegas. The models share suspension and aerodynamic details. The artwork represents season designs with approximate sponsor marks, helmet patterns and event trim.
 
 ## What to review
 
@@ -109,7 +119,10 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G5.7 · Whole circuit | Scanned surfaces, barriers, planting, marshals and wheel contact through the pit lane. |
 | G5.8 · Landmarks | Square, climb and descent, Portier, tunnel, harbour, pool, restaurant, start and garages. |
 | G5.9 · Presentation | Animated guests, coordinated wind, moorings, gallery lighting, five added viewpoints and broadcast cuts. Ready for Mac visual review. |
-| G6 · Las Vegas | Validate the same asset pipeline at night. |
+| G6 · Shared build | Reuse planting and fencing tools, road export, district baking and sightline checks. |
+| G6.1 · Strip | Review Paris, Bellagio, hospitality decks, marquees and floodlights. |
+| G6.2 · Full race | Drive the whole lap and pit lane with the 2024 field and 92 broadcast shots. |
+| G6.3 · Night presentation | Check LED ribbons, marquees, gondolas, fountains, body reflections and articulated cars on both circuits. |
 | G7 · Browser companion | Verify synchronized control of a shared replay view from the browser. |
 | G8 · Remaining tracks | Expand after the performance and alignment checks pass. |
 
@@ -145,9 +158,28 @@ Commit the packed scenes and metadata together. Keep the intermediate triangle s
 
 Run `godot --path godot --script tests/scenery.gd` with a graphics driver to check rendered pixels at identical, changed and rewound animation times, and with motion disabled. The test also renders the same four cameras with both settings and reports draw calls and frame times. The short sample is a regression check. Use the ten-second in-app profile on your own GPU to judge playback performance.
 
+### Rebuild Las Vegas
+
+Use the [city study prerequisites](../blender/studies/README.md#rebuilding). The survey saves the inverse fit used to project both recorded axes. Keep the intermediate files in a fresh working directory. The packed art runs without Blender or an API connection.
+
+```sh
+work=$(mktemp -d)
+node blender/studies/survey.mjs LasVegas
+python3 blender/studies/land.py
+blender -b --factory-startup --python-exit-code 1 -P blender/studies/build.py -- --native-base "$work" LasVegas
+blender -b "$work/native.blend" --python-exit-code 1 -P blender/monaco/validate.py
+blender -b "$work/native.blend" --python-exit-code 1 -P godot/tools/extract.py -- "$work"
+blender -b "$work/native.blend" --python-exit-code 1 -P godot/tools/director.py -- "$work"
+cp "$work/vegas.json" "$work/road.json" "$work/shots.json" godot/art/vegas/
+godot --headless --editor --path godot --import
+godot --path godot --script tools/bake.gd -- "$work/vegas.bin" vegas
+godot --path godot --script tests/vegas.gd -- "$work"
+godot --path godot --script tests/scenery.gd
+```
+
 ## Test replay and rebuild the cars
 
-Run these from the repository root. The integration test starts a disposable loopback server, uses cached or newly fetched Monaco and Monza data, exercises a test-only live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
+Run these from the repository root. The integration test starts a disposable loopback server, uses cached or newly fetched Monaco, Las Vegas and Monza data, exercises a test-only live feed, and closes all views. It never contacts the live account or a deployed API. Set `GODOT` to the editor executable for the Node test if it is outside your path.
 
 ```sh
 godot --headless --path godot --script tests/motion.gd
@@ -157,7 +189,7 @@ npm test
 
 The motion suite checks epoch invalidation, clock synchronization, interpolation, boundary corrections, telemetry freshness and gaps. Integration checks compare REST locations with streamed samples at four timestamps, exercise camera and driver changes, advance the clock at 1×, 10× and 60×, then reconnect with a fresh ticket. They check four separate telemetry streams on one clock, camera preferences across restart, map-only session switching and explicit live connection behaviour.
 
-The original 10 shared team meshes and 20 individual paint maps are checked in. The viewer uses the articulated SF24 parts for Ferrari. Rebuild the study and native art above after changing the Ferrari mesh. To refresh after editing the web model, install the canvas tool in a temporary directory and run the two offline converters.
+The ten team meshes and 22 individual paint maps are checked in. The viewer uses the SF24 wheel and guard resources across the grid. The Ferrari chassis comes from the Cycles study. The converter detaches the same wheel groups from the other nine chassis. Rebuild the study and native art above after changing the Ferrari mesh. To refresh after editing the web model, install the canvas tool in a temporary directory and run the two offline converters.
 
 ```sh
 work=$(mktemp -d)

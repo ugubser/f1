@@ -598,6 +598,8 @@ def wheel(c, r, u, n, rim):
         for k in [-1, 1]:
             rod(c + v * j * 3, c + v * j * 17 + u * k * 22 - Z * (c.z + 1), 1.25, plaster, 10, 2.42)
     rod(c - v * 10, c + v * 10, r * 0.064, steel, 24)
+    if native:
+        flush("High Roller base")
     for k in range(n * 3):
         a = k * 2 * pi / (n * 3)
         b = (k + 1) * 2 * pi / (n * 3)
@@ -608,11 +610,17 @@ def wheel(c, r, u, n, rim):
                 rod(c + v * j * 6.5, q(a, j * 2), 0.069, steel, 4)
         rod(q(a, 0, 0.957), q(b, 0, 0.957), 0.31, steel)
         if k % 3 == 0:
+            if native:
+                flush("WheelRim")
             p = q(a)
             rod(p - v * 5, p + v * 5, 2.13, glass, 12)
             for j in (-4.8, -2.5, 0, 2.5, 4.8):
                 rod(p + v * j, p + v * (j + 0.25), 2.23, rim if abs(j) > 4 else white, 12)
             box(p - Z * 1.58, 3.24, 10, 0.38, pearl, u)
+            if native:
+                flush("WheelPod")
+    if native:
+        flush("WheelRim")
 
 
 def windows(a, b, H, floor=3.6, stripe=None):
@@ -651,6 +659,24 @@ def tower(c, w, d, h, wall, u=X, trim=None):
             rod(a, a + Z * h, 0.39, trim, 5)
     box(c + Z * h, w + 0.9, d + 0.9, 1.3, trim or plaster, u)
     box(c + Z * (h + 2), w * 0.72, d * 0.68, 3.4, wall, u)
+
+
+native_dir = Path(sys.argv[-2]) if sys.argv[-3:-2] == ["--native-base"] else None
+native = native_dir is not None
+if native:
+    assert lv
+    sys.path[:0] = [str(root), str(root.parent)]
+    import vegas, circuit
+    site = sys.modules[__name__]
+    pit, pit_tree = vegas.lane(site)
+    scene["venue"] = "vegas"
+    survey = json.loads((out / "survey.json").read_text())
+    scene["offset"] = survey["offset"]
+    scene["fit"] = survey["fit"]
+
+
+def pit_open(i, side):
+    return native and side < 0 and (5920 < i < 5985 or 247 < i < 390)
 
 
 group("01   /   Terrain and streets")
@@ -782,6 +808,8 @@ def barrier(i):
 for i in range(0, N, 2):
     j = i + 2
     for side in [-1, 1]:
+        if pit_open(i, side):
+            continue
         a = at(i, side * width(i))
         b = at(j, side * width(j))
         u = unit(b - a)
@@ -795,7 +823,7 @@ for i in range(0, N, 2):
             for z in [1.52, 2.47, 3.8, 4.4]:
                 k = Z * z + (left(u) * side * 0.58 if z > 4 else V())
                 rod(c + k, q + k, 0.022, steel, 4)
-            for k in range(1, 12):
+            for k in range(1, 1 if native else 12):
                 p = c.lerp(q, k / 12)
                 panel(p + Z * 1.18, p + u * 0.015 + Z * 1.18, 2.65, iron)
         if i % 16 == 0 and (at(i + 3) + at(i - 3) - 2 * at(i)).length < 0.24:
@@ -809,6 +837,8 @@ for i in range(0, N, 2):
     if i % 480 == 478:
         flush("Wall and mesh   •   " + str(i))
 flush("Wall and mesh")
+if native:
+    circuit.catch_fence(site, 7.70, pit_open, (1.18, 3.85, 4.41, 0.58))
 for i in [44] + [t - 86 for t in turns if t > 320 and t % 3 != 2]:
     u = heading(i)
     for s in [-1, 1]:
@@ -820,6 +850,8 @@ if night:
     for i in range(0, N, 24):
         u = heading(i)
         for s in [-1, 1]:
+            if pit_open(i, s):
+                continue
             p = at(i, s * (width(i) + 0.92), -0.34)
             rod(p, p + Z * 10, 0.148, steel, 7, 0.083)
             q = at(i, s * (width(i) - 1.5), 9.43)
@@ -910,8 +942,8 @@ def avenues(intervals):
 
 
 group("07   /   Paddock and spectators")
-side = -1 if sg else 1
-for t in [-108, -65, -22, 21, 64, 107]:
+side = -1 if sg or native else 1
+for t in [] if native else [-108, -65, -22, 21, 64, 107]:
     a, b = at(t + 21, side * 19), at(t - 21, side * 19)
     if side < 0:
         a, b = b, a
@@ -1684,6 +1716,8 @@ if lv:
     # A second row of lower storefronts screens the bases of the resorts.
     for i in range(4410, 4820, 22):
         for side in [-1, 1]:
+            if native and side == 1 and 4460 < i < 4750:
+                continue
             p = at(i, side * 22, -0.42)
             u = heading(i) * (-side)
             for k in [-1, 0, 1]:
@@ -1726,7 +1760,7 @@ if night:
             continue
         for j in range(0, len(points), 4):
             x, y, z, d = points[j]
-            if d < 19 or z < -0.74:
+            if d < 19 or z < -0.74 or (native and pit_tree.find((x, -y, 0))[2] < 6):
                 continue
             p = pt(x, y, z)
             rod(p, p + Z * 5.7, 0.084, iron, 4)
@@ -1838,6 +1872,12 @@ if lv:
         rod(a + Z * 0.63, b + Z * 0.63, 0.22, pearl)
     flush("Pit canopy")
     views[4] = ("Bellagio", pt(-952, -127, 135), pt(-1223, -330, 65), 26)
+if native:
+    vegas.apron(site)
+    vegas.strip(site)
+    vegas.plazas(site)
+    vegas.seat_plants(site)
+
 group("11   /   Atmosphere")
 if night:
     world = bpy.data.worlds.new("City sky")
@@ -1949,4 +1989,4 @@ bpy.data.texts.load(str(root.parents[1] / "public/credits.html"), internal=True)
 if (root / "README.md").exists():
     bpy.data.texts.load(str(root / "README.md"), internal=True)
 bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=str(out / (key + ".blend")), compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(native_dir / "native.blend" if native else out / (key + ".blend")), compress=True)

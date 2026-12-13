@@ -4,6 +4,7 @@ const NAMES := ["Single", "Split", "Trio", "Grid", "Focus"]
 const COUNTS := [1, 2, 3, 4, 4]
 const MODES := ["chase", "onboard", "birdseye"]
 const TITLES := {"chase": "Chase", "onboard": "Onboard", "birdseye": "Overhead"}
+var venue := 9523
 var layout := 0
 var active := 0
 var enlarged := false
@@ -50,13 +51,26 @@ func setup(tour: Camera3D, preferences: String, preset_count: int):
 		var mode = config.get_value(key, "mode", modes[i])
 		if mode in MODES:
 			modes[i] = mode
+	switch_venue(venue, tour, preset_count)
+
+
+func view_key(i: int) -> String:
+	return str(i) if venue == 9523 else "%d/%d" % [venue, i]
+
+
+func switch_venue(id: int, tour: Camera3D, preset_count: int):
+	venue = id
+	for i in 4:
+		var cam := cameras[i]
+		cam.attributes = null
+		var key := view_key(i)
 		presets[i] = clampi(config.get_value(key, "preset", 0), 0, preset_count - 1)
 		var pose = config.get_value(key, "pose", tour.transform)
 		fixed[i] = config.get_value(key, "fixed", false)
 		cam.transform = pose if pose is Transform3D and pose.is_finite() else tour.transform
 		cam.fov = clampf(config.get_value(key, "fov", tour.fov), 1, 175)
 		cam.near = config.get_value(key, "near", tour.near)
-		radii[i] = clampf(config.get_value(key, "radius", radii[i]), 0.4, 2600)
+		radii[i] = clampf(config.get_value(key, "radius", 40.7), 0.4, 2600)
 
 
 func remember():
@@ -69,6 +83,7 @@ func remember():
 		var key := str(i)
 		config.set_value(key, "driver", drivers[i])
 		config.set_value(key, "mode", modes[i])
+		key = view_key(i)
 		config.set_value(key, "preset", presets[i])
 		config.set_value(key, "fixed", fixed[i])
 		if fixed[i]:

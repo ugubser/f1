@@ -11,7 +11,7 @@ var headings := PackedFloat64Array()
 var lap_size := 0
 
 
-func _init(road):
+func _init(road, directory: String):
 	lap_size = road.main_size
 	var distance := 0.0
 	var angle := 0.0
@@ -24,7 +24,7 @@ func _init(road):
 			angle += road.tangent(i - 1).signed_angle_to(road.tangent(i), Vector3.UP)
 		stations.append(distance)
 		headings.append(angle)
-	var faces = JSON.parse_string(FileAccess.get_file_as_string("res://art/road.json"))
+	var faces = JSON.parse_string(FileAccess.get_file_as_string(directory + "road.json"))
 	for points in faces:
 		var triangle := PackedVector3Array()
 		var bounds := AABB()
@@ -32,6 +32,11 @@ func _init(road):
 			var v := Vector3(p[0], p[1], p[2])
 			bounds = AABB(v, Vector3.ZERO) if triangle.is_empty() else bounds.expand(v)
 			triangle.append(v)
+		# An edge can round out of both adjacent triangles at kilometre-scale
+		# coordinates. Overlap their borders by a few millimetres in-plane.
+		var centroid := (triangle[0] + triangle[1] + triangle[2]) / 3.0
+		for i in 3:
+			triangle[i] += (triangle[i] - centroid) * 0.0006
 		bounds = bounds.grow(0.5)
 		for x in range(floori(bounds.position.x / TILE), floori(bounds.end.x / TILE) + 1):
 			for z in range(floori(bounds.position.z / TILE), floori(bounds.end.z / TILE) + 1):
@@ -39,7 +44,8 @@ func _init(road):
 
 
 func attach(car: MeshInstance3D):
-	car.mesh = preload("res://art/cars/SF24Chassis.res")
+	if car.mesh == null:
+		car.mesh = preload("res://art/cars/SF24Chassis.res")
 	var wheels := []
 	for key in ["FrontL", "FrontR", "RearL", "RearR"]:
 		var front: bool = key.begins_with("Front")

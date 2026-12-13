@@ -14,6 +14,7 @@ for (const [name, id, session_key, driver, number] of [
   ['Miami', 151, '9507', 81, 43],
   ['Baku', 144, '9598', 4, 42],
 ]) {
+  if (process.argv[2] && process.argv[2] !== name) continue;
   const {default: data} = await import('../../public/circuits/' + id + '.js');
   const laps = await history.load('laps', {session_key});
   const rows = await history.load('location', {session_key, driver_number: String(driver)});
@@ -31,6 +32,6 @@ for (const [name, id, session_key, driver, number] of [
   const buildings = data.buildings.filter(([height, p]) => !replacedBuilding(id, height, p));
   const out = new URL('output/' + name + '/', import.meta.url);
   mkdirSync(out, {recursive: true});
-  writeFileSync(new URL('survey.json', out), JSON.stringify({...data, buildings, line}));
+  writeFileSync(new URL('survey.json', out), JSON.stringify({...data, buildings, line, offset: [x, z], fit: [a, b]}));
   console.log(name, n, buildings.length, data.water.length, data.trees.length/2);
 }

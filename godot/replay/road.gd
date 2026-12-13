@@ -1,9 +1,11 @@
 extends RefCounted
-## Inverse of blender/monaco/survey.mjs for session 9523. World axes are east/up/south.
+## Inverse of the venue survey fit. Defaults to Monaco 2024. World axes are east/up/south.
 const OFFSET := Vector2(-276.44495836, 205.17138711)
 const FIT := Vector2(0.99738807945, 0.02733033445)
 const CELL := 16.0
 var line := PackedVector3Array()
+var offset := OFFSET
+var fit := FIT
 var cells := {}
 var main_size := 0
 
@@ -14,7 +16,10 @@ class RoadSample:
 	var weight: float
 
 
-func _init(tour: PackedVector3Array, pit: Array):
+func _init(tour: PackedVector3Array, pit: Array, survey := {}):
+	if survey.has("fit"):
+		fit = Vector2(survey.fit[0], survey.fit[1])
+		offset = Vector2(survey.offset[0], survey.offset[1])
 	main_size = tour.size()
 	for p in tour:
 		line.append(p - Vector3.UP * 1.42)
@@ -33,8 +38,8 @@ func cell_at(p: Vector3) -> Vector2i:
 
 
 func world(xy: Vector2) -> Vector3:
-	var uv := xy * Vector2(0.1, -0.1) - OFFSET
-	return Vector3(uv.dot(FIT), 0, FIT.cross(uv)) / FIT.length_squared()
+	var uv := xy * Vector2(0.1, -0.1) - offset
+	return Vector3(uv.dot(fit), 0, fit.cross(uv)) / fit.length_squared()
 
 
 func shift(i: int, amount: int) -> int:

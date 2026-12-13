@@ -58,7 +58,37 @@ FINISH = {
 }
 
 
+def night_finish(name, material):
+    if name == "Landform":
+        return 1.0
+    if name.startswith("Exosphere") and (
+        material.startswith("Spectrum") or material == "Pearl"
+    ):
+        return 0.7
+    if name.startswith("Fountain pool") and material != "Water":
+        return 0.8
+    if name.startswith("Video walls") and material == "Indigo":
+        return 0.9
+    if material.startswith("Suite"):
+        return 0.4
+    if material.startswith(("Midnight glass", "Glazing")):
+        return 0.3
+    if material.startswith("Spectrum") or material in (
+        "Champagne",
+        "Magenta",
+        "Ice",
+        "Coral",
+        "Indigo",
+        "Pearl",
+        "Sodium",
+    ):
+        return 0.5
+    return {"Aggregate": 0.1, "Water": 0.2, "Fluorescent": 0.6}.get(material, 0)
+
+
 def bake():
+    venue = scene.get("venue", "monaco")
+    vegas = venue == "vegas"
     contact = []
     meshes = defaultdict(list)
     cameras = []
@@ -87,16 +117,19 @@ def bake():
         convert([c.evaluate(i) for c in curves])
         for i in range(145, scene.frame_end + 1)
     ]
-    assert len(cams) == 6 and len(path) == 3277
+    assert len(cams) == 6 and len(path) == (6155 if vegas else 3277)
     landmarks = sorted(
         (m.frame - 145, m.name) for m in scene.timeline_markers if m.frame > 145
     )
     pit = np.array(scene["pit_line"]).reshape(-1, 3).round(4).tolist()
     metadata = {"cameras": cams, "path": path, "landmarks": landmarks, "pit": pit}
-    (dest / "monaco.json").write_text(
+    if vegas:
+        metadata["offset"] = list(scene["offset"])
+        metadata["fit"] = list(scene["fit"])
+    (dest / (venue + ".json")).write_text(
         json.dumps(metadata, separators=(",", ":")) + "\n"
     )
-    with (dest / "monaco.bin").open("wb") as f:
+    with (dest / (venue + ".bin")).open("wb") as f:
         for key, objects in meshes.items():
             obj = objects[0]
             evaluated = obj.evaluated_get(deps)
@@ -117,6 +150,8 @@ def bake():
                     if mat.name == "Sodium"
                     else 0
                 )
+                if vegas:
+                    kind = night_finish(obj.name, mat.name)
                 palette.append([*np.maximum(0, color) ** (1 / 2.2), kind])
             rgba = np.array(palette, dtype="<f4")[mid]
             pos = field(m.vertices, "co", 3, "<f4") @ axes.T
@@ -147,14 +182,23 @@ def bake():
                 motion = field(m.attributes["motion"].data, "vector", 2, "<f4")
                 assert len(motion) == len(pos) and np.isfinite(motion).all()
 
-            if water or repeated or kind == "Fans" or obj.get("distant_crowd"):
+            if (
+                water
+                or repeated
+                or obj.name.startswith("Wheel")
+                or kind == "Fans"
+                or obj.get("distant_crowd")
+            ):
                 cells = np.zeros((len(points), 2), dtype=int)
             else:
-                cells = np.floor(centers[:, [0, 2]] / 110).astype(int)
+                span = 580 if obj.name == "Distant city lights" else 110
+                cells = np.floor(centers[:, [0, 2]] / span).astype(int)
                 if obj.type == "FONT":
                     cells += 1000
             # Store the rendered triangulation, including the separate pit apron.
-            road = obj.name.startswith(("Boulevard", "Pit lane", "Grid   •"))
+            road = obj.name.startswith(
+                ("Boulevard", "Pit lane", "Road   •", "Grid and tyre marks", "Grid   •")
+            )
             if road:
                 ids = [i for i, m in enumerate(m.materials) if m.name == "Aggregate"]
                 contact.extend(
@@ -163,7 +207,8 @@ def bake():
             fence = obj.name.startswith("Mesh fence")
             # Retain the same cell boundaries for all finishes.
             if not (
-                water
+                vegas
+                or water
                 or repeated
                 or kind
                 or obj.get("distant_crowd")
@@ -219,6 +264,10 @@ def bake():
                 label = (
                     "Fence"
                     if fence
+                    else obj.name.split(".")[0]
+                    if vegas and obj.name.startswith("Wheel")
+                    else "Boulevard"
+                    if vegas and road
                     else "Crown"
                     if obj.name.startswith("Phoenix ·")
                     else "Sea"

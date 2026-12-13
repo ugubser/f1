@@ -5,7 +5,9 @@ uniform sampler2D decals : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 compound : source_color = vec3(0.08);
 uniform bool stale = false;
 
-uniform bool sf24 = false;
+uniform vec3 helmet : source_color;
+uniform bool night = false;
+varying vec3 world;
 uniform vec3 hub = vec3(0.0);
 uniform bool rolling = false;
 uniform float spin = 0.0;
@@ -22,6 +24,7 @@ void vertex() {
 		VERTEX.y = max(VERTEX.y, -0.348);
 	}
 	local = VERTEX + hub;
+	world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
 }
 
 void fragment() {
@@ -31,20 +34,27 @@ void fragment() {
 	float aa = clamp(fwidth(radius), 0.6, 10.0);
 	float ring = 1.0 - smoothstep(4.0 - aa, 4.0 + aa, abs(radius - 228.0));
 	paint = mix(paint, compound, ring) * COLOR.rgb;
-	if (sf24 && COLOR.a < 0.75) {
+	if (COLOR.a < 0.75) {
 		paint = COLOR.a < 0.25 ? COLOR.rgb : compound;
 	}
 	ALBEDO = stale ? mix(paint, vec3(0.28), 0.68) : paint;
 	ROUGHNESS = 0.46;
 	SPECULAR = 0.28;
-	if (sf24 && !stale) {
+	if (!stale) {
 		float axle = local.x > 0.0 ? 1.74 : -1.83;
 		float wheel = length(local.xy - vec2(axle, 0.36));
 		float width = abs(local.z);
 		bool tyre = width > (axle > 0.0 ? 0.67 : 0.59) && wheel < 0.364 && wheel > 0.241;
 		bool visor = local.x > -0.175 && local.x < 0.094 && local.y > 0.71 && local.y < 0.84 && width < 0.17;
+		bool crown = length((local - vec3(-0.105, 0.746, 0.0)) / vec3(0.168, 0.181, 0.162)) < 1.066 && local.y > 0.78;
 		float near_detail = 1.0 - smoothstep(0.002, 0.014, length(fwidth(local)));
-		if (tyre) {
+		if (rolling && wheel < .24 && width > .9965) {
+			// Neutral centre-lock hardware over the team-specific wheel disc.
+			ALBEDO = mix(vec3(.013,.014,.019), vec3(.29), step(.066,wheel)*step(wheel,.077));
+			if (wheel > .207 && wheel < .217) ALBEDO = helmet * .4;
+			METALLIC = .55;
+			ROUGHNESS = .32;
+		} else if (tyre) {
 			float fibres = sin(width * 1182.0 + sin(local.x * 48.0) * 1.8);
 			float wear = smoothstep(0.315, 0.357, wheel);
 			ALBEDO *= 0.8 + wear * (0.54 + 0.26 * fibres * near_detail);
@@ -54,6 +64,14 @@ void fragment() {
 			ALBEDO = vec3(0.024, 0.051, 0.096);
 			METALLIC = 0.74;
 			ROUGHNESS = 0.11;
+		} else if (crown) {
+			float az = atan(local.z, local.x + 0.105);
+			float h = local.y + 0.017*cos(2.0*az) + 0.012*sin(az);
+			float ribbon = smoothstep(0.006,0.009,abs(h-0.87));
+			ALBEDO = mix(vec3(0.93), mix(helmet,paint,0.14), ribbon);
+			if (abs(h-0.843)<0.004 || abs(sin(az))<0.09) ALBEDO = vec3(0.016);
+			CLEARCOAT = 0.85;
+			ROUGHNESS = 0.16;
 		} else if (width > 0.997 || (local.x < -2.15 && abs(local.y - 0.5) < 0.095 && width < 0.1)) {
 			METALLIC = 0.79;
 			ROUGHNESS = 0.26;
@@ -68,6 +86,17 @@ void fragment() {
 			SPECULAR = 0.42;
 			CLEARCOAT = 0.54;
 			CLEARCOAT_ROUGHNESS = 0.19;
+		}
+		if (night && !tyre && !rolling) {
+			// Reflected truss streaks and coloured rooftop light on the lacquer.
+			vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW,NORMAL),0.)).xyz;
+			float height = max(r.y,0.08);
+			vec2 hit = world.xz + r.xz * 8.6 / height;
+			float bank = pow(max(0.,cos(dot(hit,vec2(.058,.262)))),48.);
+			float strip = smoothstep(760.,1000.,-world.x);
+			vec3 tint = mix(vec3(.06,.35,1.),vec3(1.,.095,.28),.5+.5*sin(hit.y*.11));
+			EMISSION += (0.065+0.81*pow(1.0-max(0.,dot(VIEW,NORMAL)),3.)) *
+				(bank * vec3(.84,.92,1.) * height + strip*tint*.076*(1.-height));
 		}
 		AO = mix(0.54, 1.0, smoothstep(0.03, 0.33, local.y));
 	}

@@ -1,4 +1,4 @@
-// Additional SF-24 bodywork in car-local metres. Share one opaque draw for both entries.
+// Shared 2024 bodywork in car-local metres. Share one opaque draw for both entries.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {MeshBatch} from '../../public/mesh-batch.js';
@@ -6,14 +6,14 @@ import {panels} from '../../public/livery.js';
 
 const graphite = 0x24242b,
   carbon = 0x13141a,
-  titanium = 0x898989,
-  red = 0xdc0922;
+  titanium = 0x898989;
 const tau = Math.PI * 2;
 
-export function sf24(base) {
+export function detailedBody(base, spec) {
+  const accent = spec.base;
   const b = new MeshBatch(T, 2048, 1024, [1950, 252]);
   const tube = (points, r, color) => {
-    const curve = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
+    const curve = new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)));
     b.append(new T.TubeGeometry(curve, 18, r, 6), color);
   };
   for (const s of [-1, 1]) {
@@ -22,7 +22,7 @@ export function sf24(base) {
       for (const [r, width, colour] of [
         [0.238, 0.005, graphite],
         [0.224, 0.003, titanium],
-        [0.212, 0.005, red],
+        [0.212, 0.005, accent],
         [0.143, 0.004, carbon],
         [0.075, 0.004, graphite],
       ]) {
@@ -63,7 +63,7 @@ export function sf24(base) {
           0.084 + 0.042 * i + 0.049 * Math.sin(tau * u) ** 2 - 0.011 * Math.sin(v * Math.PI),
           s * 0.978 * u,
         ],
-        i === 1 ? red : graphite
+        i === 1 ? accent : graphite
       );
     }
     for (const t of [0.36, 0.65, 0.87]) {
@@ -118,7 +118,7 @@ export function sf24(base) {
         [0.45, 0.579, s * 0.347],
       ],
       0.015,
-      red
+      accent
     );
     tube(
       [
@@ -129,12 +129,12 @@ export function sf24(base) {
       0.012,
       carbon
     );
-    b.rod([0.413, 0.613, s * 0.769], [0.39, 0.723, s * 0.712], 0.009, red);
+    b.rod([0.413, 0.613, s * 0.769], [0.39, 0.723, s * 0.712], 0.009, accent);
     b.rod([0.395, 0.789, s * 0.53], [0.395, 0.789, s * 0.759], 0.009, carbon);
     // Brow, visor pivots and the driver camera.
     b.rod([-0.07, 0.767, s * 0.157], [-0.07, 0.767, s * 0.17], 0.022, titanium, 12);
     b.rod([-0.52, 1.18, s * 0.14], [-0.52, 1.18, s * 0.153], 0.026, graphite, 12);
-    b.rod([-0.36, 0.88, s * 0.25], [-0.279, 0.687, s * 0.3], 0.038, red);
+    b.rod([-0.36, 0.88, s * 0.25], [-0.279, 0.687, s * 0.3], 0.038, accent);
     tube(
       [
         [-0.19, 0.85, s * 0.137],
@@ -143,11 +143,12 @@ export function sf24(base) {
         [0.071, 0.84, 0],
       ],
       0.012,
-      red
+      accent
     );
     // Wing supports, endplate edge lights and beam wing.
     b.rod([-2.743, 0.952, s * 0.504], [-2.663, 0.631, s * 0.473], 0.013, graphite);
-    for (let i = 0; i < 7; i++) b.box([-2.754 + i * 0.005, 0.93 - i * 0.021, s * 0.505], [0.011, 0.015, 0.017], 0xba1419);
+    for (let i = 0; i < 7; i++)
+      b.box([-2.754 + i * 0.005, 0.93 - i * 0.021, s * 0.505], [0.011, 0.015, 0.017], 0xba1419);
     b.surface(20, 4, (u, v) => [-2.26 - 0.33 * v, 0.39 + 0.12 * v + 0.057 * u ** 4, s * (0.135 + 0.325 * u)], graphite);
   }
   b.rod([-2.44, 0.796, 0], [-2.575, 1.028, 0], 0.021, graphite);
@@ -160,7 +161,95 @@ export function sf24(base) {
       new T.TorusGeometry(0.086, 0.006, 7, 32).rotateY(Math.PI / 2).translate(-2.39 + i * 0.032, 0.502, 0),
       i === 0 ? titanium : graphite
     );
-  // At Monaco the rear face also carries the twin HP discs.
+  // Ferrari receives this trim from the original Cycles study.
+  if (spec.id !== 'ferrari') {
+    const dome = (a, h, r) => [
+      -0.105 + 0.168 * r * Math.cos(a) * Math.cos(h),
+      0.746 + 0.181 * r * Math.sin(h),
+      0.162 * r * Math.sin(a) * Math.cos(h),
+    ];
+    b.surface(72, 26, (u, v) => dome(tau * u, 0.08 + 1.49 * v, 1.023), accent);
+    for (const [h, w, color] of [
+      [0.45, 0.042, carbon],
+      [0.496, 0.069, 0xffffff],
+      [0.572, 0.172, spec.stripe],
+      [0.759, 0.044, 0xffffff],
+      [0.827, 0.024, carbon],
+    ]) {
+      b.surface(72, 4, (u, v) => dome(tau * u, h + w * v + 0.087 * Math.cos(tau * u), 1.037), color);
+    }
+    for (const a of [0, Math.PI])
+      b.surface(8, 24, (u, v) => dome(a + (u - 0.5) * 0.58, 0.82 + 0.75 * v, 1.048), 0xffffff);
+    b.surface(
+      56,
+      16,
+      (u, v) => [
+        -0.049 + 0.146 * Math.cos((u - 0.5) * 3.45) * Math.cos(v * 1.42 - 0.61),
+        0.771 + 0.09 * Math.sin(v * 1.42 - 0.61),
+        0.165 * Math.sin((u - 0.5) * 3.45) * Math.cos(v * 1.42 - 0.61),
+      ],
+      0x111322
+    );
+    b.surface(
+      48,
+      12,
+      (u, v) => {
+        const contour = x => Math.sign(x) * Math.abs(x) ** 0.66 * Math.cos((v * Math.PI) / 2) ** 0.47;
+        return [
+          2.751 + 0.024 * Math.sin((v * Math.PI) / 2),
+          0.129 + 0.066 * contour(Math.cos(tau * u)),
+          0.067 * contour(Math.sin(tau * u)),
+        ];
+      },
+      accent
+    );
+    for (const side of [-1, 1]) {
+      tube(
+        [
+          [0.86, 0.622, 0.15 * side],
+          [0.805, 0.665, 0.155 * side],
+          [0.75, 0.665, 0.151 * side],
+        ],
+        0.005,
+        carbon
+      );
+      tube(
+        [
+          [0.604, 0.573, 0.319 * side],
+          [0.94, 0.556, 0.287 * side],
+          [1.34, 0.5, 0.224 * side],
+          [1.83, 0.406, 0.172 * side],
+          [2.37, 0.293, 0.122 * side],
+        ],
+        0.003,
+        carbon
+      );
+      tube(
+        [
+          [-0.43, 1.098, side * 0.012],
+          [-0.686, 1.1, side * 0.012],
+          [-0.98, 1.018, side * 0.012],
+          [-1.35, 0.918, side * 0.012],
+          [-1.78, 0.813, side * 0.012],
+          [-2.12, 0.732, side * 0.012],
+        ],
+        0.007,
+        side > 0 ? spec.stripe : spec.second
+      );
+      for (let j = 0; j < 4; j++)
+        tube(
+          Array.from({length: 25}, (_, i) => [
+            2.765 - 0.137 * j - 0.087 * (i / 24) ** 2,
+            0.084 + 0.042 * j + 0.049 * Math.sin((tau * i) / 24) ** 2,
+            (side * 0.978 * i) / 24,
+          ]),
+          0.0045,
+          carbon
+        );
+      for (let j = 0; j < 7; j++)
+        b.rod([0.077 - j * 0.193, 0.13, 0.874 * side], [0.077 - j * 0.193, 0.136, 0.874 * side], 0.008, titanium);
+    }
+  }
   b.surface(
     32,
     3,

@@ -75,5 +75,20 @@ func run():
 	var off := await measure(false)
 	var on := await measure(true)
 	check(off > 0 and on == off, "Animation changed draw count")
+	screens.suspend()
+	root.disable_3d = false
+	viewer.act("venue")
+	for i in [0, 1, 3, 4]:
+		viewer.select_view(i)
+		for j in 4:
+			await frame(0.)
+		var title: String = viewer.presets[i].title
+		var still := await frame(.5)
+		check(still == await frame(.5), title + " kept moving on pause")
+		check(still != await frame(9.), title + " has no animation")
+		check(still == await frame(.5), title + " failed rewind")
+		viewer.scenery.set_enabled(false)
+		check(still == await frame(10.), title + " motion toggle")
+		viewer.scenery.set_enabled(true)
 	print("Scenery checks completed, failures = ", failures)
 	quit(1 if failures else 0)

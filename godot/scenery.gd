@@ -13,6 +13,7 @@ const DETAILS := [
 	["La Rascasse", Vector3(-347, 13, 782), Vector3(-330, 4.9, 759), 72.],
 	["Pit lane", Vector3(-407, 7.6, 642), Vector3(-421, 4, 594), 58.]
 ]
+var attraction: RefCounted
 var enabled := true
 var seconds := -1.0
 var ambient := 0.0
@@ -68,6 +69,8 @@ func present(t: float):
 	if not enabled or t < 0.0 or t == seconds:
 		return
 	seconds = t
+	if attraction:
+		attraction.present(t)
 	for leaf in leaves + guests:
 		leaf.set_shader_parameter("scene_seconds", seconds)
 	for mat in materials:
@@ -85,12 +88,14 @@ func gallery(view):
 		light.light_energy = 1.17 if i < 165 else 1.48
 		light.omni_range = 8.6
 		light.omni_attenuation = 0.84
-		view.add_child(light)
+		view.lights.add_child(light)
 	for cam in view.screens.cameras + [view.tour_camera]:
 		cam.attributes = CameraAttributesPractical.new()
 
 
 func expose(cam: Camera3D):
+	if tunnel.is_empty():
+		return
 	var weight := 0.0
 	var best := INF
 	var along := 0.0

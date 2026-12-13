@@ -10,7 +10,8 @@ import bpy
 from mathutils import Vector
 
 folder = Path(sys.argv[-1])
-survey = json.loads((folder / "monaco.json").read_text())
+venue = bpy.context.scene.get("venue", "monaco")
+survey = json.loads((folder / (venue + ".json")).read_text())
 scene = bpy.context.scene
 graph = bpy.context.evaluated_depsgraph_get()
 up = Vector((0, 0, 1))
@@ -43,8 +44,8 @@ def direct(path, offset, width):
             if end <= best:
                 break
             anchor = min(len(road) - 1, start + int((end - start) * 0.8))
-            tunnel = offset > 0 and 1440 <= anchor <= 1830
-            edge = 4.63 if offset else 1.91
+            tunnel = venue == "monaco" and offset > 0 and 1440 <= anchor <= 1830
+            edge = (6.75 if venue == "vegas" else 4.63) if offset else 1.91
             for dx, height in [
                 (side * edge, 3.74),
                 (-side * edge, 4.04),

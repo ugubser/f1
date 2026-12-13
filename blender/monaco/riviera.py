@@ -5,7 +5,7 @@ from math import atan2, cos, pi, sin
 from random import Random
 import json
 
-from mathutils.kdtree import KDTree
+from circuit import catch_fence, corridor
 
 
 class Riviera:
@@ -13,10 +13,7 @@ class Riviera:
         self.s = site
         self.rng = Random(590)
         self.extras = defaultdict(list)
-        self.road = KDTree(site.N)
-        for i, p in enumerate(site.line):
-            self.road.insert((p.x, p.y, 0), i)
-        self.road.balance()
+        self.road = corridor(site.line)
         self.canvas = [
             site.ivory,
             site.white,
@@ -144,15 +141,14 @@ class Riviera:
                     s.flush("Rail fixings")
         s.flush("Post fittings")
         # A woven, perforated material is applied over these ribbons in Godot.
-        for i in range(s.N):
-            if 1445 <= i < 1826 or 1110 < i < 1390:
-                continue
-            for side in [-1, 1]:
-                if side == 1 and (i > 3235 or i < 217 or 2886 < i < 2914):
-                    continue
-                s.strip(i, i + 1, side * 5.37, side * 5.37, 1.02, 3.34, s.iron)
-                s.strip(i, i + 1, side * 5.37, side * 4.97, 3.34, 3.78, s.iron)
-        s.flush("Mesh fence")
+        def opening(i, side):
+            return (
+                1445 <= i < 1826
+                or 1110 < i < 1390
+                or (side == 1 and (i > 3235 or i < 217 or 2886 < i < 2914))
+            )
+
+        catch_fence(s, 5.37, opening, (1.02, 3.34, 3.78, 0.4))
         for a, b, side in s.turns:
             if a == 1183:
                 continue

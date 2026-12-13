@@ -1408,7 +1408,7 @@ if native:
             ob.data.transform(ob.parent.matrix_local @ ob.matrix_local)
             ob.parent = None
             ob.matrix_basis.identity()
-    sys.path.insert(0, str(root))
+    sys.path[:0] = [str(root), str(root.parent)]
     from riviera import Riviera
     Riviera(sys.modules[__name__]).build(study_dir)
     bpy.ops.wm.save_as_mainfile(filepath=str(study_dir / "native.blend"), compress=True)

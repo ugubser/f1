@@ -1,5 +1,11 @@
 extends Node3D
 ## Offline tour, server-timed multiview replay and live timing.
+const Vegas = preload("res://vegas.gd")
+var world := WorldEnvironment.new()
+var city: Node3D
+var lights: Node3D
+var details: Array
+var vegas := false
 const Hud = preload("res://hud.gd")
 const RADII := [40.7, 54.2, 173.0, 20.0, 23.0, 1449.0]
 const SPEEDS := [0.5, 1.0, 2.0]
@@ -38,15 +44,50 @@ func vec(a: Array) -> Vector3:
 
 
 func _ready():
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/monaco.json"))
+	camera.far = 5500
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	add_child(camera)
+	add_child(world)
+	add_child(sun)
+	add_child(race)
+	race.setup()
+	get_tree().auto_accept_quit = false
+	load_city(race.MONACO)
+	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
+	get_window().title = (
+		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")
+	)
+	add_child(hud)
+	hud.setup(self)
+	get_viewport().size_changed.connect(apply_quality)
+	apply_quality()
+	Engine.max_fps = 60
+
+
+func load_city(id: int):
+	var initial := city == null
+	if not initial:
+		city.free()
+		lights.free()
+		path.clear()
+		presets.clear()
+		foliage.clear()
+		scenery = preload("res://scenery.gd").new()
+		camera = tour_camera
+		distance = 0
+	vegas = id == race.VEGAS
+	details = Vegas.DETAILS if vegas else scenery.DETAILS
+	var survey := "res://art/vegas/vegas.json" if vegas else "res://art/monaco.json"
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(survey))
+	var radii := Vegas.RADII if vegas else RADII
 	for i in data.cameras.size():
 		var source: Array = data.cameras[i]
 		var p: Array = source[1]
 		var pose := Transform3D(Basis(vec(p[0]), vec(p[1]), vec(p[2])).orthonormalized(), vec(p[3]))
 		presets.append(
-			{"title": source[0].substr(4), "pose": pose, "fov": source[2], "radius": RADII[i]}
+			{"title": source[0].substr(4), "pose": pose, "fov": source[2], "radius": radii[i]}
 		)
-	for detail in scenery.DETAILS:
+	for detail in details:
 		var eye: Vector3 = detail[1]
 		var pose := Transform3D(Basis.IDENTITY, eye).looking_at(detail[2])
 		presets.append(
@@ -60,11 +101,17 @@ func _ready():
 	landmarks = data.landmarks
 	for p in data.path:
 		path.append(vec(p))
-	var city := Node3D.new()
-	city.name = "MonteCarlo"
+	city = Node3D.new()
+	city.name = "LasVegas" if vegas else "MonteCarlo"
 	add_child(city)
-	for section in ["coast", "casino", "tunnel", "port", "pits", "props"]:
-		var district: Node3D = load("res://art/monaco/" + section + ".scn").instantiate()
+	lights = Node3D.new()
+	add_child(lights)
+	var directory := "res://art/vegas/" if vegas else "res://art/monaco/"
+	var sections := (
+		Vegas.SECTIONS if vegas else ["coast", "casino", "tunnel", "port", "pits", "props"]
+	)
+	for section in sections:
+		var district: Node3D = load(directory + section + ".scn").instantiate()
 		for child in district.get_children():
 			child.owner = null
 			child.reparent(city, false)
@@ -84,26 +131,22 @@ func _ready():
 			mesh.visibility_range_end = 95
 		elif mesh is MultiMeshInstance3D:
 			foliage.append(mesh)
+	env = Environment.new()
 	daylight()
-	camera.far = 5500
-	camera.keep_aspect = Camera3D.KEEP_WIDTH
-	add_child(camera)
-	add_child(race)
-	race.setup(path, data.pit)
-	get_tree().auto_accept_quit = false
+	race.configure(path, data, id)
 	select_view(0)
-	screens.setup(tour_camera, preferences, presets.size())
-	scenery.gallery(self)
-	scenery.setup(city, screens.config.get_value("viewer", "scenery", true))
-	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
-	get_window().title = (
-		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")
-	)
-	add_child(hud)
-	hud.setup(self)
-	get_viewport().size_changed.connect(apply_quality)
+	if initial:
+		screens.setup(tour_camera, preferences, presets.size())
+	else:
+		screens.switch_venue(id, tour_camera, presets.size())
+		hud.rebuild_course()
+	var animate: bool = screens.config.get_value("viewer", "scenery", true)
+	if vegas:
+		Vegas.setup(self, animate)
+	else:
+		scenery.gallery(self)
+		scenery.setup(city, animate)
 	apply_quality()
-	Engine.max_fps = 60
 
 
 func daylight():
@@ -129,10 +172,7 @@ func daylight():
 	env.fog_light_color = Color("bfd9f1")
 	env.fog_density = 0.00009
 	env.fog_sky_affect = 0.0
-	var world := WorldEnvironment.new()
 	world.environment = env
-	add_child(world)
-	add_child(sun)
 	sun.look_at(Vector3(-375, -555, 230))
 	sun.light_color = Color("fff3e6")
 	sun.light_energy = 1.45
@@ -277,6 +317,8 @@ func open_session(id: int):
 	playing = false
 	free = false
 	touring = false
+	if id in [race.MONACO, race.VEGAS] and race.circuit != id:
+		load_city(id)
 	get_viewport().disable_3d = id >= 0
 	if id >= 0:
 		race.start(id)
@@ -308,8 +350,12 @@ func act(action: String):
 	if action in ["sessions", "settings"]:
 		hud.menu.open(action)
 		return
+	if action == "venue":
+		if not race.api.active:
+			load_city(race.MONACO if vegas else race.VEGAS)
+		return
 	if action == "race":
-		open_session(-1 if race.api.active else 9523)
+		open_session(-1 if race.api.active else race.circuit)
 		return
 	if action == "details" and race.api.active and not race.native:
 		return
@@ -322,7 +368,7 @@ func act(action: String):
 			hud.queue_redraw()
 		return
 	if action in ["fairmont", "portrait", "profile_fairmont", "hairpin"]:
-		if not race.native or not race.api.loaded or race.api.busy:
+		if vegas or not race.native or not race.api.loaded or race.api.busy:
 			return
 		if action == "hairpin":
 			# Match lens 06 of the approved Blender study. Preserve pane assignments.
@@ -387,9 +433,7 @@ func act(action: String):
 			speed = (speed + 1) % SPEEDS.size()
 		"details":
 			var first := RADII.size()
-			select_view(
-				first if preset < first else first + (preset - first + 1) % scenery.DETAILS.size()
-			)
+			select_view(first if preset < first else first + (preset - first + 1) % details.size())
 		"scenery":
 			scenery.set_enabled(not scenery.enabled)
 			screens.config.set_value("viewer", "scenery", scenery.enabled)
@@ -465,6 +509,7 @@ func _unhandled_input(event):
 			KEY_N: "scenery",
 			KEY_T: "speed",
 			KEY_B: "race",
+			KEY_Z: "venue",
 			KEY_C: "camera",
 			KEY_L: "lines",
 			KEY_J: "back",

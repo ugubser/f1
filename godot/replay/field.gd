@@ -1,7 +1,35 @@
 extends Node3D
 const Road = preload("res://replay/road.gd")
-const Ferrari = preload("res://replay/ferrari.gd")
+const Vehicle = preload("res://replay/vehicle.gd")
 const PAINT = preload("res://art/cars/paint.gdshader")
+const MONACO := 9523
+const VEGAS := 9644
+const HELMETS := {
+	16: "ea102c",
+	55: "ffb817",
+	4: "e0fc24",
+	81: "ff9232",
+	44: "f4ea32",
+	63: "54b7ff",
+	1: "f7f3eb",
+	11: "e9ef40",
+	14: "1a90e6",
+	18: "26ad96",
+	2: "6187e5",
+	43: "80d8ff",
+	23: "ff6840",
+	10: "ee7ca3",
+	31: "e52238",
+	3: "ef9dcd",
+	30: "fa6884",
+	22: "eeeeff",
+	24: "8a52d3",
+	77: "82cdf8",
+	20: "e64238",
+	27: "caed28"
+}
+var circuit := MONACO
+var directory := "res://art/"
 const TEAMS := [
 	"16-55", "4-81", "44-63", "1-11", "14-18", "2-23", "10-31", "3-22", "24-77", "20-27"
 ]
@@ -19,7 +47,7 @@ var leader := 0
 var api := preload("res://replay/client.gd").new()
 var motion = api.motion
 var road: Road
-var ferrari: Ferrari
+var vehicle: Vehicle
 var models := {}
 var projections := {}
 var shots := PackedVector3Array()
@@ -43,20 +71,31 @@ var previous_sequence := -1
 var previous_window := -1
 
 
-func setup(path: PackedVector3Array, pit: Array):
-	road = Road.new(path, pit)
-	for shot in JSON.parse_string(FileAccess.get_file_as_string("res://art/shots.json")):
-		var eye := Vector3(shot[1], shot[2], shot[3])
-		for i in int(shot[0]):
-			shots.append(eye)
-	assert(shots.size() == road.line.size())
+func setup():
 	api.process_priority = -10
 	add_child(api)
 	add_child(screens)
 
 
+func configure(path: PackedVector3Array, survey: Dictionary, id: int):
+	circuit = id
+	directory = "res://art/vegas/" if id == VEGAS else "res://art/"
+	for car in models.values():
+		car.free()
+	models.clear()
+	projections.clear()
+	vehicle = null
+	shots.clear()
+	road = Road.new(path, survey.pit, survey)
+	for shot in JSON.parse_string(FileAccess.get_file_as_string(directory + "shots.json")):
+		var eye := Vector3(shot[1], shot[2], shot[3])
+		for i in int(shot[0]):
+			shots.append(eye)
+	assert(shots.size() == road.line.size())
+
+
 func build_models():
-	ferrari = Ferrari.new(road)
+	vehicle = Vehicle.new(road, directory)
 	var contact := PlaneMesh.new()
 	contact.size = Vector2(6.4, 2.8)
 	var shade := ShaderMaterial.new()
@@ -64,32 +103,33 @@ func build_models():
 	contact.material = shade
 	for pair in TEAMS:
 		var mesh = null if pair == "16-55" else load("res://art/cars/" + pair + ".res")
-		for number in pair.split("-"):
+		for seat in pair.split("-"):
+			var number := int(seat)
+			if circuit == VEGAS:
+				number = {2: 43, 3: 30}.get(number, number)
 			var car := MeshInstance3D.new()
 			car.mesh = mesh
 			car.visible = false
 			var paint := ShaderMaterial.new()
 			paint.shader = PAINT
-			paint.set_shader_parameter("sf24", pair == "16-55")
+			paint.set_shader_parameter("helmet", Color(HELMETS[number]))
+			paint.set_shader_parameter("night", circuit == VEGAS)
 			var shadow := MeshInstance3D.new()
 			shadow.mesh = contact
 			shadow.position.y = -0.007
 			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			shadow.visibility_range_end = 65
 			car.add_child(shadow)
-			paint.set_shader_parameter("decals", load("res://art/cars/" + number + ".png"))
+			paint.set_shader_parameter("decals", load("res://art/cars/" + str(number) + ".png"))
 			car.material_override = paint
-			if pair == "16-55":
-				ferrari.attach(car)
-				projections[car] = ferrari.projections[car]
-			else:
-				projections[car] = Road.RoadSample.new()
-			models[int(number)] = car
+			vehicle.attach(car)
+			projections[car] = vehicle.projections[car]
+			models[number] = car
 			add_child(car)
 
 
 func start(id := 9523):
-	native = id == 9523
+	native = id == circuit
 	first_load = id != 0
 	if native:
 		if models.is_empty():
@@ -316,8 +356,7 @@ func update_models(lateral: Dictionary):
 		var rubber: String = RUBBER.get(tire.compound if tire != null else "", "111319")
 		car.material_override.set_shader_parameter("compound", Color(rubber))
 		car.material_override.set_shader_parameter("stale", stale[n])
-		if ferrari.axles.has(car):
-			ferrari.present(car, road, Color(rubber), stale[n])
+		vehicle.present(car, road, Color(rubber), stale[n])
 
 
 # Fixed trackside mounts and a pan/zoom on the displayed car. No lookahead.

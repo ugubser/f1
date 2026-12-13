@@ -79,13 +79,14 @@ func _initialize():
 		quit(1)
 		return
 	var input := OS.get_cmdline_user_args()[0]
+	var vegas := OS.get_cmdline_user_args().has("vegas")
 	var root := Node3D.new()
-	root.name = "MonteCarlo"
+	root.name = "LasVegas" if vegas else "MonteCarlo"
 	var surface := ShaderMaterial.new()
 	surface.shader = load("res://art/architecture.gdshader")
 	var sea := ShaderMaterial.new()
 	sea.shader = load("res://art/water.gdshader")
-	for path in [input, input.get_base_dir().path_join("study.bin")]:
+	for path in [input] if vegas else [input, input.get_base_dir().path_join("study.bin")]:
 		var file := FileAccess.open(path, FileAccess.READ)
 		if not file:
 			push_error("Missing " + path)
@@ -128,27 +129,15 @@ func _initialize():
 				meta[3] if meta.size() > 3 else 0.0
 			)
 	print("Baking ", root.get_child_count(), " draws")
-	# Pair the two meshes by spatial centre, independent of Blender export order.
-	# Both ranges measure camera distance from the same bounding box.
-	var crowds := root.find_children("Fans*", "MeshInstance3D", false)
-	var seats := root.find_children("Seats*", "MeshInstance3D", false)
-	assert(crowds.size() == 8 and seats.size() == crowds.size())
-	for crowd in crowds:
-		var bounds: AABB = crowd.get_aabb().grow(0.8)
-		var matched := false
-		for seat in seats:
-			if seat.get_aabb().get_center().distance_to(bounds.get_center()) < 1.0:
-				seat.custom_aabb = bounds
-				crowd.custom_aabb = bounds
-				crowd.visibility_range_end = 85
-				seat.visibility_range_begin = 85
-				matched = true
-				break
-		assert(matched)
+	if not vegas:
+		pair_crowds(root)
 	# Partition spatial draws after pairing the two crowd meshes. A shared
 	# props scene keeps every MultiMesh based on a single copy of its geometry.
 	var sections := {}
-	for key in ["coast", "casino", "tunnel", "port", "pits", "props"]:
+	var names := ["coast", "casino", "tunnel", "port", "pits", "props"]
+	if vegas:
+		names = ["strip", "sphere", "paddock", "koval", "props"]
+	for key in names:
 		var part := Node3D.new()
 		part.name = key
 		sections[key] = part
@@ -157,6 +146,12 @@ func _initialize():
 		var key := "pits"
 		if object is MultiMeshInstance3D:
 			key = "props"
+		elif vegas:
+			key = (
+				"strip"
+				if center.x < -900
+				else "sphere" if center.z < -900 else "paddock" if center.z > -80 else "koval"
+			)
 		elif object.name.begins_with("Sea") or object.get_aabb().size.length() > 420:
 			key = "coast"
 		elif center.z < 125 and (center.y > 14 or center.z < -110):
@@ -178,9 +173,31 @@ func _initialize():
 		var err := packed.pack(sections[key])
 		if err == OK:
 			err = ResourceSaver.save(
-				packed, "res://art/monaco/" + key + ".scn", ResourceSaver.FLAG_COMPRESS
+				packed,
+				("res://art/vegas/" if vegas else "res://art/monaco/") + key + ".scn",
+				ResourceSaver.FLAG_COMPRESS
 			)
 		if err != OK:
 			result = err
 		sections[key].free()
 	quit(result)
+
+
+func pair_crowds(root: Node3D):
+	# Pair the two meshes by spatial centre, independent of Blender export order.
+	# Both ranges measure camera distance from the same bounding box.
+	var crowds := root.find_children("Fans*", "MeshInstance3D", false)
+	var seats := root.find_children("Seats*", "MeshInstance3D", false)
+	assert(crowds.size() == 8 and seats.size() == crowds.size())
+	for crowd in crowds:
+		var bounds: AABB = crowd.get_aabb().grow(0.8)
+		var matched := false
+		for seat in seats:
+			if seat.get_aabb().get_center().distance_to(bounds.get_center()) < 1.0:
+				seat.custom_aabb = bounds
+				crowd.custom_aabb = bounds
+				crowd.visibility_range_end = 85
+				seat.visibility_range_begin = 85
+				matched = true
+				break
+		assert(matched)
