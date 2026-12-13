@@ -80,7 +80,7 @@ func _initialize():
 		return
 	var input := OS.get_cmdline_user_args()[0]
 	var venue := input.get_file().get_basename()
-	if venue not in ["monaco", "vegas", "singapore", "miami", "baku"]:
+	if venue not in ["monaco", "vegas", "singapore", "miami", "baku", "melbourne"]:
 		push_error("Unknown venue " + venue)
 		quit(1)
 		return
@@ -90,6 +90,17 @@ func _initialize():
 	surface.shader = load("res://art/architecture.gdshader")
 	var sea := ShaderMaterial.new()
 	sea.shader = load("res://art/water.gdshader")
+	sea.set_shader_parameter("lake", venue == "melbourne")
+	var gum := ShaderMaterial.new()
+	gum.shader = load("res://art/trackside/gum.gdshader")
+	gum.set_shader_parameter("leaves", load("res://art/fairmont/canopy.png"))
+	var boards := ShaderMaterial.new()
+	boards.shader = load("res://art/trackside/boards.gdshader")
+	boards.set_shader_parameter("panels", load("res://art/trackside/boards.png"))
+	var turf := ShaderMaterial.new()
+	turf.shader = load("res://art/trackside/turf.gdshader")
+	turf.set_shader_parameter("grass", load("res://art/trackside/sparse_grass_diff_1k.jpg"))
+	turf.set_shader_parameter("grass_normal", load("res://art/trackside/sparse_grass_nor_gl_1k.jpg"))
 	for path in (
 		[input] if venue != "monaco" else [input, input.get_base_dir().path_join("study.bin")]
 	):
@@ -106,7 +117,13 @@ func _initialize():
 			var indices := read_array(file).to_int32_array()
 			var kind: String = meta[0]
 			var material: Material = sea if kind == "Sea" else surface
-			if kind.begins_with("Leaf_"):
+			if kind.begins_with("Gum_"):
+				material = gum
+			elif kind == "Boards":
+				material = boards
+			elif kind == "Turf":
+				material = turf
+			elif kind.begins_with("Leaf_"):
 				var leaves := ShaderMaterial.new()
 				leaves.shader = load("res://art/fairmont/leaves.gdshader")
 				leaves.set_shader_parameter("canopy", kind == "Leaf_canopy")
@@ -164,7 +181,8 @@ func _initialize():
 			var centers := {
 				"singapore": Vector2(-680, 120),
 				"baku": Vector2(-860, 320),
-				"miami": Vector2(0, 110)
+				"miami": Vector2(0, 110),
+				"melbourne": Vector2(150, -430)
 			}
 			var offset: Vector2 = Vector2(center.x, center.z) - centers[venue]
 			if absf(offset.x) > absf(offset.y):

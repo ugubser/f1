@@ -1,6 +1,11 @@
 """Interpolate the local terrain, coastline, building bases and street elevations."""
 
+import gzip
 import json
+import sys
+
+from reference import service_road, schedule
+from cover import GroundCover
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +17,13 @@ from scipy.spatial import cKDTree, Delaunay
 def prepare(source):
     key = source.parent.name
     data = json.loads(source.read_text())
+    extract = Path(__file__).parent / "maps" / (key + ".json.gz")
+    extra = None
+    if extract.is_file():
+        with gzip.open(extract) as f:
+            extra = json.load(f)
+        data["water"] = [extra["water"]]
+        data["roads"] = extra["roads"]
     line = np.array(data["line"])
     line[:, :2] = gaussian_filter1d(line[:, :2], 2.4, axis=0, mode="wrap")
     line[:, 2] = gaussian_filter1d(line[:, 2], 6, mode="wrap")
@@ -40,6 +52,10 @@ def prepare(source):
         d, i = tree.query(points)
         ref = line[i, 2]
         h = np.maximum(0.1, elevation(points) - datum)
+        if key == "Melbourne":
+            # Keep the infield at road level. Blend out to the 64 m DEM
+            # beyond the buildings and the temporary pit apron.
+            h = ref + (np.clip(h, 0, 18) - ref) * np.clip((d - 44) / 120, 0, 1)
         if key in ("Miami", "Singapore"):
             h = np.clip(h, 0, 2)
         if key == "Baku":
@@ -58,6 +74,8 @@ def prepare(source):
             water |= (y > 450) & (x > -960) & (x < -305) & (y < 890)
         if key == "Baku":
             water |= (y > np.maximum(360 - 0.42 * x, 210 - 0.64 * x)) & (x > -1430)
+        if key == "Melbourne":
+            water &= d > 9.4
         if key != "LasVegas":
             h = np.where(water, -3.5, h)
         return h, d, i
@@ -71,23 +89,53 @@ def prepare(source):
     near = grid(55, 4)
     near = near[tree.query(near)[0] < 39]
     edges = [
-        np.array(p.exterior.coords)
-        for p in shp.get_parts(shp.segmentize(coast, 4))
-        if p.geom_type == "Polygon"
+        np.array(p.exterior.coords) for p in shp.get_parts(shp.segmentize(coast, 4)) if p.geom_type == "Polygon"
     ]
-    xy = np.unique(np.vstack([near, grid(400, 17), grid(2100, 85), *edges]), axis=0)
+    if extra:
+        # Constrain both sides of the bank. A bare terrain grid produces
+        # triangular teeth when a long triangle cuts through the lake level.
+        cover = GroundCover(extra, line, coast)
+        edges = []
+        for buffer in (-1.2, 0, 1.6, 4.6):
+            outline = shp.segmentize(coast.buffer(buffer, quad_segs=3), 3.2)
+            for part in shp.get_parts(outline):
+                for ring in (part.exterior, *part.interiors):
+                    edges.append(np.array(ring.coords))
+    extent = 4200 if extra else 2100
+    samples = np.vstack([near, grid(400, 17), grid(extent, 85), *edges])
+    if extra:
+        xy, faces = cover.mesh(samples)
+    else:
+        xy = np.unique(samples.round(3), axis=0)
+        faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    faces = Delaunay(xy).simplices
+    if extra:
+        bank = coast.boundary
+        vicinity = (xy[:, 0] > -510) & (xy[:, 0] < 880) & (xy[:, 1] > -1270) & (xy[:, 1] < 415)
+        gap = shp.distance(shp.points(xy[vicinity]), bank)
+        wet = shp.contains_xy(coast, *xy[vicinity].T)
+        h[vicinity] = np.where(gap < 1.5, -0.92 + np.where(wet, -1, 1) * gap * 0.66, h[vicinity])
     field = np.where(d < 20, 0, np.where(d < 150, 1, 2))
+    if extra:
+        field = np.where(d < 35, 0, np.where(d < 400, 1, 2))
     result = dict(
         line=line.round(4).tolist(),
         ground=np.c_[xy, h].round(3).tolist(),
         faces=faces[:, ::-1].tolist(),
         field=field[faces].max(1).tolist(),
     )
+    if extra:
+        result["field"] = cover.apply(xy, faces, field[faces].max(1)).tolist()
+        result["surfaces"] = list(cover.regions)
+    if "pit" in data:
+        result["pit"] = service_road(data["pit"], line)
+        result["turns"] = schedule(source.parent, line, data)
     center = shp.LineString(line[:, :2])
     houses = []
-    for idx, (height, f) in enumerate(data["buildings"]):
+    shapes = (
+        extra["buildings"] if extra else ((idx, height, p) for idx, (height, p) in enumerate(data["buildings"]))
+    )
+    for idx, height, f in shapes:
         if key == "Miami" and idx in (0, 1):
             continue
         poly = shp.Polygon(np.reshape(f, (-1, 2))).buffer(0)
@@ -99,10 +147,15 @@ def prepare(source):
         houses.append([idx, round(float(np.median(h)), 2), height, round(float(d.min())), pts.tolist()])
     result["houses"] = houses
     pts = np.reshape(data["trees"], (-1, 2))
+    if extra:
+        pts = cover.planting(extra, pts)
     h, d, i = terrain(pts)
     result["trees"] = np.c_[pts, h][(d > 14) & (h >= 0)].round(2).tolist()
+    if extra:
+        result["shores"] = extra["water"]
+
     result["roads"] = []
-    for width, f in data["roads"]:
+    for width, f in [] if extra else data["roads"]:
         route = shp.segmentize(shp.LineString(np.reshape(f, (-1, 2))), 7)
         pts = np.array(route.coords)
         h, d, i = terrain(pts)
@@ -111,5 +164,10 @@ def prepare(source):
     print(key, len(houses), "buildings,", len(faces), "triangles")
 
 
-for src in Path(__file__).resolve().parent.glob("output/*/survey.json"):
-    prepare(src)
+if __name__ == "__main__":
+    output = Path(__file__).resolve().parent / "output"
+    if len(sys.argv) > 1:
+        prepare(output / sys.argv[1] / "survey.json")
+    else:
+        for src in output.glob("*/survey.json"):
+            prepare(src)

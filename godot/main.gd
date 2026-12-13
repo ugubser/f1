@@ -55,7 +55,7 @@ func _ready():
 	add_child(race)
 	race.setup()
 	get_tree().auto_accept_quit = false
-	load_city(race.MONACO)
+	load_city(calendar.tour_id(OS.get_cmdline_user_args()))
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
 		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")
@@ -92,7 +92,7 @@ func load_city(id: int, fallback: Dictionary = {}):
 	else:
 		data = calendar.survey(id) if fallback.is_empty() else fallback
 	var radii: Array = venue.radii
-	if study and id in [Venues.SINGAPORE, Venues.BAKU, Venues.MIAMI]:
+	if study and id in [Venues.SINGAPORE, Venues.BAKU, Venues.MIAMI, Venues.MELBOURNE]:
 		var mid := floori(data.pit.size() * .5)
 		details.append(
 			[
@@ -139,6 +139,8 @@ func load_city(id: int, fallback: Dictionary = {}):
 	fence.shader = preload("res://art/monaco/fence.gdshader")
 	var stone := preload("res://art/fairmont/stone.tres").duplicate()
 	stone.set_shader_parameter("tunnel", id == Venues.MONACO)
+	if id == Venues.MELBOURNE:
+		stone.set_shader_parameter("asphalt_gain", Vector3(.39, .41, .47))
 	for mesh in city.get_children():
 		if mesh.name.begins_with("Fence"):
 			mesh.material_override = fence
@@ -162,7 +164,7 @@ func load_city(id: int, fallback: Dictionary = {}):
 		calendar.viewpoints(self)
 	select_view(0)
 	if initial:
-		screens.setup(tour_camera, preferences, presets.size())
+		screens.setup(tour_camera, preferences, presets.size(), id)
 	else:
 		screens.switch_venue(id, tour_camera, presets.size())
 		hud.rebuild_course()
@@ -183,11 +185,23 @@ func load_city(id: int, fallback: Dictionary = {}):
 			sun.light_color = Color("ffe3bf")
 			env.fog_light_color = Color("dcd6cf")
 			env.fog_density = .000115
+		elif id == Venues.MELBOURNE:
+			var sky := ShaderMaterial.new()
+			sky.shader = preload("res://art/trackside/park.gdshader")
+			sky.set_shader_parameter("sky_map", load("res://art/trackside/je_gray_park_2k.hdr"))
+			sun.look_at(Vector3(600, -452, 340))
+			sky.set_shader_parameter("sun_direction", sun.global_basis.z)
+			env.sky.sky_material = sky
+			sun.light_color = Color("fff0d9")
+			sun.light_energy = 1.92
+			env.ambient_light_color = Color("d2e4ff")
+			env.ambient_light_energy = .49
+			env.fog_density = .000055
 		elif id == Venues.MIAMI:
 			sun.look_at(Vector3(-185, -530, -172))
 			sun.light_energy = 1.68
 			env.ambient_light_color = Color("cceaff")
-		scenery.setup(city, animate)
+		scenery.setup(city, animate, id == Venues.MELBOURNE)
 	apply_quality()
 
 
@@ -244,6 +258,8 @@ func apply_quality():
 		port.msaa_3d = samples
 		port.scaling_3d_scale = get_viewport().scaling_3d_scale
 	sun.directional_shadow_max_distance = [140, 70, 140, 260][profile]
+	if race.circuit == Venues.MELBOURNE and camera.position.y > 160 and profile != 1:
+		sun.directional_shadow_max_distance = maxf(400., camera.position.y * 2.28)
 	for instance in foliage:
 		instance.visibility_range_end = (
 			[380, 190, 380, 0][profile] if camera.position.y < 160 else 0

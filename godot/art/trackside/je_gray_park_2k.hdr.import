@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cgksihusgoenv"
-path="res://.godot/imported/9488.png-d596a7a90693925685dd1a1480c840fd.ctex"
+uid="uid://dr6yylwroy8uh"
+path="res://.godot/imported/je_gray_park_2k.hdr-a19a2271c2f40be48131a485632d6b88.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/calendar/9488.png"
-dest_files=["res://.godot/imported/9488.png-d596a7a90693925685dd1a1480c840fd.ctex"]
+source_file="res://art/trackside/je_gray_park_2k.hdr"
+dest_files=["res://.godot/imported/je_gray_park_2k.hdr-a19a2271c2f40be48131a485632d6b88.ctex"]
 
 [params]
 

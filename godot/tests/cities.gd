@@ -31,7 +31,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507]:
+	for key in [9606, 9598, 9507, 9488]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -57,10 +57,27 @@ func run():
 			)
 			var kinds := {}
 			for item in viewer.scenery.batches:
-				for kind in ["Flags", "Sea"]:
+				for kind in ["Flags", "Sea", "Fans"]:
 					if item.name.begins_with(kind):
 						kinds[kind] = true
 			check("Flags" in kinds and "Sea" in kinds, "Missing animation in " + name)
+			if key == 9488:
+				check("Fans" in kinds and not viewer.scenery.leaves.is_empty(), "Missing crowd or wind")
+				check(viewer.landmarks.size() == 14, "Missing Albert Park corners")
+				viewer.scenery.present(4.5)
+				var leaf: ShaderMaterial = viewer.scenery.leaves[0]
+				check(leaf.get_shader_parameter("scene_seconds") == 4.5, "Incorrect wind clock")
+				viewer.scenery.set_enabled(false)
+				check(not leaf.get_shader_parameter("moving"), "Gums kept moving")
+				viewer.scenery.set_enabled(true)
+				# KEEP_WIDTH matches the horizontal lens in the 16:9 Blender still.
+				var lens: Dictionary = viewer.presets[5]
+				var wide := tan(deg_to_rad(lens.fov) * .5)
+				for pt in viewer.path:
+					var local: Vector3 = lens.pose.affine_inverse() * pt
+					if absf(local.x) > -local.z * wide or absf(local.y) > -local.z * wide * .5625:
+						check(false, "Aerial camera crops the circuit")
+						break
 		var road = race.road
 		check(
 			road.line.size() > viewer.path.size() + 650 and race.shots.size() == road.line.size(),
@@ -76,11 +93,13 @@ func run():
 			viewer.seek(marker[0])
 			await capture(name + "-lap%d" % marker[0])
 		race.build_models()
-		check(race.models.size() == 20 and race.vehicle.axles.size() == 20, "Incomplete field")
+		var expected := 19 if key == 9488 else 20
+		check(race.models.size() == expected and race.vehicle.axles.size() == expected, "Incomplete field")
 		check(
 			(
 				race.models.has(50) == (key == 9598)
-				and race.models.has(43) == (key != 9507)
+				and race.models.has(43) == (key in [9606, 9598])
+				and race.models.has(2) == (key == 9507)
 				and race.models.has(3)
 			),
 			"Wrong roster"

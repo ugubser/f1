@@ -1,0 +1,340 @@
+// Original vector lettering and shapes. Never use pixels from race footage.
+// Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
+import melbourne from '../../public/circuits/10.js';
+import {createRequire} from 'node:module';
+import {writeFileSync} from 'node:fs';
+const {createCanvas} = createRequire(import.meta.url)('@napi-rs/canvas');
+const surface = createCanvas(2048, 4096);
+const c = surface.getContext('2d');
+const slots = {};
+const sans = 'Liberation Sans',
+  serif = 'Liberation Serif';
+const rect = (x, y, w, h, color) => {
+  c.fillStyle = color;
+  c.fillRect(x, y, w, h);
+};
+function tile(name, bg) {
+  const i = Object.keys(slots).length;
+  if (i >= 32 || slots[name]) throw new Error(name);
+  const x = (i % 2) * 1024,
+    y = (i >> 1) * 256;
+  slots[name] = [(x + 16) / 2048, (y + 12) / 4096, 992 / 2048, 232 / 4096];
+  c.setTransform(1, 0, 0, 1, x, y);
+  rect(0, 0, 1024, 256, bg);
+}
+function text(label, x, y, height, width, color, face = sans, style = 'bold') {
+  c.save();
+  c.fillStyle = color;
+  c.font = style + ' ' + height + 'px "' + face + '"';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.translate(x, y);
+  c.scale(width / c.measureText(label).width, 1);
+  c.fillText(label, 0, 0);
+  c.restore();
+}
+function polygon(points, color) {
+  c.beginPath();
+  for (const [x, y] of points) c.lineTo(x, y);
+  c.closePath();
+  c.fillStyle = color;
+  c.fill();
+}
+function disk(x, y, r, color) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.fill();
+}
+function star(x, y, r, color) {
+  polygon(
+    Array.from({length: 10}, (_, i) => {
+      const t = Math.PI * (0.2 * i - 0.5),
+        d = i % 2 ? r * 0.41 : r;
+      return [x + d * Math.cos(t), y + d * Math.sin(t)];
+    }),
+    color,
+  );
+}
+const watch = '#00603c',
+  gold = '#ffdb31',
+  red = '#da001c',
+  yellow = '#ffdf00',
+  snow = '#fffefd';
+tile('time', watch);
+for (let j = -2; j <= 2; j++) {
+  const x = 512 + j * 44,
+    y = 32 + j * j * 4;
+  polygon(
+    [
+      [x, y],
+      [515 + j * 24, 96],
+      [508 + j * 24, 96],
+    ],
+    gold,
+  );
+  disk(x, y, 7, gold);
+}
+rect(464, 90, 96, 7, gold);
+rect(470, 101, 84, 4, gold);
+text('ROLEX', 512, 170, 137, 578, gold, serif);
+tile('tyre', yellow);
+rect(144, 55, 683, 25, red);
+rect(144, 57, 47, 138, red);
+rect(145, 97, 110, 21, red);
+rect(205, 61, 48, 55, red);
+text('IRELLI', 548, 145, 149, 565, red);
+tile('energy', '#0089c6');
+const band = c.createLinearGradient(0, 0, 1024, 0);
+for (const [x, v] of [
+  [0, '#009dda'],
+  [0.45, '#0086cc'],
+  [0.96, '#75c430'],
+])
+  band.addColorStop(x, v);
+rect(0, 0, 1024, 256, band);
+text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
+tile('city', '#131641');
+for (const [x, y] of [
+  [99, 62],
+  [171, 62],
+]) {
+  polygon(
+    [
+      [x, y],
+      [x + 72, y + 61],
+      [x, y + 127],
+    ],
+    '#1c83db',
+  );
+  polygon(
+    [
+      [x, y],
+      [x + 36, y + 30],
+      [x, y + 70],
+    ],
+    '#24c9e6',
+  );
+}
+polygon(
+  [
+    [242, 62],
+    [172, 123],
+    [242, 189],
+  ],
+  '#6355d7',
+);
+text('MELBOURNE', 591, 127, 133, 671, snow);
+tile('computer', '#e20017');
+text('Lenovo', 512, 125, 194, 715, snow);
+tile('cloud', '#10276c');
+for (const [x, y, r] of [
+  [370, 142, 75],
+  [452, 104, 73],
+  [548, 94, 78],
+  [655, 136, 80],
+  [575, 169, 65],
+  [472, 170, 62],
+])
+  disk(x, y, r, '#00a8e5');
+text('salesforce', 516, 128, 91, 392, snow, sans, 'italic');
+tile('zero', '#00783a');
+star(155, 121, 104, snow);
+star(155, 121, 94, red);
+text('Heineken', 497, 120, 161, 514, snow, serif);
+rect(784, 54, 168, 145, '#004786');
+text('0.0', 868, 126, 116, 146, snow);
+tile('drive', '#00783a');
+text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
+text('NEVER DRINK', 512, 179, 108, 639, snow);
+tile('compute', '#151b27');
+text('aws', 501, 92, 191, 400, snow, sans, 'normal');
+c.beginPath();
+c.moveTo(293, 166);
+c.quadraticCurveTo(514, 249, 743, 163);
+c.quadraticCurveTo(525, 302, 293, 166);
+c.fillStyle = '#f9a41a';
+c.fill();
+polygon(
+  [
+    [693, 162],
+    [746, 150],
+    [744, 193],
+  ],
+  '#f9a41a',
+);
+tile('sea', '#091631');
+for (let i = 0; i < 8; i++) {
+  c.save();
+  c.translate(270, 128);
+  c.rotate((i * Math.PI) / 4);
+  polygon(
+    [
+      [-16, -43],
+      [0, -104],
+      [16, -43],
+    ],
+    snow,
+  );
+  c.restore();
+}
+disk(270, 128, 58, snow);
+disk(270, 128, 50, '#091631');
+text('MSC', 270, 125, 38, 89, snow, serif);
+text('MSC', 578, 98, 176, 392, snow, serif);
+text('C R U I S E S', 578, 196, 51, 390, snow, serif);
+tile('air', '#610c35');
+text('QATAR', 512, 96, 166, 618, snow, serif);
+text('A I R W A Y S', 512, 195, 55, 380, snow);
+tile('exchange', '#092552');
+polygon(
+  [
+    [173, 32],
+    [252, 79],
+    [252, 173],
+    [173, 220],
+    [94, 173],
+    [94, 79],
+  ],
+  snow,
+);
+polygon(
+  [
+    [173, 47],
+    [240, 86],
+    [240, 166],
+    [173, 204],
+    [106, 166],
+    [106, 86],
+  ],
+  '#092552',
+);
+polygon(
+  [
+    [133, 104],
+    [150, 80],
+    [201, 80],
+    [217, 104],
+  ],
+  snow,
+);
+polygon(
+  [
+    [145, 111],
+    [205, 111],
+    [192, 121],
+    [187, 161],
+    [174, 173],
+    [160, 161],
+    [158, 121],
+  ],
+  snow,
+);
+text('crypto.com', 582, 119, 156, 600, snow, sans, 'normal');
+tile('event', '#15161c');
+text('#AusGP', 512, 122, 191, 660, snow, sans, 'italic bold');
+tile('depot', '#ffcf00');
+text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
+for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
+tile('grandprix', '#131641');
+text('AUSTRALIAN', 512, 81, 109, 728, snow, sans, 'italic bold');
+text('GRAND PRIX', 512, 182, 106, 720, snow, sans, 'italic bold');
+tile('fifty', '#17181a');
+text('50', 512, 116, 245, 571, snow);
+tile('hundred', '#17181a');
+text('100', 512, 116, 245, 692, snow);
+tile('distance', '#17181a');
+text('150', 512, 116, 245, 693, snow);
+tile('zone', '#ffffff');
+text('DRS', 512, 119, 219, 801, '#14171a');
+tile('speed', '#191e22');
+for (let i = 0; i < 31; i++) {
+  const tint = i % 3 === 0 ? '#484f55' : '#282d36';
+  rect(0, i * 8, 1024, 7, tint);
+}
+text('ALBERT  PARK', 512, 129, 149, 851, '#cddcef', sans, 'italic bold');
+tile('circuit', '#111722');
+text('MELBOURNE', 512, 84, 86, 760, snow);
+text('2 0 2 4', 512, 181, 75, 386, '#40eab9');
+// Event artwork for the large LED screens. Pre-compress vertically for the
+// 4:1 atlas slot. The panel itself restores the 16:9 aspect.
+tile('video', '#101239');
+c.save();
+c.scale(1, 0.415);
+const sky = c.createLinearGradient(22, 0, 925, 544);
+sky.addColorStop(0, '#0b164e');
+sky.addColorStop(0.6, '#162173');
+sky.addColorStop(1, '#391469');
+rect(0, 0, 1024, 634, sky);
+for (let j = 0; j < 9; j++) {
+  const v = 156 * j;
+  polygon(
+    [
+      [v - 290, 22],
+      [v - 211, 22],
+      [v - 581, 598],
+      [v - 660, 598],
+    ],
+    j % 2 ? '#1c398a' : '#202e75',
+  );
+}
+const silhouette = melbourne.route;
+const pts = [];
+for (let j = 0; j < silhouette.length; j += 2) {
+  const x = silhouette[j],
+    y = silhouette[j + 1];
+  pts.push([x * 0.78 + y * 0.625, y * 0.78 - x * 0.625]);
+}
+const extent = pts.map((p) => p[0]);
+const height = pts.map((p) => p[1]);
+const objectX = (Math.max(...extent) + Math.min(...extent)) * 0.5;
+const objectY = (Math.max(...height) + Math.min(...height)) * 0.5;
+const zoom = Math.min(
+  750 / (Math.max(...extent) - Math.min(...extent)),
+  282 / (Math.max(...height) - Math.min(...height)),
+);
+c.beginPath();
+for (const [x, y] of pts) c.lineTo(510 + (x - objectX) * zoom, 360 + (y - objectY) * zoom);
+c.closePath();
+c.lineJoin = 'round';
+c.lineWidth = 33;
+c.strokeStyle = '#121143';
+c.stroke();
+c.lineWidth = 16;
+c.strokeStyle = '#46f7dc';
+c.stroke();
+text('MELBOURNE', 512, 126, 126, 852, snow, sans, 'italic bold');
+text('A U S T R A L I A N   G R A N D   P R I X', 512, 549, 38, 815, snow);
+c.restore();
+for (let i = 0; i < 10; i++) {
+  const names = [
+    'VER   /   PER',
+    'HAM   /   RUS',
+    'LEC   /   SAI',
+    'NOR   /   PIA',
+    'ALO   /   STR',
+    'GAS   /   OCO',
+    'ALB',
+    'TSU   /   RIC',
+    'BOT   /   ZHO',
+    'HUL   /   MAG',
+  ];
+  tile('team' + i, '#0d111a');
+  const col = [
+    '#3366dd',
+    '#20cebf',
+    '#eb1831',
+    '#ff7705',
+    '#169278',
+    '#2195ff',
+    '#2f75ef',
+    '#667bff',
+    '#4cdc48',
+    '#ede8df',
+  ][i];
+  rect(48, 46, 23, 164, col);
+  text(names[i], 522, 124, 178, i === 6 ? 122 : 486, '#fff', sans, 'italic bold');
+}
+const dir = new URL('../../godot/art/trackside/', import.meta.url);
+writeFileSync(new URL('boards.png', dir), surface.toBuffer('image/png'));
+writeFileSync(new URL('boards.json', dir), JSON.stringify(slots, null, 2) + '\n');

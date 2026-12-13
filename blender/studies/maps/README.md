@@ -1,0 +1,19 @@
+# Map extracts
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The adapted map database in [Melbourne.json.gz](Melbourne.json.gz) is released under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Its [download location](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Melbourne.json.gz) is also in the client credits. The uncompressed payload is UTF-8 JSON.
+
+The input was the 12 December 2026 [BBBike Melbourne city extract](https://download.bbbike.org/osm/bbbike/Melbourne/), file `Melbourne.osm.pbf`, SHA-256 `7f1c4b75cd03246e16de2c161965a019f2c6a73b8ef4e4db3c8118e67a1e3f7b`. BBBike refreshes the download. The checked-in subset is sufficient to rebuild the art.
+
+[extract.py](extract.py) uses osmium and Shapely. To update the subset, run `python blender/studies/maps/extract.py /path/to/Melbourne.osm.pbf` from the project root. Review the resulting diff and update the snapshot details above before rebuilding. Do not add the PBF to Git.
+
+Coordinates use metres east and south of longitude 144.968644, latitude −37.849757, the first vertex of the [Melbourne circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/au-1953.geojson). The projection uses 111,320 metres per degree and the cosine of the origin latitude for longitude. Coordinates are rounded to 0.1 m. This precision serves mesh generation. Source accuracy varies.
+
+| Field | Contents |
+| --- | --- |
+| buildings | Way ID, height in metres and simplified exterior. Missing heights use level counts or a building-type estimate. The skyline crop extends beyond the near-field streets. |
+| roads | Estimated width and simplified centreline, excluding tunnels |
+| water | Albert Park Lake relation 346429, exterior followed by island rings |
+| trees and rows | Point locations and lines for planting |
+| pitches | Sport or golf type and exterior ring |
+
+The model further filters these features for track clearances, temporary structures and detailed landmark replacements.

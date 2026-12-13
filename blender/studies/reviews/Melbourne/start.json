@@ -1,0 +1,12 @@
+{
+  "session": 9488,
+  "duration": 36,
+  "shots": [
+    [0, "grid", 16],
+    [3, "chase", 81],
+    [10, "onboard", 16],
+    [15, "broadcast", 16],
+    [18, "chase", 4],
+    [27, "onboard", 44]
+  ]
+}

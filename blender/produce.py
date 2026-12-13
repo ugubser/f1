@@ -20,6 +20,7 @@ STUDY = {
     "Singapore": ("singapore", 9606),
     "Baku": ("baku", 9598),
     "Miami": ("miami", 9507),
+    "Melbourne": ("melbourne", 9488),
 }
 PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}
 

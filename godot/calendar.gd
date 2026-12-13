@@ -18,6 +18,20 @@ func reference_id(title: String, session: int) -> int:
 	return session if float(session) in site.get("variants", []) else int(site.get("id", -1))
 
 
+## Only select installed artwork. Starting a tour never opens a replay or a live view.
+func tour_id(args: PackedStringArray) -> int:
+	var option := args.find("--tour")
+	if option < 0:
+		return Venues.MONACO
+	var name := args[option + 1].strip_edges().to_upper() if option + 1 < args.size() else ""
+	for id in ids():
+		var site: Dictionary = Venues.RACES[id] if id in Venues.RACES else info(id)
+		if name == site.title or name == names[id].to_upper() or name == str(id):
+			return id
+	push_warning("Unknown offline tour '%s'. Opening Monaco." % name)
+	return Venues.MONACO
+
+
 func ids() -> Array:
 	var result := Venues.RACES.keys()
 	for id in names:

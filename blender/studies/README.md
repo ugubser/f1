@@ -1,20 +1,22 @@
-# Four circuits | 2024 architectural studies
+# Five circuits | 2024 architectural studies
 
 Each city has a standalone Blender 4.5 LTS scene. Start with the six still cameras or inspect a complete lap. No add-on, external texture, replay server or downloaded footage is required. No changes to the replay application are required.
+
+The [Melbourne study](MELBOURNE.md) includes 198 onboard comparison points and its own set of [production checks](../INSPECTION.md). It uses the same packed scene for Blender review and the Godot conversion.
 
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
 
-| Frame | Singapore | Las Vegas | Miami | Baku |
-| ---: | --- | --- | --- | --- |
-| 1 | Anderson Bridge | Sphere | Stadium | Castle climb |
-| 25 | Singapore Flyer | Paris Las Vegas | Yacht club | Street-level climb |
-| 49 | Marina Bay Sands | Strip at road level | Start straight | Maiden Tower |
-| 73 | Fullerton | High Roller | Freeway chicane | Seafront |
-| 97 | Sheares viaduct | Bellagio | Marina bend | Old City |
-| 121 | Marina Bay | Circuit overview | Autodrome | Caspian shore |
-| 145 to end | 5008 | 6299 | 5494 | 6106 |
+| Frame | Singapore | Las Vegas | Miami | Baku | Melbourne |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | Anderson Bridge | Sphere | Stadium | Castle climb | Fangio straight |
+| 25 | Singapore Flyer | Paris Las Vegas | Yacht club | Street-level climb | Jones and Brabham |
+| 49 | Marina Bay Sands | Strip at road level | Start straight | Maiden Tower | Lakeside Stadium |
+| 73 | Fullerton | High Roller | Freeway chicane | Seafront | Palm avenue |
+| 97 | Sheares viaduct | Bellagio | Marina bend | Old City | Waite chicane |
+| 121 | Marina Bay | Circuit overview | Autodrome | Caspian shore | Albert Park Lake |
+| 145 to end | 5008 | 6299 | 5494 | 6106 | 5384 |
 
 The camera travels at one spatial sample per frame, approximately one metre, at 24 fps and 1.42 m above the road. Its speed is constant for inspection. Colour and lighting appear in the renders. The Outliner groups geography, the racing surface, fencing, lighting, buildings, plantings, grandstands, landmarks and cameras. Hide collection 03 to inspect the scene without fencing, boards and gantries.
 
@@ -39,12 +41,15 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Las Vegas | 9644 | Lando Norris 50 | 6,155 |
 | Miami | 9507 | Oscar Piastri 43 | 5,350 |
 | Baku | 9598 | Lando Norris 42 | 5,962 |
+| Melbourne | 9488 | Charles Leclerc 56 | 5,240 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.
 
 The validator reloads each file, checks the seven camera bindings and samples the road, forward clearance and headroom at the centre and 3.2 m either side. These tests cover the inspection path. They do not check every surface or establish surveyed dimensions.
 
 ## Rebuilding
+
+For Melbourne use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The following loop rebuilds the four earlier city studies.
 
 Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, and Blender 4.5 LTS. Run the first two commands at the repository root. The survey reads the project cache and can fetch missing historical data through the history service. Rebuilding replaces generated scenes. Save manual changes separately.
 
@@ -67,4 +72,4 @@ The last script takes resolution percentage, Cycles samples and frames. The offl
 
 [OpenF1](https://openf1.org/) supplied the race geometry. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via OpenFreeMap and OpenMapTiles. The adapted databases are available under ODbL 1.0 in the project’s public/circuits directory as 61.js, 152.js, 151.js and 144.js. Mapzen terrain tiles on AWS provide 64 m elevation samples. Tomislav Bacinger’s F1 Circuits supplies the MIT registration outlines. Full [licence notices](../../public/credits.html) and these review notes are embedded as text in each Blender file.
 
-Run `node gallery.mjs` from this directory with FFmpeg installed to regenerate the offline gallery in `output/Review.html` from the 24 versioned PNGs.
+Run `node gallery.mjs` from this directory with FFmpeg installed to regenerate the offline gallery in `output/Review.html` from the 30 versioned PNGs.

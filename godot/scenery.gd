@@ -14,12 +14,14 @@ var guests: Array[ShaderMaterial] = []
 var tunnel := PackedVector3Array()
 
 
-func setup(city: Node3D, animate: bool):
+func setup(city: Node3D, animate: bool, lake := false):
 	for kind in TYPES.size():
 		var mat := ShaderMaterial.new()
 		mat.shader = WATER if TYPES[kind] == "Sea" else MOTION
 		if mat.shader == MOTION:
 			mat.set_shader_parameter("kind", kind)
+		else:
+			mat.set_shader_parameter("lake", lake)
 		materials.append(mat)
 	for item in city.get_children():
 		if item.name.begins_with("Guest_"):
@@ -28,13 +30,18 @@ func setup(city: Node3D, animate: bool):
 				guests.append(guest)
 			item.extra_cull_margin = 0.12
 			continue
-		if item.name.begins_with("Leaf_"):
+		if item.name.begins_with("Leaf_") or item.name.begins_with("Gum_"):
 			var leaf: ShaderMaterial = item.multimesh.mesh.surface_get_material(0)
 			if not leaves.has(leaf):
 				leaves.append(leaf)
 			item.extra_cull_margin = 0.15
 			continue
 		var kind := 0 if item is MultiMeshInstance3D or item.name.begins_with("Crown") else -1
+		# Repeated rows of people retain their own animation, even as a MultiMesh.
+		if item.name.begins_with("Fans_"):
+			kind = TYPES.find("Fans")
+		elif item.name.begins_with("Static_"):
+			continue
 		if kind < 0:
 			for k in range(1, TYPES.size()):
 				if item.name.begins_with(TYPES[k]):

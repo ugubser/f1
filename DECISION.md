@@ -42,7 +42,13 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 
 - **D18 Native coverage (13 December 2026).** Extend the Godot client to the complete web race calendar, teams, map, cameras, event history, team radio and live controls. Keep the existing API in charge of view state, media authorization, estimates and delayed timing.
 
+- **D19 Circuit studies (13 December 2026).** Work through the [circuit list](TRACK_PROGRESS.md) one venue at a time. Start with shared Blender assets and automated inspection, then Melbourne. Pause for a visual review on Apple silicon before Shanghai. Retain the historical API, shared time axis and existing camera controls. Use public material for reference and original or freely reusable art.
+
 ## Engineering decisions (made autonomously)
+
+- **G14 Inspection.** Pair a filmed lap with survey stations using an independently timed qualifying lap. Use the scene geometry to check placement, swept sightlines and wheel contact. Inspect Godot images separately and keep the timed race recording distinct from the constant-distance tour. Use one source of position samples in both the recorder and the viewer.
+- **G15 Albert Park.** Reuse the 2024 Leclerc lap 56 survey for all four Melbourne seasons. Keep 2024 temporary structures and lighting while registration, teams and race data follow the chosen session. Keep the three-dimensional estimates optional. Exclude encounters more than 7 m from the recorded lap when assigning passing lanes, including red-flag queues with no pit trace. This excludes off-course incidents from estimated passes and leaves recorded positions, 2D rendering and the clock intact.
+
 
 - **G9–G13.** Retain the five detailed Blender environments. Bake the remaining 21 from the existing web terrain and landmark generators, using recorded laps and valid pit traces where available. Use a separate survey fit for other years, keep the map in the session frame and use a plain road if a survey cannot be matched. Select the model and number by season and team. The server supplies radio offsets in seconds and race time in UTC milliseconds. Apply the viewer’s TV delay before opening the socket. A shared disconnect clears the active live view immediately. [Implementation and checks](godot/PARITY.md).
 

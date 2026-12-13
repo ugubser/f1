@@ -31,6 +31,12 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	check(viewer.calendar.sites.size() == 26, "Incomplete calendar")
+	var calendar = viewer.calendar
+	check(calendar.tour_id([]) == viewer.Venues.MONACO, "Wrong default tour")
+	check(calendar.tour_id(["--tour", "melbourne"]) == 9488, "Unrecognised offline study")
+	check(calendar.tour_id(["--tour", "Spa"]) == calendar.sites["Spa-Francorchamps"].id, "Tour title")
+	for id in calendar.ids():
+		check(calendar.tour_id(["--tour", str(id)]) == id, "Incorrect survey " + str(id))
 	for team in race.catalog:
 		var spec = race.catalog[team]
 		check(

@@ -1,5 +1,6 @@
 shader_type spatial;
 uniform bool tunnel = true;
+uniform vec3 asphalt_gain = vec3(1.0);
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -40,7 +41,7 @@ void fragment() {
 		float seam = 1.0 - smoothstep(0.0, 0.055 + fwidth(across), abs(abs(across)-3.26));
 		stone *= 1.0 - 0.2 * seam;
 		float wear = line * clamp(0.48 + mottling.r * 3.0, 0.0, 1.0);
-		ALBEDO = (stone * 0.45 + mottling * 0.16 + tint * 0.35) * (1.0 - 0.23 * wear);
+		ALBEDO = asphalt_gain * (stone * 0.45 + mottling * 0.16 + tint * 0.35) * (1.0 - 0.23 * wear);
 		ROUGHNESS = clamp(texture(asphalt_rough, uv).r * 0.65 + 0.3 - wear * 0.17, 0.46, 0.98);
 		bump = (texture(asphalt_normal, uv).rg * 2.0 - 1.0) * vec2(-0.46, 0.46);
 	} else if (COLOR.a < 0.3) {

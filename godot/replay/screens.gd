@@ -42,7 +42,7 @@ var last_assignment := ""
 var arrangement := []
 
 
-func setup(tour: Camera3D, preferences: String, preset_count: int):
+func setup(tour: Camera3D, preferences: String, preset_count: int, id: int):
 	file = preferences
 	if file:
 		config.load(file)
@@ -70,7 +70,7 @@ func setup(tour: Camera3D, preferences: String, preset_count: int):
 		var mode = config.get_value(key, "mode", modes[i])
 		if mode in MODES or mode == "orbit":
 			modes[i] = mode
-	switch_venue(venue, tour, preset_count)
+	switch_venue(id, tour, preset_count)
 
 
 func view_key(i: int) -> String:

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled;
 
 uniform float scene_seconds = 0.0;
+uniform bool lake = false;
 varying vec2 p;
 
 #include "res://art/monaco/wind.gdshaderinc"
@@ -32,13 +33,18 @@ void fragment() {
 	float strength = 1.0 - smoothstep(0.6, 3.0, length(fwidth(p)));
 	float depth = swell(p * 0.033);
 	vec3 sea = mix(vec3(0.02, 0.24, 0.33), vec3(0.04, 0.47, 0.52), depth);
+	if (lake) {
+		// Inland water is darker, with broad variations below the ripples.
+		float bed = .66 * swell(p * .009) + .34 * depth;
+		sea = mix(vec3(.028,.155,.185),vec3(.065,.245,.27),bed);
+	}
 	sea += wave * strength * vec3(0.09, 0.16, 0.19);
 	ALBEDO = OUTPUT_IS_SRGB ? sea : pow(max(sea, vec3(0.0)), vec3(2.2));
 	vec3 slope = vec3((a-0.5)*0.32, 0.0, wave*0.27) * strength;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * (vec3(0.,1.,0.) + slope));
 	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0., 1.), 4.);
 	ALBEDO = mix(ALBEDO, vec3(0.34, 0.49, 0.63), edge * 0.51);
-	SPECULAR = 0.73;
+	SPECULAR = lake ? .47 : .73;
 	METALLIC = 0.12;
-	ROUGHNESS = mix(0.19, 0.32, b);
+	ROUGHNESS = lake ? mix(.27,.36,b) : mix(0.19, 0.32, b);
 }

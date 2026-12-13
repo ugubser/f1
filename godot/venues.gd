@@ -1,10 +1,11 @@
 extends RefCounted
-## The five Blender surveys. Calendar registers other sessions against these reference frames.
+## The Blender surveys. Calendar registers other sessions against these reference frames.
 const MONACO := 9523
 const VEGAS := 9644
 const SINGAPORE := 9606
 const BAKU := 9598
 const MIAMI := 9507
+const MELBOURNE := 9488
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const MONACO_DETAILS := [
 	["Fairmont flags", Vector3(179, 27.7, -96), Vector3(188, 28.3, -85), 66.0],
@@ -91,6 +92,22 @@ const RACES := {
 			["Marina boardwalk", Vector3(-543, 26, 310), Vector3(-631, 6, 266), 70.],
 			["Beach Club", Vector3(583, 56, 279), Vector3(672, 8, 198), 75.],
 			["Freeway interchange", Vector3(850, 90, 66), Vector3(750, 9, 0), 72.],
+		]
+	},
+	MELBOURNE:
+	{
+		"slug": "melbourne",
+		"title": "MELBOURNE",
+		"night": false,
+		"seats": {2: 0},  # One Williams entered the 2024 race.
+		"sections": DISTRICTS,
+		"radii": [113., 106., 95., 86., 197., 1656.],
+		"details":
+		[
+			["Pit gantry", Vector3(-36, 9, -35), Vector3(78, 6, 59), 52.],
+			["Lake crossing", Vector3(385, 119, -215), Vector3(92, 4, -243), 65.],
+			["St Kilda Road", Vector3(372, 14, -174), Vector3(677, 22, -209), 55.],
+			["Pit entry", Vector3(307, 13, 373), Vector3(396, 3, 323), 67.],
 		]
 	}
 }

@@ -8,6 +8,7 @@ const cities = [
   ['Las Vegas', 'Sphere', 'Paris Las Vegas', 'The Strip', 'High Roller', 'Bellagio', 'Circuit overview'],
   ['Miami', 'Stadium', 'Yacht club', 'Start straight', 'Freeway chicane', 'Marina bend', 'Circuit overview'],
   ['Baku', 'Castle climb', 'Street-level climb', 'Maiden Tower', 'Seafront', 'Old City', 'Caspian shore'],
+  ['Melbourne', 'Fangio straight', 'Jones and Brabham', 'Lakeside Stadium', 'Palm avenue', 'Waite chicane', 'Albert Park Lake'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');
@@ -34,28 +35,28 @@ const shots = frames.map((frame, j) =>
   '<button title="Frame '+frame+'" aria-pressed="'+(j===0)+'">0'+(j+1)+'</button>').join('');
 const page = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Grand Prix 2024 · Four circuit studies</title><style>
+<title>Grand Prix 2024 · Five circuit studies</title><style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground)}
 ${embedded ? '' : ':root{--foreground:#eef1f6;--secondary:#242932;--muted-foreground:#a3aab5;--background:#101317;--border:#363e48;--radius:8px}body{background:var(--background);max-width:1344px;padding:clamp(10px,3vw,32px);margin:auto}h1{font-weight:520;font-size:clamp(18px,2vw,24px);margin:0 0 22px}a{color:inherit}footer{color:var(--muted-foreground);margin:24px 0;font-size:13px}'}
 figure{margin:12px 0}img{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius)}
 figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
 strong{font-weight:580}span{font:12px var(--font-mono,monospace);color:var(--muted-foreground)}
-nav{display:grid;gap:6px;grid-template-columns:repeat(4,1fr)}
+nav{display:grid;gap:6px;grid-template-columns:repeat(${cities.length},1fr)}
 #views{grid-template-columns:repeat(6,1fr)}button{border:1px solid var(--border);background:var(--secondary);
 color:var(--foreground);padding:8px 2px;font:inherit;font-size:13px;border-radius:6px;cursor:pointer}
 button:hover{border-color:var(--foreground)}button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
-@media(max-width:440px){button{font-size:12px}nav{gap:3px}span{font-size:11px}}
+@media(max-width:440px){button{font-size:12px}nav{gap:3px}#cities{grid-template-columns:repeat(3,1fr)}span{font-size:11px}}
 </style></head><body><main>
-${embedded ? '' : '<h1>Grand Prix 2024 &nbsp; / &nbsp; Four circuit studies</h1>'}
+${embedded ? '' : '<h1>Grand Prix 2024 &nbsp; / &nbsp; Five circuit studies</h1>'}
 <nav aria-label="Circuit" id="cities">${nav}</nav>${gallery}
 <nav aria-label="Camera" id="views">${shots}</nav>
-${embedded ? '' : '<footer>Use ← and → to change cameras. Use ↑ and ↓ to change circuits. In Blender, the full lap starts at frame 145.<br>Original Blender reconstructions · OpenF1 · Map data © OpenStreetMap contributors via OpenFreeMap and OpenMapTiles · Mapzen · Tomislav Bacinger. See the included guide and credits for sources and limitations.</footer>'}
+${embedded ? '' : '<footer>Use ← and → to change cameras. Use ↑ and ↓ to change circuits. In Blender, the full lap starts at frame 145.<br>Original Blender reconstructions · OpenF1 · Map data © OpenStreetMap contributors via BBBike, OpenFreeMap and OpenMapTiles · Mapzen · Tomislav Bacinger. See the included guide and credits for sources and limitations.</footer>'}
 </main><script>
 let city=0,view=0;
 const buttons=selector=>Array.from(document.querySelectorAll(selector+' button'));
 const cities=buttons('#cities'),views=buttons('#views');
 function show(c,v){
-  city=(c+4)%4;view=(v+6)%6;
+  city=(c+cities.length)%cities.length;view=(v+views.length)%views.length;
   for(const f of document.querySelectorAll('figure'))f.hidden=Number(f.dataset.city)!==city||Number(f.dataset.view)!==view;
   cities.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===city)));
   views.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===view)));

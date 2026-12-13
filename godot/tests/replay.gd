@@ -397,15 +397,16 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507]:
+	for key in [9606, 9598, 9507, 9488]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
 			race.native and race.circuit == key and motion.state.session.key == key,
 			"Wrong venue %d" % key
 		)
+		var grid := 19 if key == 9488 else 20
 		check(
-			race.shown == 20 and motion.cars.size() == 20,
+			race.shown == grid and motion.cars.size() == grid,
 			"Incomplete grid %d (%d cars)" % [key, race.shown]
 		)
 		for number in race.models:
@@ -413,7 +414,14 @@ func run():
 			check(model.visible, "Missing driver %d at %d" % [number, key])
 			var opening: int = race.projections[model].station
 			var finish: int = race.road.main_size
-			if key == 9598 and number in [31, 44]:
+			if key == 9488:
+				# The first grid box lies 54 m before the timing line. Zhou
+				# starts from the pit lane in the recorded Melbourne race.
+				if number == 24:
+					check(opening >= finish, "Melbourne pit starter moved onto the grid")
+				else:
+					check(opening >= 5040 and opening <= 5194, "Off the Melbourne grid at %d" % opening)
+			elif key == 9598 and number in [31, 44]:
 				check(opening >= finish, "Baku pit starter moved onto grid")
 			else:
 				check(
@@ -514,16 +522,21 @@ func run():
 		"Rewind leaked audio"
 	)
 	if OS.get_environment("F1_TEST_SEASONS") == "1":
-		for key in [9157, 9912, 11361, 11245]:
+		for key in [9157, 9912, 11361, 11245, 7787, 9693, 11234]:
 			viewer.open_session(key)
 			await wait_for_state(240000, key != 11245)
-			var count := 22 if key in [11361, 11245] else 20
+			var count := 22 if key in [11361, 11245, 11234] else 20
 			check(race.native and race.models.size() == count, "Wrong season grid for %d" % key)
 			for model in race.models.values():
 				check(
 					not model.material_override.get_shader_parameter("neutral"),
 					"Unknown livery at %d" % key
 				)
+			if key in [7787, 9693, 11234]:
+				check(race.circuit == 9488 and viewer.venue.slug == "melbourne", "Registration failed")
+				await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
+				await wait_for_state()
+				check(race.shown > 10, "No field at Melbourne after one minute")
 			if key == 11245:
 				check(
 					race.circuit == 11245 and race.shown == 0, "Invalid Shanghai opening positions"
