@@ -55,6 +55,9 @@ static func setup(view, animate: bool, data: Dictionary):
 	var surfaces := preload("res://art/fairmont/stone.tres")
 	for key in ["asphalt", "asphalt_normal", "asphalt_rough", "gravel"]:
 		mat.set_shader_parameter(key, surfaces.get_shader_parameter(key))
+	var island: bool = view.race.circuit == view.Venues.ABUDHABI
+	if island:
+		mat.set_shader_parameter("island", true)
 	var palms := mat.duplicate()
 	palms.set_shader_parameter("foliage", true)
 	view.scenery.materials.append(palms)
@@ -85,6 +88,10 @@ static func setup(view, animate: bool, data: Dictionary):
 		for pool in data.lighting_pools:
 			var rgb := Color(pool[3], pool[4], pool[5]).linear_to_srgb()
 			lamp(view, Vector3(pool[0], pool[1], pool[2]), rgb, pool[6], pool[7])
+		if island:
+			view.scenery.twilight = preload("res://replay/twilight.gd").new(
+				env, view.sun, [mat, palms], view.lights
+			)
 		return
 	if not bay:
 		# The hotels have warm architectural lighting below their rooflines.

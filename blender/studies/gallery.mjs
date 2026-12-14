@@ -25,6 +25,7 @@ const cities = [
   ['Mexico', 'Grid', 'Tridente', 'Las eses', 'Estadio', 'Peraltada', 'Ciudad Deportiva'],
   ['Interlagos', 'Largada', 'S do Senna', 'Reta Oposta', 'Descida do Lago', 'Bico de Pato', 'Cidade Dutra'],
   ['Lusail', 'Main straight', 'Paddock Club', 'Lusail Hill', 'North loop', 'Triple right', 'Qatar'],
+  ['AbuDhabi', 'Pit straight', 'Shams Tower', 'North stand', 'West chicane', 'Hotel and harbour', 'Yas Island'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

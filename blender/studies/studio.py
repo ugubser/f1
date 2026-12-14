@@ -20,7 +20,7 @@ if not key.isidentifier():
     raise ValueError("Pass a study name after --")
 native_dir = Path(sys.argv[-2]) if sys.argv[-3:-2] == ["--native-base"] else None
 native = native_dir is not None
-night = key in ("Singapore", "LasVegas", "Lusail")
+night = key in ("Singapore", "LasVegas", "Lusail", "AbuDhabi")
 out = root / "output" / key
 data = json.loads((out / "land.json").read_text())
 # In these studies the datum is local. Water is masked by footprint in land.py.

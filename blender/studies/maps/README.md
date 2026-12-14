@@ -292,3 +292,16 @@ Adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyr
 python3 blender/studies/maps/region.py Lusail qatar-latest.osm.pbf
 python3 blender/studies/maps/ridges.py Lusail 348 -170
 ```
+
+## Abu Dhabi
+
+[AbuDhabi.json.gz](AbuDhabi.json.gz) retains 630 building outlines, 13 landmark traces, three service lane segments, the north and south short courses, karting roads, barriers, two marina piers, both major coaster paths and the central opening in the Ferrari World roof. Coordinates are metres east and south from 54.605463°, 24.469970° on the [F1 Circuits outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/ae-2009.geojson). Join the coastline to the extraction boundary and select the channel containing the marina. Retain the interior rings so the islands stay dry. The script checks that the channel area is about 6.34 km² and the control line is on land.
+
+Adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [OSM France UAE extract](https://download.openstreetmap.fr/extracts/asia/united_arab_emirates-latest.osm.pbf) dated 13 December 2026 has SHA-256 `5038eec17b1982251072129754267462522935259946e0a8a8a90936ee5a7751`. Use the full file to keep both sides of the channel.
+
+[AbuDhabi-relief.json.gz](AbuDhabi-relief.json.gz) uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, zoom 10, columns 665–668 and rows 438–441. See the [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+```bash
+python3 blender/studies/maps/region.py AbuDhabi united_arab_emirates-latest.osm.pbf
+python3 blender/studies/maps/ridges.py AbuDhabi 25 -103
+```

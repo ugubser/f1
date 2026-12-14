@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G36 Lusail.** Open the [comparison viewer](blender/studies/reviews/Lusail/index.html), [race start](blender/studies/reviews/Lusail/start.mp4), [Norris onboard](blender/studies/reviews/Lusail/lap.mp4) or [Blender scene](blender/studies/output/Lusail/Lusail.blend). Use the [Mac launch instructions](godot/README.md#review-lusail-on-mac) with version **0.31.0** or later. The next circuit is Abu Dhabi.
+**Current review · G37 Abu Dhabi.** Open the [comparison viewer](blender/studies/reviews/AbuDhabi/index.html), [race start](blender/studies/reviews/AbuDhabi/start.mp4), [Magnussen onboard](blender/studies/reviews/AbuDhabi/lap.mp4) or [Blender scene](blender/studies/output/AbuDhabi/AbuDhabi.blend). Use the [Mac launch instructions](godot/README.md#review-abu-dhabi-on-mac) with version **0.32.0** or later. The next circuit is Bahrain.
 
 ## How each circuit advances
 
@@ -303,6 +303,19 @@ The [source notes](blender/studies/LUSAIL.md) include the [reference times](blen
 
 **Limits.** All years use the 2024 layout. The pit entry fork follows the inside of Turn 16, while historical positions separate later. Lighting, facades, paint and furniture are approximate. Distant buildings are compressed to fit the camera range.
 
+## G37 · Abu Dhabi
+
+The [source notes](blender/studies/ABUDHABI.md) include the [reference times](blender/studies/output/AbuDhabi/reference.csv) for 207 filmed positions. The [review](blender/studies/reviews/AbuDhabi/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/AbuDhabi/start.mp4) and [Magnussen onboard](blender/studies/reviews/AbuDhabi/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/AbuDhabi/geometry.json) | 5,233 road and 1,173 pit stations. Checked 31,263 wall samples, 30,556 pavement samples, 3,519 overhead pit clearances, 939 plantings and 40 spectator decks. |
+| [Godot](blender/studies/reviews/AbuDhabi/review.json) | 11,753 High frames at 1280 × 720 and 69,760 wheel contacts. No image flags or failed contacts. |
+| Replay | Fixed a momentary jump from the pit tunnel to the road at Turn 1. Across four seasons, 4,432 passes on the circuit and 128 pit exits produced no deck changes in 889,481 checks near the crossing. All 93 race alignments passed, with a maximum RMS error of 1.74 m. |
+| Manual review | Compared the Norris pole lap to the road cameras. Checked the pier positions, hotel approach, ramp headroom and the transition from a sunlit grid to the final laps under floodlights. Followed car 20 through the [tunnel](blender/studies/reviews/AbuDhabi/pit.mp4) after its stop. |
+
+**Limits.** All years share the 2024 design. The pit grades, roof heights, berth occupancy and lighting are estimates. The sun follows replay time. The model does not reproduce cloud conditions or individual yachts.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -331,7 +344,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G34 | Interlagos | [Complete](blender/studies/reviews/Interlagos/index.html) |
 | G35 | Las Vegas | [Complete](blender/studies/reviews/LasVegas/index.html) |
 | G36 | Lusail | [Complete](blender/studies/reviews/Lusail/index.html) |
-| G37 | Abu Dhabi | Rebuild the hotel, marina and twilight lighting |
+| G37 | Abu Dhabi | [Complete](blender/studies/reviews/AbuDhabi/index.html) |
 | G38 | Bahrain | Rebuild the tower and night environment |
 | G39 | Jeddah | Rebuild the waterfront and narrow street corridor |
 | G40 | Imola | Rebuild the historic park and waterside |

@@ -108,6 +108,8 @@ func record(config: Dictionary, folder: String) -> bool:
 			_:
 				race.screens.modes[0] = cut[1]
 				race.track(camera, car, cut[1], 0)
+		if viewer.scenery.twilight:
+			viewer.scenery.twilight.present(t)
 		viewer.scenery.present((t - playback.start) / 1000.)
 		viewer.scenery.expose(camera)
 		if k % int(config.fps) == 0:

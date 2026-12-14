@@ -6,6 +6,7 @@ func _initialize():
 	var cal = preload("res://calendar.gd").new()
 	var venues = preload("res://venues.gd")
 	var paths = {}
+	var pits = {}
 	var count := 0
 	var largest := 0.
 	for row in JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0])):
@@ -17,6 +18,7 @@ func _initialize():
 		if not paths.has(id):
 			var data = venues.survey(id) if venues.RACES.has(id) else cal.survey(id)
 			paths[id] = PackedVector3Array()
+			pits[id] = data.get("pit", [])
 			for v in data.path:
 				paths[id].append(Vector3(v[0], v[1], v[2]))
 		var fit = cal.register(paths[id], row[2])
@@ -25,7 +27,10 @@ func _initialize():
 			quit(1)
 			return
 		var venue: Dictionary = venues.RACES.get(id, {})
-		if venue.has("crossing") and not crosses_twice(paths[id], row, fit, venue.crossing):
+		if (
+			venue.has("crossing")
+			and not crosses_twice(paths[id], pits[id], row, fit, venue.crossing)
+		):
 			push_error("Missing crossing coverage at %s" % row[1])
 			quit(1)
 			return
@@ -40,10 +45,12 @@ func _initialize():
 	quit(0 if paths.size() == cal.names.size() else 1)
 
 
-## Check two passes in each actual reference lap. The approach 40 m before the
+## Check both decks in recorded laps and pit exits. The approach 40 m before the
 ## crossing is unambiguous. Use that deck as ground truth through the junction.
-func crosses_twice(path: PackedVector3Array, row: Array, fit: Dictionary, decks: Vector2i) -> bool:
-	var road = preload("res://replay/road.gd").new(path, [])
+func crosses_twice(
+	path: PackedVector3Array, pit: Array, row: Array, fit: Dictionary, decks: Vector2i
+) -> bool:
+	var road = preload("res://replay/road.gd").new(path, pit)
 	road.fit = fit.fit
 	road.offset = fit.offset
 	road.crossing = decks
@@ -51,12 +58,18 @@ func crosses_twice(path: PackedVector3Array, row: Array, fit: Dictionary, decks:
 	var center: Vector3 = road.line[decks.x]
 	var expected := -1
 	var seen := {}
-	for i in range(row[2].size() - 1):
-		var a: Array = row[2][i]
-		var b: Array = row[2][i + 1]
+	# The hairpin at the bottom of Yas Marina's ramp folds 64 m of
+	# pit road into the 44 m test radius.
+	var span := 80 if decks.x >= path.size() else 60
+	var points: Array = row[2]
+	if row[3]:
+		points = points + row[3]
+	for i in range(points.size() - 1):
+		var a: Array = points[i]
+		var b: Array = points[i + 1]
 		var start := Vector2(a[1], a[2])
 		var course := Vector2(b[1], b[2]) - start
-		if b[0] - a[0] > 1000:
+		if b[0] <= a[0] or b[0] - a[0] > 1000:
 			expected = -1
 			continue
 		var delta: Vector3 = road.world(start) - center
@@ -72,8 +85,8 @@ func crosses_twice(path: PackedVector3Array, row: Array, fit: Dictionary, decks:
 				continue
 			var pose: Transform3D = road.pose(xy, 0., projection, course)
 			if distance > 32. and expected == -1:
-				expected = decks.x if abs(projection.station - decks.x) < 60 else decks.y
-			if expected == -1 or abs(projection.station - expected) > 60:
+				expected = decks.x if abs(projection.station - decks.x) < span else decks.y
+			if expected == -1 or abs(projection.station - expected) > span:
 				push_error("Changed decks during session %s near %d" % [row[1], expected])
 				return false
 			if distance < 6.:

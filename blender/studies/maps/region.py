@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "AbuDhabi": ((54.605463, 24.46997), (-3360, -3960, 3160, 2850), (-1780, -2450, 1850, 1910)),
     "Lusail": ((51.449681, 25.489077), (-2520, -3490, 3950, 3180), (-1570, -1770, 2070, 1220)),
     "LasVegas": ((-115.161202, 36.109904), (-3535, -4084, 2370, 2150), (-1810, -2500, 940, 960)),
     "Interlagos": ((-46.699905, -23.703744), (-2080, -2390, 2360, 1980), (-1100, -1420, 1530, 1050)),
@@ -175,6 +176,21 @@ def marina(source, project, bounds):
     ]
 
 
+def gulf(parts):
+    """Follow both shores of the channels west and south of Yas Island."""
+    window = shp.box(-2360, -2780, 2180, 2010)
+    edge = [shp.LineString(p) for p in parts]
+    joined = shp.union_all([window.boundary, *edge])
+    polygons = shp.get_parts(shp.polygonize(shp.get_parts(joined)))
+    # The marina, the hotel and the channel to Al Raha share one body of
+    # water. Keep the island rings. A missing seam would submerge the GP.
+    basin = [p for p in polygons if shp.contains_xy(p, 223, 331)]
+    if len(basin) != 1 or not 6.2e6 < basin[0].area < 6.5e6 or shp.contains_xy(basin[0], 0, 0):
+        raise ValueError("Check the Yas Island shoreline")
+    water = basin[0].simplify(0.13)
+    return [list(r.coords)[:-1] for r in (water.exterior, *water.interiors)]
+
+
 def extract(source, origin, bounds, detail):
     lon, lat = origin
     dx = 111320 * cos(radians(lat))
@@ -197,6 +213,12 @@ def extract(source, origin, bounds, detail):
     process = osmium.FileProcessor(source, osmium.osm.NODE | osmium.osm.WAY).with_locations()
     for way in process.with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)):
         if len(way.nodes) < 2 or not way.nodes[0].location.valid():
+            continue
+        if origin == SITES["AbuDhabi"][0] and way.tags.get("natural") == "coastline":
+            # Some harbour segments begin outside the reduced map.
+            run = [project(p) for p in way.nodes if p.location.valid()]
+            if len(run) > 1 and shp.LineString(run).intersects(shp.box(*bounds)):
+                shore[way.id] = run
             continue
         if origin == SITES["Hungaroring"][0] and way.id == 1115516581:
             # The transmission line along the T12 / T14 ridge starts well
@@ -313,6 +335,51 @@ def extract(source, origin, bounds, detail):
                 continue
             if t.get("leisure") == "park" and len(pts) > 3 and pts[0] == pts[-1]:
                 features["land"].append(["park", pts[:-1]])
+        if near and origin == SITES["AbuDhabi"][0]:
+            if way.id == 1368817947:
+                features["funnel"] = pts
+                continue
+            if t.get("roller_coaster") == "track" and t.get("name") in ("Flying Aces", "Formula Rossa"):
+                features.setdefault("coasters", {}).setdefault(t["name"], []).append(pts)
+                continue
+            if way.id in (188214722, 188466584):
+                features.setdefault("piers", []).append(pts)
+                continue
+            if way.id in (176695253, 176695254, 176695255):
+                features.setdefault("service", {})[str(way.id)] = pts
+                continue
+            if t.get("barrier") in ("wall", "fence") and -750 < x < 590 and -1120 < y < 860:
+                features.setdefault("barriers", []).append(pts)
+                continue
+            if street == "raceway":
+                if "KartZone" in t.get("name", ""):
+                    features.setdefault("karting", []).append(pts)
+                elif t.get("name", "").lower() != "yas marina circuit":
+                    features.setdefault("short", []).append([way.id, pts])
+                continue
+            if natural == "sand" and len(pts) > 3 and pts[0] == pts[-1]:
+                features.setdefault("traps", []).append(pts)
+                continue
+            if t.get("bridge") == "yes" and street:
+                features.setdefault("spans", []).append([way.id, pts])
+                continue
+            if way.id in (
+                133907079,
+                133907081,
+                133907082,
+                133907352,
+                168411369,
+                188731381,
+                188339057,
+                1473728615,
+                1473728616,
+                520940413,
+                1228229328,
+                1387292013,
+                1387292014,
+            ):
+                features.setdefault("landmarks", {})[str(way.id)] = pts
+                continue
         if near and origin == SITES["Lusail"][0]:
             # Perimeter, infield and the two short return fences. Exclude
             # the outer site fence and the separate karting enclosures.
@@ -648,6 +715,11 @@ def extract(source, origin, bounds, detail):
         # use the dedicated survey. Keep the mountain backdrop across the border.
         features = {"buildings": features["buildings"],
                     "land": [r for r in features["land"] if r[0] == "forest"]}
+    if origin == SITES["AbuDhabi"][0]:
+        features["waters"].append(gulf(shore.values()))
+        features["buildings"] = [
+            b for b in features["buildings"] if b[1] >= 19 or -1240 < b[2][0][0] < 950 and -2240 < b[2][0][1] < 1380
+        ]
     return features
 
 

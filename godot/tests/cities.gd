@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9662: 16,
 	9655: 16,
 	9636: 15,
 	9625: 17,
@@ -55,7 +56,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655, 9662]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -64,11 +65,11 @@ func run():
 			viewer.scenery.tunnel.is_empty() and viewer.camera.attributes == null,
 			"Tunnel exposure retained"
 		)
-		check(viewer.env.glow_enabled == (key in [9606, 9655]), "Lighting leaked")
+		check(viewer.env.glow_enabled == (key in [9606, 9655, 9662]), "Lighting leaked")
 		if key == 9606:
 			check_marina(race, viewer.scenery)
-		elif key == 9655:
-			check(viewer.scenery.attraction == null, "Observation wheel in Qatar")
+		elif key in [9655, 9662]:
+			check(viewer.scenery.attraction == null, "Unexpected observation wheel in " + name)
 			check(viewer.lights.get_child_count() >= 180, "Missing floodlight arrays")
 		else:
 			check(
@@ -83,7 +84,7 @@ func run():
 			for kind in ["Flags", "Sea", "Fans"]:
 				if item.name.begins_with(kind):
 					kinds[kind] = true
-		check("Flags" in kinds and ("Sea" in kinds or key in [9606, 9655]), "Missing animation in " + name)
+		check("Flags" in kinds and ("Sea" in kinds or key in [9606, 9655, 9662]), "Missing animation in " + name)
 		if key in TURNS:
 			check(
 				"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
@@ -119,7 +120,10 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
-		if key == 9655:
+		check((viewer.scenery.twilight != null) == (key == 9662), "Retained Yas Island sun")
+		if key == 9662:
+			check_yas(race, viewer.scenery)
+		elif key == 9655:
 			check(road.main_size == 5390 and road.line.size() == 6674, "Incomplete Lusail survey")
 			check(road.line[5390].distance_to(road.line[4684]) < .08, "Lusail pit entry")
 			check(road.line[-1].distance_to(road.line[598]) < .08, "Lusail pit exit")
@@ -324,10 +328,11 @@ func run():
 		check(
 			(
 				race.models.has(50) == (key in [9598, 9636])
-				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617, 9625, 9636, 9655])
-				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617, 9625, 9636, 9655])
-				and race.models.has(3) == (key not in [9617, 9625, 9636, 9655])
-				and race.models.has(30) == (recent or key in [9617, 9625, 9636, 9655])
+				and race.models.has(61) == (key == 9662)
+				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617, 9625, 9636, 9655, 9662])
+				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617, 9625, 9636, 9655, 9662])
+				and race.models.has(3) == (key not in [9617, 9625, 9636, 9655, 9662])
+				and race.models.has(30) == (recent or key in [9617, 9625, 9636, 9655, 9662])
 			),
 			"Wrong roster in " + name
 		)
@@ -486,17 +491,60 @@ func check_suzuka(race, scenery):
 	var road = race.road
 	check(road.main_size == 5772 and road.line.size() == 6541, "Suzuka lap or pit missing")
 	check_wheel(scenery, 36, 720., 23.53)
+	check_decks(race, 2505, 4864)
+
+
+func check_decks(race, lower: int, upper: int):
+	var road = race.road
 	# The same plan coordinate can be on either deck, even after a seek.
-	var point: Vector3 = road.line[2505].lerp(road.line[4864], .5)
+	var point: Vector3 = road.line[lower].lerp(road.line[upper], .5)
 	var fix: Dictionary = road.session_point(point)
 	var xy := Vector2(fix.x, fix.y)
-	for station in [4864, 2505, 4864]:
+	for station in [upper, lower, upper]:
 		var next: Dictionary = road.session_point(point + road.tangent(station) * 8.)
 		var sample = race.Road.RoadSample.new()
 		var pose: Transform3D = road.pose(xy, 0., sample, Vector2(next.x, next.y) - xy)
-		check(absi(sample.station - station) <= 1, "Wrong Suzuka deck")
+		check(absi(sample.station - station) <= 1, "Wrong deck at grade separation")
 		check(absf(pose.origin.y - road.line[station].y) < .06, "Wrong bridge elevation")
 		check(
 			absf(pose.origin.x - point.x) < .001 and absf(pose.origin.z - point.z) < .001,
 			"Crossing moved a recorded coordinate"
 		)
+
+func check_yas(race, scenery):
+	var road = race.road
+	check(road.main_size == 5233 and road.line.size() == 6406, "Incomplete Yas Marina survey")
+	check(road.line[5233].distance_to(road.line[4884]) < .08, "Yas pit entry")
+	check(road.line[-1].distance_to(road.line[819]) < .08, "Yas pit exit")
+	check(road.estimated_shift(5604, 4.6) > 3., "Yas garages on wrong side")
+	check(road.estimated_shift(5988, 4.6) == 0., "Garage in the pit tunnel")
+	check(road.line[384].y - road.line[5988].y > 5.8, "Missing lower road")
+	check_decks(race, 5988, 384)
+	var water := false
+	var boats := false
+	for item in viewer.city.get_children():
+		if item.name.begins_with("Sea"):
+			water = item.material_override.get_shader_parameter("island") == true
+		elif item.name.begins_with("Yachts"):
+			boats = item.material_override.get_shader_parameter("kind") == 2
+	check(water and boats, "Missing harbour lighting or boat motion")
+	var light = scenery.twilight
+	if not light:
+		return
+	var start := 1733663015033
+	var aim: Vector3 = light.direction(start / 1000)
+	check(aim.x < -.86 and aim.y > .075 and aim.y < .12 and aim.z > .35, "Yas sun orientation")
+	check(light.arrays.size() > 220 and light.surfaces.size() == 2, "Unlit Yas sky or district")
+	scenery.set_enabled(false)
+	light.present(start)
+	var day: float = light.daylight
+	var power: float = light.arrays[0].light_energy
+	light.present(start + 1800000)
+	check(day > .96 and light.daylight < .75 and light.daylight > .44, "Sunset missing")
+	light.present(start + 4900000)
+	check(light.daylight == 0. and light.arrays[0].light_energy > 2. * power, "Missing night")
+	light.present(start)
+	check(light.daylight == day and light.arrays[0].light_energy == power, "Wrong sky after seek")
+	light.present(-1.)
+	check(light.daylight == 0., "Wrong offline sky")
+	scenery.set_enabled(true)

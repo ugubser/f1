@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yas Marina Circuit · 2024 Abu Dhabi review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "AbuDhabi",
+  "session": 9662,
+  "versions": ["0.31.0", "0.32.0"],
+  "stations": [
+    [2600, 27, "Starting grid", "Main grandstand, two starting lanes and pit balconies", "Pit straight"],
+    [100, 261, "First corner", "Shams Tower and the end of the pit wall", "Shams Tower"],
+    [650, 1361, "North hairpin", "Grandstand roof and the widening bands of turquoise runoff", "North stand"],
+    [1300, 2661, "West chicane", "Aldar panels and the road bridge leading onto the Marina straight", "West chicane"],
+    [2125, 4310, "Hotel entrance", "Reflections on the glass bridge and the hotel’s open diamond canopy", "Hotel and harbour"],
+    [1825, 3710, "Turn 9", "Sweep around the South stand and the first yachts", "Yas Island"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Yas Marina Circuit <small>Abu Dhabi · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="pit.mp4">Pit exit <time>0:14</time></a>
+      <a href="lap.mp4">Magnussen · Lap 57 <time>1:26</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Grandstand roof and the widening bands of turquoise runoff">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/AbuDhabi/AbuDhabi.blend">Blender scene</a>
+      <a href="../../output/AbuDhabi/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../ABUDHABI.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

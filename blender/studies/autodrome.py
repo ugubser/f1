@@ -137,7 +137,7 @@ def landscape(walls=None):
         )
         for surface, shade in ((turf, "777871"), (meadow, "437234"), (distant, "5e6267")):
             surface.diffuse_color = s.rgb(shade)
-    if s.key == "Lusail":
+    if s.key in ("Lusail", "AbuDhabi"):
         turf = s.mat("Desert · rolled limestone", "b29d83", grain=4)
         meadow = s.mat("Desert · sand", "af9776", grain=3)
         distant = s.mat("Desert · plain", "ac997e", grain=3)
@@ -148,6 +148,11 @@ def landscape(walls=None):
             forest=s.mat("Desert · scrub", "6e7246"),
             practice=s.mat("Club links", "626264", grain=4),
             meadow=turf,
+        )
+    if s.key == "AbuDhabi":
+        materials.update(
+            lawn=ground_material("Turf · Abu Dhabi Hill", "598634", "trackside/sparse_grass_diff_1k.jpg", 0.37, 0.32),
+            sand=s.mat("Yas · sand", "d1bd9c", grain=3),
         )
     if s.key == "Interlagos":
         materials.update(

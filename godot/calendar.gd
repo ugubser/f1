@@ -24,6 +24,8 @@ func tour_id(args: PackedStringArray) -> int:
 	if option < 0:
 		return Venues.MONACO
 	var name := args[option + 1].strip_edges().to_upper() if option + 1 < args.size() else ""
+	if name.replace(" ", "") == "ABUDHABI":
+		return Venues.ABUDHABI
 	if name.replace(" ", "") == "SHANGHAI2026":
 		return Venues.SHANGHAI_2026
 	for id in ids():
@@ -57,7 +59,6 @@ func info(id: int) -> Dictionary:
 		(
 			{
 				"Spa-Francorchamps": "SPA",
-				"Yas Marina Circuit": "YAS MARINA",
 				"Kuala Lumpur": "SEPANG"
 			}
 			. get(name, name.to_upper())

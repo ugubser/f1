@@ -50,6 +50,10 @@ def prepare(source):
         from vegas_survey import Strip
 
         district = Strip(line, data["pit"], extra)
+    elif key == "AbuDhabi":
+        from abudhabi_survey import YasMarina
+
+        district = YasMarina(line, data["pit"], extra)
     elif key == "Lusail":
         from lusail_survey import Lusail
 
@@ -140,7 +144,7 @@ def prepare(source):
         from relief import Ponds
 
         ponds = Ponds(coast, lambda p: dunes.terrain(p, elevation(p)))
-    if district and key not in ("Baku", "Singapore"):
+    if district and key not in ("Baku", "Singapore", "AbuDhabi"):
         from relief import Ponds
 
         ponds = Ponds(coast, district.elevation)
@@ -414,7 +418,7 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail"):
+    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail", "AbuDhabi"):
         district.cut_terraces(xy, h)
     if extra and not ponds:
         bank = coast.boundary

@@ -22,6 +22,7 @@ const AUSTIN := 9617
 const MEXICO := 9625
 const INTERLAGOS := 9636
 const LUSAIL := 9655
+const ABUDHABI := 9662
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -461,6 +462,24 @@ const RACES := {
 			["Lusail Hill", Vector3(-291, 53, -513), Vector3(-160, 8, -429), 66.],
 			["Double right", Vector3(525, 79, -1006), Vector3(444, 8, -869), 62.],
 			["Triple right", Vector3(1171, 106, 54), Vector3(997, 5, 63), 66.],
+		]
+	},
+	ABUDHABI:
+	{
+		"slug": "abudhabi",
+		"crossing": Vector2i(5988, 384),
+		"title": "YAS MARINA",
+		"night": true,
+		"seats": {2: 43, 3: 30, 31: 61},
+		"sections": DISTRICTS,
+		"center": Vector2(10, -100),
+		"radii": [184., 212., 185., 182., 216., 1060.],
+		"details":
+		[
+			["Shams Tower", Vector3(268, 68, -176), Vector3(328, 17, -43), 67.],
+			["North hairpin", Vector3(-69, 44, -868), Vector3(-2, 8, -966), 68.],
+			["The marina", Vector3(316, 70, 510), Vector3(145, 7, 345), 65.],
+			["Gridshell", Vector3(-35, 27, 467), Vector3(100, 19, 304), 65.],
 		]
 	},
 }

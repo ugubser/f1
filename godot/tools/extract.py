@@ -65,6 +65,8 @@ def night_finish(name, material, floodlit):
     # On the desert course these two slots are free of video screens.
     # Keep granular beds separate from painted runoff and the service apron.
     if floodlit:
+        if material.startswith("Gridshell"):
+            return 0.8
         if material.startswith(("Washed gravel", "Desert · graded")):
             return 0.7
         if material.startswith(("Apron", "Enamel · ")):
@@ -100,7 +102,7 @@ def night_finish(name, material, floodlit):
 
 def bake():
     venue = scene.get("venue", "monaco")
-    night = venue in ("vegas", "singapore", "lusail")
+    night = venue in ("vegas", "singapore", "lusail", "abudhabi")
     contact = []
     aprons = []
     meshes = defaultdict(list)
@@ -202,7 +204,7 @@ def bake():
             for mat in m.materials:
                 color = np.array(mat.diffuse_color[:3])
                 kind = 0.43 if mat.name.startswith("Glazing") else 0.97 if mat.name == "Sodium" else 0
-                if night:
+                if night and obj.get("motion") != "Yachts":
                     kind = night_finish(obj.name, mat.name, "lighting_pools" in scene)
                 palette.append([*np.maximum(0, color) ** (1 / 2.2), kind])
             rgba = np.array(palette, dtype="<f4")[mid]

@@ -291,6 +291,19 @@ node godot/tools/record.mjs 9655 "$work/lusail-start" --shotlist blender/studies
 node godot/tools/record.mjs 9655 "$work/lusail-lap" --driver 4 --lap 56 --fps 30 --size 1280x720
 ```
 
+## Rebuild Abu Dhabi
+
+Use the [Abu Dhabi survey notes](studies/ABUDHABI.md) and the [map subset](studies/maps/README.md#abu-dhabi). Check both levels below Turn 1. The 2024 start shows low sun, the pit exit shows the last light in the west and the lap runs under floodlights.
+
+```bash
+node blender/studies/boards.mjs AbuDhabi
+python3 blender/produce.py AbuDhabi "$work/abudhabi" --build --stills
+python3 blender/produce.py AbuDhabi "$work/abudhabi-check" --capture
+node godot/tools/record.mjs 9662 "$work/abudhabi-start" --shotlist blender/studies/reviews/AbuDhabi/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9662 "$work/abudhabi-pit" --shotlist blender/studies/reviews/AbuDhabi/pit.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9662 "$work/abudhabi-lap" --driver 20 --lap 57 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

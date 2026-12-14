@@ -8,6 +8,9 @@ uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repea
 uniform float scene_seconds = 0.;
 uniform bool bay = false;
 uniform bool floodlit = false;
+uniform bool island = false;
+uniform vec3 sun_direction;
+uniform float day = 0.;
 uniform int braking_count = 0;
 uniform float braking_points[32];
 uniform bool foliage = false;
@@ -22,7 +25,7 @@ void vertex() {
 		VERTEX += vec3(.13, 0., -.06) * mat3(MODEL_MATRIX) * gust * flex;
 		VERTEX.y += .09 * flex * sin(scene_seconds*3.2 + VERTEX.z + root.z);
 	}
-	if (!bay && abs(COLOR.a - .8) < .03) {
+	if (!bay && !island && abs(COLOR.a - .8) < .03) {
 		float beat = .5 + .5*cos(VERTEX.z*.116+scene_seconds*2.4);
 		beat *= .78 + .22*sin(.19*VERTEX.x - scene_seconds*1.48);
 		float height = .28 + .72*beat*beat;
@@ -152,6 +155,27 @@ void fragment() {
 		}
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(bump.x,0.,bump.y)*.36);
 		SPECULAR = .32;
+	} else if (finish == 2 && island) {
+		// The long W wings, yacht club and paddock illuminate different
+		// parts of the basin. Reflect them from the current lens position.
+		vec2 p = world.xz;
+		float a = sin(dot(p,vec2(.33,.88)) + .94*t);
+		float b = sin(dot(p,vec2(1.81,-2.17)) - 1.58*t + a);
+		float c = sin(dot(p,vec2(4.43,2.8)) + 1.84*t + b) * fine;
+		vec3 n = normalize(vec3(.028*a+.046*b+.031*c,1.,.043*b+.021*c));
+		vec3 r = reflect(normalize(world-CAMERA_POSITION_WORLD),n);
+		NORMAL = mat3(VIEW_MATRIX) * n;
+		vec3 reflection = vec3(.141,.141,.92) * reflected_strip(p,r,vec2(140.,282.),58.,60.);
+		reflection += vec3(.273,.11,.68) * reflected_strip(p,r,vec2(22.,290.),92.,51.);
+		reflection += vec3(.53,.29,.17) * reflected_strip(p,r,vec2(62.,67.),168.,28.);
+		reflection += vec3(.38,.28,.19) * reflected_strip(p,r,vec2(385.,344.),92.,29.);
+		reflection += vec3(.39,.253,.11) * reflected_strip(p,r,vec2(170.,554.),162.,16.);
+		float sparkle = pow(max(0.,dot(sun_direction,r)),156.);
+		ALBEDO = mix(vec3(.004,.026,.049),vec3(.024,.127,.141),day);
+		EMISSION = (1.-.86*day) * (reflection*(.52+.2*b+.17*c) + vec3(.001,.005,.012));
+		EMISSION += day * vec3(1.,.61,.19) * sparkle;
+		ROUGHNESS = .225 + .057*a;
+		SPECULAR = .5;
 	} else if (finish == 2 && bay) {
 		// Break the reflected window columns into interrupted bands with two crossing swells.
 		vec2 p = world.xz;
@@ -215,9 +239,16 @@ void fragment() {
 			float fade = 1.-smoothstep(360.,1450.,distance(world,CAMERA_POSITION_WORLD));
 			EMISSION = (paint*dim + room)*mix(.54,.16+.84*window,fade);
 			ALBEDO *= .44+.46*window;
+			if (island) {
+				vec3 ray = reflect(normalize(world-CAMERA_POSITION_WORLD), n);
+				float glint = pow(max(0., dot(ray, sun_direction)), 78.);
+				EMISSION *= 1.-day*.78;
+				EMISSION += day * window * (vec3(.023,.048,.074) + glint * vec3(.99,.57,.24));
+			}
 		}
 	} else if (finish == 5 || finish == 6) {
 		EMISSION = paint*(finish == 6 ? 7. : 1.97);
+		if (island) EMISSION *= 1. - .58 * day;
 	} else if (finish == 7 && floodlit) {
 		// The granular beds have a slight rake, even under the floodlights.
 		vec3 stones = texture(gravel, world.xz*.78).rgb;
@@ -231,6 +262,14 @@ void fragment() {
 		vec3 color = racing_globe(angles,t,1.-smoothstep(.071,.22,length(fwidth(world))));
 		ALBEDO = vec3(.003);
 		EMISSION = color;
+	} else if (finish == 8 && island) {
+		// The pane tint moves in a broad wave over the two linked shells.
+		float wave = .5+.5*cos(.046*world.x-.024*world.z+.084*world.y-t*.47);
+		vec3 tint = mix(vec3(.23,.021,.61),vec3(.012,.34,.97),wave);
+		ALBEDO = mix(paint,vec3(.405,.492,.602),day);
+		EMISSION = (paint*.53 + tint*.64) * (1.-day*.87);
+		ROUGHNESS = .29;
+		SPECULAR = .46;
 	} else if (finish == 8 && bay) {
 		// Blue uplighting fades to porcelain white near the petal tips.
 		float tip = smoothstep(10., 53., world.y);

@@ -173,9 +173,14 @@ func pose(
 			# The session fit may rotate between seasons. Compare in the
 			# survey frame, without moving the car or trusting source Z.
 			var travel := (world(xy + course) - pos).normalized()
-			var low := travel.dot(tangent(crossing.x))
-			var high := travel.dot(tangent(crossing.y))
-			if maxf(low, high) > .8 and absf(low - high) > .45:
+			var lower := tangent(crossing.x)
+			var upper := tangent(crossing.y)
+			var low := travel.dot(lower)
+			var high := travel.dot(upper)
+			# Yas Marina's decks meet at 56 degrees. Even a perfect
+			# approach only scores a .43 lead over the other deck.
+			var margin := minf(.45, .35 * (1. - lower.dot(upper)))
+			if maxf(low, high) > .8 and absf(low - high) > margin:
 				deck = crossing.x if low > high else crossing.y
 	var best := INF
 	var index := -1

@@ -46,6 +46,8 @@ The [Las Vegas study](LASVEGAS.md) includes Grand Prix Plaza, the Koval grandsta
 
 The [Lusail study](LUSAIL.md) includes the white pit galleries, corner stands, Lusail Hill, the karting circuit, patterned runoff and the illuminated city to the south. See the [comparison viewer](reviews/Lusail/index.html) and [213 reference positions](output/Lusail/reference.csv).
 
+The [Abu Dhabi study](ABUDHABI.md) includes the pit underpass, Shams Tower, five canopy stands, Abu Dhabi Hill and the W hotel over the water. See the [comparison viewer](reviews/AbuDhabi/index.html) and [207 reference positions](output/AbuDhabi/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -100,6 +102,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Mexico City | 9625 | Leclerc 71 | 4,245 |
 | Interlagos | 9636 | Verstappen 67 | 4,236 |
 | Lusail | 9655 | Norris 56 | 5,390 |
+| Abu Dhabi | 9662 | Magnussen 57 | 5,233 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.

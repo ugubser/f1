@@ -5,6 +5,7 @@ const WATER = preload("res://art/water.gdshader")
 const TYPES := ["Foliage", "Flags", "Yachts", "Fans", "Sea"]
 var attraction: RefCounted
 var wet_surface: RefCounted
+var twilight: RefCounted
 var enabled := true
 var seconds := -1.0
 var ambient := 0.0
@@ -42,7 +43,7 @@ func setup(city: Node3D, animate: bool, lake := false, night := false):
 		# Repeated rows of people retain their own animation, even as a MultiMesh.
 		if item.name.begins_with("Fans_"):
 			kind = TYPES.find("Fans")
-		elif night and not item.name.begins_with("Flags"):
+		elif night and not (item.name.begins_with("Flags") or item.name.begins_with("Yachts")):
 			# The night shader reflects the skyline and animates palms.
 			continue
 		elif item.name.begins_with("Static_"):
@@ -132,6 +133,9 @@ func expose(cam: Camera3D):
 
 
 func update(view, delta: float):
+	if twilight:
+		var timing: bool = view.race.api.active and view.race.native and view.race.api.loaded
+		twilight.present(view.race.time if timing else -1.)
 	if view.race.native:
 		for i in view.screens.count():
 			expose(view.screens.cameras[i])

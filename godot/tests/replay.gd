@@ -31,7 +31,9 @@ func wait_for_state(timeout := 10000, require_car := true):
 		or race.previous_sequence != api.motion.state.sequence
 	):
 		if api.error or Time.get_ticks_msec() > deadline:
-			push_error("Replay unavailable during integration checks: " + api.status)
+			push_error("Replay %d unavailable during integration checks: %s %s" % [
+				api.race_id, api.status, api.error
+			])
 			quit(1)
 			await process_frame
 			return
@@ -402,7 +404,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655, 9662]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
@@ -437,6 +439,11 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 9662:
+				check(opening < 88 or opening > 5150, "Yas Marina split grid")
+				if number in [4, 81]:
+					var side: float = motion.sample(number, race.time).lateral
+					check(side > 2.5 if number == 4 else side < -2.5, "McLaren grid sides")
 			elif key == 9655:
 				check(opening in range(68, 234), "Lusail grid ahead of the control line")
 				if number in [63, 1]:
