@@ -267,6 +267,18 @@ node godot/tools/record.mjs 9636 "$work/interlagos-start" --shotlist blender/stu
 node godot/tools/record.mjs 9636 "$work/interlagos-lap" --driver 1 --lap 67 --fps 30 --size 1280x720
 ```
 
+## Rebuild Las Vegas
+
+Use the [Las Vegas survey notes](studies/LASVEGAS.md) and the [map subset](studies/maps/README.md#las-vegas). Inspect the start and pit fork, the change of direction by the Sphere, the bridge over Koval Lane and the illuminated buildings along the Strip. Compare the wheel cabins and jets before and after a seek.
+
+```bash
+node blender/studies/boards.mjs LasVegas
+python3 blender/produce.py LasVegas "$work/lasvegas" --build --stills
+python3 blender/produce.py LasVegas "$work/lasvegas-check" --capture
+node godot/tools/record.mjs 9644 "$work/lasvegas-start" --shotlist blender/studies/reviews/LasVegas/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9644 "$work/lasvegas-lap" --driver 4 --lap 50 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

@@ -2536,3 +2536,16 @@ Regional relief derived from Mapzen Terrain Tiles on AWS.
 https://registry.opendata.aws/terrain-tiles/
 https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#interlagos
+
+Las Vegas Strip, Paradise and the surrounding valley
+Map data © OpenStreetMap contributors. Adapted database under ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/LasVegas.json.gz
+Ground elevations and upper surface derived from public-domain USGS 3DEP data.
+Clark County B22, one-metre DEM and NV_ClarkCo_2_B22 lidar
+https://www.usgs.gov/3d-elevation-program
+https://registry.opendata.aws/usgs-lidar/
+Distant terrain derived from Mapzen Terrain Tiles on AWS.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#las-vegas

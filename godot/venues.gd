@@ -54,7 +54,6 @@ const VEGAS_DETAILS := [
 	["Sphere · Koval", Vector3(108, 16, -1174), Vector3(-77, 35, -1262), 68.],
 	["Bellagio · Fountain Club", Vector3(-1088, 48, -235), Vector3(-1300, 48, -314), 82.],
 	["Boulevard · southbound", Vector3(-1063, 19, -538), Vector3(-1070, 20, -398), 65.],
-	["Pit lane", Vector3(-86, 9.4, 84), Vector3(-40, 9, 30), 68.],
 	["Koval floodlights", Vector3(-255, 9, -773), Vector3(-254, 6, -507), 42.],
 ]
 
@@ -78,7 +77,7 @@ const RACES := {
 		"night": true,
 		"seats": {2: 43, 3: 30},
 		"sections": ["strip", "sphere", "paddock", "koval", "props"],
-		"radii": [341., 238., 438., 295., 218., 1940.],
+		"radii": [336., 277., 309., 301., 364., 2728.],
 		"details": VEGAS_DETAILS
 	},
 	SINGAPORE:

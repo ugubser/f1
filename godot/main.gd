@@ -96,7 +96,7 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 	else:
 		data = calendar.survey(id) if fallback.is_empty() else fallback
 	var radii: Array = venue.radii
-	if study and id not in [Venues.MONACO, Venues.VEGAS] and data.pit.size() >= 70:
+	if study and id != Venues.MONACO and data.pit.size() >= 70:
 		var mid := floori(data.pit.size() * .5)
 		details.append(
 			[
@@ -189,7 +189,7 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 			calendar.illuminate(self)
 		scenery.set_enabled(animate)
 	elif venue.night:
-		Night.setup(self, animate, data.get("wheel", []))
+		Night.setup(self, animate, data.wheel)
 	else:
 		if id == Venues.MONACO:
 			scenery.gallery(self)

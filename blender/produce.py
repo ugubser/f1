@@ -48,14 +48,13 @@ def run(*command):
 
 def build(name, folder, blender, godot, stills):
     slug, _ = STUDY[name]
-    legacy = name == "LasVegas"
     native = folder / "native.blend"
     args = ["--python-exit-code", "1", "-P"]
     monte_carlo = name == "Monaco"
     source = STUDIES.parent / "monaco" if monte_carlo else STUDIES
     for program, command in [("survey.mjs", "node"), ("land.py", sys.executable)]:
         run(command, source / program, *([] if monte_carlo else [name]))
-    builder = source / ("build.py" if legacy or monte_carlo else slug + ".py")
+    builder = source / ("build.py" if monte_carlo else slug + ".py")
     run(blender, "-b", "--factory-startup", *args, builder, "--", "--native-base", folder, *([] if monte_carlo else [name]))
     run(blender, "-b", native, *args, ROOT / "godot/tools/extract.py", "--", folder)
     if monte_carlo:

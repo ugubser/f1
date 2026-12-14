@@ -263,3 +263,20 @@ python3 blender/studies/maps/region.py Interlagos sao-paulo-latest.osm.pbf
 python3 blender/studies/maps/paulista.py /path/to/sheets
 python3 blender/studies/maps/ridges.py Interlagos 250 -230
 ```
+
+## Las Vegas
+
+[LasVegas.json.gz](LasVegas.json.gz) contains street, land cover, park and building outlines adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [Nevada extract](https://download.geofabrik.de/north-america/us/nevada.html) from Geofabrik was retrieved on 14 December 2026. SHA-256 of the PBF is `001c67d968f5f714bedbe2e16aca67078bb7c5d7313be35266457115802acaa0`. Origin −115.161202°, 36.109904°. Local axes point east and south.
+
+[LasVegas-height.npz](LasVegas-height.npz) is a crop of the [USGS one-metre Clark County DEM](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/NV_ClarkCounty_B22/TIFF/USGS_1M_11_x66y400_NV_ClarkCounty_B22.tif), SHA-256 `be3f0600e50ddfb561266e7ae6ef80f64dc61b25edbb4f3737461ae53728b206`. The ground is reprojected from NAD83 UTM zone 11N and stored in decimetres. Subtract 628.28 m when working in the local scene.
+
+[LasVegas-surface.npz](LasVegas-surface.npz) uses [USGS 3DEP NV_ClarkCo_2_B22](https://s3-us-west-2.amazonaws.com/usgs-lidar-public/NV_ClarkCo_2_B22/ept.json). The [reducer](strip.py) reads 1,050 EPT nodes in Web Mercator, drops noise classes and accumulates the highest accepted return in two-metre cells. The 21,550,668 accepted points cover about 98.7% of the crop. Use the packed grids for a fixed source. The [USGS data](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) are public domain. Regenerating the surface needs pyproj and laspy with the lazrs backend.
+
+[LasVegas-relief.json.gz](LasVegas-relief.json.gz) uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, zoom 10, columns 182–186 and rows 400–403. See the [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The ridges are sampled around the centre of the valley view.
+
+```bash
+python3 blender/studies/maps/region.py LasVegas nevada-latest.osm.pbf
+python3 blender/studies/maps/heights.py LasVegas USGS_1M_11_x66y400_NV_ClarkCounty_B22.tif -1860 -2000 800 740 --step 1
+python3 blender/studies/maps/strip.py /path/to/local/clark --download
+python3 blender/studies/maps/ridges.py LasVegas -460 -789
+```

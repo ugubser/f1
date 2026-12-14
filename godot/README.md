@@ -1,6 +1,12 @@
-# F1 Replay in Godot · 0.29.0
+# F1 Replay in Godot · 0.30.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Review Las Vegas on Mac
+
+From the repository root, run `./godot/Run\ Monaco.command -- --tour "Las Vegas"`. Press **P** to check for **0.30.0** or later. Use **1** for the Sphere, **2** for Paris, **3** for Grand Prix Plaza, **4** for the High Roller, **5** for Bellagio and **6** for the whole circuit. Press **I** for the additional views, including the pit lane.
+
+With the replay server running, **B** opens the 2024 race. The [comparison viewer](../blender/studies/reviews/LasVegas/index.html) also works offline. It includes the race start and Norris on lap 50.
 
 ### Review Interlagos on Mac
 
@@ -153,7 +159,7 @@ The [Blender studies and references](../blender/studies/README.md) supply the la
 
 ### Review Las Vegas in G6.3
 
-1. Press **Z** or click the circuit name to leave Monaco for Las Vegas. **1** opens the Sphere, **2** Paris, **3** the Strip, **4** the High Roller, **5** Bellagio and **6** the aerial view. Press **I** repeatedly for five closer views including the pit lane. **N** freezes scenery motion.
+1. Press **Z** or click the circuit name to leave Monaco for Las Vegas. **1** opens the Sphere, **2** Paris, **3** Grand Prix Plaza, **4** the High Roller, **5** Bellagio and **6** the aerial view. Press **I** repeatedly for five closer views including the pit lane. **N** freezes scenery motion.
 2. Select **High** in settings to see screen-space reflections. Press **Space** to follow the road, then scrub to the Sphere at about 1:20 or Paris at 3:10. Pause and rewind to check the LED patterns, fountains and wheel cabins.
 3. Press **B** to open Las Vegas 2024. At about 0:30 compare an onboard and a broadcast camera near the Sphere. At 1:16 inspect the cars under the lights on the Strip. Press **U** to toggle the active pane’s trackside camera. **B** returns to the offline tour. You can also open any supported race directly from **Sessions**.
 4. Each circuit remembers its own fixed camera positions. Layout, driver selection, camera mode and quality are shared. A missing driver falls back to the leader. **0**, **F**, **Y** and the Fairmont profile are specific to Monaco.
@@ -162,7 +168,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.29.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.30.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -303,6 +309,7 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G32 · Austin | Inspect [the circuit](../blender/studies/AUSTIN.md) and the [race start](../blender/studies/reviews/Austin/index.html). |
 | G33 · Mexico City | Inspect [the circuit](../blender/studies/MEXICO.md) and the [race start](../blender/studies/reviews/Mexico/index.html). |
 | G34 · Interlagos | Inspect [the circuit](../blender/studies/INTERLAGOS.md) and the [race start](../blender/studies/reviews/Interlagos/index.html). |
+| G35 · Las Vegas | Inspect [the circuit](../blender/studies/LASVEGAS.md) and the [race start](../blender/studies/reviews/LasVegas/index.html). |
 
 The backend remains authoritative for race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser.
 
@@ -326,25 +333,14 @@ Run `godot --path godot --script tests/scenery.gd` with a graphics driver to che
 
 ### Rebuild a city circuit
 
-For the new circuit studies and shared inspection tools, use [Building and reviewing a circuit](../blender/INSPECTION.md). The commands below cover the earlier Las Vegas study.
-
-Use the [city study prerequisites](../blender/studies/README.md#rebuilding). The survey saves the inverse fit used to project both recorded axes. Keep the intermediate files in a fresh working directory. The packed art runs without Blender or an API connection.
+See [Building and reviewing a circuit](../blender/INSPECTION.md) and the [Las Vegas instructions](../blender/studies/LASVEGAS.md) for the Blender and Godot toolchain. The packed art runs offline. Rebuild a venue in a fresh working directory and run the graphical tests from the repository root.
 
 ```sh
-city=LasVegas
-slug=vegas
 work=$(mktemp -d)
-node blender/studies/survey.mjs "$city"
-python3 blender/studies/land.py "$city"
-blender -b --factory-startup --python-exit-code 1 -P blender/studies/build.py -- --native-base "$work" "$city"
-blender -b "$work/native.blend" --python-exit-code 1 -P blender/monaco/validate.py
-blender -b "$work/native.blend" --python-exit-code 1 -P godot/tools/extract.py -- "$work"
-blender -b "$work/native.blend" --python-exit-code 1 -P godot/tools/director.py -- "$work"
-cp "$work/$slug.json" "$work/road.json" "$work/shots.json" "godot/art/$slug/"
-godot --headless --editor --path godot --import
-godot --path godot --script tools/bake.gd -- "$work/$slug.bin"
-godot --path godot --script tests/vegas.gd -- "$work"
-godot --path godot --script tests/cities.gd -- "$work"
+node blender/studies/boards.mjs LasVegas
+python3 blender/produce.py LasVegas "$work" --build
+godot --path godot --script tests/vegas.gd
+godot --path godot --script tests/cities.gd
 godot --path godot --script tests/scenery.gd
 ```
 

@@ -31,7 +31,7 @@ const sepang = [
 ];
 const studies = [
   ['Singapore', 61, '9606', 3, 60, {qualifying: '9602', car: 4, lap: 15, videoStart: 1.54, control: 32}],
-  ['LasVegas', 152, '9644', 4, 50],
+  ['LasVegas', 152, '9644', 4, 50, {qualifying: '9314', car: 16, lap: 22, videoStart: 2.70, control: -32}],
   ['Miami', 151, '9507', 81, 43, {qualifying: '9498', car: 1, lap: 14, videoStart: 5.18}],
   ['Baku', 144, '9598', 4, 42, {qualifying: '9594', car: 16, lap: 19, videoStart: 3.48}],
   ['Melbourne', 10, '9488', 16, 56, {qualifying: '9484', car: 1, lap: 20, videoStart: 4.5}],

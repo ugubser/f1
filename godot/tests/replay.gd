@@ -379,11 +379,16 @@ func run():
 	# Number 43 has an off-grid location in the historical opening samples.
 	check(grid_hits == 19, "Misaligned grid: %d cars on start straight" % grid_hits)
 	check(race.markers[43].distance_to(Vector2(1603, 14326)) < 1., "Unexpected source position")
-	check(race.projections[race.models[43]].station == 2367, "Moved 43 to the grid")
+	check(race.projections[race.models[43]].station == 2399, "Moved 43 to the grid")
+	check(motion.sample(63, race.time).lateral > 2.5, "Russell on the right in Vegas")
+	check(motion.sample(55, race.time).lateral < -2.5, "Sainz on the left in Vegas")
 	viewer.act("driver/43")
 	await wait_for_state()
 	check(race.target == 43, "Wrong Williams driver")
 	var vegas_start: float = motion.state.playback.start
+	await api.command({"action": "seek", "time": vegas_start + 6000})
+	await wait_for_state()
+	check(race.projections[race.models[43]].station >= 6155, "Colapinto starting from pit lane")
 	await api.command({"action": "seek", "time": vegas_start + 60000})
 	await wait_for_state()
 	var williams = race.models[43]

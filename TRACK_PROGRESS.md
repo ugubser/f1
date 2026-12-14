@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G34 Interlagos.** Open the [comparison viewer](blender/studies/reviews/Interlagos/index.html), [race start](blender/studies/reviews/Interlagos/start.mp4), [Verstappen onboard](blender/studies/reviews/Interlagos/lap.mp4) or [Blender scene](blender/studies/output/Interlagos/Interlagos.blend). Use the [Mac launch instructions](godot/README.md#review-interlagos-on-mac) with version **0.29.0** or later. The next circuit is Las Vegas.
+**Current review · G35 Las Vegas.** Open the [comparison viewer](blender/studies/reviews/LasVegas/index.html), [race start](blender/studies/reviews/LasVegas/start.mp4), [Norris onboard](blender/studies/reviews/LasVegas/lap.mp4) or [Blender scene](blender/studies/output/LasVegas/LasVegas.blend). Use the [Mac launch instructions](godot/README.md#review-las-vegas-on-mac) with version **0.30.0** or later. The next circuit is Lusail.
 
 ## How each circuit advances
 
@@ -277,6 +277,19 @@ The [source notes](blender/studies/INTERLAGOS.md) include the [reference times](
 
 **Limits.** The 2017 survey predates the 2024 resurfacing. Crossfalls, soil under the buildings, vegetation and surface water are inferred. The 2024 structures and graphics serve all four years.
 
+## G35 · Las Vegas
+
+The [source notes](blender/studies/LASVEGAS.md) include the [reference times](blender/studies/output/LasVegas/reference.csv) for 238 filmed positions. The [review](blender/studies/reviews/LasVegas/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/LasVegas/start.mp4) and [Norris onboard](blender/studies/reviews/LasVegas/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/LasVegas/geometry.json) | 6,155 road and 661 pit stations. Checked 37,377 wall samples, 13,035 pavement samples, 2,464 plantings, 32 spectator decks, 74 tower sections and 2,958 avenue lamps. |
+| [Godot](blender/studies/reviews/LasVegas/review.json) | 13,092 High frames at 1280 × 720 and 78,232 wheel contacts. No image flags or failed contacts. |
+| Replay | Verified the front row, Colapinto’s pit start after the recorded off-grid samples, all 28 wheel cabins, fountain clock, seeks and lighting reset. |
+| Manual review | Compared the Leclerc lap with 2024 race footage and stills, the circuit map and spectator plan. Corrected the High Roller axle, garage spacing, Turn 3 lounges, five camera platforms and the first and last start angles. |
+
+**Limits.** The model uses the 2024 event footprint in all seasons. The 2023 pole lap has different signs and darker shopfronts. The fountain display and animated Sphere graphics are original sequences. The survey predates the race facilities.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -303,7 +316,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G32 | Austin | [Complete](blender/studies/reviews/Austin/index.html) |
 | G33 | Mexico City | [Complete](blender/studies/reviews/Mexico/index.html) |
 | G34 | Interlagos | [Complete](blender/studies/reviews/Interlagos/index.html) |
-| G35 | Las Vegas | Refine hotels, signs and displays |
+| G35 | Las Vegas | [Complete](blender/studies/reviews/LasVegas/index.html) |
 | G36 | Lusail | Rebuild the desert and floodlighting |
 | G37 | Abu Dhabi | Rebuild the hotel, marina and twilight lighting |
 | G38 | Bahrain | Rebuild the tower and night environment |

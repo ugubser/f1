@@ -33,16 +33,34 @@ func run():
 	var race = viewer.race
 	var road = race.road
 	check(race.circuit == 9644 and viewer.path.size() == 6155, "Wrong venue")
-	check(road.line.size() == 6831 and race.shots.size() == 6831, "Missing pit or cameras")
+	check(road.line.size() == 6816 and race.shots.size() == 6816, "Missing pit or cameras")
+	check(viewer.presets.size() == 11 and viewer.landmarks.size() == 17, "Missing Las Vegas views")
+	check(road.line[6155].distance_to(road.line[5879]) < .08, "Harmon pit fork")
+	check(road.line[-1].distance_to(road.line[416]) < .08, "Pit exit after Turn 2")
+	check(road.estimated_shift(6520, 4.6) < -4.59, "Garages on the left")
+	check(road.estimated_shift(6602, -4.6, -3.7) > -1.11, "Parked car clipped workshop")
+	check(road.estimated_shift(6669, 4.6) == 0., "Pit exit offset")
+	check(road.estimated_shift(2076, 0., 1.2) == 0., "Recorded lateral position changed")
+	check(absf(road.estimated_shift(2076, 4.6, .5) - 2.988) < .004, "T8 right wall")
+	check(road.banking.size() == 13632 and road.passing_limits.size() == 12310, "Road profile")
 	check(viewer.lights.get_child_count() > 290 and viewer.env.glow_enabled, "No night lighting")
 	check(viewer.scenery.tunnel.is_empty(), "Monaco exposure retained")
 	var wheel = viewer.scenery.attraction
 	check(wheel.cabins.size() == 28 and wheel.rim.size() > 0, "Incomplete High Roller")
-	var cabin: Node3D = wheel.cabins.keys()[0]
-	wheel.present(300.)
-	check(cabin.position.length() > 75 and cabin.basis == Basis.IDENTITY, "Cabin tilt")
-	wheel.present(0.)
-	check(cabin.position.length() < 0.01, "Cabin drift")
+	check(wheel.center.distance_to(Vector3(-626.1, 93.68, -865.1)) < .02, "High Roller site")
+	check(wheel.axis.dot(Vector3.LEFT) > .999, "High Roller axle")
+	for t in [300., 450., 900., 1800., 0.]:
+		wheel.present(t)
+		for cabin in wheel.cabins:
+			var offset: Vector3 = wheel.cabins[cabin]
+			var moved: Vector3 = offset + cabin.position
+			check(cabin.basis == Basis.IDENTITY, "Cabin tilt")
+			check(absf(moved.length() - 79.3) < .6, "Cabin left rim")
+			check(absf(moved.dot(wheel.axis)) < .5, "Cabin out of plane")
+			if t == 300.:
+				check(cabin.position.length() > 75., "Cabin stuck")
+			elif t == 1800. or t == 0.:
+				check(cabin.position.length() < .01, "Cabin drift")
 	await capture("las-vegas")
 	viewer.hud.visible = false
 	for i in viewer.presets.size():

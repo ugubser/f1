@@ -42,7 +42,11 @@ def prepare(source):
     # Each new survey keeps its terrain, pit route and local map layers
     # together. All use the same triangulation and station schedule.
     district = None
-    if key == "Interlagos":
+    if key == "LasVegas":
+        from vegas_survey import Strip
+
+        district = Strip(line, data["pit"], extra)
+    elif key == "Interlagos":
         from interlagos_survey import Interlagos
 
         district = Interlagos(line, data["pit"], data["terrain"], extra)
@@ -337,7 +341,7 @@ def prepare(source):
             water &= d > 9.4
         if ponds:
             ponds.banks(points, h, d)
-        elif key != "LasVegas":
+        else:
             h = np.where(water, -3.5, h)
         return h, d, i
 
@@ -520,9 +524,9 @@ def prepare(source):
         if not extra and key == "Miami" and idx in (0, 1):
             continue
         poly = shp.Polygon(np.reshape(f, (-1, 2))).buffer(0)
-        if key in ("Baku", "Singapore"):
+        if key in ("Baku", "Singapore", "LasVegas"):
             poly = district.setback(poly)
-        if poly.geom_type != "Polygon" or poly.area < 32 or (key not in ("Baku", "Singapore") and poly.distance(center) < 10):
+        if poly.geom_type != "Polygon" or poly.area < 32 or (key not in ("Baku", "Singapore", "LasVegas") and poly.distance(center) < 10):
             continue
         if valley and shp.intersects(coast, poly):
             continue
@@ -532,6 +536,8 @@ def prepare(source):
         houses.append([idx, round(float(np.median(h)), 2), height, round(float(d.min())), pts.tolist()])
     if key == "Interlagos":
         result["crowns"] = district.roofline(houses, result["crowns"])
+    if key == "LasVegas":
+        district.roofs(houses)
     result["houses"] = houses
     pts = np.reshape(data["trees"], (-1, 2))
     if extra:

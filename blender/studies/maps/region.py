@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "LasVegas": ((-115.161202, 36.109904), (-3535, -4084, 2370, 2150), (-1810, -2500, 940, 960)),
     "Interlagos": ((-46.699905, -23.703744), (-2080, -2390, 2360, 1980), (-1100, -1420, 1530, 1050)),
     "Mexico": ((-99.094338, 19.406226), (-2140, -1620, 2780, 2220), (-962, -617, 1620, 1500)),
     "Austin": ((-97.639651, 30.13176), (-1940, -2320, 3310, 1810), (-620, -1110, 1720, 550)),
@@ -525,6 +526,23 @@ def extract(source, origin, bounds, detail):
             ):
                 kind = "carpark" if t.get("amenity") == "parking" else land or "forest"
                 features["land"].append([kind, ring])
+    if origin == SITES["LasVegas"][0]:
+        # The Strip has thousands of indoor walkways, upper decks and
+        # parking aisles. Keep the through streets at ground level. The
+        # Hard Rock guitar tower was not part of the 2024 skyline.
+        features["roads"] = [
+            (width, points) for width, points in features["roads"]
+            if width >= 6 or width >= 4 and -1670 < points[0][0] < 510 and -1980 < points[0][1] < 625
+        ]
+        features["buildings"] = [
+            b for b in features["buildings"]
+            if b[0] != 1468774558 and (
+                b[1] >= 22 or -1930 < b[2][0][0] < 940 and -2310 < b[2][0][1] < 1050
+            )
+        ]
+        features["waters"] = [
+            p for p in features["waters"] if -1780 < p[0][0][0] < 766 and -1930 < p[0][0][1] < 670
+        ]
     if origin == SITES["Interlagos"][0]:
         # The view across the Reta Oposta reaches into the eastern
         # neighbourhoods. Keep their low roofs behind the kart circuit.

@@ -20,8 +20,9 @@ void vertex() {
 	}
 	if (!bay && abs(COLOR.a - .8) < .03) {
 		float beat = .5 + .5*cos(VERTEX.z*.116+scene_seconds*2.4);
+		beat *= .78 + .22*sin(.19*VERTEX.x - scene_seconds*1.48);
 		float height = .28 + .72*beat*beat;
-		VERTEX.y = 14.3 + (VERTEX.y-14.3)*height;
+		VERTEX.y = 11.76 + (VERTEX.y-11.76)*height;
 	}
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
@@ -59,6 +60,28 @@ float braking(float station, float end) {
 	return smoothstep(-13., 9., end - station) * (1. - smoothstep(42., 121., end - station));
 }
 
+// Anti-aliased two-colour checks, flags and chasing boundary lights.
+// Keep the design periodic about the seam at the back of the globe.
+vec3 racing_globe(vec2 p, float t, float fine) {
+	vec2 angles = vec2(p.x, p.y);
+	float stripe = p.y*3.4 + .74*sin(3.*p.x-.67*t);
+	vec2 cell = vec2(p.x*12./3.14159265 - t*1.46, stripe*2.);
+	float check = mod(floor(cell.x)+floor(cell.y),2.);
+	float band = 1.-smoothstep(1.47,1.53,abs(stripe));
+	vec3 checker = mix(vec3(.013,.012,.044),vec3(.91,.78,.67),check);
+	vec3 display = mix(vec3(.032,.003,.24),vec3(.91,.019,.094),smoothstep(-1.9,1.9,stripe));
+	display = mix(display,checker,band*.79);
+	float runner = .5+.5*cos(7.*angles.x-t*3.);
+	display += vec3(.12,.5,.83) * exp(-26.*abs(abs(stripe)-1.68))*(.27+runner);
+	float show = smoothstep(.05,.72,cos(.39*t));
+	vec3 color = mix(ribbons(angles,t),display,show);
+	// A 20 cm LED pitch must converge to one surface at the end of Koval.
+	vec2 lamp = vec2(angles.x*392.,angles.y*391.);
+	float dot_mask = smoothstep(.18,.51,length(fract(lamp)-.5));
+	return color*(1.31+(.68-dot_mask)*fine*.74);
+}
+
+
 float rubber(vec2 uv) {
 	float k = uv.y;
 	float zone = braking(k, 339.) + braking(k, 481.) + braking(k, 874.)
@@ -66,6 +89,11 @@ float rubber(vec2 uv) {
 			+ braking(k, 2517.) + braking(k, 2682.) + braking(k, 2784.)
 			+ braking(k, 2964.) + braking(k, 3480.) + braking(k, 4214.)
 			+ braking(k, 4587.);
+	if (!bay) {
+		zone = braking(k, 278.) + braking(k, 565.) + braking(k, 1541.)
+			+ braking(k, 2023.) + braking(k, 2205.) + braking(k, 3184.)
+			+ braking(k, 5118.);
+	}
 	float lines = 0.;
 	for (int i=0; i<4; i++) {
 		float n = float(i);
@@ -99,7 +127,13 @@ void fragment() {
 			ALBEDO *= (.82 + .06 * patch) * (1. - track - .13 * seams * fine);
 			ROUGHNESS = .34 + .26*rough - .13*track;
 		} else {
-			ROUGHNESS = .33+.24*rough+.09*worn;
+			// Patch edges and braking rubber catch only grazing reflections.
+			float wear = rubber(UV);
+			float seam = 1.-smoothstep(.009,.046,abs(fract(UV.x*4.3+.67)-.5));
+			float joint = 1.-smoothstep(.006,.018,abs(fract(UV.y/21.)-.5));
+			float patch = hash(floor(vec2(UV.x*4.3+.67,UV.y/21.)));
+			ALBEDO *= (.42+.082*patch) * (1. - wear - fine*(.25*seam+.16*joint));
+			ROUGHNESS = .28+.28*rough+.07*worn-.13*wear;
 		}
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(bump.x,0.,bump.y)*.36);
 		SPECULAR = .32;
@@ -128,11 +162,19 @@ void fragment() {
 		EMISSION = (glow * (.72 + .16*b + .09*c) + vec3(.0015,.004,.008))
 				* (1. - smoothstep(780.,2380.,dist));
 	} else if (finish == 2) {
-		float ripple = sin(world.z*5.+t*1.7+cos(world.x*3.+t))*.5+.5;
-		ALBEDO *= .16;
-		ROUGHNESS = .17;
-		METALLIC = .64;
-		EMISSION = mix(vec3(.04,.14,.29),vec3(.76,.38,.11),sin(world.z*.18)*.5+.5)*pow(ripple,5.);
+		vec2 p = world.xz;
+		float wave = sin(p.x*1.9+t*1.7+cos(p.y*2.7+t))*.5+.5;
+		float cross_wave = cos(p.y*5.1 + .65*t + p.x*1.41);
+		vec3 ray = reflect(normalize(world-CAMERA_POSITION_WORLD),
+			normalize(vec3(.107*cross_wave,1.,.22*wave-.1)));
+		vec3 glow = vec3(.74,.35,.079)*reflected_strip(p,ray,vec2(-1387.,-347.),162.,140.);
+		glow += vec3(.65,.19,.029)*reflected_strip(p,ray,vec2(-843.,-280.),118.,119.);
+		glow += vec3(.083,.138,.59)*reflected_strip(p,ray,vec2(-1020.,-167.),24.,61.);
+		glow += vec3(.71,.38,.137)*reflected_strip(p,ray,vec2(-1097.,-312.),91.,22.);
+		ALBEDO *= .083;
+		ROUGHNESS = .23;
+		METALLIC = .34;
+		EMISSION = glow*(.35+.47*wave+.14*cross_wave) + vec3(.003,.006,.017);
 	} else if (finish == 3 || finish == 4) {
 		vec2 pane = floor(vec2((world.x+world.z)*.31,world.y*.29));
 		float select = hash(pane);
@@ -143,15 +185,30 @@ void fragment() {
 		if (finish == 3 && select>.82 && world.y>14.) {
 			EMISSION += vec3(.35,.215,.111)*select;
 		}
+		if (!bay) {
+			// Use the wall tangent so a diagonal wing still has rectangular
+			// panes. Window size remains independent of the overall floor length.
+			vec3 n = mat3(INV_VIEW_MATRIX) * NORMAL;
+			vec2 grid = vec2(dot(world.xz,vec2(n.z,-n.x))*.39,world.y*.268);
+			vec2 edge = abs(fract(grid)-.5);
+			float frame = max(edge.x,edge.y);
+			float window = 1.-smoothstep(.374,.451,frame);
+			float light = hash(floor(grid)+floor(world.xz*.023));
+			float dim = finish == 4 ? .12+.48*light : .024;
+			vec3 hue = mix(vec3(.85,.54,.31),vec3(.56,.75,.94),step(.77,light));
+			vec3 room = hue*(finish==3 ? smoothstep(.66,.95,light)*.26 : .063);
+			float fade = 1.-smoothstep(360.,1450.,distance(world,CAMERA_POSITION_WORLD));
+			EMISSION = (paint*dim + room)*mix(.54,.16+.84*window,fade);
+			ALBEDO *= .44+.46*window;
+		}
 	} else if (finish == 5 || finish == 6) {
 		EMISSION = paint*(finish == 6 ? 7. : 1.97);
 	} else if (finish == 7) {
-		vec3 direction = normalize(world-vec3(-77.,26.,-1262.));
+		vec3 direction = normalize(world-vec3(-77.,36.2,-1262.));
 		vec2 angles = vec2(atan(direction.z,direction.x),asin(clamp(direction.y,-1.,1.)));
-		vec3 color = ribbons(angles,t);
-		float led = sin(angles.x*2048.)*sin(angles.y*2048.);
+		vec3 color = racing_globe(angles,t,1.-smoothstep(.071,.22,length(fwidth(world))));
 		ALBEDO = vec3(.003);
-		EMISSION = color*(1.48+led*fine*.29);
+		EMISSION = color;
 	} else if (finish == 8 && bay) {
 		// Blue uplighting fades to porcelain white near the petal tips.
 		float tip = smoothstep(10., 53., world.y);
@@ -168,13 +225,18 @@ void fragment() {
 		// Park, excavation, quay and road boundaries come from the site.
 		ALBEDO = paint * (.53 + .06*hash(floor(world.xz*.75))*fine);
 	} else if (finish == 10) {
-		vec2 block = fract(world.xz/vec2(67.,78.));
-		vec2 parcel = floor(world.xz/vec2(67.,78.));
-		float lane = step(.94,block.x)+step(.95,block.y);
-		float dash = step(.78,fract((world.x+world.z)*.084));
+		// Keep the mapped pavements visible. Farther out use the block
+		// lights of the valley, fading them in beyond the surveyed resorts.
+		float outskirts = smoothstep(.71,1.38,length((world.xz+vec2(500.,720.))/vec2(1310.,1630.)));
+		vec2 q = world.xz/vec2(156.,127.);
+		vec2 parcel = floor(q);
+		vec2 block = fract(q);
+		float lane = step(.964,block.x)+step(.965,block.y);
+		float dash = step(.68,fract((world.x+world.z)*.064));
 		float warm = hash(parcel);
-		ALBEDO = paint*(.11+.23*warm);
-		EMISSION = vec3(.21,.105,.046)*lane*dash*.39;
+		float light = step(.69,hash(floor(world.xz*.073)));
+		ALBEDO = paint*(.54+.095*warm);
+		EMISSION = vec3(.21,.105,.046)*outskirts*(lane*dash*.73+light*.237*warm);
 	} else {
 		ALBEDO *= 1.+.12*hash(floor(world.xz*20.))*fine;
 	}

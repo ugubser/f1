@@ -117,6 +117,16 @@ def landscape(walls=None):
         apron=s.mat("Skid pad", "acaeaf"),
         paint=s.white,
     )
+    if s.key == "LasVegas":
+        materials.update(
+            paving=s.mat("Paradise · limestone walk", "8c827e", grain=4),
+            apron=s.mat("Paddock · concrete", "797583", grain=4),
+            park=meadow,
+            oval=meadow,
+            forest=s.mat("Boulevard · garden", "364938", grain=3),
+        )
+        for surface, shade in ((turf, "79736d"), (meadow, "42543a"), (distant, "6c5f55")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Singapore":
         materials.update(
             granite=s.mat("Promenade · granite", "b3a893", grain=3),

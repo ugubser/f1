@@ -24,7 +24,7 @@ night = key in ("Singapore", "LasVegas")
 out = root / "output" / key
 data = json.loads((out / "land.json").read_text())
 # In these studies the datum is local. Water is masked by footprint in land.py.
-inland = key in ("Spielberg", "Spa", "Hungaroring", "Monza", "Madrid", "Sepang", "Austin", "Mexico", "Interlagos")
+inland = key in ("Spielberg", "Spa", "Hungaroring", "Monza", "Madrid", "Sepang", "Austin", "Mexico", "Interlagos", "LasVegas")
 rng = Random(1929)
 uniform, choice = rng.uniform, rng.choice
 bpy.ops.wm.read_factory_settings(use_empty=True)

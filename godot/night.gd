@@ -21,10 +21,10 @@ static func setup(view, animate: bool, wheel: Array):
 	env.sky.sky_material = sky
 	env.ambient_light_color = Color("abb6e3")
 	env.ambient_light_energy = 0.17
-	env.tonemap_exposure = 1.22
+	env.tonemap_exposure = 1.22 if bay else 1.13
 	env.tonemap_white = 4.0
 	env.fog_light_color = Color("1f2c42") if bay else Color("614c69")
-	env.fog_density = 0.000166 if bay else 0.00017
+	env.fog_density = 0.000166 if bay else 0.000106
 	env.glow_enabled = true
 	env.glow_intensity = 0.64
 	env.glow_strength = 0.86
@@ -55,15 +55,35 @@ static func setup(view, animate: bool, wheel: Array):
 			continue
 		var foliage: bool = item is MultiMeshInstance3D and not item.name.begins_with("Static_")
 		item.material_override = palms if foliage else mat
-	# New venues export the hub and unit axle alongside the path.
-	var center := Vector3(-626, 91, -856)
-	var axis := Vector3(-sin(.29), 0., -cos(.29))
-	if not wheel.is_empty():
-		center = view.vec(wheel[0])
-		axis = view.vec(wheel[1]).normalized()
+	# Both observation wheels export their hub and axle in scene coordinates.
+	assert(wheel.size() == 2)
+	var center: Vector3 = view.vec(wheel[0])
+	var axis: Vector3 = view.vec(wheel[1]).normalized()
 	view.scenery.attraction = ObservationWheel.new(view.city, center, axis)
 	view.scenery.materials.append(mat)
 	view.scenery.setup(view.city, animate, false, true)
+	if not bay:
+		# The hotels have warm architectural lighting below their rooflines.
+		# Separate these pools from the white trusses above the street.
+		for site in [
+			Vector3(-1282, 44, -394),
+			Vector3(-1247, 43, -279),
+			Vector3(-1338, 78, -314),
+			Vector3(-1226, 26, -165),
+			Vector3(-1128, 24, -101),
+			Vector3(-1086, 42, -1054),
+			Vector3(-939, 41, -1313),
+			Vector3(-904, 31, -1248),
+			Vector3(-963, 28, -188),
+			Vector3(-1009, 31, -326)
+		]:
+			lamp(view, site, Color("ffb86d"), 4.9, 92.)
+		lamp(view, Vector3(-908, 38, -277), Color("ff592e"), 6., 112.)
+		lamp(view, Vector3(-646, 33, -856), Color("388aff"), 6., 75.)
+		lamp(view, Vector3(-597, 34, -859), Color("f72a86"), 5., 65.)
+		lamp(view, Vector3(19, 17, -1240), Color("e123b0"), 4.2, 77.)
+		lamp(view, Vector3(-72, 17, -1150), Color("3a6ee5"), 5.8, 91.)
+		lamp(view, Vector3(79, 23, 43), Color("ffa971"), 2.2, 108.)
 	# A pool of light covers several neighbouring truss fixtures.
 	for i in range(0, view.path.size(), 18 if bay else 24):
 		var point: Vector3 = view.path[i]
@@ -76,7 +96,7 @@ static func setup(view, animate: bool, wheel: Array):
 				)
 				lamp(view, point + right * 11. + Vector3.UP * 4., hue, 3.55, 16.)
 			continue
-		lamp(view, point + Vector3.UP * 7.55, Color("e5edff"), 8.7, 23.)
+		lamp(view, point + Vector3.UP * 7.55, Color("f5f4ff"), 7.36, 23.)
 		if i >= 3510 and i < 5070 and i % 48 == 0:
 			var side := 1 if i % 96 == 0 else -1
 			var hue := Color("ff4393") if side == 1 else Color("54bfff")

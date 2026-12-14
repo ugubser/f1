@@ -42,6 +42,8 @@ The [Mexico City study](MEXICO.md) includes the split stadium, changing roof, Tr
 
 The [Interlagos study](INTERLAGOS.md) includes the fall through the Senna S, the canopy over the garages, the wooded back straight and the climb past the hillside suites. See the [comparison viewer](reviews/Interlagos/index.html) and [177 reference positions](output/Interlagos/reference.csv).
 
+The [Las Vegas study](LASVEGAS.md) includes Grand Prix Plaza, the Koval grandstands, the illuminated Sphere, the High Roller and the hotel frontage along Las Vegas Boulevard. See the [comparison viewer](reviews/LasVegas/index.html) and [238 reference positions](output/LasVegas/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -50,7 +52,7 @@ Open the city's .blend file. The viewport starts in solid shading with material 
 | ---: | --- | --- | --- | --- | --- |
 | 1 | Anderson Bridge | Sphere | Stadium | Absheron | Fangio straight |
 | 25 | Singapore Flyer | Paris Las Vegas | Starting straight | Qala divarı | Jones and Brabham |
-| 49 | Marina Bay Sands | Strip at road level | MIA Marina | Qoşa Qala | Lakeside Stadium |
+| 49 | Marina Bay Sands | Grand Prix Plaza | MIA Marina | Qoşa Qala | Lakeside Stadium |
 | 73 | Fullerton | High Roller | Beach Club | Qız Qalası | Palm avenue |
 | 97 | Sheares viaduct | Bellagio | Turnpike | Neftçilər | Waite chicane |
 | 121 | Marina Bay | Circuit overview | Miami Gardens | Bakı körfəzi | Albert Park Lake |
@@ -103,25 +105,20 @@ The validator reloads each file, checks the seven camera bindings and samples th
 
 ## Rebuilding
 
-For detailed tracks use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The commands below rebuild the earlier Las Vegas study.
+Use the [production guide](../INSPECTION.md) and the [map sources](maps/README.md). The coordinated build creates a single packed scene for both Blender and Godot. Keep any hand edits in a separate file before rebuilding.
 
-Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, and Blender 4.5 LTS. Run the first two commands at the repository root. The survey reads the project cache and can fetch missing historical data through the history service. Rebuilding replaces generated scenes. Save manual changes separately.
+For [Las Vegas](LASVEGAS.md) use Node 22+, project dependencies, NumPy, SciPy, Shapely 2.1+, Blender 4.5 LTS and Godot. Run these commands at the repository root. The survey can fetch missing historical data through the history service.
 
 ```sh
-city=LasVegas
-node blender/studies/survey.mjs "$city"
-python3 blender/studies/land.py "$city"
-cd blender/studies
-blender -b --factory-startup --python-exit-code 1 -P build.py -- "$city"
-file="output/$city/$city.blend"
-blender -b "$file" --python-exit-code 1 -P ../monaco/validate.py
-blender -b "$file" --python-exit-code 1 -P ../monaco/render.py -- 80 12 1 25 49 73 97 121
+work=$(mktemp -d)
+node blender/studies/boards.mjs LasVegas
+python3 blender/produce.py LasVegas "$work" --build --stills
 ```
 
-The last script takes resolution percentage, Cycles samples and frames. The offline builder reuses procedural modelling techniques from the [Monaco study](../monaco/README.md).
+The earlier city entry point `build.py` dispatches to the same builders as `produce.py`.
 
 ## Credits
 
 [OpenF1](https://openf1.org/) supplied the race geometry. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via OpenFreeMap and OpenMapTiles. The adapted databases are available under ODbL 1.0 in the project’s public/circuits directory as 61.js, 152.js, 151.js and 144.js. Mapzen terrain tiles on AWS provide 64 m elevation samples. Tomislav Bacinger’s F1 Circuits supplies the MIT registration outlines. Full [licence notices](../../public/credits.html) and these review notes are embedded as text in each Blender file.
 
-Run `node gallery.mjs` from this directory with FFmpeg installed to regenerate the offline gallery in `output/Review.html` from the 30 versioned PNGs.
+Run `node gallery.mjs` from this directory with FFmpeg installed to regenerate the offline gallery in `output/Review.html` from the versioned PNGs.
