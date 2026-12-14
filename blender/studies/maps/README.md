@@ -334,3 +334,35 @@ python3 blender/studies/maps/region.py Jeddah saudi_arabia-latest.osm.pbf
 python3 blender/studies/maps/footprints.py buildings.csv.gz
 python3 blender/studies/maps/ridges.py Jeddah -139 -743
 ```
+
+## Imola
+
+[Imola.json.gz](Imola.json.gz) retains 5,298 building outlines, 40 structure parts, 138 barriers, the pit approach, roads, spectator areas, memorials, sports fields, fruit plots and water. Coordinates are metres east and south of longitude 11.716701°, latitude 44.344056° on the [F1 Circuits outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/it-1953.geojson). Adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The 13 December 2026 [OSM France extract](https://download.openstreetmap.fr/extracts/europe/italy/emilia_romagna-latest.osm.pbf) has SHA-256 `4d8425402b032ed58f089e3b3751644cc9e1ce39dc4e03bae77d73d9d440c630`.
+
+[Imola-height.npz](Imola-height.npz) contains derived measurements © Regione Emilia-Romagna under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [romagna.py](romagna.py) reprojects and samples [DTM RER 2022](https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-3) at 2 m over the site and 0.5 m across each road section. [DTM RER 2023–24](https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-60) fills the missing south-east corner beyond the track. The two signed stripe distances are traces of the [2022 RGB orthophotos](https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-10) sampled perpendicular to the registered line. Ground, profiles and stripes are stored in centimetres. The [district survey](../imola_survey.py) shifts the ground by −37.70 m, bridges the underpass and adapts the width and verges to the available recordings. The downloaded photographs and service rasters are excluded.
+
+[Imola-relief.json.gz](Imola-relief.json.gz) uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, zoom 10, columns 543–547 and rows 369–372. See [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+Only regenerating the measurement archive requires Rasterio, pyproj, Pillow and the local `tiles` directory below. The regular scene build uses the checked-in measurements. Generate the survey first so that the profiles follow the same race.
+
+```bash
+node blender/studies/survey.mjs Imola
+python3 blender/studies/maps/region.py Imola emilia_romagna-latest.osm.pbf
+python3 blender/studies/maps/ridges.py Imola -232 357
+mkdir -p tiles
+service=https://servizigis.regione.emilia-romagna.it
+wcs='SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&COVERAGE=1&CRS=EPSG:7791&RESPONSE_CRS=EPSG:7791'
+for i in 0 1; do
+    x=$((715080 + i * 1240))
+    curl -fsSL "$service/wcs/dtmrer2022?$wcs&BBOX=$x,4912480,$((x+1240)),4914080&WIDTH=2480&HEIGHT=3200&FORMAT=GeoTIFF" -o "tiles/ground-$i.tif"
+done
+curl -fsSL "$service/wcs/dtmrer2023_24?$wcs&BBOX=715080,4912480,717560,4914080&WIDTH=2480&HEIGHT=1600&FORMAT=GeoTIFF" -o tiles/overview.tif
+wms='SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&STYLES=&LAYERS=RER2022_RGB&CRS=EPSG:7791'
+for y in 4912600 4913100 4913600; do
+    for x in 715200 715750 716300 716850; do
+        curl -fsSL "$service/wms/rer2022_rgb?$wms&BBOX=$x,$y,$((x+550)),$((y+500))&WIDTH=2750&HEIGHT=2500&FORMAT=image/jpeg" -o "tiles/photo-$x-$y.jpg"
+    done
+done
+python3 blender/studies/maps/romagna.py tiles
+python3 blender/studies/land.py Imola
+```

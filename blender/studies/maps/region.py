@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Imola": ((11.716701, 44.344056), (-3350, -2730, 3120, 3190), (-2240, -1370, 2090, 2250)),
     "Jeddah": ((39.105076, 21.631053), (-3700, -5250, 3750, 3630), (-1700, -3650, 1810, 1970)),
     "Bahrain": ((50.510539, 26.031766), (-4000, -4000, 4280, 3580), (-1580, -1540, 1850, 1600)),
     "AbuDhabi": ((54.605463, 24.46997), (-3360, -3960, 3160, 2850), (-1780, -2450, 1850, 1910)),
@@ -221,10 +222,14 @@ def extract(source, origin, bounds, detail):
     tags = [("natural", "tree")]
     if origin == SITES["Jeddah"][0]:
         tags.append(("amenity", "place_of_worship"))
+    if origin == SITES["Imola"][0]:
+        tags += [("historic", "memorial"), ("tourism", "artwork"), ("tourism", "attraction")]
     for node in osmium.FileProcessor(source, osmium.osm.NODE).with_filter(osmium.filter.TagFilter(*tags)):
         p = project(node.location)
         if origin == SITES["Jeddah"][0] and node.id in (539501874, 608700976):
             features.setdefault("mosques", {})[str(node.id)] = p
+        elif origin == SITES["Imola"][0] and node.id in (2112865605, 5167248082, 11495410131):
+            features.setdefault("memorials", {})[str(node.id)] = p
         elif inside(p) and node.tags.get("natural") == "tree":
             features["trees"].append(p)
     process = osmium.FileProcessor(source, osmium.osm.NODE | osmium.osm.WAY).with_locations()
@@ -269,6 +274,21 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if origin == SITES["Imola"][0] and -1540 < x < 970 and -540 < y < 1270:
+            if t.get("barrier") in ("wall", "fence", "retaining_wall"):
+                features.setdefault("barriers", []).append(pts)
+            if natural == "sand" and len(pts) > 3:
+                features.setdefault("traps", []).append(pts)
+            if way.id == 196368195:
+                features["pit"] = pts
+            if t.get("leisure") == "stadium" or way.id == 201330301:
+                features.setdefault("grounds", {})[str(way.id)] = pts
+            if t.get("leisure") == "pitch" and t.get("sport") == "soccer":
+                features["pitches"].append(["soccer", pts])
+            if land in ("orchard", "vineyard"):
+                features.setdefault("orchards", []).append(pts)
+            if t.get("man_made") == "bridge":
+                features.setdefault("bridges", []).append(pts)
         if near and origin == SITES["Interlagos"][0]:
             if t.get("man_made") in ("storage_tank", "water_tower") and 138542322 <= way.id <= 138542327:
                 features.setdefault("reservoirs", []).append([way.id, pts[:-1]])

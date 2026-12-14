@@ -54,6 +54,10 @@ def prepare(source):
         from abudhabi_survey import YasMarina
 
         district = YasMarina(line, data["pit"], extra)
+    elif key == "Imola":
+        from imola_survey import Santerno
+
+        district = Santerno(line, data["pit"], data["terrain"], extra)
     elif key == "Jeddah":
         from jeddah_survey import Corniche, infill
 
@@ -155,7 +159,11 @@ def prepare(source):
         from relief import Ponds
 
         ponds = Ponds(coast, lambda p: dunes.terrain(p, elevation(p)))
-    if district and key not in ("Baku", "Singapore", "AbuDhabi", "Jeddah"):
+    if key == "Imola":
+        from imola_survey import River
+
+        ponds = River(coast, district)
+    elif district and key not in ("Baku", "Singapore", "AbuDhabi", "Jeddah"):
         from relief import Ponds
 
         ponds = Ponds(coast, district.elevation)
@@ -429,7 +437,7 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail", "AbuDhabi", "Bahrain", "Jeddah"):
+    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail", "AbuDhabi", "Bahrain", "Jeddah", "Imola"):
         district.cut_terraces(xy, h)
     if extra and not ponds:
         bank = coast.boundary

@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G39 Jeddah.** Open the [comparison viewer](blender/studies/reviews/Jeddah/index.html), [race start](blender/studies/reviews/Jeddah/start.mp4), [Leclerc onboard](blender/studies/reviews/Jeddah/lap.mp4) or [Blender scene](blender/studies/output/Jeddah/Jeddah.blend). Use the [Mac launch instructions](godot/README.md#review-jeddah-on-mac) with version **0.34.0** or later. The next circuit is Imola.
+**Current review · G40 Imola.** All 26 circuits now have Blender scenes and native Godot replays. G41 covers consistency across venues and seasons. Open the [comparison viewer](blender/studies/reviews/Imola/index.html), [race start](blender/studies/reviews/Imola/start.mp4), [Russell onboard](blender/studies/reviews/Imola/lap.mp4) or [Blender scene](blender/studies/output/Imola/Imola.blend). Use the [Mac launch instructions](godot/README.md#review-imola-on-mac) with version **0.35.0** or later.
 
 ## How each circuit advances
 
@@ -342,6 +342,19 @@ The [source notes](blender/studies/JEDDAH.md) include the [reference times](blen
 
 **Limits.** The three races share the 2024 appearance. Some measured pit entries jump sideways after the physical divider starts. The lagoon outline, heights, bank transition, crowd, lighting, vessel positions and service lanes are estimates. Pit staff are stationary.
 
+## G40 · Imola
+
+The [source notes](blender/studies/IMOLA.md) include the [reference times](blender/studies/output/Imola/reference.csv) for 215 filmed positions. The [review](blender/studies/reviews/Imola/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Imola/start.mp4) and [Russell onboard](blender/studies/reviews/Imola/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Imola/geometry.json) | 4,870 road and 1,019 pit stations. Checked 29,139 wall samples, 43,746 pavement samples, 8,820 plantings, 5,172 house foundations and 56 spectator decks. Reproduced the terrain, road profiles and both stripe traces from the source tiles. |
+| [Godot](blender/studies/reviews/Imola/review.json) | 10,868 High frames at 1280 × 720 and 64,556 wheel contacts. No image flags or failed contacts. |
+| Replay | Sessions 9515 and 9987 share the terrain. Checked the grid, the pit starters and the right-hand service lane. All 93 race alignments passed with a maximum RMS error of 1.74 m. |
+| Manual review | Compared all 215 pairs against the 2024 pole lap. Checked the white rails and chicanes, the two hillsides above Tosa and Rivazza, the terraces and tower, and [Verstappen’s pit stop](blender/studies/reviews/Imola/pit.mp4). Moved three camera cuts to keep the field in sight and widened the overview to include the whole lap. |
+
+**Limits.** The two races share 2024 garage colours and event signage. The road follows filtered ground measurements with local adjustments to accommodate the replay line. The timing feed can jump at pit entry. The villas, planting, river, crowds and service animation are approximations.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -373,6 +386,6 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G37 | Abu Dhabi | [Complete](blender/studies/reviews/AbuDhabi/index.html) |
 | G38 | Bahrain | [Complete](blender/studies/reviews/Bahrain/index.html) |
 | G39 | Jeddah | [Complete](blender/studies/reviews/Jeddah/index.html) |
-| G40 | Imola | Rebuild the historic park and waterside |
+| G40 | Imola | [Complete](blender/studies/reviews/Imola/index.html) |
 | G41 | All venues | Check consistency and seasonal differences |
 | G42 | Apple silicon | Profile, tune graphics scaling and revisit memory use |

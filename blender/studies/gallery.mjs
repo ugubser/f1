@@ -28,6 +28,7 @@ const cities = [
   ['AbuDhabi', 'Pit straight', 'Shams Tower', 'North stand', 'West chicane', 'Hotel and harbour', 'Yas Island'],
   ['Bahrain', 'Main straight', 'Sakhir Tower', 'University', 'The esses', 'Victory', 'Sakhir'],
   ['Jeddah', 'Pit straight', 'First chicane', 'Central', 'Yacht Club', 'Lagoon', 'The Corniche'],
+  ['Imola', 'Torre', 'Tamburello', 'Tosa', 'Acque Minerali', 'Rivazza', 'Santerno'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

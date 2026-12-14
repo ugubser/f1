@@ -62,6 +62,8 @@ func run():
 	for label in ["Kuala Lumpur", "Sepang"]:
 		check(calendar.tour_id(["--tour", label]) == 11731, "Wrong Sepang tour")
 	check(calendar.tour_year([], 11731) == 2026, "Sepang tour season")
+	for title in ["Imola", "Emilia-Romagna", "Emilia Romagna", "Autodromo Enzo e Dino Ferrari"]:
+		check(calendar.tour_id(["--tour", title]) == 9515, "Wrong Imola tour")
 	for title in ["Jeddah", "Saudi Arabia", "Jeddah Corniche Circuit"]:
 		check(calendar.tour_id(["--tour", title]) == 9480, "Wrong Jeddah tour")
 	for title in ["Bahrain", "Sakhir", "Bahrain International Circuit"]:
@@ -81,7 +83,12 @@ func run():
 	check(
 		calendar.tour_id(["--tour", "Spa"]) == calendar.sites["Spa-Francorchamps"].id, "Tour title"
 	)
-	for id in calendar.ids():
+	var tours: Array = calendar.ids()
+	check(
+		tours.size() == 27 and tours.all(func(id): return id in viewer.Venues.RACES),
+		"Missing native tour"
+	)
+	for id in tours:
 		check(calendar.tour_id(["--tour", str(id)]) == id, "Incorrect survey " + str(id))
 	for team in race.catalog:
 		var spec = race.catalog[team]
@@ -100,7 +107,7 @@ func run():
 				ResourceLoader.exists("res://art/cars/" + image + ".png"), "Missing livery " + image
 			)
 	viewer.hud.visible = false
-	for id in viewer.calendar.ids():
+	for id in tours:
 		if id in viewer.Venues.RACES:
 			continue
 		viewer.load_city(id)
@@ -127,7 +134,13 @@ func run():
 		await capture(str(id))
 		viewer.select_view(5)
 		await capture(str(id) + "air")
+	# A fully native calendar no longer loads a converted venue in the loop above.
+	viewer.load_city(tours.back())
+	check(race.circuit == tours.back(), "Last tour did not load")
 	viewer.act("venue")
-	check(race.circuit == 9523, "Calendar did not cycle")
+	check(
+		race.circuit == tours.front() and race.circuit == viewer.Venues.MONACO,
+		"Calendar did not cycle"
+	)
 	print("Calendar checks completed, failures = ", failures)
 	quit(1 if failures else 0)

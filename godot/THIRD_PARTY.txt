@@ -2587,6 +2587,24 @@ Additional building outlines © Microsoft, Global ML Building Footprints, CDLA P
 https://github.com/microsoft/GlobalMLBuildingFootprints
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Jeddah-footprints.json.gz
 
+Imola, the Santerno and the Parco delle Acque Minerali
+Map data © OpenStreetMap contributors. Adapted database under ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Imola.json.gz
+Terrain, road profiles and painted boundary measurements adapted from
+© Regione Emilia-Romagna, DTM RER 2022, DTM RER 2023–24 and Ortofoto RGB RER 2022.
+Reprojected, cropped, sampled and filtered for the reconstructed geometry.
+Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-3
+https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/altimetria/layer-60
+https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-10
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Imola-height.npz
+Distant terrain derived from Mapzen Terrain Tiles on AWS.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#imola
+
 # Community Data License Agreement - Permissive - Version 2.0
 
 This is the Community Data License Agreement - Permissive, Version 2.0 (the "agreement"). Data Provider(s) and Data Recipient(s) agree as follows:

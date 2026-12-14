@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Imola in 0.35.0
+
+[Autodromo Internazionale Enzo e Dino Ferrari](../blender/studies/IMOLA.md) includes the Santerno, the park and hillside stands, a rotating observation wheel, the stepped timing tower and the villas above Rivazza. The [pit stop](../blender/studies/reviews/Imola/pit.mp4) follows Verstappen into the Red Bull box. The [viewer](../blender/studies/reviews/Imola/index.html) shows the race start and Russell on lap 54.
+
 ## Jeddah in 0.34.0
 
 [Jeddah Corniche Circuit](../blender/studies/JEDDAH.md) includes the banked Turn 13, Yacht Club, Al-Rahma, four Central stands, rotating wheel and the green lights around the lagoon. The [pit stop](../blender/studies/reviews/Jeddah/pit.mp4) follows Leclerc through the Ferrari service area. The [viewer](../blender/studies/reviews/Jeddah/index.html) shows the race start and Leclerc on lap 50.

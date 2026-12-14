@@ -330,6 +330,19 @@ node godot/tools/record.mjs 9480 "$work/jeddah-pit" --shotlist blender/studies/r
 node godot/tools/record.mjs 9480 "$work/jeddah-lap" --driver 16 --lap 50 --fps 30 --size 1280x720
 ```
 
+## Rebuild Imola
+
+Use the [Imola survey notes](studies/IMOLA.md) and the [map subset](studies/maps/README.md#imola). Look for the staggered front row, the rise out of Tosa, the descent into Acque Minerali and the approach to Rivazza. Check the right-hand pit service mark with car 1 around 1,958 seconds into the race.
+
+```bash
+node blender/studies/boards.mjs Imola
+python3 blender/produce.py Imola "$work/imola" --build --stills
+python3 blender/produce.py Imola "$work/imola-check" --capture
+node godot/tools/record.mjs 9515 "$work/imola-start" --shotlist blender/studies/reviews/Imola/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9515 "$work/imola-pit" --shotlist blender/studies/reviews/Imola/pit.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9515 "$work/imola-lap" --driver 63 --lap 54 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

@@ -248,6 +248,10 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 			scenery.attraction = Night.ObservationWheel.new(
 				city, Vector3(401., 49.4, 98.), Vector3(.88, 0., .48).normalized(), 600.
 			)
+		elif data.has("wheel"):
+			scenery.attraction = Night.ObservationWheel.new(
+				city, vec(data.wheel[0]), vec(data.wheel[1]).normalized(), 166.
+			)
 		scenery.setup(city, animate, venue.has("park_sun"))
 	apply_quality()
 

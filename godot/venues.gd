@@ -25,6 +25,7 @@ const LUSAIL := 9655
 const ABUDHABI := 9662
 const BAHRAIN := 9472
 const JEDDAH := 9480
+const IMOLA := 9515
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -516,6 +517,25 @@ const RACES := {
 			["Central", Vector3(-465, 39, -1209), Vector3(-305, 6, -1280), 63.],
 			["Yacht Club", Vector3(-617, 63, -2310), Vector3(-416, 10, -2198), 69.],
 			["Lagoon", Vector3(-281, 66, 268), Vector3(-83, 6, 203), 61.],
+		]
+	},
+	IMOLA:
+	{
+		"slug": "imola",
+		"title": "IMOLA",
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(-232, 357),
+		"park_sun": Vector3(410, -515, -253),
+		"asphalt": Vector3(.284, .283, .287),
+		"radii": [167., 198., 288., 252., 196., 1617.],
+		"details":
+		[
+			["Santerno", Vector3(-733, 92, -112), Vector3(-699, 7, 66), 74.],
+			["Tosa", Vector3(-1022, 76, 754), Vector3(-1162, 12, 817), 66.],
+			["Acque Minerali", Vector3(-393, 67, 454), Vector3(-483, 15, 358), 69.],
+			["Rivazza", Vector3(575, 73, -39), Vector3(445, 15, 30), 74.],
 		]
 	},
 }

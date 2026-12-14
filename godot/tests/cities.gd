@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9515: 19,
 	9480: 27,
 	9472: 15,
 	9662: 16,
@@ -58,7 +59,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655, 9662, 9472, 9480]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655, 9662, 9472, 9480, 9515]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -85,7 +86,7 @@ func run():
 			check(
 				(
 					viewer.lights.get_child_count() == 0
-					and (viewer.scenery.attraction != null) == (key in [9496, 9574])
+					and (viewer.scenery.attraction != null) == (key in [9496, 9574, 9515])
 				),
 				"Retained night scenery"
 			)
@@ -137,6 +138,17 @@ func run():
 			check_sakhir(road, viewer.scenery)
 		elif key == 9480:
 			check_jeddah(road, viewer.scenery)
+		elif key == 9515:
+			check(road.main_size == 4870 and road.line.size() == 5889, "Incomplete Imola survey")
+			check(road.line[4870].distance_to(road.line[4540]) < .08, "Imola pit entry")
+			check(road.line[-1].distance_to(road.line[694]) < .08, "Imola pit exit")
+			check(road.estimated_shift(4870 + 227, 4.6) == 0., "Parking on the Imola fork")
+			check(absf(road.estimated_shift(4870 + 326, 4.6, 1.4) - 4.02) < .002, "Box mark")
+			check(road.estimated_shift(4870 + 394, 4.6, 6.4) == 0., "Overshot the service strip")
+			check(absf(road.estimated_shift(910, 4.6, .5) - .704) < .002, "Tamburello exit")
+			check(road.elevation_delta(2251, 3.) < -.139, "Salita crossfall")
+			check(road.elevation_delta(2502, 3.) > .199, "Piratella crossfall")
+			check_wheel(viewer.scenery, 24, 166., 14.6)
 		elif key == 9655:
 			check(road.main_size == 5390 and road.line.size() == 6674, "Incomplete Lusail survey")
 			check(road.line[5390].distance_to(road.line[4684]) < .08, "Lusail pit entry")
