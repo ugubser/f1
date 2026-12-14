@@ -56,6 +56,7 @@ const studies = [
   ['Sepang', 12, '11731', 3, 55, {qualifying: '11730', car: 3, lap: 11, videoStart: 2.1, year: 2026, markers: sepang}],
   ['Austin', 9, '9617', 31, 53, {qualifying: '9608', car: 4, lap: 13, videoStart: 5.08}],
   ['Mexico', 65, '9625', 16, 71, {qualifying: '9621', car: 55, lap: 20, videoStart: 5.10}],
+  ['Interlagos', 14, '9636', 1, 67, {qualifying: '9627', car: 4, lap: 32, videoStart: 5.20, control: -47}],
 ];
 const requested = process.argv[2];
 if (requested && !studies.some(([name]) => name === requested)) throw new Error('Unknown study ' + requested);
@@ -88,7 +89,7 @@ for (const [name, id, session_key, driver, number, pole] of studies) {
   const line = Array.from({length: n}, (_, i) => local(station(track, (track.length * i) / n)));
   // A race lap can begin with a sample upstream of the timing line.
   // Rotate only the scene station labels. Keep the path and UTC samples.
-  if (pole?.control) line.push(...line.splice(0, pole.control));
+  if (pole?.control) line.push(...line.splice(0, (n + pole.control) % n));
   const buildings = data.buildings.filter(([height, p]) => !replacedBuilding(id, height, p));
   const out = new URL('output/' + name + '/', import.meta.url);
   mkdirSync(out, {recursive: true});

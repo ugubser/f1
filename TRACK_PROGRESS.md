@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G33 Mexico City.** Open the [comparison viewer](blender/studies/reviews/Mexico/index.html), [race start](blender/studies/reviews/Mexico/start.mp4), [Leclerc onboard](blender/studies/reviews/Mexico/lap.mp4) or [Blender scene](blender/studies/output/Mexico/Mexico.blend). Use the [Mac launch instructions](godot/README.md#review-mexico-city-on-mac) with version **0.28.0** or later. The next circuit is Interlagos.
+**Current review · G34 Interlagos.** Open the [comparison viewer](blender/studies/reviews/Interlagos/index.html), [race start](blender/studies/reviews/Interlagos/start.mp4), [Verstappen onboard](blender/studies/reviews/Interlagos/lap.mp4) or [Blender scene](blender/studies/output/Interlagos/Interlagos.blend). Use the [Mac launch instructions](godot/README.md#review-interlagos-on-mac) with version **0.29.0** or later. The next circuit is Las Vegas.
 
 ## How each circuit advances
 
@@ -264,6 +264,19 @@ The [source notes](blender/studies/MEXICO.md) include the [reference times](blen
 
 **Limits.** The model has brighter daylight and some more regularly spaced trees than the footage. The 2018 surface predates both new stadium roofs. The outer neighbourhoods use estimated roof groups in gaps between surveyed footprints. Most event dressing follows 2024.
 
+## G34 · Interlagos
+
+The [source notes](blender/studies/INTERLAGOS.md) include the [reference times](blender/studies/output/Interlagos/reference.csv) for 177 filmed positions. The [review](blender/studies/reviews/Interlagos/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Interlagos/start.mp4) and [Verstappen onboard](blender/studies/reviews/Interlagos/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Interlagos/geometry.json) | 4,236 road and 1,333 pit stations. Checked 27,393 wall samples, 28,931 pavement samples, 5,148 plantings, 48 spectator decks, 8,528 building bases and the raised pit entry. |
+| [Godot](blender/studies/reviews/Interlagos/review.json) | 9,906 High frames at 1280 × 720 and 58,476 wheel contacts. No image flags or failed contacts. |
+| Replay | Checked the front row, Sainz in the pit lane, 18 visible starters and Bearman in the Haas. Verified estimated surface water at the stoppage and finish, after seeking and on other sessions. |
+| Manual review | Compared Norris’s wet lap with the dry 2025 lap, the race, the FIA map and photographs of the stands. Fixed the start camera, Junção seating, two false peaks, the pit parapet above Laranjinha and the outer signs at Pinheirinho. |
+
+**Limits.** The 2017 survey predates the 2024 resurfacing. Crossfalls, soil under the buildings, vegetation and surface water are inferred. The 2024 structures and graphics serve all four years.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -289,7 +302,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G31 | Singapore | [Complete](blender/studies/reviews/Singapore/index.html) |
 | G32 | Austin | [Complete](blender/studies/reviews/Austin/index.html) |
 | G33 | Mexico City | [Complete](blender/studies/reviews/Mexico/index.html) |
-| G34 | Interlagos | Rebuild hills, stands and residential skyline |
+| G34 | Interlagos | [Complete](blender/studies/reviews/Interlagos/index.html) |
 | G35 | Las Vegas | Refine hotels, signs and displays |
 | G36 | Lusail | Rebuild the desert and floodlighting |
 | G37 | Abu Dhabi | Rebuild the hotel, marina and twilight lighting |

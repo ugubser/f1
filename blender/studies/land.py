@@ -42,7 +42,11 @@ def prepare(source):
     # Each new survey keeps its terrain, pit route and local map layers
     # together. All use the same triangulation and station schedule.
     district = None
-    if key == "Mexico":
+    if key == "Interlagos":
+        from interlagos_survey import Interlagos
+
+        district = Interlagos(line, data["pit"], data["terrain"], extra)
+    elif key == "Mexico":
         from mexico_survey import Mexico
 
         district = Mexico(line, data["pit"], extra)
@@ -398,7 +402,7 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    if key in ("Sepang", "Austin", "Mexico"):
+    if key in ("Sepang", "Austin", "Mexico", "Interlagos"):
         district.cut_terraces(xy, h)
     if extra and not ponds:
         bank = coast.boundary
@@ -526,6 +530,8 @@ def prepare(source):
         pts = np.array(poly.exterior.coords)[:-1]
         h, d, i = terrain(pts)
         houses.append([idx, round(float(np.median(h)), 2), height, round(float(d.min())), pts.tolist()])
+    if key == "Interlagos":
+        result["crowns"] = district.roofline(houses, result["crowns"])
     result["houses"] = houses
     pts = np.reshape(data["trees"], (-1, 2))
     if extra:

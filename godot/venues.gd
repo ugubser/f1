@@ -20,6 +20,7 @@ const MADRID := 11369
 const SEPANG := 11731
 const AUSTIN := 9617
 const MEXICO := 9625
+const INTERLAGOS := 9636
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -358,7 +359,7 @@ const RACES := {
 		"slug": "sepang",
 		"title": "SEPANG",
 		# Authored drying curve in replay seconds. Only applied to session 11731.
-		"wet_opening": Vector2(392., 1200.),
+		"wetness": [Vector2(392., 1.), Vector2(1200., 0.)],
 		"cloud_cover": true,
 		"year": 2026,
 		"night": false,
@@ -413,6 +414,36 @@ const RACES := {
 			["Peraltada", Vector3(-263, 33, 137), Vector3(-232, 8, 44), 68.],
 			["Harp Helú", Vector3(815, 72, 24), Vector3(921, 15, 226), 65.],
 			["The Esses", Vector3(866, 79, 585), Vector3(715, 4, 619), 66.],
+		]
+	},
+	INTERLAGOS:
+	{
+		"slug": "interlagos",
+		"title": "SÃO PAULO",
+		"night": false,
+		"seats": {2: 43, 3: 30, 18: 0, 20: 50, 23: 0},
+		"sections": DISTRICTS,
+		"center": Vector2(261, -219),
+		"park_sun": Vector3(-233, -505, -322),
+		"cloud_cover": true,
+		# Estimated standing water, indexed by the 2024 race clock.
+		# Rain intensifies before the stoppage. The surface remains
+		# damp after the final wet sensor report and through the finish.
+		"wetness":
+		[
+			Vector2(0., .78), Vector2(930., .59), Vector2(1850., .66),
+			Vector2(2575., .96), Vector2(2844., 1.), Vector2(3929., .96),
+			Vector2(4358., .83), Vector2(5189., .67), Vector2(5549., .65),
+			Vector2(6149., .60), Vector2(7614., .38),
+		],
+		"asphalt": Vector3(.251, .253, .268),
+		"radii": [158., 212., 237., 270., 205., 1180.],
+		"details":
+		[
+			["Senna S", Vector3(204, 87, 351), Vector3(131, 37, 270), 67.],
+			["Reta Oposta", Vector3(418, 71, 72), Vector3(537, 22, -81), 65.],
+			["Descida do Lago", Vector3(450, 81, -630), Vector3(548, 7, -474), 67.],
+			["Junção", Vector3(265, 88, -825), Vector3(357, 14, -704), 62.],
 		]
 	},
 }

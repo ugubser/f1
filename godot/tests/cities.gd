@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9636: 15,
 	9625: 17,
 	9617: 20,
 	9606: 19,
@@ -53,7 +54,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -132,7 +133,33 @@ func run():
 				for side in [-4.6, 4.6]:
 					var pose: Transform3D = road.at_station(k, side)
 					check(pose.basis.is_conformal() and pose.basis.determinant() > .999, "Baku chassis")
-		check((race.wet_surface != null) == (key == 11731), "Water leaked into another venue")
+		check((race.wet_surface != null) == (key in [11731, 9636]), "Water leaked into another venue")
+		if key == 9636:
+			var surface = race.wet_surface
+			var state := {"source": "history", "session": {"key": 9636}, "playback": {"start": 500}}
+			check(surface.amount == 0., "Wet surface in São Paulo offline tour")
+			surface.update(state, 2844500.)
+			check(surface.amount == 1., "São Paulo storm missing before the red flag")
+			surface.update(state, 4358500.)
+			check(absf(surface.amount - .83) < .001, "Wrong water at the rolling restart")
+			surface.update(state, 7642500.)
+			check(absf(surface.amount - .38) < .001, "The finish should still be damp")
+			surface.update(state, 2844500.)
+			check(surface.amount == 1., "Water should return on rewind")
+			state.session.key = 9869
+			surface.update(state, 2844500.)
+			check(surface.amount == 0., "São Paulo rain leaked into another year")
+			check(road.main_size == 4236 and road.line.size() == 5569, "Incomplete Interlagos survey")
+			check(road.line[4236].distance_to(road.line[3864]) < .05, "Pit entry at Arquibancadas")
+			check(road.line[-1].distance_to(road.line[993]) < .05, "Reta Oposta merge")
+			check(road.line[276].y - road.line[1554].y > 42.8, "Missing lake descent")
+			var inside: Transform3D = road.at_station(330, -4.)
+			var outside: Transform3D = road.at_station(330, 4.)
+			check(absf(outside.origin.y - inside.origin.y - 1.2267) < .005, "Senna S camber")
+			check(road.estimated_shift(4715, 4.6) < -4.59, "São Paulo pits on the left")
+			check(road.estimated_shift(5010, 4.6) == 0., "Pit parking on the Senna S descent")
+			for i in range(4676, 4796):
+				check((road.line[i + 1] - road.line[i]).z > .93, "Service lane doubles back")
 		if key == 9625:
 			check_rebuild("modern")
 			check(road.main_size == 4245 and road.line.size() == 5039, "Incomplete Mexico City survey")
@@ -275,18 +302,18 @@ func run():
 			race.build_models(field_2026(key), 2026)
 		else:
 			race.build_models()
-		var expected := 22 if recent else (19 if key == 9488 else 20)
+		var expected: int = 22 if recent else {9488: 19, 9636: 18}.get(key, 20)
 		check(
 			race.models.size() == expected and race.vehicle.axles.size() == expected,
 			"Incomplete field"
 		)
 		check(
 			(
-				race.models.has(50) == (key == 9598)
-				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617, 9625])
-				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617, 9625])
-				and race.models.has(3) == (key not in [9617, 9625])
-				and race.models.has(30) == (recent or key in [9617, 9625])
+				race.models.has(50) == (key in [9598, 9636])
+				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617, 9625, 9636])
+				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617, 9625, 9636])
+				and race.models.has(3) == (key not in [9617, 9625, 9636])
+				and race.models.has(30) == (recent or key in [9617, 9625, 9636])
 			),
 			"Wrong roster in " + name
 		)

@@ -127,6 +127,17 @@ def landscape(walls=None):
         )
         for surface, shade in ((turf, "777871"), (meadow, "437234"), (distant, "5e6267")):
             surface.diffuse_color = s.rgb(shade)
+    if s.key == "Interlagos":
+        materials.update(
+            apron=s.mat("Pátio · ballast", "978d81", grain=4),
+            kart=s.mat("Kartódromo Ayrton Senna", "545356", grain=5),
+            concrete=s.mat("Box · concrete", "898680", grain=4),
+            oval=s.mat("Turf · fanzone", "7e934c"),
+            forest=s.mat("Turf · Cidade Dutra", "486537"),
+            practice=s.mat("Historic straight", "605e60", grain=5),
+        )
+        for surface, shade in ((turf, "5d7838"), (meadow, "5f783f"), (distant, "71785f")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Mexico":
         materials.update(
             apron=s.mat("Magdalena Mixiuhca · paving", "8a8580", grain=4),
@@ -213,7 +224,7 @@ def landscape(walls=None):
         [turf, meadow, distant, *(materials.get(k, meadow) for k in s.data["surfaces"])],
         s.data["field"],
     )
-    if s.key in ("Zandvoort", "Austin", "Mexico"):
+    if s.key in ("Zandvoort", "Austin", "Mexico", "Interlagos"):
         soft_terrain(earth)
     earth["support_layer"] = "terrain"
     base = ground_index([earth])

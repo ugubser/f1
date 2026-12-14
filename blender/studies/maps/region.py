@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Interlagos": ((-46.699905, -23.703744), (-2080, -2390, 2360, 1980), (-1100, -1420, 1530, 1050)),
     "Mexico": ((-99.094338, 19.406226), (-2140, -1620, 2780, 2220), (-962, -617, 1620, 1500)),
     "Austin": ((-97.639651, 30.13176), (-1940, -2320, 3310, 1810), (-620, -1110, 1720, 550)),
     "Singapore": ((103.864144, 1.291728), (-3240, -2080, 2200, 2390), (-1850, -665, 325, 1230)),
@@ -215,6 +216,21 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if near and origin == SITES["Interlagos"][0]:
+            if t.get("man_made") in ("storage_tank", "water_tower") and 138542322 <= way.id <= 138542327:
+                features.setdefault("reservoirs", []).append([way.id, pts[:-1]])
+                continue
+            if t.get("barrier") in ("wall", "fence") and -185 < x < 670 and -850 < y < 411:
+                features.setdefault("barriers", []).append(pts)
+                continue
+            if street == "raceway":
+                if way.id == 33779109:
+                    features["pit"] = pts
+                elif t.get("sport") == "karting":
+                    features.setdefault("karting", []).append(pts)
+                elif way.id in (769110801, 189535481, 638329117):
+                    features.setdefault("links", []).append(pts)
+                continue
         if near and origin == SITES["Mexico"][0]:
             if way.id in (828705077, 1527624820):
                 features.setdefault("shells", []).append([way.id, pts[:-1]])
@@ -509,6 +525,13 @@ def extract(source, origin, bounds, detail):
             ):
                 kind = "carpark" if t.get("amenity") == "parking" else land or "forest"
                 features["land"].append([kind, ring])
+    if origin == SITES["Interlagos"][0]:
+        # The view across the Reta Oposta reaches into the eastern
+        # neighbourhoods. Keep their low roofs behind the kart circuit.
+        features["buildings"] = [
+            b for b in features["buildings"]
+            if b[1] >= 12 or -904 < b[2][0][0] < 2140 and -1400 < b[2][0][1] < 962
+        ]
     if origin == SITES["Mexico"][0]:
         # Keep Ciudad Deportiva, its immediate neighbourhood and tall buildings
         # on the skyline. Low houses behind the rail viaduct are occluded.

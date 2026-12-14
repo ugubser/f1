@@ -40,6 +40,8 @@ The [Austin study](AUSTIN.md) includes the climb to Big Red, the saddle roof ove
 
 The [Mexico City study](MEXICO.md) includes the split stadium, changing roof, Tridente, copper dome, sports park and the white hospitality tower above Peraltada. See the [comparison viewer](reviews/Mexico/index.html) and [190 reference positions](output/Mexico/reference.csv).
 
+The [Interlagos study](INTERLAGOS.md) includes the fall through the Senna S, the canopy over the garages, the wooded back straight and the climb past the hillside suites. See the [comparison viewer](reviews/Interlagos/index.html) and [177 reference positions](output/Interlagos/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -92,6 +94,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Kuala Lumpur | 11731 | Verstappen 55 | 5,497 |
 | Austin | 9617 | Ocon 53 | 5,430 |
 | Mexico City | 9625 | Leclerc 71 | 4,245 |
+| Interlagos | 9636 | Verstappen 67 | 4,236 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.

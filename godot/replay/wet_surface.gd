@@ -1,11 +1,11 @@
 extends RefCounted
-## An authored wet opening, local to a single recorded race. Time always
+## Estimated surface water, local to a single recorded race. Time always
 ## comes from the displayed sample, including during a seek or a recording.
 const SPRAY = preload("res://art/trackside/tyre_spray.gdshader")
 const COUNT := 320
 var road_material: ShaderMaterial
 var session: int
-var drying: Vector2
+var profile: PackedVector2Array
 var seconds := 0.
 var amount := 0.
 var emitters := {}
@@ -13,10 +13,14 @@ var particles := MultiMesh.new()
 var enabled := true
 
 
-func _init(surface: ShaderMaterial, key: int, interval: Vector2):
+func _init(surface: ShaderMaterial, key: int, wetness: Array):
 	road_material = surface
 	session = key
-	drying = interval
+	profile = PackedVector2Array(wetness)
+	assert(not profile.is_empty())
+	for j in profile.size():
+		assert(profile[j].y >= 0. and profile[j].y <= 1.)
+		assert(j == 0 or profile[j - 1].x < profile[j].x)
 	particles.transform_format = MultiMesh.TRANSFORM_3D
 	particles.use_custom_data = true
 	particles.mesh = QuadMesh.new()
@@ -53,6 +57,15 @@ func set_enabled(value: bool):
 		mist.visible = enabled and mist.material_override.get_shader_parameter("strength") > 0.
 
 
+func surface_water(at: float) -> float:
+	for j in range(1, profile.size()):
+		var end := profile[j]
+		if at <= end.x:
+			var start := profile[j - 1]
+			return lerpf(start.y, end.y, smoothstep(start.x, end.x, at))
+	return profile[-1].y
+
+
 func update(state: Dictionary, at_ms: float):
 	var active: bool = (
 		state.get("source") == "history"
@@ -60,7 +73,7 @@ func update(state: Dictionary, at_ms: float):
 		and at_ms >= state.playback.start
 	)
 	seconds = (at_ms - state.playback.start) * .001 if active else 0.
-	amount = 1. - smoothstep(drying.x, drying.y, seconds) if active else 0.
+	amount = surface_water(seconds) if active else 0.
 	road_material.set_shader_parameter("damp", amount)
 
 

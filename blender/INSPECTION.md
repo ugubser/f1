@@ -255,6 +255,18 @@ node godot/tools/record.mjs 9625 "$work/mexico-start" --shotlist blender/studies
 node godot/tools/record.mjs 9625 "$work/mexico-lap" --driver 16 --lap 71 --fps 30 --size 1280x720
 ```
 
+## Rebuild Interlagos
+
+Use the [Interlagos survey notes](studies/INTERLAGOS.md) and the [map subset](studies/maps/README.md#interlagos). Follow the control line downhill to the left, inspect the height of the raised pit entry above Laranjinha and look across the hillside toward the waterworks. Check the estimated tyre spray at the start, before the red flag and on the final lap.
+
+```bash
+node blender/studies/boards.mjs Interlagos
+python3 blender/produce.py Interlagos "$work/interlagos" --build --stills
+python3 blender/produce.py Interlagos "$work/interlagos-check" --capture
+node godot/tools/record.mjs 9636 "$work/interlagos-start" --shotlist blender/studies/reviews/Interlagos/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9636 "$work/interlagos-lap" --driver 1 --lap 67 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

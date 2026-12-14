@@ -247,3 +247,19 @@ python3 blender/studies/maps/region.py Mexico MexicoCity.osm.pbf
 python3 blender/studies/maps/heights.py Mexico conjunto_de_datos/e14a39c3_ms.tif -1490 -1630 2780 2220 --step 2
 python3 blender/studies/maps/ridges.py Mexico 460 490
 ```
+
+## Interlagos
+
+[Interlagos.json.gz](Interlagos.json.gz) is a local adaptation of © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Source [São Paulo, OpenStreetMap France](https://download.openstreetmap.fr/extracts/south-america/brazil/southeast/sao-paulo-latest.osm.pbf), 11 December 2026, SHA-256 `f9ea05cb5d51dcaaaa4f8cc9586aa5fb62761c576f7d3cee234fe61f25674a4d`. The subset includes the kart circuit, access roads, fences, reservoirs, lake and surrounding buildings. The origin is longitude −46.699905°, latitude −23.703744° in the [Interlagos outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/br-1940.geojson).
+
+[Interlagos-height.npz](Interlagos-height.npz) derives from the [2017 GeoSampa airborne laser survey](https://metadados.geosampa.prefeitura.sp.gov.br/geonetwork/geoprodam/api/records/03944df3-cd3c-4ea1-bbe8-44732d6f8be4), © Prefeitura do Município de São Paulo, Secretaria Municipal de Urbanismo e Licenciamento (SMUL), GEOINFO. See the [City’s data licence](https://prefeitura.sp.gov.br/web/licenciamento/w/licen%C3%A7a-para-uso-de-dados-do-geosampa). The adapted survey, derived ground mesh, roof and canopy data are available under [Creative Commons Attribution ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Retain the source, changes and licence with reuse. The municipal survey and OSM subset are supplied separately.
+
+[paulista.py](paulista.py) defines the sixteen tiles from the [public mirror](https://registry.opendata.aws/pmsp-lidar/). Download each file as `<tile>.laz`, for example [3333-454](https://laz-m3dc-pmsp.s3.sa-east-1.amazonaws.com/MDS_color_3333-454.laz). Install laspy with the lazrs backend and pyproj for this optional step. The script converts SIRGAS 2000 / UTM 23S returns to east and south offsets. It crops 82,122,975 returns. For these sheets the ground includes classes 2 and 20. The script fills gaps, smooths the ground and stores centimetres relative to 740 m on a one-metre grid. The canopy and roof heights are in decimetres above ground at three-metre spacing. The player does not contain point colours or original images.
+
+[Interlagos-relief.json.gz](Interlagos-relief.json.gz) uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, zoom 10, columns 377–380 and rows 580–582. See the [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The local reducer rejects isolated peaks around the reservoirs. A check against the [Copernicus GLO-30 surface](https://registry.opendata.aws/copernicus-dem/) at 23.73323° S, 46.75742° W and 23.76981° S, 46.65768° W confirmed that both spurious returns above 1,200 m were hundreds of metres too high. Copernicus data were used for comparison only.
+
+```bash
+python3 blender/studies/maps/region.py Interlagos sao-paulo-latest.osm.pbf
+python3 blender/studies/maps/paulista.py /path/to/sheets
+python3 blender/studies/maps/ridges.py Interlagos 250 -230
+```

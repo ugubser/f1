@@ -168,8 +168,8 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 	daylight()
 	race.night = venue.night
 	race.configure(path, data, id)
-	if study and venue.has("wet_opening"):
-		scenery.wet_surface = preload("res://replay/wet_surface.gd").new(stone, id, venue.wet_opening)
+	if study and venue.has("wetness"):
+		scenery.wet_surface = preload("res://replay/wet_surface.gd").new(stone, id, venue.wetness)
 	race.wet_surface = scenery.wet_surface
 	if not study:
 		calendar.landscape(self, data)

@@ -18,7 +18,7 @@ const save = (file, data) => writeFile(new URL('../art/calendar/' + file, import
 const history = new HistoryService();
 const events = [];
 for (const year of [2024, 2025, 2023, 2026]) events.push(...(await history.races({year})).races);
-const special = new Set([2, 4, 7, 9, 10, 12, 15, 19, 22, 23, 39, 46, 49, 55, 61, 65, 144, 151, 152, 153]);
+const special = new Set([2, 4, 7, 9, 10, 12, 14, 15, 19, 22, 23, 39, 46, 49, 55, 61, 65, 144, 151, 152, 153]);
 const list = {};
 for (const venue of circuits) {
   const race = events.find((e) => e.circuit_key === venue.id);

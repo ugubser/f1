@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autódromo José Carlos Pace · 2024 Interlagos review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Interlagos",
+  "session": 9636,
+  "versions": ["0.28.0", "0.29.0"],
+  "stations": [
+    [2100, 11, "Grid", "Trusses on M and the scalloped white garage roof", "Largada"],
+    [150, 347, "Turn 1", "Downhill view into the Senna S", "S do Senna"],
+    [575, 1197, "Back straight", "The wooded slope opposite the long green stands", "Reta Oposta"],
+    [750, 1547, "Turn 5", "The village and the climb toward Ferradura", "Descida do Lago"],
+    [1325, 2697, "Turn 10", "The sharp right below the green dome", "Bico de Pato"],
+    [1725, 3497, "Climb to the pits", "The bridge and hospitality terraces on the climb", "Cidade Dutra"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Autódromo José Carlos Pace <small>Interlagos · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Verstappen · Lap 67 <time>1:20</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="The wooded slope opposite the long green stands">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Interlagos/Interlagos.blend">Blender scene</a>
+      <a href="../../output/Interlagos/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../INTERLAGOS.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>
