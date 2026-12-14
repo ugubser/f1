@@ -117,6 +117,15 @@ def landscape(walls=None):
         apron=s.mat("Skid pad", "acaeaf"),
         paint=s.white,
     )
+    if s.key == "Madrid":
+        materials.update(
+            apron=s.mat("IFEMA · exhibition access", "817f7d", grain=3),
+            concrete=s.mat("Granite forecourt", "bfb9aa", grain=3),
+            dirt=s.mat("Valdebebas · dry embankments", "c9ac81", grain=4),
+            lawn=meadow,
+        )
+        for surface, shade in ((turf, "b2a26b"), (meadow, "89944b"), (distant, "ab926a")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Monza":
         materials.update(
             apron=s.mat("Paddock · worn asphalt", "69696c", grain=4),

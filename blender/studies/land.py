@@ -42,7 +42,11 @@ def prepare(source):
     # Each new survey keeps its terrain, pit route and local map layers
     # together. All use the same triangulation and station schedule.
     district = None
-    if key == "Monza":
+    if key == "Madrid":
+        from madrid_survey import Madrid
+
+        district = Madrid(line, data["pit"], extra)
+    elif key == "Monza":
         from monza_survey import Monza
 
         district = Monza(line, data["pit"], extra)
@@ -369,6 +373,8 @@ def prepare(source):
         shoreline = np.arange(-2520, 2620, 12)
         for r in (-16, 0, 8, 33, 77, 126):
             edges.append(np.column_stack([dunes.coast(shoreline) + r, shoreline]))
+    if key == "Madrid":
+        edges.extend(district.deck_edges())
     samples = np.vstack([near, grid(400, 17), grid(extent, 85), *edges])
     if extra:
         xy, faces = cover.mesh(samples)
@@ -411,6 +417,8 @@ def prepare(source):
         result["surfaces"] = list(cover.regions)
     if district:
         district.populate(result, cover, coast)
+        if "year" in data:
+            result["year"] = data["year"]
     if dunes:
         from dutch_coast import margins
 

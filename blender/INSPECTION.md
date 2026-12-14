@@ -182,6 +182,18 @@ node godot/tools/record.mjs 9590 "$work/monza-start" --shotlist blender/studies/
 node godot/tools/record.mjs 9590 "$work/monza-lap" --driver 1 --lap 43 --fps 30 --size 1280x720
 ```
 
+## Rebuild Madrid
+
+Use the [Madrid survey notes](studies/MADRID.md) and the [map subset](studies/maps/README.md#madrid). Check the separating wall at the pit exit, the tunnels, the upper carriageways and the western slip road.
+
+```bash
+node blender/studies/boards.mjs Madrid
+python3 blender/produce.py Madrid "$work/madrid" --build --stills
+python3 blender/produce.py Madrid "$work/madrid-check" --capture
+node godot/tools/record.mjs 11369 "$work/madrid-start" --shotlist blender/studies/reviews/Madrid/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 11369 "$work/madrid-lap" --driver 22 --lap 54 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

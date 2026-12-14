@@ -397,14 +397,14 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
 			race.native and race.circuit == key and motion.state.session.key == key,
 			"Wrong venue %d" % key
 		)
-		var grid := 19 if key == 9488 else 20
+		var grid := 22 if key == 11369 else (19 if key == 9488 else 20)
 		check(
 			race.shown == grid and motion.cars.size() == grid,
 			"Incomplete grid %d (%d cars)" % [key, race.shown]
@@ -424,6 +424,14 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 11369:
+				if number == 87:
+					check(opening >= finish, "Bearman moved from the Madrid pit lane")
+				else:
+					check(opening <= 164 or opening in range(finish - 7, finish), "Madrid grid")
+				if number in [1, 12]:
+					var side: float = motion.sample(number, race.time).lateral
+					check(side < -2.5 if number == 1 else side > 2.5, "Norris must be on the left")
 			elif key == 9590:
 				check(opening >= 115 and opening <= 274, "Outside the Monza grid")
 				if number in [4, 81]:
@@ -518,7 +526,7 @@ func run():
 					check(absf(absf(offset) - 2.75) < .02, "Missing standing restart grid")
 					sides[0 if offset < 0 else 1] += 1
 			check(sides == [9, 9], "Wrong restart lanes")
-		var driver := 50 if key == 9598 else (43 if key == 9606 else 4)
+		var driver: int = {9598: 50, 9606: 43, 11369: 22}.get(key, 4)
 		viewer.act("driver/%d" % driver)
 		await wait_for_state()
 		await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
@@ -529,8 +537,8 @@ func run():
 		await process_frame
 		var station: int = race.projections[race.models[driver]].station
 		check(viewer.camera.position == race.shots[station], "Wrong broadcast camera %d" % key)
-	viewer.act("restart")
-	await wait_for_state()
+	viewer.open_session(9590)
+	await wait_for_state(200000)
 	check(race.native and race.circuit == 9590 and not screens.tiles.is_empty(), "Monza 3D switch")
 	check(race.models[16].visible and race.motion.state.geometry.points.size() > 10, "Monza grid")
 	viewer.act("map_only")

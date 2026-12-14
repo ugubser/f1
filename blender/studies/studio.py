@@ -23,11 +23,13 @@ native = native_dir is not None
 night = key in ("Singapore", "LasVegas")
 out = root / "output" / key
 data = json.loads((out / "land.json").read_text())
+# In these studies the datum is local. Water is masked by footprint in land.py.
+inland = key in ("Spielberg", "Spa", "Hungaroring", "Monza", "Madrid")
 rng = Random(1929)
 uniform, choice = rng.uniform, rng.choice
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.name = key + "    •    Grand Prix 2024"
+scene.name = key + "    •    Grand Prix " + str(data.get("year", 2024))
 Z = V((0, 0, 1))
 X = V((1, 0, 0))
 Y = V((0, 1, 0))

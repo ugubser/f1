@@ -93,12 +93,16 @@ def inspection_points(length, corners, spacing=40):
 def schedule(folder: Path, line, data):
     times = reference_times(line, data["onboard"], data["duration"])
     _, turns = cKDTree(line[:, :2]).query(np.asarray(data["corners"])[:, :2])
+    labels = data.get("turnLabels", range(1, len(turns) + 1))
+    if "turnLabels" in data and (len(set(labels)) != len(labels) or len(set(turns)) != len(turns)):
+        raise ValueError("Each local turn must have its own name and station")
+    by_station = dict(zip(turns, labels, strict=True))
     stations = inspection_points(len(line), turns.tolist())
     with (folder / "reference.csv").open("w", newline="") as f:
         table = csv.writer(f, lineterminator="\n")
         table.writerow(["station", "blender_frame", "turn", "lap_seconds", "video_seconds"])
         for i in stations:
-            number = int(np.argmax(turns == i)) + 1 if i in turns else ""
+            number = by_station.get(i, "")
             table.writerow([i, i + 145, number, round(times[i], 3), round(times[i] + data["videoStart"], 3)])
     print(folder.name, len(stations), "reference views,", len(turns), "turns")
     return turns.tolist()

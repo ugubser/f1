@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G27 Monza.** Open the [comparison viewer](blender/studies/reviews/Monza/index.html), [race start](blender/studies/reviews/Monza/start.mp4), [Verstappen onboard](blender/studies/reviews/Monza/lap.mp4) or [Blender scene](blender/studies/output/Monza/Monza.blend). Use the [Mac launch instructions](godot/README.md#review-monza-on-mac) with version **0.22.0** or later. The next circuit is Madrid.
+**Current review · G28 Madrid.** Open the [comparison viewer](blender/studies/reviews/Madrid/index.html), [race start](blender/studies/reviews/Madrid/start.mp4), [Tsunoda onboard](blender/studies/reviews/Madrid/lap.mp4) or [Blender scene](blender/studies/output/Madrid/Madrid.blend). Use the [Mac launch instructions](godot/README.md#review-madrid-on-mac) with version **0.23.0** or later. The next circuit is Baku.
 
 ## How each circuit advances
 
@@ -186,6 +186,19 @@ The [source notes](blender/studies/MONZA.md) include the [reference times](blend
 
 **Limits.** One 2024 setting serves all years. The deck transitions, natural cover, building heights and track furniture are estimates.
 
+## G28 · Madrid
+
+The [source notes](blender/studies/MADRID.md) include the [reference times](blender/studies/output/Madrid/reference.csv) for 251 filmed positions. The [review](blender/studies/reviews/Madrid/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Madrid/start.mp4) and [Tsunoda onboard](blender/studies/reviews/Madrid/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Madrid/geometry.json) | 5,342 road and 927 pit stations. Checked 31,902 barrier points, 11,409 pavement points, 640 upper lanes, 188 portal and lining bases, 192 points along the access road, 82 spectator enclosures and 8,925 plantings. |
+| [Godot](blender/studies/reviews/Madrid/review.json) | 11,732 High frames at 1280 × 720 and 71,500 wheel contacts. No image flags or failed contacts. |
+| Replay | Tsunoda’s lap 54 and lap 36 stop supply the road and pit paths. Checked the 2026 race with 22 cars, the front row and the pit starter. The Madrid alias opens IFEMA and Barcelona still opens Catalunya. |
+| Manual review | Compared Norris’s pole lap, race footage, the FIA plan and a spectator view with the build. Narrowed inner seats, returned a motorway ramp to its roundabout and cleared the western pit exit. |
+
+**Limits.** Madrid first appears in 2026. Road level under the motorway, slopes approaching the bank, architecture, seating and event dressing are reconstructed.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -205,7 +218,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G25 | Hungaroring | [Complete](blender/studies/reviews/Hungaroring/index.html) |
 | G26 | Zandvoort | [Complete](blender/studies/reviews/Zandvoort/index.html) |
 | G27 | Monza | [Complete](blender/studies/reviews/Monza/index.html) |
-| G28 | Madrid | Rebuild the urban and exhibition precincts |
+| G28 | Madrid | [Complete](blender/studies/reviews/Madrid/index.html) |
 | G29 | Baku | Refine the Old City and seafront |
 | G30 | Kuala Lumpur | Rebuild tropical planting and grandstand roofs |
 | G31 | Singapore | Refine floodlighting and the dense skyline |

@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Madrid: [153, 'SPANISH', '#SpanishGP', 'MADRING'],
   Monza: [39, 'ITALIAN', '#ItalianGP', 'MONZA'],
   Zandvoort: [55, 'DUTCH', '#DutchGP', 'ZANDVOORT'],
   Hungaroring: [4, 'HUNGARIAN', '#HungarianGP', 'HUNGARORING'],
@@ -20,6 +21,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const madrid = study === 'Madrid';
 const italy = study === 'Monza';
 const dutch = study === 'Zandvoort';
 const hungary = study === 'Hungaroring';
@@ -36,7 +38,10 @@ const title = canada ? 'MONTRÉAL' : study.toUpperCase();
 import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
 const {createCanvas} = createRequire(import.meta.url)('@napi-rs/canvas');
-const surface = createCanvas(2048, 4096);
+// Eleven garages and both IFEMA facades need more slots. Keep both
+// dimensions under 4096 and preserve earlier studies' UV coordinates.
+const [columns, rows] = madrid ? [3, 13] : [2, 16];
+const surface = createCanvas(1024 * columns, 256 * rows);
 const c = surface.getContext('2d');
 const slots = {};
 const sans = 'Liberation Sans',
@@ -47,10 +52,12 @@ const rect = (x, y, w, h, color) => {
 };
 function tile(name, bg) {
   const i = Object.keys(slots).length;
-  if (i >= 32 || slots[name]) throw new Error(name);
-  const x = (i % 2) * 1024,
-    y = (i >> 1) * 256;
-  slots[name] = [(x + 16) / 2048, (y + 12) / 4096, 992 / 2048, 232 / 4096];
+  if (i >= columns * rows || slots[name]) throw new Error(name);
+  const x = (i % columns) * 1024,
+    y = Math.floor(i / columns) * 256;
+  slots[name] = [
+    (x + 16) / surface.width, (y + 12) / surface.height, 992 / surface.width, 232 / surface.height,
+  ];
   c.setTransform(1, 0, 0, 1, x, y);
   rect(0, 0, 1024, 256, bg);
 }
@@ -126,7 +133,26 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (italy) {
+if (madrid) {
+  tile('city', '#171322');
+  text('MADRING', 525, 136, 172, 773, snow, sans, 'italic bold');
+  polygon([[91, 71], [150, 40], [180, 40], [125, 73]], red);
+  tile('ifema', '#1a506c');
+  text('IFEMA', 280, 125, 166, 398, snow);
+  text('MADRID', 731, 122, 129, 418, snow, sans, 'normal');
+  tile('fashion', '#211932');
+  text('LOUIS VUITTON', 512, 123, 139, 858, '#ffdcb2');
+  tile('express', '#087dc1');
+  text('AMERICAN EXPRESS', 512, 125, 126, 910, snow);
+  tile('santander', '#da0922');
+  disk(155, 155, 49, snow);
+  polygon([[102, 157], [167, 37], [153, 109], [192, 75], [183, 168]], snow);
+  text('Santander', 597, 119, 171, 702, snow, sans, 'normal');
+  tile('computer', '#e20017');
+  text('Lenovo', 512, 125, 194, 715, snow);
+  tile('gp', '#0d1119');
+  text('GRAN PREMIO DE ESPAÑA', 514, 118, 105, 856, snow, sans, 'italic bold');
+} else if (italy) {
   tile('city', '#73c490');
   for (const [y, color] of [[121, '#008f56'], [140, snow], [159, '#d71d38']]) {
     c.strokeStyle = color;
@@ -240,7 +266,7 @@ if (italy) {
   );
   text('MELBOURNE', 591, 127, 133, 671, snow);
 }
-if (monaco) {
+if (monaco || madrid) {
   tile('watch', '#141519');
   polygon([[75, 32], [266, 32], [263, 151], [170, 224], [77, 151]], snow);
   polygon([[83, 41], [258, 41], [257, 104], [84, 104]], '#147045');
@@ -298,7 +324,7 @@ if (britain) {
   text('Lenovo', 331, 120, 151, 468, snow);
   rect(580, 70, 3, 109, '#ffa5a2');
   text('联想', 771, 116, 148, 296, snow, 'Noto Sans CJK SC');
-} else {
+} else if (!madrid) {
   tile('cloud', '#10276c');
   for (const [x, y, r] of [
     [370, 142, 75],
@@ -338,7 +364,7 @@ if (monaco) {
     c.restore();
   }
   text('UBS', 587, 116, 200, 460, '#c8001a', serif, 'normal');
-} else if (canada || spain || italy) {
+} else if (canada || spain || italy || madrid) {
   tile('consulting', '#181a21');
   text('Globant', 447, 119, 173, 620, snow);
   polygon([[786, 74], [924, 74], [924, 201], [868, 201], [868, 130], [786, 130]], '#bce630');
@@ -454,18 +480,19 @@ polygon(
 text('crypto.com', 582, 119, 156, 600, snow, sans, 'normal');
 tile('event', '#15161c');
 text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
-if (italy) {
+if (italy || madrid) {
   tile('phone', '#191921');
   disk(199, 128, 87, snow);
   polygon([[138, 170], [170, 70], [199, 150], [228, 70], [260, 170],
            [227, 132], [199, 171], [171, 132]], '#191921');
   text('motorola', 585, 128, 157, 556, snow, sans, 'normal');
-} else {
+}
+if (!italy) {
   tile('depot', '#ffcf00');
   text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
   for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
 }
-if (dutch || italy) {
+if (dutch || italy || madrid) {
   tile('sales', '#08316a');
   for (const [x, y, r] of [[244, 120, 67], [317, 94, 69], [354, 134, 62], [293, 147, 64]]) {
     disk(x, y, r, '#1396dd');
@@ -542,7 +569,7 @@ if (italy) {
 }
 tile('circuit', '#111722');
 text(title, 512, 84, 86, 760, snow);
-text('2 0 2 4', 512, 181, 75, 386, '#40eab9');
+text(madrid ? '2 0 2 6' : '2 0 2 4', 512, 181, 75, 386, '#40eab9');
 if (italy) {
   rect(0, 0, 1024, 256, '#00783a');
   text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
@@ -683,10 +710,13 @@ c.stroke();
 text(title, 512, 126, 126, 852, snow, sans, 'italic bold');
 text([...event].join(' ') + '   G R A N D   P R I X', 512, 549, 38, 815, snow);
 c.restore();
-for (let i = 0; i < 10; i++) {
+for (let i = 0; i < (madrid ? 11 : 10); i++) {
   // Some pit buildings serve more than one season. Identify teams
   // without putting last year's drivers over replacement garage doors.
-  const names = hungary || italy ? [
+  const names = madrid ? [
+    'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
+    'ALPINE', 'WILLIAMS', 'RACING BULLS', 'AUDI', 'HAAS', 'CADILLAC',
+  ] : hungary || italy ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'SAUBER', 'HAAS',
   ] : [
@@ -711,8 +741,9 @@ for (let i = 0; i < 10; i++) {
     '#2195ff',
     '#2f75ef',
     '#667bff',
-    '#4cdc48',
+    madrid ? '#dd1c36' : '#4cdc48',
     '#ede8df',
+    '#b9bcb6',
   ][i];
   rect(48, 46, 23, 164, col);
   text(names[i], 522, 124, 178, i === 6 && albert ? 122 : 486, '#fff', sans, 'italic bold');

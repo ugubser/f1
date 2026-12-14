@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuito de Madrid · IFEMA · 2026 Madrid review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Madrid",
+  "session": 11369,
+  "versions": ["0.22.0", "0.23.0"],
+  "stations": [
+    [2650, 5333, "Recta", "Grandstands opposite the pit blocks", "Recta de meta"],
+    [200, 397, "La Bandera", "The flag and central island beside the round hall", "La Bandera"],
+    [775, 1530, "M-11", "Dive below the westbound carriageway", "Las Cárcavas"],
+    [1275, 2545, "La Monumental", "The banked right turn in Valdebebas", "La Monumental"],
+    [2000, 3984, "Túnel", "The second passage beneath the motorway", "IFEMA"],
+    [2350, 4683, "Pabellones", "The glazed bridge to Hall 14", "Madring"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Circuito de Madrid · IFEMA <small>Madrid · 2026</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Tsunoda · Lap 54 <time>1:38</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Dive below the westbound carriageway">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Madrid/Madrid.blend">Blender scene</a>
+      <a href="../../output/Madrid/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../MADRID.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

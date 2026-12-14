@@ -9,6 +9,18 @@ import {station} from '../../public/monza.js';
 import {replacedBuilding} from '../../public/street-layout.js';
 
 const history = new HistoryService();
+// Local marks read from the FIA Madrid circuit map. The online provider
+// has no 2026 corner file. Keep the two lettered changes of direction.
+// These are offline viewing aids, independent of API turns and race timing.
+const madrid = [
+  [1, -188, 36], [2, -211, 84], [3, -336, 82], [4, -654, -539],
+  [5, -608, -718], ['5A', -617, -745], [6, -611, -780],
+  [7, -696, -1029], [8, -714, -1062], [9, -677, -1110],
+  [10, -703, -1376], [11, -630, -1459], [12, -576, -1720],
+  [13, -644, -1235], [14, -524, -1131], [15, -431, -882],
+  [16, -270, -870], [17, -208, -892], [18, -70, -700], [19, 124, -669],
+  [20, 205, -347], ['20A', 246, -364], [21, 349, -368], [22, 398, -75],
+];
 const studies = [
   ['Singapore', 61, '9606', 3, 60],
   ['LasVegas', 152, '9644', 4, 50],
@@ -32,6 +44,7 @@ const studies = [
   ['Hungaroring', 4, '9566', 63, 55, {qualifying: '9562', car: 4, lap: 17, videoStart: 5.52}],
   ['Zandvoort', 55, '9582', 81, 36, {qualifying: '9578', car: 4, lap: 13, videoStart: 5.82}],
   ['Monza', 39, '9590', 1, 43, {qualifying: '9586', car: 4, lap: 11, videoStart: 5.22}],
+  ['Madrid', 153, '11369', 22, 54, {qualifying: '11365', car: 1, lap: 18, videoStart: 2.16, year: 2026, markers: madrid}],
 ];
 const requested = process.argv[2];
 if (requested && !studies.some(([name]) => name === requested)) throw new Error('Unknown study ' + requested);
@@ -44,7 +57,7 @@ for (const [name, id, session_key, driver, number, pole] of studies) {
     rows,
     laps.filter((l) => l.driver_number === driver && l.lap_number === number),
   );
-  if (!lap) throw new Error('Missing 2024 reference lap for ' + name);
+  if (!lap) throw new Error('Missing reference lap for ' + name);
   let pitLane;
   if (pole) {
     const stops = await history.load('pit', {session_key});
@@ -68,8 +81,14 @@ for (const [name, id, session_key, driver, number, pole] of studies) {
   const survey = {...data, buildings, line, offset: [x, z], fit: [a, b]};
   if (pole) {
     survey.pit = track.pit.center.map(local);
-    const {corners} = await history.loadCircuit(session_key);
-    survey.corners = corners.map((c) => local([c.x * 0.1, 0, -c.y * 0.1]));
+    if (pole.year) survey.year = pole.year;
+    if (pole.markers) {
+      survey.corners = pole.markers.map(([, x, y]) => [x, y, 0]);
+      survey.turnLabels = pole.markers.map(([label]) => String(label));
+    } else {
+      const {corners} = await history.loadCircuit(session_key);
+      survey.corners = corners.map((c) => local([c.x * 0.1, 0, -c.y * 0.1]));
+    }
     Object.assign(survey, await onboardReference(history, pole, local, name));
     if (pole.variant) {
       // Keep the separate survey in the SAME local coordinates. Registering the

@@ -2463,3 +2463,13 @@ https://doi.org/10.13127/tinitaly/1.1
 https://creativecommons.org/licenses/by/4.0/
 Adapted by cropping, reprojection, resampling, rounding to decimetres and blending with the track profile.
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#monza
+
+Madrid, IFEMA and Valdebebas
+Map data © OpenStreetMap contributors. Adapted database under ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Madrid.json.gz
+Obra derivada de MDT05 del Instituto Geográfico Nacional CC BY 4.0 ign.es
+https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf
+https://creativecommons.org/licenses/by/4.0/
+Adapted by cropping, reprojection, resampling, rounding to decimetres and blending with the track profile.
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#madrid

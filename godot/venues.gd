@@ -16,6 +16,7 @@ const SPA := 9574
 const HUNGARORING := 9566
 const ZANDVOORT := 9582
 const MONZA := 9590
+const MADRID := 11369
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -324,6 +325,26 @@ const RACES := {
 			["Rettifilo", Vector3(72, 47, -736), Vector3(76, 9, -603), 57.],
 			["Serraglio", Vector3(689, 45, -629), Vector3(620, 8, -645), 60.],
 			["Parabolica", Vector3(187, 78, 882), Vector3(83, 1, 749), 60.],
+		]
+	},
+	MADRID:
+	{
+		"slug": "madrid",
+		"title": "MADRID",
+		"year": 2026,
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(-157, -807),
+		"park_sun": Vector3(335, -477, -303),
+		"asphalt": Vector3(.305, .302, .322),
+		"radii": [210., 260., 238., 295., 228., 1420.],
+		"details":
+		[
+			["La Bandera", Vector3(-230, 56, 166), Vector3(-279, 23, 63), 61.],
+			["M-11", Vector3(-688, 41, -933), Vector3(-617, 17, -815), 58.],
+			["La Monumental", Vector3(-706, 38, -1576), Vector3(-601, 15, -1626), 74.],
+			["IFEMA", Vector3(447, 62, -426), Vector3(267, 4, -306), 58.],
 		]
 	},
 }

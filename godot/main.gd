@@ -57,7 +57,8 @@ func _ready():
 	race.setup()
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
-	load_city(calendar.tour_id(args), {}, calendar.tour_year(args))
+	var tour: int = calendar.tour_id(args)
+	load_city(tour, {}, calendar.tour_year(args, tour))
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
 		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")

@@ -180,7 +180,7 @@ class Park:
                 if any((q - p).xy.length < minimum for q in self.used.get((key[0] + x, key[1] + y), [])):
                     return
         h = self.venue.floor(p)
-        if h < -0.48 and s.key not in ("Spielberg", "Spa", "Hungaroring", "Monza"):
+        if h < -0.48 and not s.inland:
             return
         point = s.V((p.x, p.y, h - 0.046))
         plant = self.palm if palm else s.choice(self.gums)

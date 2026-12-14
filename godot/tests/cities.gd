@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	11369: 24,
 	9590: 11,
 	9582: 14,
 	9566: 16,
@@ -47,7 +48,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -115,6 +116,16 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 11369:
+			check(road.main_size == 5342 and road.line.size() == 6269, "Incomplete Madrid survey")
+			check(road.line[5342].distance_to(road.line[5107]) < .08, "IFEMA pit entry")
+			check(road.line[-1].distance_to(road.line[762]) < .08, "Ribera del Sena pit exit")
+			var outside: Transform3D = road.at_station(2627, -4.6)
+			var inside: Transform3D = road.at_station(2627, 4.6)
+			check(absf(outside.origin.y - inside.origin.y - 2.208) < .002, "La Monumental camber")
+			check(outside.basis.is_conformal() and outside.basis.determinant() > .999, "Madrid chassis")
+			check(road.estimated_shift(361, 4.6, 1.4) < 2.9, "IFEMA pit divider")
+			check(road.estimated_shift(361, -4.6, 1.4) < -4.59, "IFEMA left lane")
 		if key == 9590:
 			check(road.main_size == 5761 and road.line.size() == 6705, "Incomplete Monza survey")
 			check(road.line[5761].distance_to(road.line[5480]) < .18, "Parabolica pit entry")
@@ -197,8 +208,12 @@ func run():
 		for marker in viewer.landmarks:
 			viewer.seek(marker[0])
 			await capture(name + "-lap%d" % marker[0])
-		race.build_models()
-		var expected := 19 if key == 9488 else 20
+		var recent: bool = key == 11369
+		if recent:
+			race.build_models(madrid_field(), 2026)
+		else:
+			race.build_models()
+		var expected := 22 if recent else (19 if key == 9488 else 20)
 		check(
 			race.models.size() == expected and race.vehicle.axles.size() == expected,
 			"Incomplete field"
@@ -206,8 +221,8 @@ func run():
 		check(
 			(
 				race.models.has(50) == (key == 9598)
-				and race.models.has(43) == (key in [9590, 9598, 9606])
-				and race.models.has(2) == (key not in [9488, 9590, 9598, 9606])
+				and race.models.has(43) == (recent or key in [9590, 9598, 9606])
+				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606])
 				and race.models.has(3)
 			),
 			"Wrong roster in " + name
@@ -234,6 +249,22 @@ func run():
 	)
 	print("City checks completed, failures = ", failures)
 	quit(1 if failures else 0)
+
+
+# No 2024 entries exist at this circuit. Use the actual teams for this race
+# including Lawson in the Red Bull and Tsunoda in the Racing Bulls car.
+func madrid_field() -> Dictionary:
+	var entries := {}
+	var teams := {
+		"McLaren": [1, 81], "Red Bull Racing": [3, 30], "Audi": [5, 27],
+		"Alpine": [10, 43], "Cadillac": [11, 77], "Mercedes": [12, 63],
+		"Aston Martin": [14, 18], "Ferrari": [16, 44], "Racing Bulls": [22, 41],
+		"Williams": [23, 55], "Haas F1 Team": [31, 87],
+	}
+	for name in teams:
+		for n in teams[name]:
+			entries[n] = {"teamName": name, "color": "#777777"}
+	return entries
 
 
 func check_banking(road):

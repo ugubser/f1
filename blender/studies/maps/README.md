@@ -170,3 +170,17 @@ python3 blender/studies/maps/region.py Monza lombardia-park.osm.pbf
 python3 blender/studies/maps/heights.py Monza dem.tif -3750 -4850 4900 3520
 python3 blender/studies/maps/ridges.py Monza 581 -291
 ```
+
+## Madrid
+
+[Madrid.json.gz](Madrid.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [downloadable subset](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Madrid.json.gz) includes 13 ways for the M-11 and its access ramps. Coordinates use the first [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/es-2026.geojson) vertex at longitude −3.616887, latitude 40.465178. The [OpenStreetMap France extract](https://download.openstreetmap.fr/extracts/europe/spain/comunidad_de_madrid-latest.osm.pbf) was dated 11 December 2026. Its SHA-256 was `23005d88bef7283f097bd00dcb6b317916d2ad1ab52333b432592892c8c848d0`.
+
+[Madrid-height.npz](Madrid-height.npz) contains a local 5 m grid. Obra derivada de MDT05 del Instituto Geográfico Nacional, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) [ign.es](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf). The [WCS extract](https://servicios.idee.es/wcs-inspire/mdt?service=WCS&version=2.0.1&request=GetCoverage&coverageId=Elevacion25830_5&subset=x%28443000,452000%29&subset=y%284476000,4485000%29&format=image/tiff) covered 443000–452000 m east and 4476000–4485000 m north in EPSG 25830. The GeoTIFF SHA-256 was `eac7475c4a9cb6d666e4f6e44ab43250b15521e269ab23eb055ff9a80f974e7d`. The build crops, reprojects, resamples and stores the elevations in decimetres. The road survey controls the surface inside the racing corridor. The 671 m reference level is local to this circuit.
+
+[Madrid-relief.json.gz](Madrid-relief.json.gz) uses 16 [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 500–503 and rows 384–387. The [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) include EU-DEM and Copernicus. The regional grid supplies the distant horizon.
+
+```bash
+python3 blender/studies/maps/region.py Madrid comunidad_de_madrid-latest.osm.pbf
+python3 blender/studies/maps/heights.py Madrid dem.tif -3850 -4400 3590 3280 --step 5
+python3 blender/studies/maps/ridges.py Madrid -170 -802
+```

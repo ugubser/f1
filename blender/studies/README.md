@@ -28,6 +28,8 @@ The [Zandvoort study](ZANDVOORT.md) includes the progressive bank at Hugenholtz,
 
 The [Monza study](MONZA.md) includes the 1955 high-speed ring and its concrete ribs, the bridge over Serraglio, woodland and golf clearings, the podium, the numbered pit workshops and the red stands. See the [comparison viewer](reviews/Monza/index.html) and [199 reference positions](output/Monza/reference.csv).
 
+The [Madrid study](MADRID.md) includes the exhibition halls and elevated walkway, both M-11 crossings, the flag plaza and the 24 percent banking at La Monumental. See the [comparison viewer](reviews/Madrid/index.html) and [251 reference positions](output/Madrid/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -76,6 +78,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Hungaroring | 9566 | George Russell 55 | 4,330 |
 | Zandvoort | 9582 | Oscar Piastri 36 | 4,213 |
 | Monza | 9590 | Max Verstappen 43 | 5,761 |
+| Madrid | 11369 | Yuki Tsunoda 54 | 5,342 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.

@@ -53,7 +53,7 @@ func run():
 	viewer.hud.visible = false
 	race = viewer.race
 	camera = viewer.tour_camera
-	race.build_models({16: {"teamName": "Ferrari", "color": "#dc0000"}})
+	race.build_models({16: {"teamName": "Ferrari", "color": "#dc0000"}}, year)
 	car = race.models[16]
 	car.visible = true
 	var road = race.road

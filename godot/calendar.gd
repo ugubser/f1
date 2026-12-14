@@ -34,11 +34,11 @@ func tour_id(args: PackedStringArray) -> int:
 	return Venues.MONACO
 
 
-func tour_year(args: PackedStringArray) -> int:
+func tour_year(args: PackedStringArray, id: int = Venues.MONACO) -> int:
 	var at := args.find("--year")
 	if at >= 0 and at + 1 < args.size() and args[at + 1].is_valid_int():
 		return int(args[at + 1])
-	return 2024
+	return Venues.RACES.get(id, {}).get("year", 2024)
 
 
 func ids() -> Array:

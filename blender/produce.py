@@ -31,6 +31,7 @@ STUDY = {
     "Hungaroring": ("hungaroring", 9566),
     "Zandvoort": ("zandvoort", 9582),
     "Monza": ("monza", 9590),
+    "Madrid": ("madrid", 11369),
     "Shanghai2026": ("shanghai", 11245),
 }
 PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}
@@ -191,7 +192,7 @@ def main():
         const="all",
         help="Inspect installed art, repeat one pass, or assemble and inspect existing passes",
     )
-    parser.add_argument("--year", type=int, default=2024, help="Scenery year for capture at rebuilt venues")
+    parser.add_argument("--year", type=int, help="Season for the inspection car and any rebuilt scenery")
     parser.add_argument("--stride", type=int, default=1, help="One for complete coverage, larger for spot checks")
     parser.add_argument("--quality", type=int, choices=[1, 2, 3], default=3)
     parser.add_argument("--size", default="1280x720")
@@ -199,6 +200,8 @@ def main():
     parser.add_argument("--godot", default=os.getenv("GODOT", "godot"))
     parser.add_argument("--blender", default=os.getenv("BLENDER", "blender"))
     args = parser.parse_args()
+    if args.year is None:
+        args.year = 2026 if args.study in ("Shanghai2026", "Madrid") else 2024
     if not (args.build or args.capture) or args.stride < 1 or (args.stills and not args.build):
         parser.error("Choose --build or --capture with positive stride. Stills require --build.")
     if args.build and args.study == "Shanghai2026":

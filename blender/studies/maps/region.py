@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Madrid": ((-3.616887, 40.465178), (-2850, -3490, 2460, 1840), (-1200, -2230, 864, 418)),
     "Monza": ((9.281223, 45.618975), (-1650, -2540, 2640, 2350), (-452, -1700, 1680, 1340)),
     "Zandvoort": ((4.540491, 52.388408), (-2050, -2060, 2310, 2425), (-735, -761, 1101, 792)),
     "Hungaroring": ((19.245888, 47.58026), (-3022, -2996, 3438, 2417), (-549, -1215, 1090, 602)),
@@ -166,6 +167,14 @@ def extract(source, origin, bounds, detail):
         street = t.get("highway")
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
+            continue
+        if origin == SITES["Madrid"][0] and way.id in {
+            246354193, 246354190, 131504895, 246354184, 34049837, 1084407615,
+            34049818, 87096570, 51166270, 247062537, 247062532, 458703213, 87096575,
+        }:
+            # Preserve the roads on top of both racing tunnels, including
+            # the elevated access loop above the eastern carriageways.
+            features.setdefault("motorway", []).append([way.id, pts])
             continue
         if origin == SITES["Monza"][0]:
             # The larger woods contain open golf courses and service paths.
@@ -363,6 +372,12 @@ def extract(source, origin, bounds, detail):
             ):
                 kind = "carpark" if t.get("amenity") == "parking" else land or "forest"
                 features["land"].append([kind, ring])
+    if origin == SITES["Madrid"][0]:
+        # Keep the convention centre, the residential walls of Valdebebas
+        # and the skyline. Low buildings far behind them are not visible.
+        features["buildings"] = [
+            b for b in features["buildings"] if b[1] > 14 or -1630 < b[2][0][0] < 974 and -2490 < b[2][0][1] < 525
+        ]
     if origin == SITES["Monza"][0]:
         features["woods"] = woodland(source, project, bounds)
         # Keep the Villoresi neighbourhoods around the park and the skyline
