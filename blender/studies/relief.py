@@ -105,3 +105,32 @@ def blend_benches(points, distance, height, profile, *, reach=143, sigma=10, ste
     d = distance[active]
     amount = np.clip(np.minimum((d - 17) / 14, (reach - d) / 18), 0, 1)
     height[active] += (smoothed - height[active]) * amount**2 * (3 - 2 * amount)
+
+
+def cut_terraces(line, margins, banking, xy, h):
+    # On the descent one patch of ground can sit below two fans of
+    # pavement. Use the lower surface at every shared terrain vertex.
+    # The envelope extends by one terrain cell beyond the actual fence.
+    if __package__:
+        from .margins import normals
+    else:
+        from margins import normals
+
+    origin = line[:, :2]
+    right = normals(line)
+    index = cKDTree(xy)
+    for d, profile in margins.items():
+        widths = np.asarray(profile["wall"])
+        inner = origin + 10 * d * right
+        edge = origin + d * right * widths[:, None]
+        for k, shift in profile.get("course", {}).items():
+            edge[k] += shift
+        z = line[:, 2] - 0.42 + 8.2 * d * banking[:, 0]
+        for distance in range(0, int(max(widths)), 3):
+            use = widths > distance + 7
+            if not use.any():
+                break
+            t = np.clip(distance / np.maximum(0.01, widths[use] - 10), 0, 1)
+            q = inner[use] + (edge[use] - inner[use]) * t[:, None]
+            close = index.sparse_distance_matrix(cKDTree(q), 7.1, output_type="coo_matrix")
+            np.minimum.at(h, close.row, z[use][close.col] + 0.19 * np.maximum(0, close.data - 5.65))

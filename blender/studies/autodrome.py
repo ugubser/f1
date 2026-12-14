@@ -62,7 +62,7 @@ def cut_banks(points, walls):
 
 
 def soft_terrain(earth):
-    """Blend the dune colours at shared vertices, leaving path edges crisp."""
+    """Blend the terrain colours at shared vertices, leaving path edges crisp."""
     import numpy as np
 
     mesh = earth.data
@@ -71,7 +71,7 @@ def soft_terrain(earth):
     natural = np.array([m.name.startswith(("Turf", "Washed gravel")) for m in mesh.materials])[indices]
     rgb = np.array([m.diffuse_color[:3] for m in mesh.materials])[indices[natural]]
     # One pass from faces to points, one over the adjacent triangles. Only
-    # average the vegetation and dry sand so a street cannot tint the dunes.
+    # average the vegetation and dry sand so a street cannot tint the grass.
     vertices = faces[natural].ravel()
     count = np.bincount(vertices, minlength=len(mesh.vertices)).clip(1)
     colors = np.ones((len(count), 4), dtype=np.float32)
@@ -126,6 +126,16 @@ def landscape(walls=None):
             park=meadow,
         )
         for surface, shade in ((turf, "777871"), (meadow, "437234"), (distant, "5e6267")):
+            surface.diffuse_color = s.rgb(shade)
+    if s.key == "Austin":
+        materials.update(
+            apron=s.mat("Support paddock", "777478", grain=4),
+            kart=s.mat("Karting · asphalt", "4e5052", grain=5),
+            concrete=s.mat("Grand Plaza · paving", "c8b8a7", grain=4),
+            oval=s.mat("Turf · concert lawn", "858449"),
+            forest=s.mat("Turf · post oak", "646131"),
+        )
+        for surface, shade in ((turf, "ba9f63"), (meadow, "97864b"), (distant, "928352")):
             surface.diffuse_color = s.rgb(shade)
     if s.key == "Sepang":
         materials.update(
@@ -192,7 +202,7 @@ def landscape(walls=None):
         [turf, meadow, distant, *(materials.get(k, meadow) for k in s.data["surfaces"])],
         s.data["field"],
     )
-    if s.key == "Zandvoort":
+    if s.key in ("Zandvoort", "Austin"):
         soft_terrain(earth)
     earth["support_layer"] = "terrain"
     base = ground_index([earth])
@@ -574,7 +584,7 @@ def service_lane(
     return lane
 
 
-def stripes(r, side, runs, colors):
+def stripes(r, side, runs, colors, *, paint=s.poly):
     """Bands on the escape road, defined by the width of each colour at key stations."""
     for (a, *p), (b, *q) in zip(runs, runs[1:]):
 
@@ -589,7 +599,7 @@ def stripes(r, side, runs, colors):
             x, y = row(i), row(i + 1)
             for j, mat in enumerate(colors):
                 if mat and (x[j] != x[j + 1] or y[j] != y[j + 1]):
-                    s.poly([x[j], x[j + 1], y[j + 1], y[j]][::side], mat)
+                    paint([x[j], x[j + 1], y[j + 1], y[j]][::side], mat)
 
 
 def shoulders(r, widths, gravel, skip, adjust=None, *, escape=None):

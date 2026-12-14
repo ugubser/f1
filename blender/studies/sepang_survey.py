@@ -3,16 +3,15 @@
 import numpy as np
 import shapely as shp
 from scipy.ndimage import gaussian_filter1d, map_coordinates
-from scipy.spatial import cKDTree
 
 if __package__:
     from .margins import measured_margins, normals
     from .reference import match_merges, service_road
-    from .relief import terraces
+    from .relief import cut_terraces, terraces
 else:
     from margins import measured_margins, normals
     from reference import match_merges, service_road
-    from relief import terraces
+    from relief import cut_terraces, terraces
 
 
 def ease(t):
@@ -105,27 +104,7 @@ class Sepang:
         return h + (12.97 - h) * south
 
     def cut_terraces(self, xy, h):
-        # On the descent one patch of ground can sit below two fans of
-        # pavement. Use the lower surface at every shared terrain vertex.
-        # The envelope extends by one terrain cell beyond the actual fence.
-        origin = self.line[:, :2]
-        right = normals(self.line)
-        index = cKDTree(xy)
-        for d, profile in self.margins.items():
-            widths = np.asarray(profile["wall"])
-            inner = origin + 10 * d * right
-            edge = origin + d * right * widths[:, None]
-            for k, shift in profile["course"].items():
-                edge[k] += shift
-            z = self.line[:, 2] - 0.42 + 8.2 * d * banking(len(self.line))[:, 0]
-            for distance in range(0, int(max(widths)), 3):
-                use = widths > distance + 7
-                if not use.any():
-                    break
-                t = np.clip(distance / np.maximum(0.01, widths[use] - 10), 0, 1)
-                q = inner[use] + (edge[use] - inner[use]) * t[:, None]
-                close = index.sparse_distance_matrix(cKDTree(q), 7.1, output_type="coo_matrix")
-                np.minimum.at(h, close.row, z[use][close.col] + 0.19 * np.maximum(0, close.data - 5.65))
+        cut_terraces(self.line, self.margins, banking(len(self.line)), xy, h)
 
     def infield(self, cover):
         axis = shp.LineString(self.line[:, :2])

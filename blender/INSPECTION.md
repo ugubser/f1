@@ -230,6 +230,18 @@ node godot/tools/record.mjs 9606 "$work/singapore-start" --shotlist blender/stud
 node godot/tools/record.mjs 9606 "$work/singapore-lap" --driver 3 --lap 60 --fps 30 --size 1280x720
 ```
 
+## Rebuild Austin
+
+Use the [Austin survey notes](studies/AUSTIN.md) and the [map subset](studies/maps/README.md#austin). Check the Turn 1 crest and the reverse slope on the way down. Look for the two staircases and the red veil on the observation tower. Follow the pit entry through the last turn and the exit back onto the climb.
+
+```bash
+node blender/studies/boards.mjs Austin
+python3 blender/produce.py Austin "$work/austin" --build --stills
+python3 blender/produce.py Austin "$work/austin-check" --capture
+node godot/tools/record.mjs 9617 "$work/austin-start" --shotlist blender/studies/reviews/Austin/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9617 "$work/austin-lap" --driver 31 --lap 53 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

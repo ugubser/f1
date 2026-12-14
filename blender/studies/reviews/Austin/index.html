@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit of The Americas · 2024 Austin review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Austin",
+  "session": 9617,
+  "versions": ["0.26.0", "0.27.0"],
+  "stations": [
+    [0, 22, "Pit straight", "Glazed pits opposite the scalloped roof", "The grid"],
+    [250, 505, "Big Red", "The US flag and the blind crest", "Big Red"],
+    [525, 1035, "Turn 3", "The red stairs and the bridge over the Esses", "The Esses"],
+    [1000, 2000, "Turn 9", "The spectator bank near the crest", "Grand Plaza"],
+    [1875, 3731, "Turn 12", "The flag and the view toward the tower", "The red veil"],
+    [2150, 4310, "Turn 15", "The turn under the Grand Plaza bridge", "Travis County"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Circuit of The Americas <small>Austin · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Ocon · Lap 53 <time>1:37</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="The red stairs and the bridge over the Esses">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Austin/Austin.blend">Blender scene</a>
+      <a href="../../output/Austin/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../AUSTIN.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

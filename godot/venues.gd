@@ -18,6 +18,7 @@ const ZANDVOORT := 9582
 const MONZA := 9590
 const MADRID := 11369
 const SEPANG := 11731
+const AUSTIN := 9617
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -372,6 +373,25 @@ const RACES := {
 			["Genting", Vector3(263, 62, -152), Vector3(367, 16, -218), 67.],
 			["F", Vector3(747, 37, -33), Vector3(824, 29, -84), 80.],
 			["Penang", Vector3(397, 28, 93), Vector3(532, 24, 26), 63.],
+		]
+	},
+	AUSTIN:
+	{
+		"slug": "austin",
+		"title": "AUSTIN",
+		"night": false,
+		"seats": {2: 43, 3: 30},
+		"sections": DISTRICTS,
+		"center": Vector2(540, -310),
+		"park_sun": Vector3(183, -510, -408),
+		"asphalt": Vector3(.234, .235, .251),
+		"radii": [165., 220., 255., 295., 168., 1340.],
+		"details":
+		[
+			["Grand Plaza", Vector3(-102, 120, -674), Vector3(64, 14, -423), 57.],
+			["Observation deck", Vector3(187, 90, -244), Vector3(170, 79, -276), 55.],
+			["Paddock", Vector3(20, 61, 123), Vector3(-126, 12, -133), 68.],
+			["Turn 11", Vector3(1523, 59, -807), Vector3(1444, 16, -837), 76.],
 		]
 	},
 }

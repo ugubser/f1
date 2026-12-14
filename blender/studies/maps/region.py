@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Austin": ((-97.639651, 30.13176), (-1940, -2320, 3310, 1810), (-620, -1110, 1720, 550)),
     "Singapore": ((103.864144, 1.291728), (-3240, -2080, 2200, 2390), (-1850, -665, 325, 1230)),
     "Sepang": ((101.735641, 2.760529), (-2360, -2180, 2600, 2060), (-1120, -1000, 1280, 1010)),
     "Baku": ((49.853247, 40.372688), (-3350, -1800, 2450, 2480), (-2240, -640, 590, 1380)),
@@ -213,6 +214,39 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if near and origin == SITES["Austin"][0]:
+            if t.get("barrier") in ("guard_rail", "wall"):
+                features.setdefault("barriers", []).append(pts)
+                continue
+            if 460658869 <= way.id <= 460658885:
+                # The raceway has 17 mapped gravel aprons. Parking lots
+                # and service roads also use surface=gravel.
+                features.setdefault("traps", []).append(pts[:-1])
+                continue
+            if street == "raceway":
+                if way.id == 514836373:
+                    features["pit"] = pts
+                elif way.id == 741114682:
+                    features["karting"] = pts
+                elif way.id in (514820045, 514845765, 1571489344, 1571489345, 1571489346, 1571489347):
+                    features.setdefault("links", []).append(pts)
+                elif t.get("name", "").startswith("Turn ") or way.id in (
+                    118258939, 118258940, 118258947, 514836011, 1571489343
+                ):
+                    features.setdefault("circuit", []).append(pts)
+                continue
+            if way.id in (191582102, 191582144, 1285657865):
+                features.setdefault("walkways", []).append([way.id, pts])
+                continue
+            if t.get("leisure") == "bleachers" and len(pts) >= 4:
+                features.setdefault("bleachers", []).append([way.id, pts[:-1]])
+                continue
+            if t.get("tunnel") == "yes" and street in ("service", "footway"):
+                features.setdefault("tunnels", []).append([way.id, pts])
+                continue
+            if natural == "scrub" and len(pts) >= 4 and pts[0] == pts[-1]:
+                features["land"].append(["forest", pts[:-1]])
+                continue
         if origin == SITES["Singapore"][0]:
             if t.get("bridge") in ("yes", "viaduct") and street:
                 if near or street in ("motorway", "primary", "secondary", "trunk"):

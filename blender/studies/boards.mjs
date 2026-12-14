@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Austin: [9, 'UNITED STATES', '#USGP', 'AUSTIN'],
   Singapore: [61, 'SINGAPORE', '#SingaporeGP', 'MARINA BAY'],
   Sepang: [12, 'BAHRAIN IN MALAYSIA', '#BahrainGP', 'SEPANG'],
   Baku: [144, 'AZERBAIJAN', '#AzerbaijanGP', 'BAKU'],
@@ -24,6 +25,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const texas = study === 'Austin';
 const bay = study === 'Singapore';
 const baku = study === 'Baku';
 const madrid = study === 'Madrid';
@@ -107,6 +109,13 @@ const watch = '#00603c',
   red = '#da001c',
   yellow = '#ffdf00',
   snow = '#fffefd';
+function oilBoard() {
+  tile('oil', snow);
+  for (const [word, y, color] of [['LIQUI', 12, '#0a3786'], ['MOLY', 128, '#d92329']]) {
+    rect(279, y, 466, 115, color);
+    text(word, 512, y + 55, 137, 445, snow);
+  }
+}
 tile('time', watch);
 for (let j = -2; j <= 2; j++) {
   const x = 512 + j * 44,
@@ -140,7 +149,21 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (sepang) {
+if (texas) {
+  tile('city', '#f3efe8');
+  // The red track ribbon over the grand plaza entrance.
+  c.beginPath();
+  c.moveTo(40, 146);
+  c.bezierCurveTo(235, -28, 219, 77, 220, 91);
+  c.bezierCurveTo(265, 93, 178, 161, 331, 173);
+  c.bezierCurveTo(159, 210, 208, 134, 182, 118);
+  c.bezierCurveTo(178, 62, 97, 129, 40, 146);
+  c.fillStyle = '#d33226';
+  c.fill();
+  star(152, 160, 49, '#182136');
+  text('CIRCUIT', 664, 86, 122, 557, '#182136', sans, 'italic bold');
+  text('OF THE AMERICAS', 664, 176, 55, 552, '#182136');
+} else if (sepang) {
   tile('city', '#008c80');
   text('S E P A N G', 512, 94, 145, 768, snow, sans, 'italic bold');
   text('INTERNATIONAL  CIRCUIT', 512, 192, 55, 772, snow);
@@ -363,7 +386,7 @@ if (bay) {
   polygon([[61, 186], [125, 124], [144, 125], [171, 84], [224, 157], [269, 186]], snow);
   polygon([[181, 119], [209, 165], [189, 149]], '#055ccb');
   text('Paramount+', 622, 119, 169, 610, snow, serif, 'italic bold');
-} else if (japan || belgium || hungary || dutch || italy) {
+} else if (japan || belgium || hungary || dutch || italy || texas) {
   tile('bridge', '#1c1619');
   text('P ZERO', 512, 119, 180, 560, yellow, sans, 'italic bold');
 } else if (china) {
@@ -377,11 +400,7 @@ if (bay) {
   rect(580, 70, 3, 109, '#ffa5a2');
   text('联想', 771, 116, 148, 296, snow, 'Noto Sans CJK SC');
 } else if (baku) {
-  tile('oil', snow);
-  for (const [word, y, color] of [['LIQUI', 12, '#0a3786'], ['MOLY', 128, '#d92329']]) {
-    rect(279, y, 466, 115, color);
-    text(word, 512, y + 55, 137, 445, snow);
-  }
+  oilBoard();
 } else if (!season26) {
   tile('cloud', '#10276c');
   for (const [x, y, r] of [
@@ -396,7 +415,7 @@ if (bay) {
   text('salesforce', 516, 128, 91, 392, snow, sans, 'italic');
 }
 tile('zero', '#00783a');
-if (dutch || italy) {
+if (dutch || italy || texas) {
   rect(651, 0, 373, 256, '#113b7d');
   text('Heineken', 298, 122, 173, 533, snow, serif);
   text('0.0', 869, 123, 154, 208, snow);
@@ -427,6 +446,10 @@ if (monaco) {
   text('Globant', 447, 119, 173, 620, snow);
   polygon([[786, 74], [924, 74], [924, 201], [868, 201], [868, 130], [786, 130]], '#bce630');
   polygon([[806, 153], [849, 153], [849, 195], [806, 195]], '#bce630');
+} else if (texas) {
+  tile('stage', '#101722');
+  text('GERMANIA', 512, 92, 139, 817, snow, sans, 'italic bold');
+  text('I N S U R A N C E    A M P H I T H E A T E R', 512, 193, 36, 826, '#ebd9be');
 } else if (bay) {
   tile('tourism', '#cf0f31');
   disk(126, 125, 94, snow);
@@ -451,6 +474,8 @@ if (britain || belgium || italy) {
 } else if (florida) {
   tile('gainbridge', '#f3f072');
   text('gainbridge.io', 512, 114, 172, 852, '#191920');
+} else if (texas) {
+  oilBoard();
 } else {
   tile('compute', canada ? '#252958' : '#151b27');
   text('aws', 501, 92, 191, 400, snow, sans, 'normal');
@@ -490,7 +515,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan || monaco || austria || britain || belgium || hungary || dutch || italy || baku || bay) {
+if (japan || monaco || austria || britain || belgium || hungary || dutch || italy || baku || bay || texas) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -561,7 +586,7 @@ if (bay) {
   disk(157, 128, 91, '#1396dd');
   disk(148, 91, 53, '#1396dd');
   text('salesforce', 597, 121, 155, 680, snow, sans, 'normal');
-} else if (dutch || italy || season26) {
+} else if (dutch || italy || texas || season26) {
   tile('sales', '#08316a');
   for (const [x, y, r] of [[244, 120, 67], [317, 94, 69], [354, 134, 62], [293, 147, 64]]) {
     disk(x, y, r, '#1396dd');
@@ -606,8 +631,8 @@ for (const [name, metres, width] of [
   ['hundred', '100', 692],
   ['distance', '150', 693],
 ]) {
-  tile(name, japan || spain || austria || britain || dutch || italy || sepang ? snow : '#17181a');
-  text(metres, 512, 116, 245, width, japan || spain || austria || britain || dutch || italy || sepang ? '#17181a' : snow);
+  tile(name, japan || spain || austria || britain || dutch || italy || sepang || texas ? snow : '#17181a');
+  text(metres, 512, 116, 245, width, japan || spain || austria || britain || dutch || italy || sepang || texas ? '#17181a' : snow);
 }
 tile('zone', '#ffffff');
 text('DRS', 512, 119, 219, 801, '#14171a');
@@ -785,7 +810,7 @@ for (let i = 0; i < (season26 ? 11 : 10); i++) {
   const names = season26 ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'AUDI', 'HAAS', 'CADILLAC',
-  ] : hungary || italy || baku || bay ? [
+  ] : hungary || italy || baku || bay || texas ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'SAUBER', 'HAAS',
   ] : [

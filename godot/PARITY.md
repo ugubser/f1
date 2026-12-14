@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Austin in 0.27.0
+
+[Circuit of The Americas](../blender/studies/AUSTIN.md) includes the climb to Big Red, the saddle roof over the main stand, the Texas flag at Turn 12 and the observation tower above the amphitheater. The [viewer](../blender/studies/reviews/Austin/index.html) shows the race start and Ocon on lap 53.
+
 ## Singapore in 0.26.0
 
 [Marina Bay](../blender/studies/SINGAPORE.md) includes the two river crossings, the illuminated civic district, the layered viaducts, the Flyer and the Bayfront skyline. The [viewer](../blender/studies/reviews/Singapore/index.html) shows the race start and Ricciardo on lap 60.

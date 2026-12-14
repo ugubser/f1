@@ -36,6 +36,8 @@ The [Kuala Lumpur study](SEPANG.md) includes the twin galleries, Bunga Raya roof
 
 The [Singapore study](SINGAPORE.md) includes the two river crossings, the illuminated civic district, the layered viaducts, the Flyer and the Bayfront skyline. See the [comparison viewer](reviews/Singapore/index.html) and [214 reference positions](output/Singapore/reference.csv).
 
+The [Austin study](AUSTIN.md) includes the climb to Big Red, the saddle roof over the main stand, the Texas flag at Turn 12 and the observation tower above the amphitheater. See the [comparison viewer](reviews/Austin/index.html) and [235 reference positions](output/Austin/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -86,6 +88,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Monza | 9590 | Max Verstappen 43 | 5,761 |
 | Madrid | 11369 | Yuki Tsunoda 54 | 5,342 |
 | Kuala Lumpur | 11731 | Verstappen 55 | 5,497 |
+| Austin | 9617 | Ocon 53 | 5,430 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.

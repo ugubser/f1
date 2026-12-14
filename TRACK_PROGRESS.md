@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G31 Singapore.** Open the [comparison viewer](blender/studies/reviews/Singapore/index.html), [race start](blender/studies/reviews/Singapore/start.mp4), [Ricciardo onboard](blender/studies/reviews/Singapore/lap.mp4) or [Blender scene](blender/studies/output/Singapore/Singapore.blend). Use the [Mac launch instructions](godot/README.md#review-singapore-on-mac) with version **0.26.0** or later. The next circuit is Austin.
+**Current review · G32 Austin.** Open the [comparison viewer](blender/studies/reviews/Austin/index.html), [race start](blender/studies/reviews/Austin/start.mp4), [Ocon onboard](blender/studies/reviews/Austin/lap.mp4) or [Blender scene](blender/studies/output/Austin/Austin.blend). Use the [Mac launch instructions](godot/README.md#review-austin-on-mac) with version **0.27.0** or later. The next circuit is Mexico City.
 
 ## How each circuit advances
 
@@ -238,6 +238,19 @@ The [source notes](blender/studies/SINGAPORE.md) include the [reference times](b
 
 **Limits.** The 2024 event scenery is used across seasons. Facades, planting, beam depths, road widths, construction and reflected light are estimates. The replay and broadcast cameras have different fields of view.
 
+## G32 · Austin
+
+The [source notes](blender/studies/AUSTIN.md) include the [reference times](blender/studies/output/Austin/reference.csv) for 235 filmed positions. The [review](blender/studies/reviews/Austin/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Austin/start.mp4) and [Ocon onboard](blender/studies/reviews/Austin/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Austin/geometry.json) | 5,430 road and 848 pit stations. Checked 33,231 barrier samples, 57,725 pavement samples, 640 intermediate frames, 996 motorhome tyres, 4 tower piers and 8,318 plantings. |
+| [Godot](blender/studies/reviews/Austin/review.json) | 11,824 High frames at 1280 × 720 and 70,688 wheel contacts. No image flags or failed contacts. |
+| Replay | Checked Norris on the right, Verstappen on the left and Russell in the pit lane. Verified the Lawson and Colapinto assignments, garage side and Turn 1 banking. |
+| Manual review | Compared Norris’s qualifying lap, the race, FIA drawings, event plan, USGS surface, roof returns and the architect’s photographs. Corrected the pole sight line, the Turn 12 flag, the bridge faces, the plaza lawn and the pit route. |
+
+**Limits.** The 2024 structures and graphics serve all years. Camber, temporary grandstands, crowds, roof outlines and artwork are estimates. The elevation tiles are complete. The lidar used to check roof heights was partial.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -261,7 +274,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G29 | Baku | [Complete](blender/studies/reviews/Baku/index.html) |
 | G30 | Kuala Lumpur | [Complete](blender/studies/reviews/Sepang/index.html) |
 | G31 | Singapore | [Complete](blender/studies/reviews/Singapore/index.html) |
-| G32 | Austin | Rebuild the tower, amphitheatre and climb |
+| G32 | Austin | [Complete](blender/studies/reviews/Austin/index.html) |
 | G33 | Mexico City | Rebuild the stadium section and city park |
 | G34 | Interlagos | Rebuild hills, stands and residential skyline |
 | G35 | Las Vegas | Refine hotels, signs and displays |

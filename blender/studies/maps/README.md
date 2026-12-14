@@ -212,3 +212,24 @@ python3 blender/studies/maps/ridges.py Sepang 230 -50
 [Singapore.json.gz](Singapore.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [downloadable subset](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Singapore.json.gz) covers the river, reservoir, roads, shorelines, vegetation and buildings in central Singapore. The [Geofabrik Malaysia, Singapore and Brunei extract](https://download.geofabrik.de/asia/malaysia-singapore-brunei.html) used here has timestamp 2026-12-13 21:20:59 UTC and SHA-256 `ba653d02e6346b450057552ee3b3de6c27dad1bcb8db4aed27ef2d62a27af477`. Local origin is 103.864144° E, 1.291728° N. The extract uses multipolygon relations for the Singapore River, Marina Reservoir and six building footprints. Negative building identifiers denote these relations. Deck profiles and night lighting are part of the model.
 
 Regenerate with `python3 blender/studies/maps/region.py Singapore malaysia-singapore-brunei-latest.osm.pbf`.
+
+## Austin
+
+[Austin.json.gz](Austin.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [downloadable subset](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Austin.json.gz) covers the circuit, pit lane, bridges, grandstands, service tunnels, kart loop, roads, vegetation and water. The [BBBike Austin extract](https://download.bbbike.org/osm/bbbike/Austin/Austin.osm.pbf) used here was last modified on 2026-12-12 at 17:01:33 UTC with SHA-256 `42804e94761dea1b51bdce6f42f53b401aa3e28970bdf74662110a8d648b4625`. Local origin is 97.639651° W, 30.13176° N.
+
+[Austin-height.npz](Austin-height.npz) contains a 2 m resampling of the public domain USGS 3D Elevation Program bare-earth surface. The [Texas Central B1 survey](https://data.usgs.gov/datacatalog/data/USGS%3A77ae0551-c61e-4979-aedd-d797abdcde0e) was flown in 2017. The input rasters are one-metre NAD83 / UTM 14N (EPSG 26914). Heights in the reduced file are decimetres above the source datum. Subtract 151.19 m for the local scene. The eastern tile takes precedence on the overlap.
+
+| Source | SHA-256 |
+| --- | --- |
+| [x63 y334](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B1_2017/TIFF/USGS_one_meter_x63y334_TX_Central_B1_2017.tif) | `1ebe3cc26f2be7833acb4a1fb55cbefebf658df761a54179c3a57a070551b1bc` |
+| [x62 y334](https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/TX_Central_B1_2017/TIFF/USGS_one_meter_x62y334_TX_Central_B1_2017.tif) | `07b7fed72922afb200ff0e00e402698fb596052cb576ccac7cefd4f9c19667b2` |
+
+As a separate roof-height check, intact chunks from USGS [3097514d3](https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097514d3_LAS_2019.laz) and [3097514d4](https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097514d4_LAS_2019.laz) were projected from EPSG 6343 to the local frame. These were partial point clouds. The ground grid uses both complete DEM tiles. The Blender build only needs the reduced files.
+
+[Austin-relief.json.gz](Austin-relief.json.gz) uses sixteen [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 232–235 and rows 420–423 for the distant terrain. See [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+```bash
+python3 blender/studies/maps/region.py Austin Austin.osm.pbf
+python3 blender/studies/maps/heights.py Austin USGS_one_meter_x63y334_TX_Central_B1_2017.tif -2100 -2510 3450 2010 --step 2 --adjacent USGS_one_meter_x62y334_TX_Central_B1_2017.tif
+python3 blender/studies/maps/ridges.py Austin 540 -310
+```

@@ -322,10 +322,13 @@ class Venue:
         roof=True,
         sign="event",
         yaw=0.0,
+        footprint=None,
     ):
         c = self.road.at(station, side * setback)
         u = s.heading(station, 10) * -side
         u = u * cos(yaw) + s.left(u) * sin(yaw)
+        if footprint is not None:
+            c, u = footprint
         v = s.left(u)
         section = max(1, round(length / 8.5))
         self.exclude(c + v * depth * 0.5, u, length, depth)
@@ -362,7 +365,9 @@ class Venue:
         s.flush(name)
         return c, u, v
 
-    def bridge(self, station, label, width=4.5, clearance=5.8, tilt=0, spans=None):
+    def bridge(
+        self, station, label, width=4.5, clearance=5.8, tilt=0, spans=None, *, reverse=None, repeat=None
+    ):
         """Box truss and screened pedestrian deck, with a separate face toward traffic."""
         u = self.road.right[station]
         u = u * cos(tilt) + s.left(u) * sin(tilt)
@@ -400,7 +405,9 @@ class Venue:
                 )
             p = center + Z * 1.52 + v * (width * 0.5 + 0.04) * d
             s.box(p, length, 0.16, 2.84, s.iron, u)
-            self.graphics.panel(p + v * 0.1 * d, -u * d, length, 2.81, label, max(1, round(length / 9)))
+            tile = reverse if d > 0 and reverse else label
+            count = repeat or max(1, round(length / 9))
+            self.graphics.panel(p + v * 0.1 * d, -u * d, length, 2.81, tile, count)
         s.flush(f"Crossing {station} · truss")
         return center, u
 
@@ -433,6 +440,62 @@ class Venue:
         for a, b in s.ring(corners):
             s.poly([a, b, p + Z * min(width, depth) * 0.38], s.white)
         self.exclude(c, u, width, depth)
+
+
+def hillside(
+    v,
+    a,
+    b,
+    d,
+    offset,
+    rows,
+    *,
+    gap=3.6,
+    length=25,
+    rise=0.289,
+    roof=None,
+    occupancy=0.65,
+    name="Spectator bank",
+):
+    """Lay short level grass benches on a rising or falling hillside."""
+    r = v.road
+    pieces = max(1, round((b - a) / length))
+    for j in range(pieces):
+        lo = round(a + (b - a) * j / pieces)
+        hi = round(a + (b - a) * (j + 1) / pieces)
+        l = r.roadside(lo, d, offset)
+        f = r.roadside(hi, d, offset)
+        u = s.unit(f - l) * -d
+        n = s.left(u)
+        width = (f - l).xy.length - gap
+        if width < 7.9:
+            continue
+        # Tangent at the fence, with a separate check for bowed sections.
+        c = (l + f) * 0.5
+        margin = min((c - r.roadside(i, d)).dot(n) for i in range(lo, hi + 1, 2))
+        c += n * max(0, offset - margin)
+        v.exclude(c + n * rows * 0.5, u, width + 1, rows + 2)
+        high = -100.0
+        feet = []
+        for i in range(rows):
+            q = c + n * (i + 0.5)
+            low = []
+            for x, y in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
+                p = q + u * (width * 0.5 * x) + n * (y * 0.5)
+                p.z = v.floor(p) - 0.23
+                low.append(p)
+            high = max(high + rise, max(p.z for p in low) + 0.51, v.floor(q) + 0.22)
+            q.z = high
+            top = [s.V((p.x, p.y, high)) for p in low]
+            s.solid(low, top, r.grass)
+            feet.extend(low)
+            v.crowd.row(q, u, width - 1.42, occupancy, True)
+        deck = enclosure(s.flush(name), c + n * (rows * 0.5), u, width, rows)
+        deck["support_layer"] = "seats"
+        footing(deck, "hillstand feet", feet)
+        if roof:
+            q = c + n * (rows * 0.34) + Z * (high + 3.97 - c.z)
+            roof(q, u, width + 2.19, rows * 0.75)
 
 
 def fabric(front, back, u, width, rise):

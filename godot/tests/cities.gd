@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9617: 20,
 	9606: 19,
 	11731: 15,
 	9598: 20,
@@ -51,7 +52,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -131,6 +132,17 @@ func run():
 					var pose: Transform3D = road.at_station(k, side)
 					check(pose.basis.is_conformal() and pose.basis.determinant() > .999, "Baku chassis")
 		check((race.wet_surface != null) == (key == 11731), "Water leaked into another venue")
+		if key == 9617:
+			check(road.main_size == 5430 and road.line.size() == 6278, "Incomplete Austin survey")
+			check(road.line[5430].distance_to(road.line[5015]) < .08, "Austin pit entry")
+			check(road.line[-1].distance_to(road.line[486]) < .08, "Austin pit exit")
+			check(road.line[621].y - road.line[300].y > 25.7, "Lost the climb to Big Red")
+			var inside: Transform3D = road.at_station(621, -4.)
+			var outside: Transform3D = road.at_station(621, 4.)
+			check(absf(outside.origin.y - inside.origin.y - .6234) < .004, "Turn 1 crossfall")
+			check(inside.basis.is_conformal() and inside.basis.determinant() > .999, "Austin chassis")
+			check(road.estimated_shift(5910, 4.6) < -4.59, "USGP garages should be on the left")
+			check(road.estimated_shift(6101, 4.6) == 0., "Parking offset at the Austin exit")
 		if key == 11731:
 			var surface = race.wet_surface
 			var state := {"source": "history", "session": {"key": 11731}, "playback": {"start": 500}}
@@ -260,9 +272,10 @@ func run():
 		check(
 			(
 				race.models.has(50) == (key == 9598)
-				and race.models.has(43) == (recent or key in [9590, 9598, 9606])
-				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606])
-				and race.models.has(3)
+				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617])
+				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617])
+				and race.models.has(3) == (key != 9617)
+				and race.models.has(30) == (recent or key == 9617)
 			),
 			"Wrong roster in " + name
 		)

@@ -2,6 +2,7 @@
 
 from math import cos, pi, sin
 
+import events
 import studio as s
 from events import curved_stand, enclosure, palette
 from trackside import Z, attribute, footing
@@ -429,45 +430,18 @@ def bank_roof(p, u, width, depth):
 
 
 def hillside(v, a, b, d, offset, rows, cover=False, occupancy=0.65):
-    """Lay short level grass benches on a rising or falling hillside."""
-    r = v.road
-    pieces = max(1, round((b - a) / 25))
-    for j in range(pieces):
-        lo = round(a + (b - a) * j / pieces)
-        hi = round(a + (b - a) * (j + 1) / pieces)
-        l = r.roadside(lo, d, offset)
-        f = r.roadside(hi, d, offset)
-        u = s.unit(f - l) * -d
-        n = s.left(u)
-        width = (f - l).xy.length - (7.6 if a in (1835, 3719) else 3.6)
-        if width < 7.9:
-            continue
-        # Tangent at the fence, with a separate check for bowed sections.
-        c = (l + f) * 0.5
-        margin = min((c - r.roadside(i, d)).dot(n) for i in range(lo, hi + 1, 2))
-        c += n * max(0, offset - margin)
-        v.exclude(c + n * rows * 0.5, u, width + 1, rows + 2)
-        high = -100.0
-        feet = []
-        for i in range(rows):
-            q = c + n * (i + 0.5)
-            low = []
-            for x, y in [(-1, -1), (1, -1), (1, 1), (-1, 1)]:
-                p = q + u * (width * 0.5 * x) + n * (y * 0.5)
-                p.z = v.floor(p) - 0.23
-                low.append(p)
-            high = max(high + 0.289, max(p.z for p in low) + 0.51, v.floor(q) + 0.22)
-            q.z = high
-            top = [s.V((p.x, p.y, high)) for p in low]
-            s.solid(low, top, r.grass)
-            feet.extend(low)
-            v.crowd.row(q, u, width - 1.42, occupancy, True)
-        deck = enclosure(s.flush("Rumput · spectator bank"), c + n * (rows * 0.5), u, width, rows)
-        deck["support_layer"] = "seats"
-        footing(deck, "hillstand feet", feet)
-        if cover:
-            q = c + n * (rows * 0.34) + Z * (high + 3.97 - c.z)
-            bank_roof(q, u, width + 2.19, rows * 0.75)
+    events.hillside(
+        v,
+        a,
+        b,
+        d,
+        offset,
+        rows,
+        gap=7.6 if a in (1835, 3719) else 3.6,
+        roof=bank_roof if cover else None,
+        occupancy=occupancy,
+        name="Rumput · spectator bank",
+    )
 
 
 def hills(v):
