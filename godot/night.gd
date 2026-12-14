@@ -12,7 +12,7 @@ static func lamp(view, point: Vector3, color: Color, energy: float, reach: float
 	view.lights.add_child(light)
 
 
-static func setup(view, animate: bool):
+static func setup(view, animate: bool, wheel: Array):
 	var bay: bool = view.race.circuit == view.Venues.SINGAPORE
 	var env: Environment = view.env
 	var sky := ShaderMaterial.new()
@@ -23,8 +23,8 @@ static func setup(view, animate: bool):
 	env.ambient_light_energy = 0.17
 	env.tonemap_exposure = 1.22
 	env.tonemap_white = 4.0
-	env.fog_light_color = Color("364f72") if bay else Color("614c69")
-	env.fog_density = 0.00027 if bay else 0.00017
+	env.fog_light_color = Color("1f2c42") if bay else Color("614c69")
+	env.fog_density = 0.000166 if bay else 0.00017
 	env.glow_enabled = true
 	env.glow_intensity = 0.64
 	env.glow_strength = 0.86
@@ -42,27 +42,41 @@ static func setup(view, animate: bool):
 	palms.set_shader_parameter("foliage", true)
 	view.scenery.materials.append(palms)
 	for item in view.city.get_children():
-		if not item.name.begins_with("Fence"):
-			item.material_override = palms if item is MultiMeshInstance3D else mat
-	var angle := .61 if bay else .29
-	view.scenery.attraction = ObservationWheel.new(
-		view.city,
-		Vector3(-105, 87, 258) if bay else Vector3(-626, 91, -856),
-		Vector3(-sin(angle), 0., -cos(angle))
-	)
+		# These batches carry their own UVs, opacity or local motion.
+		# A blanket override turns the enamel into a solid white wall
+		# and flexes grandstand rows as if they were palm fronds.
+		if item.name.begins_with("Fence") or item.name.begins_with("Boards"):
+			continue
+		if (
+			item.name.begins_with("Guest_")
+			or item.name.begins_with("Leaf_")
+			or item.name.begins_with("Gum_")
+		):
+			continue
+		var foliage: bool = item is MultiMeshInstance3D and not item.name.begins_with("Static_")
+		item.material_override = palms if foliage else mat
+	# New venues export the hub and unit axle alongside the path.
+	var center := Vector3(-626, 91, -856)
+	var axis := Vector3(-sin(.29), 0., -cos(.29))
+	if not wheel.is_empty():
+		center = view.vec(wheel[0])
+		axis = view.vec(wheel[1]).normalized()
+	view.scenery.attraction = ObservationWheel.new(view.city, center, axis)
 	view.scenery.materials.append(mat)
-	view.scenery.set_enabled(animate)
-	for i in range(0, view.path.size(), 24):
+	view.scenery.setup(view.city, animate, false, true)
+	# A pool of light covers several neighbouring truss fixtures.
+	for i in range(0, view.path.size(), 18 if bay else 24):
 		var point: Vector3 = view.path[i]
-		lamp(view, point + Vector3.UP * 7.55, Color("e5edff"), 8.7, 23.)
 		if bay:
+			lamp(view, point + Vector3.UP * 8.78, Color("fffdf6"), 7.55, 23.)
 			if i < 340 or (i >= 2770 and i < 3010) or i >= 4280:
 				var hue := Color("ffc370") if i < 3010 else Color("61dfff")
 				var right: Vector3 = (
 					(view.path[(i + 1) % view.path.size()] - point).normalized().cross(Vector3.UP)
 				)
-				lamp(view, point + right * 7. + Vector3.UP * 4., hue, 4.6, 16.)
+				lamp(view, point + right * 11. + Vector3.UP * 4., hue, 3.55, 16.)
 			continue
+		lamp(view, point + Vector3.UP * 7.55, Color("e5edff"), 8.7, 23.)
 		if i >= 3510 and i < 5070 and i % 48 == 0:
 			var side := 1 if i % 96 == 0 else -1
 			var hue := Color("ff4393") if side == 1 else Color("54bfff")

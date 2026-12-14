@@ -1,9 +1,9 @@
 """Absheron limestone, wrought iron galleries and the modern seafront."""
 
-from math import cos, pi, sin
 from random import Random
 
 import studio as s
+from architecture import fanlight
 from trackside import footing, Z
 
 # A few buildings are tagged only as 'yes' or by storey count.
@@ -47,53 +47,6 @@ SILL = s.mat("Dressed ashlar", "eee4ca", grain=3)
 CREAM = s.mat("Cream sandstone", "ecdaae", grain=4)
 SUNSHADE = s.mat("Canvas ochre", "9c5027")
 SEAM = s.mat("Mortar · sand", "937d6c")
-
-
-def fanlight(p, u, width, height, glass, trim=SILL, elaborate=False):
-    """Tall glazed opening with recessed masonry and a radial fanlight."""
-    n = -s.left(u)
-    radius = width * 0.5
-    y = p + Z * (height - radius)
-    s.panel(p - u * radius, p + u * radius, height - radius, glass)
-    crown = [u * cos(pi * j / 10) + Z * sin(pi * j / 10) for j in range(11)]
-    s.poly([y + v * radius for v in crown], glass)
-    for i, (a, b) in enumerate(zip(crown, crown[1:])):
-        lip = 0.22 if i in (4, 5) else 0.148
-        s.poly(
-            [
-                y + v * r + n * z
-                for v, r, z in [
-                    (a, radius, 0.018),
-                    (a, radius + lip, 0.093),
-                    (b, radius + lip, 0.093),
-                    (b, radius, 0.018),
-                ]
-            ],
-            trim,
-        )
-        if elaborate and i in (2, 5, 8):
-            s.rod(y + n * 0.03, y + a * radius + n * 0.03, 0.03, s.bronze, 4)
-    for end in (-1, 1):
-        b = p + u * end * (radius + 0.08) + n * 0.036
-        s.box(
-            b + Z * (height - radius) * 0.5,
-            0.155,
-            0.18,
-            height - radius + 0.06,
-            trim,
-            u,
-        )
-        if elaborate:
-            s.box(b + Z * (height - radius), 0.31, 0.245, 0.145, trim, u)
-    s.box(y + n * 0.049, width, 0.08, 0.116, trim, u)
-    s.box(
-        p + n * 0.046 + Z * (height - radius) * 0.5,
-        0.083,
-        0.072,
-        height - radius,
-        trim,
-        u,
-    )
 
 
 def gallery(p, u, width, depth, detail, colour):

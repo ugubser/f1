@@ -4,7 +4,8 @@ from math import cos, sin, pi
 import studio as s
 from trackside import footing, Z
 from azadliq import U, V
-from baku_facades import fanlight, SILL, CREAM, LINTEL
+from architecture import fanlight
+from baku_facades import SILL, CREAM, LINTEL
 
 GLASS = [
     s.mat("Reflective curtain wall · bay %d" % i, color, 0.18, 0.48)

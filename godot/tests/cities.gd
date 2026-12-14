@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9606: 19,
 	11731: 15,
 	9598: 20,
 	11369: 24,
@@ -61,14 +62,7 @@ func run():
 		)
 		check(viewer.env.glow_enabled == (key == 9606), "Lighting leaked")
 		if key == 9606:
-			var wheel = viewer.scenery.attraction
-			check(wheel.cabins.size() == 28 and wheel.rim.size() > 0, "Incomplete Flyer")
-			var pod: Node3D = wheel.cabins.keys()[0]
-			wheel.present(450.)
-			check(pod.position.length() > 98. and pod.basis == Basis.IDENTITY, "Cabin motion")
-			wheel.present(0.)
-			check(pod.position.is_zero_approx(), "Flyer drift")
-			check(viewer.lights.get_child_count() > 240, "No floodlights")
+			check_marina(race, viewer.scenery)
 		else:
 			check(
 				(
@@ -77,36 +71,36 @@ func run():
 				),
 				"Retained night scenery"
 			)
-			var kinds := {}
-			for item in viewer.scenery.batches:
-				for kind in ["Flags", "Sea", "Fans"]:
-					if item.name.begins_with(kind):
-						kinds[kind] = true
-			check("Flags" in kinds and "Sea" in kinds, "Missing animation in " + name)
-			if key in TURNS:
-				check(
-					"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
-					"Missing crowd or wind in " + name
-				)
-				check(
-					viewer.landmarks.size() == TURNS[key],
-					"Missing turn markers"
-				)
-				if not viewer.scenery.leaves.is_empty():
-					viewer.scenery.present(4.5)
-					var leaf: ShaderMaterial = viewer.scenery.leaves[0]
-					check(leaf.get_shader_parameter("scene_seconds") == 4.5, "Incorrect wind clock")
-					viewer.scenery.set_enabled(false)
-					check(not leaf.get_shader_parameter("moving"), "Wind remained enabled")
-					viewer.scenery.set_enabled(true)
-				# KEEP_WIDTH matches the horizontal lens in the 16:9 Blender still.
-				var lens: Dictionary = viewer.presets[5]
-				var wide := tan(deg_to_rad(lens.fov) * .5)
-				for pt in viewer.path:
-					var local: Vector3 = lens.pose.affine_inverse() * pt
-					if absf(local.x) > -local.z * wide or absf(local.y) > -local.z * wide * .5625:
-						check(false, "Aerial camera crops the circuit")
-						break
+		var kinds := {}
+		for item in viewer.scenery.batches:
+			for kind in ["Flags", "Sea", "Fans"]:
+				if item.name.begins_with(kind):
+					kinds[kind] = true
+		check("Flags" in kinds and ("Sea" in kinds or key == 9606), "Missing animation in " + name)
+		if key in TURNS:
+			check(
+				"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
+				"Missing crowd or wind in " + name
+			)
+			check(
+				viewer.landmarks.size() == TURNS[key],
+				"Missing turn markers"
+			)
+			if not viewer.scenery.leaves.is_empty():
+				viewer.scenery.present(4.5)
+				var leaf: ShaderMaterial = viewer.scenery.leaves[0]
+				check(leaf.get_shader_parameter("scene_seconds") == 4.5, "Incorrect wind clock")
+				viewer.scenery.set_enabled(false)
+				check(not leaf.get_shader_parameter("moving"), "Wind remained enabled")
+				viewer.scenery.set_enabled(true)
+			# KEEP_WIDTH matches the horizontal lens in the 16:9 Blender still.
+			var lens: Dictionary = viewer.presets[5]
+			var wide := tan(deg_to_rad(lens.fov) * .5)
+			for pt in viewer.path:
+				var local: Vector3 = lens.pose.affine_inverse() * pt
+				if absf(local.x) > -local.z * wide or absf(local.y) > -local.z * wide * .5625:
+					check(false, "Aerial camera crops the circuit")
+					break
 		var road = race.road
 		check(race.shots.size() == road.line.size(), "Missing shots")
 		if key == 11245:
@@ -378,6 +372,45 @@ func check_wheel(scenery, seats: int, period: float, radius: float):
 				check(absf(distance - radius * sqrt(2.)) < .1, "Wheel radius or period")
 			else:
 				check(distance < .0001, "Cabin drift on seek")
+
+
+func check_marina(race, scenery):
+	var road = race.road
+	check(road.main_size == 4864 and road.line.size() == 5627, "Singapore lap or pit missing")
+	check(road.line[4864].distance_to(road.line[4522]) < .08, "Flyer pit entrance")
+	check(road.line[-1].distance_to(road.line[446]) < .08, "Sheares pit exit")
+	check(road.passing_limits.size() == 9728, "Missing Singapore limits")
+	check(absf(road.estimated_shift(2791, -4.6, -.3) + 2.6) < .002, "Anderson left wall")
+	check(absf(road.estimated_shift(2819, 4.6, .7) - 2.39) < .002, "Anderson right wall")
+	check(road.estimated_shift(330, 4.6) > 4.59, "Shortened Sheares apron")
+	check(road.estimated_shift(5210, 4.6) < -4.59, "Garages on wrong side")
+	check(road.estimated_shift(5450, 4.6) == 0., "Parking outside service apron")
+	check_wheel(scenery, 28, 1800., 73.08)
+	check(viewer.lights.get_child_count() > 240, "No floodlights")
+	check(not scenery.guests.is_empty(), "Singapore crew missing")
+	var found := {}
+	var seats := 0
+	for item in viewer.city.get_children():
+		var tag: String = item.name
+		if tag.begins_with("Fans_"):
+			seats += item.multimesh.instance_count * 6
+			if not "Fans" in found:
+				check(item.material_override.get_shader_parameter("kind") == 3, "Night crowd motion")
+				found.Fans = true
+		elif tag.begins_with("Flags") and not "Flags" in found:
+			check(item.material_override.get_shader_parameter("kind") == 1, "Night flag motion")
+			found.Flags = true
+		elif tag.begins_with("Sea"):
+			check(item.material_override.get_shader_parameter("bay"), "Lost bay reflections")
+			found.Sea = true
+		elif tag.begins_with("Boards") and not "Boards" in found:
+			check(item.material_override == null, "Night material hid printed panels")
+			var panels = item.mesh.surface_get_material(0).get_shader_parameter("panels")
+			check(panels.resource_path.ends_with("singapore/boards.png"), "Wrong enamel")
+			found.Boards = true
+		elif tag.begins_with("Guest_") or tag.begins_with("Gum_") or tag.begins_with("Leaf_"):
+			check(item.material_override == null, "Missing texture on " + tag)
+	check(found.size() == 4 and seats > 35000, "Missing Marina Bay scenery")
 
 
 func check_suzuka(race, scenery):

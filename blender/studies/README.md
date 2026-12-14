@@ -34,6 +34,8 @@ The [Baku study](BAKU.md) includes the castle climb, the Double Gates, Governmen
 
 The [Kuala Lumpur study](SEPANG.md) includes the twin galleries, Bunga Raya roof, K1 and F stands, both paddocks and the oil palms on the spectator banks. See the [comparison viewer](reviews/Sepang/index.html) and [211 reference positions](output/Sepang/reference.csv).
 
+The [Singapore study](SINGAPORE.md) includes the two river crossings, the illuminated civic district, the layered viaducts, the Flyer and the Bayfront skyline. See the [comparison viewer](reviews/Singapore/index.html) and [214 reference positions](output/Singapore/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -92,21 +94,19 @@ The validator reloads each file, checks the seven camera bindings and samples th
 
 ## Rebuilding
 
-For Melbourne and later studies use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The following loop rebuilds the three earlier city studies.
+For detailed tracks use the [production guide](../INSPECTION.md#rebuild-the-melbourne-study) and the [adapted ODbL map](maps/README.md). The commands below rebuild the earlier Las Vegas study.
 
 Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, and Blender 4.5 LTS. Run the first two commands at the repository root. The survey reads the project cache and can fetch missing historical data through the history service. Rebuilding replaces generated scenes. Save manual changes separately.
 
 ```sh
-node blender/studies/survey.mjs
-python3 blender/studies/land.py
+city=LasVegas
+node blender/studies/survey.mjs "$city"
+python3 blender/studies/land.py "$city"
 cd blender/studies
-for city in Singapore LasVegas
-do
-  blender -b --factory-startup --python-exit-code 1 -P build.py -- "$city" || exit 1
-  file="output/$city/$city.blend"
-  blender -b "$file" --python-exit-code 1 -P ../monaco/validate.py || exit 1
-  blender -b "$file" --python-exit-code 1 -P ../monaco/render.py -- 80 12 1 25 49 73 97 121 || exit 1
-done
+blender -b --factory-startup --python-exit-code 1 -P build.py -- "$city"
+file="output/$city/$city.blend"
+blender -b "$file" --python-exit-code 1 -P ../monaco/validate.py
+blender -b "$file" --python-exit-code 1 -P ../monaco/render.py -- 80 12 1 25 49 73 97 121
 ```
 
 The last script takes resolution percentage, Cycles samples and frames. The offline builder reuses procedural modelling techniques from the [Monaco study](../monaco/README.md).

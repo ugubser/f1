@@ -42,7 +42,11 @@ def prepare(source):
     # Each new survey keeps its terrain, pit route and local map layers
     # together. All use the same triangulation and station schedule.
     district = None
-    if key == "Sepang":
+    if key == "Singapore":
+        from singapore_survey import Marina
+
+        district = Marina(line, data["pit"], extra)
+    elif key == "Sepang":
         from sepang_survey import Sepang
 
         district = Sepang(line, data["pit"], data["terrain"], extra)
@@ -112,7 +116,7 @@ def prepare(source):
         from relief import Ponds
 
         ponds = Ponds(coast, lambda p: dunes.terrain(p, elevation(p)))
-    if district and key != "Baku":
+    if district and key not in ("Baku", "Singapore"):
         from relief import Ponds
 
         ponds = Ponds(coast, district.elevation)
@@ -175,8 +179,6 @@ def prepare(source):
             plateau = np.where((x > -591) & (x < 400), 1.25, np.clip(h, 1, 26))
             quay = (i > 3900) | (i < 198)
             h = np.where(quay & (d < 45), ref, plateau)
-        if key == "Singapore":
-            h = np.clip(h, 0, 2)
         h = (
             ref
             - 0.26
@@ -319,8 +321,6 @@ def prepare(source):
             h = np.minimum(h, shelf + np.maximum(distance - 9, 0) * 0.37)
             h += (shelf - h) * np.clip((13.0 - distance) / 6, 0, 1)
         water = shp.contains_xy(coast, x, y)
-        if key == "Singapore":
-            water |= (y > 450) & (x > -960) & (x < -305) & (y < 890)
         if key in ("Melbourne", "Shanghai", "Miami", "Montreal"):
             water &= d > 9.4
         if ponds:
@@ -508,9 +508,9 @@ def prepare(source):
         if not extra and key == "Miami" and idx in (0, 1):
             continue
         poly = shp.Polygon(np.reshape(f, (-1, 2))).buffer(0)
-        if key == "Baku":
+        if key in ("Baku", "Singapore"):
             poly = district.setback(poly)
-        if poly.geom_type != "Polygon" or poly.area < 32 or (key != "Baku" and poly.distance(center) < 10):
+        if poly.geom_type != "Polygon" or poly.area < 32 or (key not in ("Baku", "Singapore") and poly.distance(center) < 10):
             continue
         if valley and shp.intersects(coast, poly):
             continue

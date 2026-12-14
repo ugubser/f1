@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Singapore": ((103.864144, 1.291728), (-3240, -2080, 2200, 2390), (-1850, -665, 325, 1230)),
     "Sepang": ((101.735641, 2.760529), (-2360, -2180, 2600, 2060), (-1120, -1000, 1280, 1010)),
     "Baku": ((49.853247, 40.372688), (-3350, -1800, 2450, 2480), (-2240, -640, 590, 1380)),
     "Madrid": ((-3.616887, 40.465178), (-2850, -3490, 2460, 1840), (-1200, -2230, 864, 418)),
@@ -145,6 +146,30 @@ def caspian(parts):
     return [list(r.coords)[:-1] for r in (water.exterior, *water.interiors)]
 
 
+def marina(source, project, bounds):
+    """Dissolve the adjoining river and reservoir and keep the Kallang reach."""
+    bank = {}
+    window = shp.box(*bounds)
+    areas = osmium.FileProcessor(source).with_locations().with_areas(
+        osmium.filter.TagFilter(("natural", "water"))
+    )
+    for area in areas.with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
+        if area.orig_id() not in (9542146, 9569901, 46342764):
+            continue
+        for outer in area.outer_rings():
+            shell = [project(p) for p in outer]
+            holes = [[project(p) for p in inner] for inner in area.inner_rings(outer)]
+            bank.setdefault(area.orig_id(), []).append(shp.Polygon(shell, holes).buffer(0))
+    if not {9542146, 9569901}.issubset(bank):
+        raise ValueError("Missing Marina Reservoir or the Singapore River")
+    water = shp.union_all([p for pieces in bank.values() for p in pieces]).intersection(window)
+    return [
+        [list(r.coords)[:-1] for r in (p.exterior, *p.interiors)]
+        for p in shp.get_parts(water.simplify(0.19))
+        if p.geom_type == "Polygon" and p.area > 60
+    ]
+
+
 def extract(source, origin, bounds, detail):
     lon, lat = origin
     dx = 111320 * cos(radians(lat))
@@ -188,6 +213,17 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if origin == SITES["Singapore"][0]:
+            if t.get("bridge") in ("yes", "viaduct") and street:
+                if near or street in ("motorway", "primary", "secondary", "trunk"):
+                    features.setdefault("spans", []).append([way.id, pts])
+                continue
+            if t.get("man_made") == "bridge" or t.get("building") == "construction":
+                continue
+            if street and (t.get("covered") == "yes" or t.get("indoor") == "yes" or t.get("level")):
+                continue
+            if t.get("leisure") == "park" and len(pts) > 3 and pts[0] == pts[-1]:
+                features["land"].append(["park", pts[:-1]])
         if near and origin == SITES["Sepang"][0]:
             if t.get("barrier") in ("wall", "guard_rail"):
                 features.setdefault("barriers", []).append(pts)
@@ -414,6 +450,29 @@ def extract(source, origin, bounds, detail):
             ):
                 kind = "carpark" if t.get("amenity") == "parking" else land or "forest"
                 features["land"].append([kind, ring])
+    if origin == SITES["Singapore"][0]:
+        features["waters"] = marina(source, project, bounds)
+        # The theatre, retail arcade and some civic buildings are relations.
+        # Negative keys distinguish each relation from an ordinary way.
+        sites = {2298319, 3413910, 3413596, 6730642, 9964358, 6955290, 3899820}
+        areas = osmium.FileProcessor(source).with_locations().with_areas(
+            osmium.filter.KeyFilter("building", "building:part")
+        )
+        for area in areas.with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
+            if area.from_way() or area.orig_id() not in sites:
+                continue
+            for outer in area.outer_rings():
+                shape = shp.Polygon([project(i) for i in outer]).buffer(0)
+                if shape.geom_type == "Polygon" and shape.area > 200:
+                    outline = list(shape.simplify(0.17).exterior.coords)[:-1]
+                    features["buildings"].append([-area.orig_id(), measurement(area.tags["height"]), outline])
+        # Do not draw every interior mall walkway or low house behind the CBD.
+        features["buildings"] = [
+            b for b in features["buildings"] if b[1] >= 43 or -1810 < b[2][0][0] < 393 and -645 < b[2][0][1] < 1180
+        ]
+        features["roads"] = [
+            r for r in features["roads"] if r[0] >= 5 or -1570 < r[1][0][0] < 213 and -450 < r[1][0][1] < 740
+        ]
     if origin == SITES["Baku"][0]:
         # Fine-grained blocks along the return leg and within the medieval walls.
         # Keep the high skyline to the east and the towers on the western ridge.

@@ -68,6 +68,8 @@ def night_finish(name, material):
         material.startswith("Spectrum") or material == "Pearl"
     ):
         return 0.7
+    if material == "Porcelain · lotus":
+        return 0.8
     if name.startswith("Fountain pool") and material != "Water":
         return 0.8
     if name.startswith("Video walls") and material == "Indigo":
@@ -146,6 +148,11 @@ def bake():
         if len(limits) != 2 * len(path) or not np.isfinite(limits).all() or np.any(limits < 0):
             raise ValueError("Invalid street clearance profile")
         metadata["passing_limits"] = limits.round(3).tolist()
+    if "wheel" in scene:
+        frame = np.asarray(scene["wheel"], dtype=float).reshape(2, 3)
+        if not np.isfinite(frame).all() or not np.isclose(np.linalg.norm(frame[1]), 1):
+            raise ValueError("Invalid observation wheel")
+        metadata["wheel"] = frame.round(6).tolist()
     if "garage_side" in scene:
         metadata["garage_side"] = scene["garage_side"]
     if "divider" in scene:

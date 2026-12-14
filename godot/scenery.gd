@@ -15,7 +15,8 @@ var guests: Array[ShaderMaterial] = []
 var tunnel := PackedVector3Array()
 
 
-func setup(city: Node3D, animate: bool, lake := false):
+func setup(city: Node3D, animate: bool, lake := false, night := false):
+	var offset := materials.size()
 	for kind in TYPES.size():
 		var mat := ShaderMaterial.new()
 		mat.shader = WATER if TYPES[kind] == "Sea" else MOTION
@@ -41,6 +42,9 @@ func setup(city: Node3D, animate: bool, lake := false):
 		# Repeated rows of people retain their own animation, even as a MultiMesh.
 		if item.name.begins_with("Fans_"):
 			kind = TYPES.find("Fans")
+		elif night and not item.name.begins_with("Flags"):
+			# The night shader reflects the skyline and animates palms.
+			continue
 		elif item.name.begins_with("Static_"):
 			continue
 		if kind < 0:
@@ -49,7 +53,7 @@ func setup(city: Node3D, animate: bool, lake := false):
 					kind = k
 					break
 		if kind >= 0:
-			batches[item] = materials[kind]
+			batches[item] = materials[offset + kind]
 			item.extra_cull_margin = 0.8
 	set_enabled(animate)
 

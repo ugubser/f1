@@ -7,10 +7,10 @@ from scipy.interpolate import PchipInterpolator
 import shapely as shp
 
 if __package__:
-    from .margins import normals
+    from .margins import normals, passing
     from .reference import service_road, match_merges
 else:
-    from margins import normals
+    from margins import normals, passing
     from reference import service_road, match_merges
 
 
@@ -154,24 +154,6 @@ def margins(line, pit):
     if left.min() < 3.15:
         raise ValueError("No room for the divider at the Baku pit lane")
     return np.c_[left, right].round(3)
-
-
-def passing(wall):
-    """Allow for the wheelbase and nose. Ease out before a tight section."""
-    from scipy.ndimage import minimum_filter1d
-
-    ceiling = np.minimum(4.6, minimum_filter1d(wall, 9, axis=0, mode="wrap") - 1.34)
-    limit = ceiling.copy()
-    # Work in both directions to avoid a lateral jump on entering or
-    # leaving a gate. The maximum full stroke takes less than 40 m.
-    for _ in range(42):
-        limit = np.minimum(
-            limit,
-            np.minimum(np.roll(limit, 1, axis=0), np.roll(limit, -1, axis=0)) + 0.085,
-        )
-    return np.minimum(
-        ceiling, gaussian_filter1d(limit, 2.5, axis=0, mode="wrap")
-    ).round(3)
 
 
 # Static set dressing. Coordinates give the stern, heading from east

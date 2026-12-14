@@ -189,7 +189,7 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 			calendar.illuminate(self)
 		scenery.set_enabled(animate)
 	elif venue.night:
-		Night.setup(self, animate)
+		Night.setup(self, animate, data.get("wheel", []))
 	else:
 		if id == Venues.MONACO:
 			scenery.gallery(self)

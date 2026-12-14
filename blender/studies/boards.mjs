@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Singapore: [61, 'SINGAPORE', '#SingaporeGP', 'MARINA BAY'],
   Sepang: [12, 'BAHRAIN IN MALAYSIA', '#BahrainGP', 'SEPANG'],
   Baku: [144, 'AZERBAIJAN', '#AzerbaijanGP', 'BAKU'],
   Madrid: [153, 'SPANISH', '#SpanishGP', 'MADRING'],
@@ -23,6 +24,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const bay = study === 'Singapore';
 const baku = study === 'Baku';
 const madrid = study === 'Madrid';
 const sepang = study === 'Sepang';
@@ -184,6 +186,14 @@ if (sepang) {
   text('Lenovo', 512, 125, 194, 715, snow);
   tile('gp', '#0d1119');
   text('GRAN PREMIO DE ESPAÑA', 514, 118, 105, 856, snow, sans, 'italic bold');
+} else if (bay) {
+  tile('city', '#122653');
+  for (let i = 0; i < 3; i++) {
+    const x = 24 + 33 * i;
+    polygon([[x, 49], [x + 27, 49], [x + 100, 165], [x + 78, 165]], '#fbb737');
+  }
+  polygon([[62, 177], [166, 177], [207, 135], [195, 176], [236, 179], [145, 207]], '#fbb737');
+  text('SINGAPORE AIRLINES', 619, 124, 118, 717, snow, sans, 'normal');
 } else if (italy) {
   tile('city', '#73c490');
   for (const [y, color] of [[121, '#008f56'], [140, snow], [159, '#d71d38']]) {
@@ -314,7 +324,17 @@ if (monaco || season26) {
   tile('computer', '#e20017');
   text('Lenovo', 512, 125, 194, 715, snow);
 }
-if (britain) {
+if (bay) {
+  tile('bridge', '#ee1238');
+  const wash = c.createLinearGradient(0, 0, 1024, 256);
+  wash.addColorStop(0, '#f41549');
+  wash.addColorStop(1, '#cc0028');
+  rect(0, 0, 1024, 256, wash);
+  disk(126, 125, 94, snow);
+  disk(126, 125, 84, '#ed1343');
+  text('SG', 126, 121, 92, 124, snow);
+  text('Passion Made Possible', 606, 120, 139, 735, snow);
+} else if (britain) {
   tile('bridge', '#152342');
   c.strokeStyle = snow;
   c.lineWidth = 7;
@@ -407,6 +427,12 @@ if (monaco) {
   text('Globant', 447, 119, 173, 620, snow);
   polygon([[786, 74], [924, 74], [924, 201], [868, 201], [868, 130], [786, 130]], '#bce630');
   polygon([[806, 153], [849, 153], [849, 195], [806, 195]], '#bce630');
+} else if (bay) {
+  tile('tourism', '#cf0f31');
+  disk(126, 125, 94, snow);
+  disk(126, 125, 84, '#ed1343');
+  text('SG', 126, 121, 92, 124, snow);
+  text('Singapore', 615, 117, 188, 730, snow);
 } else {
   tile('drive', '#00783a');
   text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
@@ -464,7 +490,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan || monaco || austria || britain || belgium || hungary || dutch || italy || baku) {
+if (japan || monaco || austria || britain || belgium || hungary || dutch || italy || baku || bay) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -530,7 +556,12 @@ if (!italy) {
   text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
   for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
 }
-if (dutch || italy || season26) {
+if (bay) {
+  tile('sales', '#14244d');
+  disk(157, 128, 91, '#1396dd');
+  disk(148, 91, 53, '#1396dd');
+  text('salesforce', 597, 121, 155, 680, snow, sans, 'normal');
+} else if (dutch || italy || season26) {
   tile('sales', '#08316a');
   for (const [x, y, r] of [[244, 120, 67], [317, 94, 69], [354, 134, 62], [293, 147, 64]]) {
     disk(x, y, r, '#1396dd');
@@ -754,7 +785,7 @@ for (let i = 0; i < (season26 ? 11 : 10); i++) {
   const names = season26 ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'AUDI', 'HAAS', 'CADILLAC',
-  ] : hungary || italy || baku ? [
+  ] : hungary || italy || baku || bay ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'SAUBER', 'HAAS',
   ] : [

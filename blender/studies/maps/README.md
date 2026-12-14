@@ -206,3 +206,9 @@ python3 blender/studies/maps/ridges.py Baku -810 388
 python3 blender/studies/maps/region.py Sepang malaysia-singapore-brunei-latest.osm.pbf
 python3 blender/studies/maps/ridges.py Sepang 230 -50
 ```
+
+## Singapore
+
+[Singapore.json.gz](Singapore.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [downloadable subset](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Singapore.json.gz) covers the river, reservoir, roads, shorelines, vegetation and buildings in central Singapore. The [Geofabrik Malaysia, Singapore and Brunei extract](https://download.geofabrik.de/asia/malaysia-singapore-brunei.html) used here has timestamp 2026-12-13 21:20:59 UTC and SHA-256 `ba653d02e6346b450057552ee3b3de6c27dad1bcb8db4aed27ef2d62a27af477`. Local origin is 103.864144° E, 1.291728° N. The extract uses multipolygon relations for the Singapore River, Marina Reservoir and six building footprints. Negative building identifiers denote these relations. Deck profiles and night lighting are part of the model.
+
+Regenerate with `python3 blender/studies/maps/region.py Singapore malaysia-singapore-brunei-latest.osm.pbf`.

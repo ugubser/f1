@@ -30,7 +30,7 @@ const sepang = [
   [13, -100, 302], [14, -225, 204], [15, 651, -39],
 ];
 const studies = [
-  ['Singapore', 61, '9606', 3, 60],
+  ['Singapore', 61, '9606', 3, 60, {qualifying: '9602', car: 4, lap: 15, videoStart: 1.54, control: 32}],
   ['LasVegas', 152, '9644', 4, 50],
   ['Miami', 151, '9507', 81, 43, {qualifying: '9498', car: 1, lap: 14, videoStart: 5.18}],
   ['Baku', 144, '9598', 4, 42, {qualifying: '9594', car: 16, lap: 19, videoStart: 3.48}],
@@ -84,6 +84,9 @@ for (const [name, id, session_key, driver, number, pole] of studies) {
     h,
   ];
   const line = Array.from({length: n}, (_, i) => local(station(track, (track.length * i) / n)));
+  // A race lap can begin with a sample upstream of the timing line.
+  // Rotate only the scene station labels. Keep the path and UTC samples.
+  if (pole?.control) line.push(...line.splice(0, pole.control));
   const buildings = data.buildings.filter(([height, p]) => !replacedBuilding(id, height, p));
   const out = new URL('output/' + name + '/', import.meta.url);
   mkdirSync(out, {recursive: true});

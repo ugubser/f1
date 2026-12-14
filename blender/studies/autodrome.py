@@ -117,6 +117,16 @@ def landscape(walls=None):
         apron=s.mat("Skid pad", "acaeaf"),
         paint=s.white,
     )
+    if s.key == "Singapore":
+        materials.update(
+            granite=s.mat("Promenade · granite", "b3a893", grain=3),
+            paving=s.mat("Civic District · paving", "968e85", grain=3),
+            apron=s.mat("Garage forecourt", "878387", grain=4),
+            works=s.mat("NS Square · excavation", "897257", grain=3),
+            park=meadow,
+        )
+        for surface, shade in ((turf, "777871"), (meadow, "437234"), (distant, "5e6267")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Sepang":
         materials.update(
             apron=s.mat("Garages · warm grey", "7b7872", grain=4),
@@ -380,7 +390,7 @@ class Autodrome(Road):
         s.flush("Grid and start line")
 
 
-def gantry(v, station, tile, side=-1, tip=9, height=6.23, depth=1.78):
+def gantry(v, station, tile, side=-1, tip=9, height=6.23, depth=1.78, *, reverse=None, repeat=None):
     """Over-track advertising on the long single-sided steel cantilevers."""
     r = v.road
     u = r.right[station]
@@ -411,7 +421,8 @@ def gantry(v, station, tile, side=-1, tip=9, height=6.23, depth=1.78):
     for d in (-1, 1):
         p = c + f * (depth * 0.5 + 0.05) * d
         s.box(p, width + 0.27, 0.18, 2.76, s.iron, u)
-        v.graphics.panel(p + f * (d * 0.1), -u * d, width + 0.21, 2.72, tile, max(1, round(width / 12)))
+        face = reverse if d == 1 and reverse else tile
+        v.graphics.panel(p + f * (d * 0.1), -u * d, width + 0.21, 2.72, face, repeat or max(1, round(width / 12)))
     s.box(
         c + u * (side * width * 0.5) - f * (depth * 0.5 + 0.01) - Z * (height * 0.5 + 0.56),
         1.73,

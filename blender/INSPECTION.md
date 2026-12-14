@@ -218,6 +218,18 @@ node godot/tools/record.mjs 11731 "$work/sepang-start" --shotlist blender/studie
 node godot/tools/record.mjs 11731 "$work/sepang-lap" --driver 3 --lap 55 --fps 30 --size 1280x720
 ```
 
+## Rebuild Singapore
+
+Use the [Singapore survey notes](studies/SINGAPORE.md) and the [map subset](studies/maps/README.md#singapore). Follow the light rails through the chicane and under the viaducts. Check the river decks and the pit exit around Turn 2. Compare the bottom and top capsules as the wheel turns.
+
+```bash
+node blender/studies/boards.mjs Singapore
+python3 blender/produce.py Singapore "$work/singapore" --build --stills
+python3 blender/produce.py Singapore "$work/singapore-check" --capture
+node godot/tools/record.mjs 9606 "$work/singapore-start" --shotlist blender/studies/reviews/Singapore/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9606 "$work/singapore-lap" --driver 3 --lap 60 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

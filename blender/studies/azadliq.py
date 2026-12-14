@@ -4,7 +4,8 @@ import studio as s
 from trackside import footing, Z
 from workshop import Pit, signal_bridge
 from icheri import standard
-from baku_facades import fanlight, LINTEL, CREAM, SILL
+from architecture import fanlight
+from baku_facades import LINTEL, CREAM, SILL
 
 U = s.unit(s.pt(0.9167, -0.3996))
 V = s.left(U)
@@ -313,7 +314,7 @@ def paddock(v, lane):
 
 def merging_barriers(v, lane):
     """Carry the outside fence around each opening in the racing wall."""
-    from trackside import fence_uv
+    from workshop import pit_fences
 
     r = v.road
     # Meet the surveyed wall on both approaches and carry the race
@@ -326,43 +327,4 @@ def merging_barriers(v, lane):
         ),
         ([lane(j, -3.44) for j in range(701, 789)] + [r.roadside(465, -1)], "air"),
     ]
-    for points, tile in paths:
-        for j, (a, b) in enumerate(zip(points, points[1:])):
-            normal = s.left(s.unit(b - a))
-            s.poly([a - Z * 0.54, a + Z * 1.04, b + Z * 1.04, b - Z * 0.54], s.concrete)
-            x = (j % 4) / 4
-            v.graphics.quad(
-                [
-                    p + Z * h - normal * 0.024
-                    for p, h in [(a, 0.035), (b, 0.035), (b, 1.013), (a, 1.013)]
-                ],
-                tile,
-                x,
-                x + 0.25,
-            )
-        outer = s.flush("Pit merge · outer wall")
-        outer["barrier"] = True
-        outer["strip_lengths"] = [len(points) - 1]
-        for a, b in zip(points, points[1:]):
-            normal = s.left(s.unit(b - a))
-            for h, k, off in [(1.04, 3.6, 0), (3.6, 4.28, -0.57)]:
-                s.poly(
-                    [
-                        a + Z * h,
-                        a + Z * k + normal * off,
-                        b + Z * k + normal * off,
-                        b + Z * h,
-                    ],
-                    r.cloth,
-                )
-        fence_uv(s.flush("Mesh fence · pit spur"))
-        feet = []
-        for j in range(0, len(points) - 1, 4):
-            p = points[j]
-            n = s.left(s.unit(points[j + 1] - p))
-            base = p + n * 0.1
-            base.z = v.floor(base) - 0.11
-            feet.append(base)
-            s.rod(base, p + Z * 3.61, 0.081, s.steel, 6)
-            s.rod(p + Z * 3.61, p + Z * 4.29 - n * 0.58, 0.059, s.steel, 5)
-        footing(s.flush("Pit merge · fence posts"), "fence posts", feet)
+    pit_fences(v, paths)

@@ -91,7 +91,7 @@ const RACES := {
 			["Helix Bridge", Vector3(-354, 42, 343), Vector3(-466, 9, 489), 65.],
 			["ArtScience Museum", Vector3(-672, 42, 527), Vector3(-530, 26, 655), 54.],
 			["SkyPark", Vector3(-640, 230, 666), Vector3(-400, 178, 926), 61.],
-			["Flyer · capsules", Vector3(-196, 105, 303), Vector3(-105, 87, 258), 81.],
+			["Flyer · capsules", Vector3(-196, 105, 303), Vector3(-113.375, 90, 258), 81.],
 		]
 	},
 	BAKU:

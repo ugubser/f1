@@ -240,3 +240,50 @@ def transporters(v, pit, bays):
             s.rod(hub + n * (side * 0.254), hub + n * (side * 0.299), 0.123, s.iron, 8)
     if contacts:
         footing(s.flush("Paddock · team transporters"), "transporter tyres", contacts)
+
+
+def pit_fences(v, paths):
+    """Close left-hand street circuit spurs with a low wall and raked mesh."""
+    from trackside import fence_uv
+
+    r = v.road
+    for points, tile in paths:
+        for j, (a, b) in enumerate(zip(points, points[1:])):
+            normal = s.left(s.unit(b - a))
+            s.poly([a - Z * 0.54, a + Z * 1.04, b + Z * 1.04, b - Z * 0.54], s.concrete)
+            x = (j % 4) / 4
+            v.graphics.quad(
+                [
+                    p + Z * h - normal * 0.024
+                    for p, h in [(a, 0.035), (b, 0.035), (b, 1.013), (a, 1.013)]
+                ],
+                tile,
+                x,
+                x + 0.25,
+            )
+        outer = s.flush("Pit merge · outer wall")
+        outer["barrier"] = True
+        outer["strip_lengths"] = [len(points) - 1]
+        for a, b in zip(points, points[1:]):
+            normal = s.left(s.unit(b - a))
+            for h, k, off in [(1.04, 3.6, 0), (3.6, 4.28, -0.57)]:
+                s.poly(
+                    [
+                        a + Z * h,
+                        a + Z * k + normal * off,
+                        b + Z * k + normal * off,
+                        b + Z * h,
+                    ],
+                    r.cloth,
+                )
+        fence_uv(s.flush("Mesh fence · pit spur"))
+        feet = []
+        for j in range(0, len(points) - 1, 4):
+            p = points[j]
+            n = s.left(s.unit(points[j + 1] - p))
+            base = p + n * 0.1
+            base.z = v.floor(base) - 0.11
+            feet.append(base)
+            s.rod(base, p + Z * 3.61, 0.081, s.steel, 6)
+            s.rod(p + Z * 3.61, p + Z * 4.29 - n * 0.58, 0.059, s.steel, 5)
+        footing(s.flush("Pit merge · fence posts"), "fence posts", feet)
