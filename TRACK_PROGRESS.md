@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G29 Baku.** Open the [comparison viewer](blender/studies/reviews/Baku/index.html), [race start](blender/studies/reviews/Baku/start.mp4), [Norris onboard](blender/studies/reviews/Baku/lap.mp4) or [Blender scene](blender/studies/output/Baku/Baku.blend). Use the [Mac launch instructions](godot/README.md#review-baku-on-mac) with version **0.24.0** or later. The next circuit is Kuala Lumpur.
+**Current review · G30 Kuala Lumpur.** Open the [comparison viewer](blender/studies/reviews/Sepang/index.html), [standing start](blender/studies/reviews/Sepang/start.mp4), [Verstappen onboard](blender/studies/reviews/Sepang/lap.mp4) or [Blender scene](blender/studies/output/Sepang/Sepang.blend). Use the [Mac launch instructions](godot/README.md#review-kuala-lumpur-on-mac) with version **0.25.0** or later. The next circuit is Singapore.
 
 ## How each circuit advances
 
@@ -212,6 +212,19 @@ The [source notes](blender/studies/BAKU.md) include the [reference times](blende
 
 **Limits.** The seasons share one scene. The 7.6 m pinch point is documented. The other widths, arcade positions, roof heights, street detail and boat berths are estimates.
 
+## G30 · Kuala Lumpur
+
+The [source notes](blender/studies/SEPANG.md) include the [reference times](blender/studies/output/Sepang/reference.csv) for 211 filmed positions. The [review](blender/studies/reviews/Sepang/index.html) includes six onboard pairs and six fixed views. Watch the [standing start](blender/studies/reviews/Sepang/start.mp4) and [Verstappen onboard](blender/studies/reviews/Sepang/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Sepang/geometry.json) | 5,497 road and 1,126 pit stations. Checked 32,832 barrier samples, 58,130 pavement samples, 4,132 hillstand contacts, 296 gallery supports and 5,765 plantings. |
+| [Godot](blender/studies/reviews/Sepang/review.json) | 12,234 High frames at 1280 × 720 and 72,988 wheel contacts. No image flags or failed contacts. |
+| Replay | The 2026 start film picks up after the safety car laps. Checked 16 grid places, five cars in the pits, one unusable track signal, pausing and seeking, and the dry return on Verstappen’s lap 55. |
+| Manual review | Compared Verstappen’s pole lap, race coverage, circuit photographs and the FIA drawings. Corrected the pit entrance and checked the grandstand roofs, slopes, final turn, spray and the dry return. |
+
+**Limits.** Roof profiles, stand seating, individual palms and banking transitions are estimates. The drying line and spray use a timed visual approximation specific to this race. They are not telemetry.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -233,7 +246,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G27 | Monza | [Complete](blender/studies/reviews/Monza/index.html) |
 | G28 | Madrid | [Complete](blender/studies/reviews/Madrid/index.html) |
 | G29 | Baku | [Complete](blender/studies/reviews/Baku/index.html) |
-| G30 | Kuala Lumpur | Rebuild tropical planting and grandstand roofs |
+| G30 | Kuala Lumpur | [Complete](blender/studies/reviews/Sepang/index.html) |
 | G31 | Singapore | Refine floodlighting and the dense skyline |
 | G32 | Austin | Rebuild the tower, amphitheatre and climb |
 | G33 | Mexico City | Rebuild the stadium section and city park |

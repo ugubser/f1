@@ -36,6 +36,7 @@ var catalog: Dictionary = JSON.parse_string(
 var faces: Array = []
 var night := false
 var prepared := ""
+var wet_surface: RefCounted
 var directory := "res://art/"
 const TEAMS := [
 	"16-55", "4-81", "44-63", "1-11", "14-18", "2-23", "10-31", "3-22", "24-77", "20-27"
@@ -116,6 +117,8 @@ func configure(path: PackedVector3Array, survey: Dictionary, id: int):
 
 
 func build_models(entries: Dictionary = {}, year := 2024):
+	if wet_surface:
+		wet_surface.emitters.clear()
 	for car in models.values():
 		car.free()
 	models.clear()
@@ -170,6 +173,8 @@ func build_models(entries: Dictionary = {}, year := 2024):
 			paint.set_shader_parameter("team_color", Color(entries[number].color))
 		car.material_override = paint
 		vehicle.attach(car)
+		if wet_surface:
+			wet_surface.attach(car, number)
 		projections[car] = vehicle.projections[car]
 		models[number] = car
 		add_child(car)
@@ -194,6 +199,8 @@ func activate_scene(year: int):
 
 
 func clear_field():
+	if wet_surface:
+		wet_surface.update({}, 0.)
 	for car in models.values():
 		car.visible = false
 	markers.clear()
@@ -390,6 +397,8 @@ func sample_field(at_ms: float):
 			stale[n] = sample.stale
 			samples[n] = sample
 	if native:
+		if wet_surface:
+			wet_surface.update(motion.state, at_ms)
 		update_models(samples)
 		screens.dirty = true
 	else:
@@ -414,6 +423,11 @@ func update_models(samples: Dictionary):
 		car.material_override.set_shader_parameter("compound", Color(rubber))
 		car.material_override.set_shader_parameter("stale", stale[n])
 		vehicle.present(car, road, Color(rubber), stale[n])
+		if wet_surface:
+			var speed := 0.
+			if not stale[n] and sample.segment_ms > 0.:
+				speed = 100. * sample.course.length() / (sample.segment_ms * road.fit.length())
+			wet_surface.present(n, speed, vehicle.curvature(road, projections[car].station))
 
 
 # Fixed trackside mounts and a pan/zoom on the displayed car. No lookahead.

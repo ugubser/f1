@@ -2482,3 +2482,12 @@ Regional relief derived from Mapzen Terrain Tiles on AWS.
 https://registry.opendata.aws/terrain-tiles/
 https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#baku
+
+Kuala Lumpur, Sepang International Circuit and surrounding hills
+Map data © OpenStreetMap contributors. Adapted database under ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Sepang.json.gz
+Regional relief derived from Mapzen Terrain Tiles on AWS.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#sepang

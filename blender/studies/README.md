@@ -32,6 +32,8 @@ The [Madrid study](MADRID.md) includes the exhibition halls and elevated walkway
 
 The [Baku study](BAKU.md) includes the castle climb, the Double Gates, Government House, the divided boulevard and the shore of the Caspian. See the [comparison viewer](reviews/Baku/index.html) and [248 reference positions](output/Baku/reference.csv).
 
+The [Kuala Lumpur study](SEPANG.md) includes the twin galleries, Bunga Raya roof, K1 and F stands, both paddocks and the oil palms on the spectator banks. See the [comparison viewer](reviews/Sepang/index.html) and [211 reference positions](output/Sepang/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -81,6 +83,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Zandvoort | 9582 | Oscar Piastri 36 | 4,213 |
 | Monza | 9590 | Max Verstappen 43 | 5,761 |
 | Madrid | 11369 | Yuki Tsunoda 54 | 5,342 |
+| Kuala Lumpur | 11731 | Verstappen 55 | 5,497 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.

@@ -312,3 +312,38 @@ test('opposing Suzuka decks do not trigger a pass when the plan coordinates coin
   d.session = {circuit_key: 46};
   assert.deepEqual([...(await estimatedLines(d, [])).values()], [[], []]);
 });
+
+test('a delayed standing start honours the original grid with empty boxes for pit starters', async () => {
+  // Sepang. A pit release, a safety-car lap and the actual launch are
+  // separated by minutes. The running order can change before lights out.
+  const d = race(...Array.from({length: 12}, (_, i) =>
+    samples(t => 1100 - 80 * i + Math.max(0, t - 240) * 100, 248)
+      .map(([t, x, y, z]) => [t, x, i === 1 || t < start + 210000 ? 144 : y, z])));
+  d.session = {circuit_key: 12};
+  d.geometry = {points: [[0, 0, 0], [1, 2100, 0]]};
+  d.events = [
+    {kind: 'control', time: start - 1500000, message: 'START ORDER: ORIGINAL GRID'},
+    {kind: 'control', time: start + 217000, message: 'STANDING START'},
+  ];
+  for (const n of d.points.keys()) {
+    d.positions.set(n, [
+      {date: new Date(start).toISOString(), position: n},
+      {date: new Date(start + 208000).toISOString(), position: 13 - n},
+    ]);
+  }
+  // The final car has no usable position until it is already moving.
+  d.points.set(12, d.points.get(12).map(([t, x, y, z]) =>
+    t <= start + 240000 ? [t, -7201, -8347, z] : [t, x, y, z]));
+  const original = structuredClone(d.points);
+  const plan = await estimatedLines(d, []);
+  const shifts = (s) => [...plan.values()].map(p => offsetAt(p, start + s * 1000));
+  assert.deepEqual(shifts(1), Array(12).fill(0));
+  assert.deepEqual(shifts(237), [2.75, 0, 2.75, -2.75, 2.75, -2.75, 2.75, -2.75, 2.75, -2.75, 2.75, 0]);
+  assert.equal(offsetAt(plan.get(3), start + 247000), 0);
+  assert.deepEqual(d.points, original);
+  const unidentified = await estimatedLines({...d, events: d.events.slice(1)}, []);
+  assert.equal(offsetAt(unidentified.get(1), start + 237000), 0);
+  d.positions.get(4)[0].position = 5;
+  const duplicate = await estimatedLines(d, []);
+  assert.equal(offsetAt(duplicate.get(1), start + 237000), 0);
+});

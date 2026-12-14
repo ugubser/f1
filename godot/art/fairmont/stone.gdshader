@@ -1,5 +1,6 @@
 shader_type spatial;
 uniform bool tunnel = true;
+uniform float damp : hint_range(0., 1.) = 0.;
 uniform vec3 asphalt_gain = vec3(1.0);
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
@@ -44,6 +45,13 @@ void fragment() {
 		ALBEDO = asphalt_gain * (stone * 0.45 + mottling * 0.16 + tint * 0.35) * (1.0 - 0.23 * wear);
 		ROUGHNESS = clamp(texture(asphalt_rough, uv).r * 0.65 + 0.3 - wear * 0.17, 0.46, 0.98);
 		bump = (texture(asphalt_normal, uv).rg * 2.0 - 1.0) * vec2(-0.46, 0.46);
+		if (damp > 0.0) {
+			// A broken water film dries faster on the tyre paths.
+			float film = damp * (0.78 + 0.22 * texture(asphalt_rough, uv * 0.112).r - 0.31 * wear);
+			ALBEDO *= 1.0 - film * 0.51;
+			ROUGHNESS = mix(ROUGHNESS, 0.155 + 0.14 * mottling.r, film);
+			bump *= 1.0 - film * 0.84;
+		}
 	} else if (COLOR.a < 0.3) {
 		ALBEDO = tint * (0.31 + texture(plaster, uv).rgb * 0.92);
 		ROUGHNESS = 0.42 + texture(plaster_rough, uv).r * 0.55;

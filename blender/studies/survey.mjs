@@ -21,6 +21,14 @@ const madrid = [
   [16, -270, -870], [17, -208, -892], [18, -70, -700], [19, 124, -669],
   [20, 205, -347], ['20A', 246, -364], [21, 349, -368], [22, 398, -75],
 ];
+// 2026 Bahrain Grand Prix in Malaysia. The provider also has no corner
+// file here. Read the numbers from the Sepang plan, including both T7/T8.
+const sepang = [
+  [1, -335, -24], [2, -246, -32], [3, -242, -330], [4, 199, -507],
+  [5, 366, -192], [6, 545, -272], [7, 819, -13], [8, 783, 71],
+  [9, 300, 150], [10, 395, 236], [11, 340, 427], [12, 64, 252],
+  [13, -100, 302], [14, -225, 204], [15, 651, -39],
+];
 const studies = [
   ['Singapore', 61, '9606', 3, 60],
   ['LasVegas', 152, '9644', 4, 50],
@@ -45,6 +53,7 @@ const studies = [
   ['Zandvoort', 55, '9582', 81, 36, {qualifying: '9578', car: 4, lap: 13, videoStart: 5.82}],
   ['Monza', 39, '9590', 1, 43, {qualifying: '9586', car: 4, lap: 11, videoStart: 5.22}],
   ['Madrid', 153, '11369', 22, 54, {qualifying: '11365', car: 1, lap: 18, videoStart: 2.16, year: 2026, markers: madrid}],
+  ['Sepang', 12, '11731', 3, 55, {qualifying: '11730', car: 3, lap: 11, videoStart: 2.1, year: 2026, markers: sepang}],
 ];
 const requested = process.argv[2];
 if (requested && !studies.some(([name]) => name === requested)) throw new Error('Unknown study ' + requested);

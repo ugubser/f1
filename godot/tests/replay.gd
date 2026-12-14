@@ -397,20 +397,25 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
 			race.native and race.circuit == key and motion.state.session.key == key,
 			"Wrong venue %d" % key
 		)
-		var grid := 22 if key == 11369 else (19 if key == 9488 else 20)
+		var grid := 22 if key in [11369, 11731] else (19 if key == 9488 else 20)
+		var visible := grid - 1 if key == 11731 else grid
 		check(
-			race.shown == grid and motion.cars.size() == grid,
+			race.shown == visible and motion.cars.size() == grid,
 			"Incomplete grid %d (%d cars)" % [key, race.shown]
 		)
 		for number in race.models:
 			var model = race.models[number]
+			if key == 11731 and number == 30:
+				# Lawson has an off-site position while the other cars queue in the pits.
+				check(not model.visible, "Sepang has no opening location for Lawson")
+				continue
 			check(model.visible, "Missing driver %d at %d" % [number, key])
 			var opening: int = race.projections[model].station
 			var finish: int = race.road.main_size
@@ -424,6 +429,8 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 11731:
+				check(opening >= finish, "Sepang should open in the pits")
 			elif key == 11369:
 				if number == 87:
 					check(opening >= finish, "Bearman moved from the Madrid pit lane")
@@ -526,7 +533,44 @@ func run():
 					check(absf(absf(offset) - 2.75) < .02, "Missing standing restart grid")
 					sides[0 if offset < 0 else 1] += 1
 			check(sides == [9, 9], "Wrong restart lanes")
-		var driver: int = {9598: 50, 9606: 43, 11369: 22}.get(key, 4)
+		if key == 11731:
+			await api.command({"action": "seek", "time": motion.state.playback.start + 388000})
+			await wait_for_state()
+			for n in race.models:
+				var car = race.models[n]
+				if n == 30:
+					check(not car.visible, "Fictitious Sepang grid position")
+					continue
+				var station: int = race.projections[car].station
+				if n in [5, 11, 18, 27, 81]:
+					check(station >= race.road.main_size, "Sepang pit starter on grid")
+				else:
+					var offset: float = motion.sample(n, race.time).lateral
+					var right_lane: bool = n in [3, 12, 1, 63, 10, 55, 31, 77, 43]
+					check(absf(offset - (2.75 if right_lane else -2.75)) < .02, "Wrong Sepang grid side")
+			await api.command({"action": "seek", "time": motion.state.playback.start + 395000})
+			await wait_for_state()
+			check(race.models[30].visible, "Lawson has not returned after the signal gap")
+			var wet = race.wet_surface
+			var mist = race.models[3].get_node("WheelSpray")
+			check(not mist.visible, "Sepang ignored motion preference")
+			check(wet.amount > .99, "Missing water on opening grid")
+			viewer.act("scenery")
+			check(mist.visible, "No spray on moving car")
+			var spray_time: float = mist.material_override.get_shader_parameter("seconds")
+			check(absf(spray_time - 395.) < .002, "Spray does not follow the replay clock")
+			await api.command({"action": "seek", "time": motion.state.playback.start + 1350000})
+			await wait_for_state()
+			check(not mist.visible and wet.amount == 0., "Wet effect did not clear")
+			await api.command({"action": "seek", "time": motion.state.playback.start + 395000})
+			await wait_for_state()
+			check(
+				mist.visible and mist.material_override.get_shader_parameter("seconds") == spray_time,
+				"Spray drifted on rewind"
+			)
+			viewer.act("scenery")
+			check(not mist.visible, "Spray remained enabled")
+		var driver: int = {9598: 50, 9606: 43, 11369: 22, 11731: 3}.get(key, 4)
 		viewer.act("driver/%d" % driver)
 		await wait_for_state()
 		await api.command({"action": "seek", "time": motion.state.playback.start + 60000})

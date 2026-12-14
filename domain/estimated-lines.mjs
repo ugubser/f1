@@ -147,15 +147,25 @@ function parked(rows, path, start, road) {
   return null;
 }
 
-// Some sessions begin at the red-flag pit release. A recorded restart
-// order plus an explicit instruction and a group launch are all required.
-// Work only on the optional historical presentation plan, in decimetres.
-function standingRestart({events, start, geometry, points}) {
-  const signal = events?.find((e) =>
-    e.kind === 'control' && e.message === 'STANDING START PROCEDURE' &&
-    e.time >= start && e.time < start + 180000
-  );
-  if (!signal || !geometry?.points?.length) return;
+// Red-flag restarts can supply a new order. In a delayed standing start
+// behind a safety car the order is the original grid, including any gaps
+// left by pit starters. Intermediate position updates describe the queue.
+function standingOrder({events, start, positions}, signal) {
+  if (signal.message === 'STANDING START') {
+    const instruction = events.findLast((e) =>
+      e.kind === 'control' && e.time <= signal.time && e.time >= start - 3600000 &&
+      (e.message?.startsWith('START ORDER:') || e.message?.startsWith('ORDER FOR RESTART:'))
+    );
+    if (instruction?.message !== 'START ORDER: ORIGINAL GRID') return;
+    const places = new Map();
+    for (const [n, updates] of positions) {
+      const place = updates.findLast((p) => Date.parse(p.date) <= start)?.position;
+      if (place == null) continue;
+      if (!Number.isInteger(place) || place < 1 || place > 22 || places.has(place)) return;
+      places.set(place, n);
+    }
+    return places;
+  }
   const prefix = 'ORDER FOR RESTART:';
   const order = events.findLast((e) =>
     e.kind === 'control' && e.time <= signal.time && e.message?.startsWith(prefix)
@@ -163,8 +173,23 @@ function standingRestart({events, start, geometry, points}) {
   if (!order || order.time < start - 3600000) return;
   const numbers = order.message.slice(prefix.length).split(',').map(Number);
   if (new Set(numbers).size !== numbers.length || numbers.some((n) => !Number.isInteger(n) || n < 1)) return;
+  return new Map(numbers.map((n, i) => [i + 1, n]));
+}
+
+// Require a recorded order and instruction, followed by a group launch.
+// Work only on the optional historical presentation plan, in decimetres.
+function standingRestart(dataset) {
+  const {events, start, geometry, points} = dataset;
+  const signal = events?.find((e) =>
+    e.kind === 'control' && e.time >= start &&
+    ((e.message === 'STANDING START PROCEDURE' && e.time < start + 180000) ||
+     (e.message === 'STANDING START' && e.time < start + 360000))
+  );
+  if (!signal || !geometry?.points?.length) return;
+  const order = standingOrder(dataset, signal);
+  if (!order) return;
   const out = [];
-  for (const [slot, n] of numbers.entries()) {
+  for (const [place, n] of order) {
     const rows = points.get(n);
     if (!rows) continue;
     let stop, first;
@@ -176,7 +201,8 @@ function standingRestart({events, start, geometry, points}) {
         first = k;
       }
       if (Math.hypot(x - stop[1], y - stop[2]) <= 12) continue;
-      if (t - stop[0] >= 4000 && distanceToPath(geometry.points, x, y) < TRACK_RADIUS) {
+      if (t - stop[0] >= 4000 && distanceToPath(geometry.points, x, y) < TRACK_RADIUS &&
+          distanceToPath(geometry.points, stop[1], stop[2]) < TRACK_RADIUS) {
         const j = upperBound(rows, t + 2000) - 1;
         const after = rows[j];
         if (after[0] - t > 1000 && Math.hypot(after[1] - x, after[2] - y) > 100 &&
@@ -192,7 +218,7 @@ function standingRestart({events, start, geometry, points}) {
             arrival--;
           }
           const align = Math.max(signal.time, rows[arrival][0] - RAMP);
-          out.push({n, place: slot + 1, align, t, x, y});
+          out.push({n, place, align, t, x, y});
         }
       }
       first = k;
@@ -213,7 +239,7 @@ export async function estimatedLines(dataset, pits) {
   // Use the event grid where known. At Spa pole is on the pit side,
   // inside La Source (see the Belgian GP pit drawings in SPA.md).
   // The lateral spacing is illustrative. A pit starter stays in lane.
-  const poleRight = [7, 9, 14, 22, 61, 65, 70, 144, 149, 152].includes(dataset.session?.circuit_key);
+  const poleRight = [7, 9, 12, 14, 22, 61, 65, 70, 144, 149, 152].includes(dataset.session?.circuit_key);
   const cars = [...points]
     .sort(([a], [b]) => a - b)
     .map(([n, rows]) => {

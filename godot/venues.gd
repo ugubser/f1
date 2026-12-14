@@ -17,6 +17,7 @@ const HUNGARORING := 9566
 const ZANDVOORT := 9582
 const MONZA := 9590
 const MADRID := 11369
+const SEPANG := 11731
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -348,6 +349,29 @@ const RACES := {
 			["M-11", Vector3(-688, 41, -933), Vector3(-617, 17, -815), 58.],
 			["La Monumental", Vector3(-706, 38, -1576), Vector3(-601, 15, -1626), 74.],
 			["IFEMA", Vector3(447, 62, -426), Vector3(267, 4, -306), 58.],
+		]
+	},
+	SEPANG:
+	{
+		"slug": "sepang",
+		"title": "SEPANG",
+		# Authored drying curve in replay seconds. Only applied to session 11731.
+		"wet_opening": Vector2(392., 1200.),
+		"cloud_cover": true,
+		"year": 2026,
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(230, -50),
+		"park_sun": Vector3(253, -551, -200),
+		"asphalt": Vector3(.301, .294, .285),
+		"radii": [215., 232., 265., 239., 245., 1200.],
+		"details":
+		[
+			["Paddock Club", Vector3(231, 31, -24), Vector3(110, 20, -33), 66.],
+			["Genting", Vector3(263, 62, -152), Vector3(367, 16, -218), 67.],
+			["F", Vector3(747, 37, -33), Vector3(824, 29, -84), 80.],
+			["Penang", Vector3(397, 28, 93), Vector3(532, 24, 26), 63.],
 		]
 	},
 }

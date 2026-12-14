@@ -4,6 +4,7 @@ const MOTION = preload("res://art/scenery.gdshader")
 const WATER = preload("res://art/water.gdshader")
 const TYPES := ["Foliage", "Flags", "Yachts", "Fans", "Sea"]
 var attraction: RefCounted
+var wet_surface: RefCounted
 var enabled := true
 var seconds := -1.0
 var ambient := 0.0
@@ -55,6 +56,8 @@ func setup(city: Node3D, animate: bool, lake := false):
 
 func set_enabled(value: bool):
 	enabled = value
+	if wet_surface:
+		wet_surface.set_enabled(value)
 	for leaf in leaves + guests:
 		leaf.set_shader_parameter("moving", value)
 	for item in batches:

@@ -43,6 +43,9 @@ func run():
 	for label in ["Madring", "Madrid"]:
 		check(calendar.tour_id(["--tour", label]) == 11369, "Wrong Madrid tour")
 	check(calendar.tour_year([], 11369) == 2026, "Madrid tour season")
+	for label in ["Kuala Lumpur", "Sepang"]:
+		check(calendar.tour_id(["--tour", label]) == 11731, "Wrong Sepang tour")
+	check(calendar.tour_year([], 11731) == 2026, "Sepang tour season")
 	check(calendar.tour_id(["--tour", "Monza"]) == 9590, "Wrong Italian circuit")
 	check(calendar.tour_id(["--tour", "Zandvoort"]) == 9582, "Wrong Dutch circuit")
 	check(calendar.tour_id([]) == viewer.Venues.MONACO, "Wrong default tour")

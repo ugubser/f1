@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sepang International Circuit · 2026 Kuala Lumpur review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Sepang",
+  "session": 11731,
+  "versions": ["0.24.0", "0.25.0"],
+  "stations": [
+    [2700, 5414, "Kuala Lumpur", "Pit straight and double gallery", "Kuala Lumpur"],
+    [300, 584, "Pangkor Laut", "K1 stand at the downhill hairpins", "Pangkor Laut"],
+    [950, 1899, "Genting", "Palms and the first left sweep", "Genting"],
+    [1200, 2384, "KLIA", "White canopies over the F stand", "KLIA"],
+    [2475, 4936, "Bunga Raya", "Umbrella at the end of the two straights", "Bunga Raya"],
+    [2175, 4369, "Penang", "Facing decks on the back straight", "Sepang"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Sepang International Circuit <small>Kuala Lumpur · 2026</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Standing start <time>0:36</time></a>
+      <a href="lap.mp4">Verstappen · Lap 55 <time>1:38</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Palms and the first left sweep">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Sepang/Sepang.blend">Blender scene</a>
+      <a href="../../output/Sepang/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../SEPANG.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

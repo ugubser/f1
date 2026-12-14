@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	11731: 15,
 	9598: 20,
 	11369: 24,
 	9590: 11,
@@ -49,7 +50,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -135,6 +136,31 @@ func run():
 				for side in [-4.6, 4.6]:
 					var pose: Transform3D = road.at_station(k, side)
 					check(pose.basis.is_conformal() and pose.basis.determinant() > .999, "Baku chassis")
+		check((race.wet_surface != null) == (key == 11731), "Water leaked into another venue")
+		if key == 11731:
+			var surface = race.wet_surface
+			var state := {"source": "history", "session": {"key": 11731}, "playback": {"start": 500}}
+			check(surface.amount == 0., "Wet material in offline tour")
+			surface.update(state, 396000.)
+			check(surface.amount > .99, "No damp opening")
+			surface.update(state, 760000.)
+			check(surface.amount > .35 and surface.amount < .65, "Wrong drying phase")
+			state.session.key = 11730
+			surface.update(state, 396000.)
+			check(surface.amount == 0., "Wet race condition leaked into qualifying")
+			state.session.key = 11731
+			state.source = "live"
+			surface.update(state, 396000.)
+			check(surface.amount == 0., "Wet replay condition leaked into live")
+			check(road.main_size == 5497 and road.line.size() == 6623, "Incomplete Sepang survey")
+			check(road.line[5497].distance_to(road.line[4996]) < .08, "Penang pit entry")
+			check(road.line[-1].distance_to(road.line[549]) < .08, "Pangkor Laut pit exit")
+			var inside: Transform3D = road.at_station(5105, -4.6)
+			var outside: Transform3D = road.at_station(5105, 4.6)
+			check(absf(inside.origin.y - outside.origin.y - .368) < .002, "Sepang reverse camber")
+			check(outside.basis.is_conformal() and outside.basis.determinant() > .999, "T15 chassis")
+			check(road.estimated_shift(6107, 4.6) > 4.59, "Missing Sepang garage offset")
+			check(road.estimated_shift(6507, 4.6) == 0., "Parking offset at Sepang exit")
 		if key == 11369:
 			check(road.main_size == 5342 and road.line.size() == 6269, "Incomplete Madrid survey")
 			check(road.line[5342].distance_to(road.line[5107]) < .08, "IFEMA pit entry")
@@ -227,9 +253,9 @@ func run():
 		for marker in viewer.landmarks:
 			viewer.seek(marker[0])
 			await capture(name + "-lap%d" % marker[0])
-		var recent: bool = key == 11369
+		var recent: bool = key in [11369, 11731]
 		if recent:
-			race.build_models(madrid_field(), 2026)
+			race.build_models(field_2026(key), 2026)
 		else:
 			race.build_models()
 		var expected := 22 if recent else (19 if key == 9488 else 20)
@@ -257,10 +283,15 @@ func run():
 			if absf(hit - .5) >= .09:
 				check(false, "%s road contact lost at %d, depth %.3f" % [name, i, hit])
 				break
+		# Without a screenshot directory the capture calls return immediately.
+		# Submit the frame so the renderer can retire the previous circuit
+		# before importing the next one, as it does during normal playback.
+		await process_frame
 		print(name, " checked ", road.line.size(), " m")
 	for year in [2025, 2023, 2026]:
 		viewer.load_city(9566, {}, year)
 		check_rebuild("modern" if year >= 2025 else "classic")
+		await process_frame
 	viewer.load_city(9523)
 	check(viewer.architecture.is_empty(), "Retained rebuilt scenery")
 	check(
@@ -270,9 +301,8 @@ func run():
 	quit(1 if failures else 0)
 
 
-# No 2024 entries exist at this circuit. Use the actual teams for this race
-# including Lawson in the Red Bull and Tsunoda in the Racing Bulls car.
-func madrid_field() -> Dictionary:
+# No 2024 entries for these circuits. Recreate the rosters at each round.
+func field_2026(key: int) -> Dictionary:
 	var entries := {}
 	var teams := {
 		"McLaren": [1, 81], "Red Bull Racing": [3, 30], "Audi": [5, 27],
@@ -280,6 +310,9 @@ func madrid_field() -> Dictionary:
 		"Aston Martin": [14, 18], "Ferrari": [16, 44], "Racing Bulls": [22, 41],
 		"Williams": [23, 55], "Haas F1 Team": [31, 87],
 	}
+	if key == 11731:
+		teams["Red Bull Racing"] = [3, 6]
+		teams["Racing Bulls"] = [30, 41]
 	for name in teams:
 		for n in teams[name]:
 			entries[n] = {"teamName": name, "color": "#777777"}

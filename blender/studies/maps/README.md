@@ -195,3 +195,14 @@ python3 blender/studies/maps/ridges.py Madrid -170 -802
 python3 blender/studies/maps/region.py Baku azerbaijan-latest.osm.pbf
 python3 blender/studies/maps/ridges.py Baku -810 388
 ```
+
+## Sepang
+
+[Sepang.json.gz](Sepang.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [downloadable subset](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Sepang.json.gz) covers the circuit, stands, service lanes, gravel, local roads and planting. The [Geofabrik Malaysia, Singapore and Brunei extract](https://download.geofabrik.de/asia/malaysia-singapore-brunei.html) used here has timestamp 2026-12-13 21:20:59 UTC and SHA-256 `ba653d02e6346b450057552ee3b3de6c27dad1bcb8db4aed27ef2d62a27af477`. Local origin is 101.735641° E, 2.760529° N. The main route spans 20 mapped ways. The pit approach follows the north loop.
+
+[Sepang-relief.json.gz](Sepang-relief.json.gz) uses twelve [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 800–802 and rows 502–505. See [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The recorded lap, pit levels and spectator terraces override the coarse regional relief at the circuit.
+
+```bash
+python3 blender/studies/maps/region.py Sepang malaysia-singapore-brunei-latest.osm.pbf
+python3 blender/studies/maps/ridges.py Sepang 230 -50
+```

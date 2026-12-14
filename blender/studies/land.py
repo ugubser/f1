@@ -42,7 +42,11 @@ def prepare(source):
     # Each new survey keeps its terrain, pit route and local map layers
     # together. All use the same triangulation and station schedule.
     district = None
-    if key == "Baku":
+    if key == "Sepang":
+        from sepang_survey import Sepang
+
+        district = Sepang(line, data["pit"], data["terrain"], extra)
+    elif key == "Baku":
         from baku_survey import Baku
 
         district = Baku(line, data["pit"], data["terrain"], extra)
@@ -303,6 +307,10 @@ def prepare(source):
             h = dunes.terrain(points, h)
         if district:
             h = district.terrain(points, d, i)
+            if key == "Sepang" and smoothing:
+                from relief import blend_benches
+
+                blend_benches(points, d, h, lambda grid: terrain(grid, smoothing=False)[0])
         if district or key in ("Silverstone", "Spa", "Hungaroring", "Zandvoort"):
             # Cut the lane after bank smoothing so the higher track at
             # Abbey or La Source cannot lift the ground through pit exit.
@@ -382,6 +390,8 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
+    if key == "Sepang":
+        district.cut_terraces(xy, h)
     if extra and not ponds:
         bank = coast.boundary
         if "waters" in extra:

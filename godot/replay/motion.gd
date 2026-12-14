@@ -211,6 +211,7 @@ func sample(number: int, t: float, now := Time.get_ticks_msec()) -> Dictionary:
 	return {
 		"xy": Vector2(lerpf(a[1], b[1], f), lerpf(a[2], b[2], f)),
 		"course": course,
+		"segment_ms": b[0] - a[0] if blend else 0.,
 		"lateral": lerpf(a[4], b[4], f),
 		"stale":
 		(

@@ -20,6 +20,7 @@ const cities = [
   ['Zandvoort', 'Main straight', 'Tarzan', 'Hugenholtz', 'Dunes', 'Arena', 'North Sea'],
   ['Monza', 'Rettifilo', 'Prima Variante', 'Lesmo', 'Serraglio', 'Parabolica', 'Parco di Monza'],
   ['Madrid', 'Recta de meta', 'La Bandera', 'Las Cárcavas', 'La Monumental', 'IFEMA', 'Madring'],
+  ['Sepang', 'Kuala Lumpur', 'Pangkor Laut', 'Genting', 'KLIA', 'Bunga Raya', 'Sepang'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

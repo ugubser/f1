@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Sepang: [12, 'BAHRAIN IN MALAYSIA', '#BahrainGP', 'SEPANG'],
   Baku: [144, 'AZERBAIJAN', '#AzerbaijanGP', 'BAKU'],
   Madrid: [153, 'SPANISH', '#SpanishGP', 'MADRING'],
   Monza: [39, 'ITALIAN', '#ItalianGP', 'MONZA'],
@@ -24,6 +25,8 @@ const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
 const baku = study === 'Baku';
 const madrid = study === 'Madrid';
+const sepang = study === 'Sepang';
+const season26 = madrid || sepang;
 const italy = study === 'Monza';
 const dutch = study === 'Zandvoort';
 const hungary = study === 'Hungaroring';
@@ -40,9 +43,9 @@ const title = canada ? 'MONTRÉAL' : study.toUpperCase();
 import {createRequire} from 'node:module';
 import {writeFileSync} from 'node:fs';
 const {createCanvas} = createRequire(import.meta.url)('@napi-rs/canvas');
-// Eleven garages and both IFEMA facades need more slots. Keep both
+// The 2026 eleven-team garages and event graphics need more slots. Keep both
 // dimensions under 4096 and preserve earlier studies' UV coordinates.
-const [columns, rows] = madrid ? [3, 13] : [2, 16];
+const [columns, rows] = season26 ? [3, 13] : [2, 16];
 const surface = createCanvas(1024 * columns, 256 * rows);
 const c = surface.getContext('2d');
 const slots = {};
@@ -135,7 +138,22 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (baku) {
+if (sepang) {
+  tile('city', '#008c80');
+  text('S E P A N G', 512, 94, 145, 768, snow, sans, 'italic bold');
+  text('INTERNATIONAL  CIRCUIT', 512, 192, 55, 772, snow);
+  tile('gulf', '#14202b');
+  text('GULF AIR', 510, 116, 183, 754, '#f7f4ed', serif, 'normal');
+  tile('gp', '#151324');
+  text('BAHRAIN GRAND PRIX', 512, 84, 103, 857, snow, sans, 'italic bold');
+  text('IN MALAYSIA', 512, 180, 89, 655, snow, sans, 'italic bold');
+  tile('fashion', '#231c35');
+  text('LOUIS VUITTON', 512, 123, 139, 858, '#ffdec1');
+  tile('computer', '#e20017');
+  text('Lenovo', 512, 125, 194, 715, snow);
+  tile('petronas', '#009b91');
+  text('PETRONAS', 504, 120, 147, 807, snow);
+} else if (baku) {
   tile('city', '#232055');
   for (const [i, color] of ['#2cbbd9', '#e82e56', '#30a676'].entries()) {
     c.strokeStyle = color;
@@ -280,7 +298,7 @@ if (baku) {
   );
   text('MELBOURNE', 591, 127, 133, 671, snow);
 }
-if (monaco || madrid) {
+if (monaco || season26) {
   tile('watch', '#141519');
   polygon([[75, 32], [266, 32], [263, 151], [170, 224], [77, 151]], snow);
   polygon([[83, 41], [258, 41], [257, 104], [84, 104]], '#147045');
@@ -344,7 +362,7 @@ if (britain) {
     rect(279, y, 466, 115, color);
     text(word, 512, y + 55, 137, 445, snow);
   }
-} else if (!madrid) {
+} else if (!season26) {
   tile('cloud', '#10276c');
   for (const [x, y, r] of [
     [370, 142, 75],
@@ -384,7 +402,7 @@ if (monaco) {
     c.restore();
   }
   text('UBS', 587, 116, 200, 460, '#c8001a', serif, 'normal');
-} else if (canada || spain || italy || madrid) {
+} else if (canada || spain || italy || season26) {
   tile('consulting', '#181a21');
   text('Globant', 447, 119, 173, 620, snow);
   polygon([[786, 74], [924, 74], [924, 201], [868, 201], [868, 130], [786, 130]], '#bce630');
@@ -512,7 +530,7 @@ if (!italy) {
   text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
   for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
 }
-if (dutch || italy || madrid) {
+if (dutch || italy || season26) {
   tile('sales', '#08316a');
   for (const [x, y, r] of [[244, 120, 67], [317, 94, 69], [354, 134, 62], [293, 147, 64]]) {
     disk(x, y, r, '#1396dd');
@@ -557,8 +575,8 @@ for (const [name, metres, width] of [
   ['hundred', '100', 692],
   ['distance', '150', 693],
 ]) {
-  tile(name, japan || spain || austria || britain || dutch || italy ? snow : '#17181a');
-  text(metres, 512, 116, 245, width, japan || spain || austria || britain || dutch || italy ? '#17181a' : snow);
+  tile(name, japan || spain || austria || britain || dutch || italy || sepang ? snow : '#17181a');
+  text(metres, 512, 116, 245, width, japan || spain || austria || britain || dutch || italy || sepang ? '#17181a' : snow);
 }
 tile('zone', '#ffffff');
 text('DRS', 512, 119, 219, 801, '#14171a');
@@ -589,7 +607,7 @@ if (italy) {
 }
 tile('circuit', '#111722');
 text(title, 512, 84, 86, 760, snow);
-text(madrid ? '2 0 2 6' : '2 0 2 4', 512, 181, 75, 386, '#40eab9');
+text(season26 ? '2 0 2 6' : '2 0 2 4', 512, 181, 75, 386, '#40eab9');
 if (italy) {
   rect(0, 0, 1024, 256, '#00783a');
   text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
@@ -730,10 +748,10 @@ c.stroke();
 text(title, 512, 126, 126, 852, snow, sans, 'italic bold');
 text([...event].join(' ') + '   G R A N D   P R I X', 512, 549, 38, 815, snow);
 c.restore();
-for (let i = 0; i < (madrid ? 11 : 10); i++) {
+for (let i = 0; i < (season26 ? 11 : 10); i++) {
   // Some pit buildings serve more than one season. Identify teams
   // without putting last year's drivers over replacement garage doors.
-  const names = madrid ? [
+  const names = season26 ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'AUDI', 'HAAS', 'CADILLAC',
   ] : hungary || italy || baku ? [
@@ -761,7 +779,7 @@ for (let i = 0; i < (madrid ? 11 : 10); i++) {
     '#2195ff',
     '#2f75ef',
     '#667bff',
-    madrid ? '#dd1c36' : '#4cdc48',
+    season26 ? '#dd1c36' : '#4cdc48',
     '#ede8df',
     '#b9bcb6',
   ][i];

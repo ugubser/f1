@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Sepang": ((101.735641, 2.760529), (-2360, -2180, 2600, 2060), (-1120, -1000, 1280, 1010)),
     "Baku": ((49.853247, 40.372688), (-3350, -1800, 2450, 2480), (-2240, -640, 590, 1380)),
     "Madrid": ((-3.616887, 40.465178), (-2850, -3490, 2460, 1840), (-1200, -2230, 864, 418)),
     "Monza": ((9.281223, 45.618975), (-1650, -2540, 2640, 2350), (-452, -1700, 1680, 1340)),
@@ -187,6 +188,25 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if near and origin == SITES["Sepang"][0]:
+            if t.get("barrier") in ("wall", "guard_rail"):
+                features.setdefault("barriers", []).append(pts)
+            if t.get("barrier") == "fence":
+                features.setdefault("fences", []).append(pts)
+            if natural == "shingle" and len(pts) > 3 and pts[0] == pts[-1]:
+                features.setdefault("traps", []).append(pts)
+            if street == "raceway":
+                if way.id in (23410526, 144359483):
+                    features.setdefault("pits", []).append(pts)
+                elif way.id in (107364033, 107364093, 144359482):
+                    features.setdefault("links", []).append(pts)
+                elif way.id in (107364047, 144520888):
+                    features.setdefault("karting", []).append(pts)
+                elif way.id == 1330126000:
+                    features["handling"] = pts
+                elif way.id in (23410503, 144359489) or 1561055754 <= way.id <= 1561055771:
+                    features.setdefault("circuit", []).append(pts)
+                continue
         if origin == SITES["Baku"][0] and way.id in (25359784, 164613152, 186930646, 220425433):
             features.setdefault("piers", []).append([way.id, pts])
             continue

@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Kuala Lumpur in 0.25.0
+
+[Sepang International Circuit](../blender/studies/SEPANG.md) includes the twin galleries, Bunga Raya roof, K1 and F stands, both paddocks and the oil palms on the spectator banks. The Sepang race opens behind the safety car. The animated tyre spray follows the replay clock. The wet surface fades over an estimated interval. The [viewer](../blender/studies/reviews/Sepang/index.html) shows the standing start and Verstappen on lap 55.
+
 ## Baku in 0.24.0
 
 [Baku City Circuit](../blender/studies/BAKU.md) includes the castle climb, the Double Gates, Government House, the divided boulevard and the shore of the Caspian. The [viewer](../blender/studies/reviews/Baku/index.html) shows the race start and Norris on lap 42.

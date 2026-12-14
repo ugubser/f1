@@ -117,6 +117,15 @@ def landscape(walls=None):
         apron=s.mat("Skid pad", "acaeaf"),
         paint=s.white,
     )
+    if s.key == "Sepang":
+        materials.update(
+            apron=s.mat("Garages · warm grey", "7b7872", grain=4),
+            kart=s.mat("Kart circuit", "555451", grain=3),
+            concrete=s.mat("Main mall · paving", "c9c2ab", grain=4),
+            forest=s.mat("Turf · plantations", "445722"),
+        )
+        for surface, shade in ((turf, "63792d"), (meadow, "53692c"), (distant, "4f6128")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Baku":
         materials.update(
             granite=s.mat("Caspian promenade", "cebda1", grain=3),

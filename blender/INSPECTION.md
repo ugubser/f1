@@ -206,6 +206,18 @@ node godot/tools/record.mjs 9598 "$work/baku-start" --shotlist blender/studies/r
 node godot/tools/record.mjs 9598 "$work/baku-lap" --driver 4 --lap 42 --fps 30 --size 1280x720
 ```
 
+## Rebuild Kuala Lumpur
+
+Use the [Kuala Lumpur survey notes](studies/SEPANG.md) and the [map subset](studies/maps/README.md#sepang). Check the fall through Turns 2 and 3, the opposing fences at Turn 9, the reverse camber into Turn 15 and both pit forks. The 2026 standing start is 391 seconds into the full replay. Compare the wet opening and lap 55.
+
+```bash
+node blender/studies/boards.mjs Sepang
+python3 blender/produce.py Sepang "$work/sepang" --build --stills
+python3 blender/produce.py Sepang "$work/sepang-check" --capture
+node godot/tools/record.mjs 11731 "$work/sepang-start" --shotlist blender/studies/reviews/Sepang/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 11731 "$work/sepang-lap" --driver 3 --lap 55 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.
