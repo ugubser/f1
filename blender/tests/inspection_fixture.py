@@ -95,6 +95,20 @@ def check_pavement(scene):
     island["skirt_material"] = 0
     assert not detections(scene, [island, ground])
 
+    # The centre of this long runoff panel is clear. Only the near-end
+    # sample at y = -4 can see a small raised patch in the terrain.
+    strip = [(x, y * 2.5, z) for x, y, z in floor(8)]
+    bump = [(x, -4 + y / 5, 0.2) for x, y, _ in floor(8)]
+    bank = sheet("Uneven verge", [strip, bump])
+    bank["support_layer"] = "terrain"
+    for i in range(2):
+        panel = sheet("Long runoff", [strip[i:] + strip[:i]])
+        panel["exposed_surface"] = True
+        panel.location.z = 0.1
+        assert len(detections(scene, [panel, bank])["pavement exposure"]) == 1
+        panel.location.z = 0.25
+        assert not detections(scene, [panel, bank])
+
 
 def check_verges(scene):
     tree = sheet("Shrub", [floor(0)])

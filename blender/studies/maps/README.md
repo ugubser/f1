@@ -129,3 +129,25 @@ The [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circui
 python3 blender/studies/maps/region.py Hungaroring hungary-latest.osm.pbf
 python3 blender/studies/maps/ridges.py Hungaroring 266 -306
 ```
+
+## Zandvoort
+
+[Zandvoort.json.gz](Zandvoort.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [Geofabrik North Holland extract](https://download.geofabrik.de/europe/netherlands/noord-holland-latest.osm.pbf) has SHA-256 `d44fef073db8fbc5a0be8d64218f3427675b3e5a7aba46c4b8951a31bf388eed`. The latest local object revision is 12 December 2026.
+
+The [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/nl-1948.geojson) sets the origin at 4.540491° E, 52.388408° N. The subset includes 1,078 buildings, 1,527 road segments, 55 water features, 406 land polygons, three circuit links, 56 pit points, 56 scrub and 14 sand polygons, 32 barriers, 53 fences, eight gravel beds and the beach outline.
+
+[Zandvoort-height.npz](Zandvoort-height.npz) uses the [Actueel Hoogtebestand Nederland](https://www.rijkswaterstaat.nl/zakelijk/open-data/actueel-hoogtebestand-nederland) via [PDOK WCS](https://service.pdok.nl/rws/ahn/wcs/v1_0?service=WCS&version=2.0.1&request=GetCapabilities) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). [ahn.py](ahn.py) fills holes, smooths and resamples two half-metre tiles in RD New (EPSG 28992) to a local one-metre ground height grid in centimetres NAP. Relative canopy heights use a three-metre grid in decimetres.
+
+| WCS subset | SHA-256 |
+| --- | --- |
+| [Ground](https://service.pdok.nl/rws/ahn/wcs/v1_0?service=WCS&version=2.0.1&request=GetCoverage&coverageId=dtm_05m&subset=x%2896550,98500%29&subset=y%28488300,490250%29&format=image/tiff) | `1f643c48de4d8970a08cdd4f8d55d3d8591742edfc39f775e89ed00cdfe22844` |
+| [Surface](https://service.pdok.nl/rws/ahn/wcs/v1_0?service=WCS&version=2.0.1&request=GetCoverage&coverageId=dsm_05m&subset=x%2896550,98500%29&subset=y%28488300,490250%29&format=image/tiff) | `04440440d91c3e16ef65b944723d0c0e2c3b9e9754f0d24b23a9b75a6c8cb128` |
+
+[Zandvoort-cover.npz](Zandvoort-cover.npz) is a two-metre classification of the [2024 aerial mosaic](https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&request=GetCapabilities) © [Beeldmateriaal Nederland / Het Waterschapshuis](https://www.beeldmateriaal.nl/dataroom), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reprojection, colour averaging and classification retain only sand, dry grass, darker vegetation and unmarked cells. All scene materials are authored separately.
+
+The reduced grids are enough for routine builds. To regenerate the classification, request JPEG tiles `orthoXY.jpg` at 2,400 × 2,400 pixels on the PDOK WMS 1.3.0 layer `2024_orthoHR`, EPSG 28992. Each covers a 400 m square starting at (97120 + 400X, 488640 + 400Y), with both indices running from 0 to 2 from the southwest. Raster reduction also needs rasterio, pyproj, Pillow, NumPy and SciPy.
+
+```bash
+python3 blender/studies/maps/region.py Zandvoort noord-holland-latest.osm.pbf
+python3 blender/studies/maps/ahn.py dtm.tif dsm.tif --ortho path/to/tiles
+```

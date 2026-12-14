@@ -5,10 +5,21 @@ import unittest
 import numpy as np
 import shapely as shp
 
-from studies.margins import cross_sections, fairing, follow_wall, hits
+from studies.margins import bent_gravel, cross_sections, fairing, follow_wall, hits
 
 
 class MarginTests(unittest.TestCase):
+    def test_gravel_uses_the_corrected_fence_in_a_tight_chicane(self):
+        a, b, c = np.array([[0.0, 0.0], [10.0, 0.0], [10.0, 8.0]])
+        near = shp.box(7, -2, 13, 2)
+        far = shp.box(9, 4, 12, 9)
+        # The last eight physical metres occupy 16 lateral units.
+        np.testing.assert_allclose(bent_gravel(a, b, c, 26, [far, near]), [7, 14])
+        np.testing.assert_allclose(bent_gravel(a, b, c, 26, [far]), [18, 26])
+        self.assertEqual(bent_gravel(a, b, c, 26, [shp.box(13, 0, 19, 8)]), (0, 0))
+        with self.assertRaises(ValueError):
+            bent_gravel(a, b, b, 26, [])
+
     def test_inside_wall_follows_a_separate_course_across_folded_normals(self):
         wall = np.array([[-1, 4], [0, 4], [2, 2], [1, 1], [0, 2], [2, 4], [3, 4]], dtype=float)
         self.assertFalse(shp.LineString(wall).is_simple)

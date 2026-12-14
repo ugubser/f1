@@ -165,13 +165,7 @@ func run():
 
 
 func place(i: int, lateral := 0.):
-	var p: Vector3 = race.road.line[i]
-	var f: Vector3 = race.road.tangent(i)
-	var side := f.cross(Vector3.UP).normalized()
-	lateral = race.road.estimated_shift(i, lateral)
-	car.transform = Transform3D(
-		Basis(f, side.cross(f), side), p + side * lateral + Vector3.UP * .032
-	)
+	car.transform = race.road.at_station(i, lateral)
 	var projection = race.projections[car]
 	projection.station = i
 	projection.neighbor = i

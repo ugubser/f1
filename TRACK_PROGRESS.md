@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G25 Hungaroring.** Open the [comparison viewer](blender/studies/reviews/Hungaroring/index.html), [race start](blender/studies/reviews/Hungaroring/start.mp4), [Russell onboard](blender/studies/reviews/Hungaroring/lap.mp4) or [Blender scene](blender/studies/output/Hungaroring/Hungaroring.blend). Use the [Mac launch instructions](godot/README.md#review-hungaroring-on-mac) with version **0.20.0** or later. The next circuit is Zandvoort.
+**Current review · G26 Zandvoort.** Open the [comparison viewer](blender/studies/reviews/Zandvoort/index.html), [race start](blender/studies/reviews/Zandvoort/start.mp4), [Piastri onboard](blender/studies/reviews/Zandvoort/lap.mp4) or [Blender scene](blender/studies/output/Zandvoort/Zandvoort.blend). Use the [Mac launch instructions](godot/README.md#review-zandvoort-on-mac) with version **0.21.0** or later. The next circuit is Monza.
 
 ## How each circuit advances
 
@@ -160,6 +160,19 @@ The [source notes](blender/studies/HUNGARORING.md) include the [reference times]
 
 **Limits.** Two versions of the pits share the 2024 road, seating bank and outer landscape. Team allocations and event boards represent the two reference weekends. Building dimensions, terrain, the pit fork and temporary arrangements are estimates.
 
+## G26 · Zandvoort
+
+The [source notes](blender/studies/ZANDVOORT.md) include the [reference times](blender/studies/output/Zandvoort/reference.csv) for 176 filmed positions. The [review](blender/studies/reviews/Zandvoort/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Zandvoort/start.mp4) and [Piastri onboard](blender/studies/reviews/Zandvoort/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Zandvoort/geometry.json) | 4,213 road and 723 pit stations. Checked 24,897 barrier points, 25,665 pavement samples, 19 spectator enclosures, 10,068 plantings, 804 parked tyre contacts and 98 caravan supports. |
+| [Godot](blender/studies/reviews/Zandvoort/review.json) | 9,241 High frames at 1280 × 720 and 54,968 wheel contacts. No image flags or failed contacts. |
+| Replay | Piastri’s lap 36 and lap 33 stop locate the road and pit lane. Tested all four race seasons, pole on the left and Magnussen starting in the pits in 2024. Checked the two lines through Hugenholtz and the opposite bank at the final turn. |
+| Manual review | Matched the 2024 pole film and race footage with two preparation flights. Checked the club at Tarzan, steep banking, paddock, stands, gravel, lakes and sea. Cut back the terrain under the long escape panels at the Arena. |
+
+**Limits.** The 2024 event setting is shared across seasons. The height survey constrains the slopes. Barriers, pit joins, temporary structures, crowds and the painted areas remain estimates.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -177,7 +190,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G23 | Silverstone | [Complete](blender/studies/reviews/Silverstone/index.html) |
 | G24 | Spa-Francorchamps | [Complete](blender/studies/reviews/Spa/index.html) |
 | G25 | Hungaroring | [Complete](blender/studies/reviews/Hungaroring/index.html) |
-| G26 | Zandvoort | Rebuild dunes, stands and banking |
+| G26 | Zandvoort | [Complete](blender/studies/reviews/Zandvoort/index.html) |
 | G27 | Monza | Rebuild the park, historic banking and trees |
 | G28 | Madrid | Rebuild the urban and exhibition precincts |
 | G29 | Baku | Refine the Old City and seafront |

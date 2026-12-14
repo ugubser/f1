@@ -486,7 +486,7 @@ func track(camera: Camera3D, car: MeshInstance3D, perspective: String, i: int):
 
 		"onboard":
 			camera.position = pos + forward * 0.88 + up * 1.12
-			camera.look_at(camera.position + forward * 20 - up * 1.65)
+			camera.look_at(camera.position + forward * 20 - up * 1.65, up)
 		"birdseye":
 			camera.position = pos + Vector3.UP * 39
 			camera.look_at(pos, Vector3.FORWARD)

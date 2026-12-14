@@ -18,7 +18,7 @@ up = Vector((0, 0, 1))
 shots = []
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "blender"))
 from rays import Rays
-from clearance import constrained
+from clearance import constrained, elevation_delta
 
 rays = Rays(scene, graph)
 
@@ -29,6 +29,7 @@ def clear(eye, point):
 
 def direct(path, offset, width):
     road = [Vector((x, -south, h - offset)) for x, h, south in path]
+
     # Use the same chassis tangent as Road.tangent and the geometry check.
     # The lap wraps through the timing line. The pit lane has two open ends.
     def sample(i):
@@ -36,10 +37,14 @@ def direct(path, offset, width):
 
     right = [(sample(i + 3) - sample(i - 3)).cross(up).normalized() for i in range(len(road))]
     divider = chart.get("divider") if offset else None
-    targets = [
-        [p + up * 0.64 + right[i] * constrained(divider, len(road), i, x) for x in (0, -width, width)]
-        for i, p in enumerate(road)
-    ]
+    banking = chart.get("banking")
+    base = 0 if offset else len(chart["path"])
+
+    def target(i, x):
+        r = constrained(divider, len(road), i, x)
+        return road[i] + up * (0.64 + elevation_delta(banking, base + i, r)) + right[i] * r
+
+    targets = [[target(i, x) for x in (0, -width, width)] for i in range(len(road))]
     start = 0
     while start < len(road):
         # Prefer a long incoming shot from just above a barrier, switching sides
@@ -52,7 +57,11 @@ def direct(path, offset, width):
                 break
             anchor = min(len(road) - 1, start + int((end - start) * 0.8))
             tunnel = venue == "monaco" and offset > 0 and 1440 <= anchor <= 1830
-            edge = {"vegas": 6.75, "singapore": 5.7, "miami": 6.45, "baku": 3.54, "melbourne": 5.75}.get(venue, 4.63) if offset else 1.91
+            edge = (
+                {"vegas": 6.75, "singapore": 5.7, "miami": 6.45, "baku": 3.54, "melbourne": 5.75}.get(venue, 4.63)
+                if offset
+                else 1.91
+            )
             for dx, height in [
                 (side * edge, 3.74),
                 (-side * edge, 4.04),
@@ -62,7 +71,9 @@ def direct(path, offset, width):
             ]:
                 if tunnel and height > 4.2:
                     continue
-                eye = road[anchor] + right[anchor] * dx + up * height
+                eye = (
+                    road[anchor] + right[anchor] * dx + up * (height + elevation_delta(banking, base + anchor, dx))
+                )
                 if not clear(eye, targets[anchor][0]):
                     continue
                 i = start

@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Zandvoort: [55, 'DUTCH', '#DutchGP', 'ZANDVOORT'],
   Hungaroring: [4, 'HUNGARIAN', '#HungarianGP', 'HUNGARORING'],
   Spa: [7, 'BELGIAN', '#BelgianGP', 'SPA-FRANCORCHAMPS'],
   Silverstone: [2, 'BRITISH', '#BritishGP', 'SILVERSTONE'],
@@ -18,6 +19,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const dutch = study === 'Zandvoort';
 const hungary = study === 'Hungaroring';
 const belgium = study === 'Spa';
 const britain = study === 'Silverstone';
@@ -122,7 +124,15 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (hungary) {
+if (dutch) {
+  tile('city', '#16181c');
+  for (let j = 0; j < 3; j++) {
+    const x = 63 + j * 65;
+    polygon([[x, 162], [x + 58, 74], [x + 102, 74], [x + 42, 162]], '#f77122');
+  }
+  text('CIRCUIT', 430, 72, 61, 262, snow, sans, 'italic bold');
+  text('ZANDVOORT', 606, 161, 121, 633, snow, sans, 'italic bold');
+} else if (hungary) {
   tile('city', '#f4f4f0');
   for (const [i, shade] of ['#cd1638', '#85858a', '#138244'].entries()) {
     const x = 95 + i * 53;
@@ -260,7 +270,7 @@ if (britain) {
   polygon([[61, 186], [125, 124], [144, 125], [171, 84], [224, 157], [269, 186]], snow);
   polygon([[181, 119], [209, 165], [189, 149]], '#055ccb');
   text('Paramount+', 622, 119, 169, 610, snow, serif, 'italic bold');
-} else if (japan || belgium || hungary) {
+} else if (japan || belgium || hungary || dutch) {
   tile('bridge', '#1c1619');
   text('P ZERO', 512, 119, 180, 560, yellow, sans, 'italic bold');
 } else if (china) {
@@ -287,11 +297,19 @@ if (britain) {
   text('salesforce', 516, 128, 91, 392, snow, sans, 'italic');
 }
 tile('zero', '#00783a');
-star(155, 121, 104, snow);
-star(155, 121, 94, red);
-text('Heineken', 497, 120, 161, 514, snow, serif);
-rect(784, 54, 168, 145, '#004786');
-text('0.0', 868, 126, 116, 146, snow);
+if (dutch) {
+  rect(651, 0, 373, 256, '#113b7d');
+  text('Heineken', 298, 122, 173, 533, snow, serif);
+  text('0.0', 869, 123, 154, 208, snow);
+  star(651, 125, 108, snow);
+  star(651, 125, 98, red);
+} else {
+  star(155, 121, 104, snow);
+  star(155, 121, 94, red);
+  text('Heineken', 497, 120, 161, 514, snow, serif);
+  rect(784, 54, 168, 145, '#004786');
+  text('0.0', 868, 126, 116, 146, snow);
+}
 if (monaco) {
   tile('bank', snow);
   for (const a of [0, -1.05, 1.05]) {
@@ -367,7 +385,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan || monaco || austria || britain || belgium || hungary) {
+if (japan || monaco || austria || britain || belgium || hungary || dutch) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -424,7 +442,13 @@ text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
 tile('depot', '#ffcf00');
 text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
 for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
-if (hungary) {
+if (dutch) {
+  tile('sales', '#08316a');
+  for (const [x, y, r] of [[244, 120, 67], [317, 94, 69], [354, 134, 62], [293, 147, 64]]) {
+    disk(x, y, r, '#1396dd');
+  }
+  text('salesforce', 610, 116, 142, 603, snow, sans, 'normal');
+} else if (hungary) {
   tile('mol', snow);
   polygon([[92, 209], [332, 52], [945, 52], [712, 209]], '#047a55');
   polygon([[177, 200], [396, 52], [945, 52], [818, 200]], '#db1231');
@@ -463,8 +487,8 @@ for (const [name, metres, width] of [
   ['hundred', '100', 692],
   ['distance', '150', 693],
 ]) {
-  tile(name, japan || spain || austria || britain ? snow : '#17181a');
-  text(metres, 512, 116, 245, width, japan || spain || austria || britain ? '#17181a' : snow);
+  tile(name, japan || spain || austria || britain || dutch ? snow : '#17181a');
+  text(metres, 512, 116, 245, width, japan || spain || austria || britain || dutch ? '#17181a' : snow);
 }
 tile('zone', '#ffffff');
 text('DRS', 512, 119, 219, 801, '#14171a');

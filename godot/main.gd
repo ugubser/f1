@@ -375,7 +375,13 @@ func seek(offset: float):
 	camera.near = 0.09
 	radius = 7
 	camera.position = point_at(distance)
-	camera.look_at(point_at(distance + 6))
+	var up := Vector3.UP
+	if not race.road.banking.is_empty():
+		var station := floori(distance)
+		var next := race.road.shift(station, 1)
+		var a := race.road.at_station(station).basis.y
+		up = a.slerp(race.road.at_station(next).basis.y, distance - station)
+	camera.look_at(point_at(distance + 6), up)
 	if entering:
 		apply_quality()
 	hud.queue_redraw()
@@ -472,6 +478,10 @@ func place_camera(point: Vector2, at_turn := false):
 		var eye: Vector3 = road.line[index] + across * (float(venue.get("width", 12.)) * .5 + 1.5)
 		var mounted: Dictionary = road.session_point(eye)
 		point = Vector2(mounted.x, mounted.y)
+		pos = eye
+	if index >= 0 and not race.road.banking.is_empty():
+		var side := race.road.tangent(index).cross(Vector3.UP).normalized()
+		height += race.road.elevation_delta(index, (pos - race.road.line[index]).dot(side))
 	var i: int = screens.active
 	var aim := placement == "aim"
 	var item := {

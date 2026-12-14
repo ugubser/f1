@@ -132,6 +132,12 @@ def bake():
     )
     pit = np.array(scene["pit_line"]).reshape(-1, 3).round(4).tolist()
     metadata = {"cameras": cams, "path": path, "landmarks": landmarks, "pit": pit}
+    if "banking" in scene:
+        # One slope and one quadratic coefficient per track or pit station.
+        bank = np.array(scene["banking"], dtype=float)
+        if len(bank) != 2 * (len(path) + len(pit)) or not np.isfinite(bank).all():
+            raise ValueError("Incomplete road banking")
+        metadata["banking"] = bank.round(6).tolist()
     if "passing_width" in scene:
         metadata["passing_width"] = scene["passing_width"]
     if "garage_side" in scene:
@@ -168,13 +174,7 @@ def bake():
             palette = []
             for mat in m.materials:
                 color = np.array(mat.diffuse_color[:3])
-                kind = (
-                    0.43
-                    if mat.name.startswith("Glazing")
-                    else 0.97
-                    if mat.name == "Sodium"
-                    else 0
-                )
+                kind = 0.43 if mat.name.startswith("Glazing") else 0.97 if mat.name == "Sodium" else 0
                 if night:
                     kind = night_finish(obj.name, mat.name)
                 palette.append([*np.maximum(0, color) ** (1 / 2.2), kind])
@@ -207,13 +207,7 @@ def bake():
                 motion = field(m.attributes["motion"].data, "vector", 2, "<f4")
                 assert len(motion) == len(pos) and np.isfinite(motion).all()
 
-            if (
-                water
-                or repeated
-                or obj.name.startswith("Wheel")
-                or kind == "Fans"
-                or obj.get("distant_crowd")
-            ):
+            if water or repeated or obj.name.startswith("Wheel") or kind == "Fans" or obj.get("distant_crowd"):
                 cells = np.zeros((len(points), 2), dtype=int)
             else:
                 span = 580 if obj.name in ("Distant city lights", "Distant districts") else 110
@@ -268,6 +262,11 @@ def bake():
                 rgba[detail, 3] = finishes[mid[detail]]
                 cells[detail, 0] += 2000
                 cells[finishes[mid] > 0.8, 0] += 2000
+            if "tint_material" in obj:
+                # Read the same continuous dune colours and normals as Cycles.
+                tint = field(m.color_attributes["LandTint"].data, "color", 4, "<f4")[:, :3]
+                tint = np.maximum(0, tint) ** (1 / 2.2)
+                up = field(m.vertices, "normal", 3, "<f4") @ axes.T
             # Drop tiny hidden components. Preserve road lines and lettering.
             keep = areas > (1e-6 if obj.type == "FONT" else 0.00015)
             if obj.type == "FONT":
@@ -286,6 +285,10 @@ def bake():
                 verts = index[ids][:, ::-1].flatten()
                 normal = normals[ids].repeat(3, 0)
                 color = rgba[ids].repeat(3, 0)
+                if "tint_material" in obj:
+                    smooth = (mid[ids] == obj["tint_material"]).repeat(3)
+                    color[smooth, :3] = tint[verts[smooth]]
+                    normal[smooth] = up[verts[smooth]]
                 keys = np.column_stack(
                     (
                         verts,
@@ -326,6 +329,14 @@ def bake():
                     section = vertex % 4
                     lateral = np.isin(section, [1, 2]).astype(float)
                     longitudinal = vertex // 4 + (section >= 2)
+                    if obj.name.startswith("Road   •") and scene.get("road_bands", 1) > 1:
+                        # A banked road stores one lap per transverse strip.
+                        # The two rubber lines span the whole road only once.
+                        bands = scene["road_bands"]
+                        assert len(pos) == 4 * len(path) * bands
+                        band = vertex // (4 * len(path))
+                        lateral = (band + lateral) / bands
+                        longitudinal -= band * len(path)
                     if fence:
                         longitudinal = vertex // 8 + (section >= 2)
                     uv = np.column_stack((lateral, longitudinal)).astype("<f4")
@@ -360,7 +371,7 @@ def bake():
                 elif uv is not None:
                     write_array(f, uv)
             evaluated.to_mesh_clear()
-    assert len(contact) == 2 * (len(path) + len(pit) - 1), len(contact)
+    assert len(contact) == 2 * (scene.get("road_bands", 1) * len(path) + len(pit) - 1), len(contact)
     contact.extend(aprons)
     (dest / "road.json").write_text(json.dumps(contact, separators=(",", ":")) + "\n")
     print("Wrote", dest)

@@ -62,6 +62,29 @@ def follow_wall(points, first, last, anchors):
     return {int(i): delta.tolist() for i, delta in zip(ids, (xy - points[ids]).round(3))}
 
 
+def bent_gravel(start, hinge, end, width, traps):
+    """Measure the nearest trap on a verge whose outer end was moved.
+
+    Intersections are in length along the two legs. The renderer expects
+    the original lateral coordinate, which is unchanged up to the hinge.
+    """
+    path = shp.LineString([start, hinge, end])
+    pivot = np.linalg.norm(hinge - start)
+    if width <= pivot or path.length <= pivot:
+        raise ValueError("The outer verge must extend beyond the hinge")
+    spans = []
+    for trap in traps:
+        if not trap.intersects(path):
+            continue
+        for part in shp.get_parts(path.intersection(trap)):
+            if part.length > 0.1:
+                span = shp.line_locate_point(path, shp.points(shp.get_coordinates(part)))
+                spans.append((span.min(), span.max()))
+    if not spans:
+        return 0.0, 0.0
+    return np.interp(min(spans), [0.0, pivot, path.length], [0.0, pivot, width])
+
+
 def cross_sections(line, features, reach=139):
     """Cast each side separately, preserving the first visible gravel bed."""
     origin = line[:, :2]

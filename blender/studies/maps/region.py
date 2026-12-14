@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Zandvoort": ((4.540491, 52.388408), (-2050, -2060, 2310, 2425), (-735, -761, 1101, 792)),
     "Hungaroring": ((19.245888, 47.58026), (-3022, -2996, 3438, 2417), (-549, -1215, 1090, 602)),
     "Spa": ((5.96502, 50.444251), (-3140, -2240, 3530, 4060), (-681, -481, 1188, 2186)),
     "Silverstone": ((-1.015349, 52.07879), (-3370, -2190, 3240, 3860), (-873, -337, 919, 1970)),
@@ -141,6 +142,31 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if origin == SITES["Zandvoort"][0]:
+            # A dry infiltration basin beside Tarzan is visible under the
+            # temporary decks. Only keep year-round ponds in the water layer.
+            if land == "basin" and t.get("intermittent") == "yes":
+                continue
+            if natural == "beach" and way.id == 416324291:
+                features["beach"] = pts
+            if near:
+                if t.get("barrier") in ("wall", "guard_rail", "tyres"):
+                    features.setdefault("barriers", []).append(pts)
+                if t.get("barrier") == "fence":
+                    features.setdefault("fences", []).append(pts)
+                if natural == "shingle" and len(pts) > 3 and pts[0] == pts[-1]:
+                    features.setdefault("traps", []).append(pts)
+                if natural in ("sand", "scrub") and len(pts) > 3 and pts[0] == pts[-1]:
+                    features.setdefault(natural, []).append(pts)
+                if street == "raceway":
+                    if way.id == 38144527:
+                        features["pit"] = pts
+                    elif way.id in (23285808, 23285868, 24626850):
+                        features.setdefault("shortcuts", []).append(pts)
+                    continue
+                if t.get("leisure") == "pitch" and t.get("sport") == "soccer":
+                    features["pitches"].append(["soccer", pts])
+                    continue
         if near and origin == SITES["Hungaroring"][0]:
             if t.get("aeroway") == "helipad" and way.id in (230979477, 230979491):
                 features.setdefault("helipads", []).append(pts)
@@ -280,6 +306,12 @@ def extract(source, origin, bounds, detail):
         ]
         features["buildings"] = [b for b in features["buildings"] if b[1] >= 17 or -1400 < b[2][0][0] < 390]
         features["roads"] = [r for r in features["roads"] if r[0] > 6 or -1440 < r[1][0][0] < 455]
+    if origin == SITES["Zandvoort"][0]:
+        # Preserve the seafront high-rises and bungalow park, simplify
+        # the town further inland down to its visible skyline.
+        features["buildings"] = [
+            b for b in features["buildings"] if b[1] > 12 or -780 < b[2][0][0] < 1180 and b[2][0][1] < 1110
+        ]
     if origin == SITES["Monaco"][0]:
         # The harbour, racing streets, parked craft and first row of façades
         # use the dedicated survey. Keep the mountain backdrop across the border.

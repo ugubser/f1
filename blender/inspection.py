@@ -18,7 +18,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rays import Rays
-from clearance import constrained
+from clearance import constrained, elevation_delta
 
 UP = V((0, 0, 1))
 
@@ -89,16 +89,26 @@ class Inspector:
                 )
 
     def pavement(self, obj, terrain):
-        """Detect terrain poking through the centre of an authored road or apron."""
+        """Sample the centre and the long span of wide runoff panels."""
         matrix = obj.matrix_world
         skirt = obj.get("skirt_material", -1)
         for face in obj.data.polygons:
             if face.material_index == skirt or abs(face.normal.z) < 0.6:
                 continue
-            p = matrix @ face.center
-            hit = terrain.ray_cast(p + UP * 100, -UP, 200)[0]
-            gap = p.z - hit.z if hit is not None else None
-            self.test("pavement exposure", gap is not None and gap > 0.005, [obj.name, face.index, gap])
+            points = [matrix @ face.center]
+            if len(face.vertices) == 4:
+                # Some trapezoids extend forty metres from a kerb to the
+                # nearest fence. A narrow bump can miss the centre entirely.
+                a, b, c, d = (matrix @ obj.data.vertices[j].co for j in face.vertices)
+                x, y = (a + b - c - d) * 0.25, (a + d - b - c) * 0.25
+                span = x if x.length > y.length else y
+                if span.length > 4.0:
+                    for t in (-0.8, -0.4, 0.4, 0.8):
+                        points.append(points[0] + span * t)
+            for p in points:
+                hit = terrain.ray_cast(p + UP * 100, -UP, 200)[0]
+                gap = p.z - hit.z if hit is not None else None
+                self.test("pavement exposure", gap is not None and gap > 0.005, [obj.name, face.index, gap])
 
     def retaining_walls(self, objects, terrain):
         """Check face exposure at the ends and centre of every wall panel."""
@@ -218,6 +228,8 @@ class Inspector:
         width = 1.1 if pit else self.scene.get("passing_width", 3.2)
         target = 1 if pit else 2.4
         divider = None if pit else self.scene.get("divider")
+        bank = self.scene.get("banking")
+        base = self.scene.get("samples") if pit and bank else 0
         name = prefix + ("pit" if pit else "lap")
         for i, p in enumerate(road):
             if pit:
@@ -231,14 +243,17 @@ class Inspector:
                 stride = (p - road[i - 1]).length
                 self.test("station spacing", (0.05 if pit else 0.68) < stride < 1.22, [name, i, stride])
             for k in (-1, 0, 1):
-                q = p + side * constrained(divider, len(road), i, k * width) + UP * 1.42
+                r = constrained(divider, len(road), i, k * width)
+                h = elevation_delta(bank, base + i, r)
+                q = p + side * r + UP * (1.42 + h)
                 obj, spot, normal = self.rays.cast(q, -UP * 1.8)
-                ok = obj and abs(spot.z - p.z) < 0.13 and abs(normal.z) > 0.85
+                ok = obj and abs(spot.z - p.z - h) < 0.13 and abs(normal.z) > 0.85
                 self.test(name + " surface", ok, [i, k, obj.name if obj else "void"])
                 self.clear(name + " headroom", q, q + UP * 2.88, [i, k])
                 self.clear(name + " forward", q, q + u * 1.25, [i, k])
                 aim = constrained(divider, len(road), i, k * target)
-                self.clear(name + " director", eyes[i], p + side * aim + UP * 0.64, [i, k])
+                target_height = 0.64 + elevation_delta(bank, base + i, aim)
+                self.clear(name + " director", eyes[i], p + side * aim + UP * target_height, [i, k])
             self.clear(name + " chase", p - u * 8.8 + UP * 3.03, p + UP * 0.6, i)
 
     def check(self, folder):

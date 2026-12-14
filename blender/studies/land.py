@@ -78,7 +78,18 @@ def prepare(source):
         coast = coast.union(pool)
     shp.prepare(coast)
     ponds = crossing = None
-    valley = key in ("Spielberg", "Spa", "Hungaroring")
+    dunes = None
+    if key == "Zandvoort":
+        from dutch_coast import Coast
+
+        dunes = Coast(line, data["pit"], extra)
+        service = dunes.pit
+        apron = cKDTree(service[:, :2])
+        datum = 0.0
+        from relief import Ponds
+
+        ponds = Ponds(coast, lambda p: dunes.terrain(p, elevation(p)))
+    valley = key in ("Spielberg", "Spa", "Hungaroring", "Zandvoort")
     if key in ("Suzuka", "Barcelona", "Spielberg", "Silverstone", "Spa", "Hungaroring"):
         from relief import Ponds, terraces
 
@@ -267,7 +278,9 @@ def prepare(source):
             blend_benches(points, d, h, lambda grid: terrain(grid, smoothing=False)[0])
         if key in ("Spa", "Hungaroring"):
             hillside.paddock(points, h, service)
-        if key in ("Silverstone", "Spa", "Hungaroring"):
+        if dunes:
+            h = dunes.terrain(points, h)
+        if key in ("Silverstone", "Spa", "Hungaroring", "Zandvoort"):
             # Cut the lane after bank smoothing so the higher track at
             # Abbey or La Source cannot lift the ground through pit exit.
             distance, station = apron.query(points)
@@ -304,6 +317,8 @@ def prepare(source):
         # Constrain both sides of the bank. A bare terrain grid produces
         # triangular teeth when a long triangle cuts through the lake level.
         cover = GroundCover(extra, line, coast)
+        if dunes:
+            dunes.infield(cover, line, extra)
         if key == "Silverstone":
             airfield(cover, line, service, extra)
         if key in ("Spa", "Hungaroring"):
@@ -326,6 +341,13 @@ def prepare(source):
                 for ring in (part.exterior, *part.interiors):
                     edges.append(np.array(ring.coords))
     extent = 4200 if extra else 2100
+    if dunes:
+        # Keep ridges and hollows between the two loops. Give the mapped
+        # shoreline further west enough vertices to meet the water cleanly.
+        edges.append(np.mgrid[-175:1060:5, -610:609:5].reshape(2, -1).T)
+        shoreline = np.arange(-2520, 2620, 12)
+        for r in (-16, 0, 8, 33, 77, 126):
+            edges.append(np.column_stack([dunes.coast(shoreline) + r, shoreline]))
     samples = np.vstack([near, grid(400, 17), grid(extent, 85), *edges])
     if extra:
         xy, faces = cover.mesh(samples)
@@ -366,6 +388,13 @@ def prepare(source):
     if extra:
         result["field"] = cover.apply(xy, faces, field[faces].max(1)).tolist()
         result["surfaces"] = list(cover.regions)
+    if dunes:
+        from dutch_coast import margins
+
+        result["margins"] = margins(line, extra)
+        result["banking"] = np.vstack([dunes.bank, dunes.pit_bank]).tolist()
+        dunes.surface(result, line, xy, faces)
+        result["clumps"] = dunes.plants(np.random.default_rng(26), line, coast)
     if key == "Spielberg":
         result["margins"] = spielberg(line, extra)
         trunks = np.array(cover.woodland(line, seed=19)).reshape(-1, 2)
@@ -420,7 +449,7 @@ def prepare(source):
             if len(lane) != 417 or np.linalg.norm(np.array(lane[256][:2]) - [-63.88, 76.25]) > 0.1:
                 raise ValueError("Recheck the Barcelona service road")
             lane = [line[4241].tolist(), line[4247].tolist(), *lane[7:254], *lane[261:-1], line[504].tolist()]
-        if key in ("Spielberg", "Silverstone", "Spa", "Hungaroring"):
+        if key in ("Spielberg", "Silverstone", "Spa", "Hungaroring", "Zandvoort"):
             result["pit"] = service.tolist()
         else:
             result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami", "Montreal", "Barcelona"))

@@ -14,6 +14,7 @@ const SPIELBERG := 9550
 const SILVERSTONE := 9558
 const SPA := 9574
 const HUNGARORING := 9566
+const ZANDVOORT := 9582
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -283,6 +284,26 @@ const RACES := {
 			["Garage row", Vector3(166, 38, 118), Vector3(58, 45, 8), 58.],
 			["Pit roof", Vector3(26, 72, -12), Vector3(174, 42, 136), 71.],
 			["Air ambulance", Vector3(407.21, 39.45, 235.36), Vector3(404.54, 34.73, 224.08), 62.],
+		]
+	},
+	ZANDVOORT:
+	{
+		"slug": "zandvoort",
+		"title": "ZANDVOORT",
+		"night": false,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(340, 44),
+		"park_sun": Vector3(208, -575, -293),
+		"cloud_cover": true,
+		"asphalt": Vector3(.318, .318, .329),
+		"radii": [214., 305., 248., 326., 255., 1130.],
+		"details":
+		[
+			["Tarzan", Vector3(117, 48, -313), Vector3(187, 8, -357), 60.],
+			["Hugenholtz", Vector3(113, 35, 35), Vector3(63, 6, 23), 56.],
+			["Dunes", Vector3(542, 56, 13), Vector3(672, 12, -49), 58.],
+			["Arie Luyendyk", Vector3(-32, 47, 336), Vector3(-111, 11, 351), 59.],
 		]
 	},
 }

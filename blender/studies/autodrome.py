@@ -4,6 +4,7 @@ from math import ceil
 import json
 
 from circuit import floor_at, ground_index
+from clearance import rise
 import studio as s
 from trackside import Z, Road, Graphics, ground_material, footing
 
@@ -28,6 +29,14 @@ def cut_banks(points, walls):
                 p += s.pt(*course[str(i)])
             fence.insert((p.x, p.y, 0), i)
     fence.balance()
+    banking = s.data.get("banking")
+
+    def bank_height(i, point):
+        if not banking:
+            return s.line[i].z
+        radius = (point - s.line[i]).dot(normals[i])
+        return s.line[i].z + rise(banking[i], radius)
+
     for p in points:
         k, distance = s.nearest(p)
         if distance > 150:
@@ -46,8 +55,44 @@ def cut_banks(points, walls):
                 p.z = min(p.z, 39.42)
         if distance > 90:
             outside -= 5
-        height = min(s.line[k].z, s.line[j].z) if gap < 4 else s.line[k].z
+        height = bank_height(k, p)
+        if gap < 4:
+            height = min(height, bank_height(j, p))
         p.z = min(p.z, height - 0.46 + 0.47 * max(0.0, outside - 3.25))
+
+
+def soft_terrain(earth):
+    """Blend the dune colours at shared vertices, leaving path edges crisp."""
+    import numpy as np
+
+    mesh = earth.data
+    faces = np.asarray(s.data["faces"])
+    indices = np.asarray(s.data["field"], dtype=np.int32)
+    natural = np.array([m.name.startswith(("Turf", "Washed gravel")) for m in mesh.materials])[indices]
+    rgb = np.array([m.diffuse_color[:3] for m in mesh.materials])[indices[natural]]
+    # One pass from faces to points, one over the adjacent triangles. Only
+    # average the vegetation and dry sand so a street cannot tint the dunes.
+    vertices = faces[natural].ravel()
+    count = np.bincount(vertices, minlength=len(mesh.vertices)).clip(1)
+    colors = np.ones((len(count), 4), dtype=np.float32)
+    for _ in range(2):
+        for i in range(3):
+            colors[:, i] = np.bincount(vertices, rgb[:, i].repeat(3), minlength=len(count)) / count
+        rgb = colors[faces[natural], :3].mean(axis=1)
+    tint = mesh.color_attributes.new("LandTint", "FLOAT_COLOR", "POINT")
+    tint.data.foreach_set("color", colors.ravel())
+    mat = ground_material("Turf · drift", "798542", "trackside/sparse_grass_diff_1k.jpg", 0.35, 0.27)
+    tree = mat.node_tree
+    vertex = tree.nodes.new("ShaderNodeVertexColor")
+    vertex.layer_name = tint.name
+    mix = next(node for node in tree.nodes if node.type == "MIX_RGB")
+    tree.links.new(vertex.outputs["Color"], mix.inputs[1])
+    earth["tint_material"] = len(mesh.materials)
+    indices[natural] = len(mesh.materials)
+    mesh.materials.append(mat)
+    mesh.polygons.foreach_set("material_index", indices)
+    mesh.polygons.foreach_set("use_smooth", natural)
+    mesh.update()
 
 
 def landscape(walls=None):
@@ -72,6 +117,15 @@ def landscape(walls=None):
         apron=s.mat("Skid pad", "acaeaf"),
         paint=s.white,
     )
+    if s.key == "Zandvoort":
+        materials.update(
+            apron=s.mat("Paddock · gravel grey", "737579", grain=4),
+            dune=ground_material("Washed gravel", "d8c9a8", "trackside/sparse_grass_diff_1k.jpg", 0.35, 0.14),
+            marram=ground_material("Turf · marram", "a7986d", "trackside/sparse_grass_diff_1k.jpg", 0.37, 0.42),
+            scrub=ground_material("Turf · buckthorn", "505e37", "trackside/sparse_grass_diff_1k.jpg", 0.39, 0.55),
+        )
+        for surface, shade in ((turf, "637637"), (meadow, "747842"), (distant, "666c40")):
+            surface.diffuse_color = s.rgb(shade)
     points = [s.pt(*xyz) for xyz in s.data["ground"]]
     if walls:
         cut_banks(points, walls)
@@ -83,6 +137,8 @@ def landscape(walls=None):
         [turf, meadow, distant, *(materials.get(k, meadow) for k in s.data["surfaces"])],
         s.data["field"],
     )
+    if s.key == "Zandvoort":
+        soft_terrain(earth)
     earth["support_layer"] = "terrain"
     base = ground_index([earth])
     s.sea.name = "Open sea"
@@ -133,6 +189,9 @@ def landscape(walls=None):
             s.poly([s.pt(*xy, height) for xy in reversed(triangle)], water)
     else:
         s.box(s.pt(230, -380, -1), 8600, 8200, 0.16, water)
+    if s.key == "Zandvoort":
+        # Clip at the surveyed beach. The inland ponds are each above NAP.
+        s.box(s.pt(0, 0, -0.14), 8600, 8200, 0.16, s.mat("North Sea", "386479", 0.18, 0.2))
     s.flush("Open water")
     return lambda p: floor_at(base, p.x, p.y)
 
@@ -174,6 +233,10 @@ class Autodrome(Road):
         from trackside import interpolate
 
         super().__init__({-1: {0: 7}, 1: {0: 7}}, walls, Graphics(directory), floor)
+        self.banking = s.data.get("banking")
+        if self.banking:
+            self.bands = 8
+            s.scene["banking"] = [v for pair in self.banking for v in pair]
         self.course = {
             (int(side), int(i)): s.pt(*delta)
             for side, profile in s.data.get("margins", {}).items()
@@ -190,6 +253,8 @@ class Autodrome(Road):
         self.maroon = s.mat("Runoff paint", "932635", grain=4)
 
     def at(self, i, r=0, h=0):
+        if self.banking:
+            h += rise(self.banking[i % self.n], r)
         p = super().at(i, r, h)
         if self.course and abs(r) > 10:
             side = 1 if r > 0 else -1
@@ -197,6 +262,13 @@ class Autodrome(Road):
             if shift is not None:
                 p += shift * min(1, (abs(r) - 10) / max(0.01, self.barrier(i, side) - 10))
         return p
+
+    def across(self, i, left, right, width=0.15, color=None):
+        if not self.banking:
+            return super().across(i, left, right, width, color)
+        forward = s.heading(i) * (width * 0.5)
+        a, b = self.at(i, left, 0.023), self.at(i, right, 0.023)
+        s.poly([a - forward, b - forward, b + forward, a + forward], color or self.up)
 
     def signs(self, marks):
         """Single-sided distance boards oriented across the approach, outside the white line."""
@@ -401,6 +473,11 @@ def service_lane(
     """Lay the measured service path and blend out the workshop-facing apron."""
     pit = [s.pt(*p) for p in s.data["pit"]]
     s.scene["pit_line"] = [v for p in pit for v in (p.x, p.z, -p.y)]
+    if r.banking and crossfall is None:
+
+        def crossfall(i):
+            return r.banking[s.N + i][0]
+
     lane = r.asphalt(pit, width, crossfall)
 
     def strip(j):
@@ -459,7 +536,7 @@ def stripes(r, side, runs, colors):
                     s.poly([x[j], x[j + 1], y[j + 1], y[j]][::side], mat)
 
 
-def shoulders(r, widths, gravel, skip, adjust=None):
+def shoulders(r, widths, gravel, skip, adjust=None, *, escape=None):
     """Drape a sealed apron, grass shoulder and individual traps on each side."""
     from trackside import interpolate
 
@@ -484,7 +561,8 @@ def shoulders(r, widths, gravel, skip, adjust=None):
             if skip(k, side):
                 continue
             a, b = section(k), section(k + 1)
-            for j, m in enumerate((r.pavement, r.grass, r.sand, r.grass)):
+            rest = r.pavement if escape and escape(k, side) else r.grass
+            for j, m in enumerate((r.pavement, rest, r.sand, rest)):
                 if a[j] == a[j + 1] and b[j] == b[j + 1]:
                     continue
                 s.poly([a[j], a[j + 1], b[j + 1], b[j]][::side], m)

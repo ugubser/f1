@@ -35,7 +35,7 @@ python3 blender/produce.py Melbourne "$work/check" --capture
 
 **Build writes the local Godot artwork.** It reads historical OpenF1 data through the existing history service and cache, generates the survey, terrain and reference index, then creates `native.blend`, extracts the road and meshes, computes broadcast cuts and runs [inspection.py](inspection.py). The geometry check precedes installation. Godot bakes compressed districts and props. Review the packed scene, six Cycles PNGs, geometry and frame reports together. Copy approved source scenes and stills to `studies/output/<name>/` and the compact checks to `studies/reviews/<name>/`. Keep the intermediate files in the scratch directory.
 
-Blender checks the spacing and seams of strips, transformed support points on the appropriate terrain or deck, barrier clearance against oriented spectator enclosures, camera bindings, packed images, fore and overhead clearance, chase views and three director rays per station. For meshes marked `exposed_surface`, it checks each horizontal or sloping face centre against the local terrain and skips any tagged side skirt. It casts nine rays eight metres into the central area of each exported fixed view to catch nearby obstructions. It checks pit joins on measured studies. The [ray index](rays.py) shares one local bounding volume hierarchy per mesh and indexes transformed instances spatially. The checks use the static survey frame and authored support points. Unlabelled geometry and motion beyond those tests still need review.
+Blender checks the spacing and seams of strips, transformed support points on the appropriate terrain or deck, barrier clearance against oriented spectator enclosures, camera bindings, packed images, fore and overhead clearance, chase views and three director rays per station. For meshes marked `exposed_surface`, it checks each horizontal or sloping face centre against the local terrain and skips any tagged side skirt. On quads spanning more than eight metres it also samples at 10, 30, 70 and 90 percent along the longer axis. It casts nine rays eight metres into the central area of each exported fixed view to catch nearby obstructions. It checks pit joins on measured studies. The [ray index](rays.py) shares one local bounding volume hierarchy per mesh and indexes transformed instances spatially. The checks use the static survey frame and authored support points. Unlabelled geometry and motion beyond those tests still need review.
 
 ## Rebuild Shanghai
 
@@ -156,6 +156,18 @@ python3 blender/produce.py Hungaroring "$work/hungaroring-check" --capture
 python3 blender/produce.py Hungaroring "$work/hungaroring-modern" --year 2025 --capture
 node godot/tools/record.mjs 9566 "$work/hungaroring-start" --shotlist blender/studies/reviews/Hungaroring/start.json --fps 30 --size 1280x720
 node godot/tools/record.mjs 9566 "$work/hungaroring-lap" --driver 63 --lap 55 --fps 30 --size 1280x720
+```
+
+## Rebuild Zandvoort
+
+Use the [Zandvoort survey notes](studies/ZANDVOORT.md) and the [map subset](studies/maps/README.md#zandvoort). Use the two reduced Dutch survey grids for the terrain and vegetation. Check both lines through Turn 3, the pit joins and the long gravel panels at the Arena.
+
+```bash
+node blender/studies/boards.mjs Zandvoort
+python3 blender/produce.py Zandvoort "$work/zandvoort" --build --stills
+python3 blender/produce.py Zandvoort "$work/zandvoort-check" --capture
+node godot/tools/record.mjs 9582 "$work/zandvoort-start" --shotlist blender/studies/reviews/Zandvoort/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9582 "$work/zandvoort-lap" --driver 81 --lap 36 --fps 30 --size 1280x720
 ```
 
 ## Review a real race

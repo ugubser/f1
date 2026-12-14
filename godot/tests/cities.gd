@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9582: 14,
 	9566: 16,
 	9574: 19,
 	9558: 18,
@@ -45,7 +46,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -112,6 +113,8 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9582:
+			check_banking(road)
 		if key == 9566:
 			check(road.main_size == 4330 and road.line.size() == 5249, "Incomplete Mogyoród survey")
 			check(road.line[4330].distance_to(road.line[3776]) < .18, "Hungaroring pit entry")
@@ -224,6 +227,44 @@ func run():
 	)
 	print("City checks completed, failures = ", failures)
 	quit(1 if failures else 0)
+
+
+func check_banking(road):
+	check(road.main_size == 4213 and road.line.size() == 4936, "Incomplete Dutch survey")
+	check(road.line[4213].distance_to(road.line[3915]) < .08, "Dutch pit entrance")
+	check(road.line[-1].distance_to(road.line[450]) < .08, "Dutch pit exit at Tarzan")
+	for j in range(4214, road.line.size() - 1):
+		var step: Vector3 = road.line[j] - road.line[j - 1]
+		check(step.dot(road.line[j + 1] - road.line[j]) > .73, "Backwards Dutch pit lane")
+	# A sub-metre offset used to switch to the merging road for a frame
+	# and turn the onboard camera by three to five degrees on a clean lap.
+	var projection = road.RoadSample.new()
+	for station in [3917, 445]:
+		var path: Transform3D = road.at_station(station, .19)
+		var fix: Dictionary = road.session_point(path.origin)
+		var pose: Transform3D = road.pose(Vector2(fix.x, fix.y), 0., projection)
+		check(projection.station == station, "Onboard followed the pit fork")
+		check(pose.basis.x.dot(path.basis.x) > .99999, "Onboard yaw at the pit join")
+	# Piastri's recorded entry at the lap 33 stop, beyond the split.
+	road.pose(Vector2(-134, 1940), 0., projection)
+	check(absi(projection.station - 4272) <= 1, "Pit entry still follows the straight")
+	var low: Transform3D = road.at_station(777, -4.6)
+	var high: Transform3D = road.at_station(777, 4.6)
+	check(high.origin.y - low.origin.y > 2., "Flat Hugenholtz")
+	check(absf(rad_to_deg(asin(low.basis.z.y)) - 8.34) < .32, "Hugenholtz inside roll")
+	check(absf(rad_to_deg(asin(high.basis.z.y)) - 17.13) < .32, "Hugenholtz outside roll")
+	for i in [777, 3703]:
+		for side in [-4.6, 0., 4.6]:
+			var pose: Transform3D = road.at_station(i, side)
+			check(pose.basis.is_conformal() and pose.basis.determinant() > .999, "Skewed chassis")
+			var cross_track := pose.origin - Vector3(road.line[i])
+			check(absf(Vector2(cross_track.x, cross_track.z).length() - absf(side)) < .001, "Short pass")
+			if i == 3703:
+				check(absf(rad_to_deg(asin(pose.basis.z.y)) + 17.23) < .28, "Final bank roll")
+			var sample: Dictionary = road.session_point(pose.origin)
+			var measured: Transform3D = road.pose(Vector2(sample.x, sample.y), 0.)
+			check(pose.origin.distance_to(measured.origin) < .003, "Position changed by banking")
+			check(pose.basis.y.dot(measured.basis.y) > .9999, "Tour and replay roll disagree")
 
 
 func check_rebuild(expected: String):

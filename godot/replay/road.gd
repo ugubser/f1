@@ -3,6 +3,9 @@ extends RefCounted
 const OFFSET := Vector2(-276.44495836, 205.17138711)
 const FIT := Vector2(0.99738807945, 0.02733033445)
 const CELL := 16.0
+# At a shared fork the two metre-spaced surveys can alternate as the
+# nearest sample. Prefer the lap within roughly one station of uncertainty.
+const PIT_TIE_SQUARED := 1.2 * 1.2
 var line := PackedVector3Array()
 var offset := OFFSET
 var fit := FIT
@@ -13,6 +16,8 @@ var main_size := 0
 var garage_side := 0.
 var service_bounds := Vector2i.ZERO
 var estimate_limit := 0.
+# Pairs [slope, curvature] for each station on a surveyed banked road.
+var banking := PackedFloat32Array()
 var divider_start := 0
 var divider_side := 0.
 var divider := PackedFloat32Array()
@@ -36,6 +41,9 @@ func _init(tour: PackedVector3Array, pit: Array, survey := {}):
 		garage_side = float(survey.garage_side)
 		service_bounds = Vector2i(survey.service_bounds[0], survey.service_bounds[1])
 		estimate_limit = float(survey.passing_width)
+	if survey.has("banking"):
+		banking = PackedFloat32Array(survey.banking)
+		assert(banking.size() == 2 * (main_size + pit.size()))
 	if survey.has("divider"):
 		divider_start = int(survey.divider[0])
 		divider_side = float(survey.divider[1])
@@ -102,6 +110,49 @@ func estimated_shift(i: int, lateral: float, measured := 0.) -> float:
 	return divider_side * minf(room, absf(lateral))
 
 
+func elevation_delta(i: int, lateral: float) -> float:
+	if banking.is_empty():
+		return 0.
+	var r := clampf(lateral, -8.2, 8.2)
+	return r * (banking[2 * i] + r * banking[2 * i + 1])
+
+
+func banked_tangent(i: int, lateral: float) -> Vector3:
+	var a := shift(i, -3)
+	var b := shift(i, 3)
+	var v := line[b] - line[a]
+	v.y += elevation_delta(b, lateral) - elevation_delta(a, lateral)
+	return v.normalized()
+
+
+## A station sample for the camera tour and the independent wheel audit.
+func at_station(i: int, lateral := 0.) -> Transform3D:
+	var forward := tangent(i)
+	var right := forward.cross(Vector3.UP).normalized()
+	return chassis(i, i, 0., line[i], forward, right, estimated_shift(i, lateral))
+
+
+func chassis(
+	i: int, j: int, t: float, p: Vector3, forward: Vector3, right: Vector3, lateral: float
+) -> Transform3D:
+	# Apply only the optional *horizontal* displacement. Rolling first
+	# would shorten a pass, and could move a recorded car towards the wall.
+	p += right * lateral
+	p.y = lerpf(line[i].y, line[j].y, t) + .032
+	if banking.is_empty():
+		return Transform3D(Basis(forward, right.cross(forward), right), p)
+	var across := (p - line[i].lerp(line[j], t)).dot(right)
+	p.y += lerpf(elevation_delta(i, across), elevation_delta(j, across), t)
+	# Both the gradient along the road and the local roll change between
+	# the high and low lines of a progressive bank.
+	var slope := lerpf(banking[2 * i], banking[2 * j], t)
+	var curve := lerpf(banking[2 * i + 1], banking[2 * j + 1], t)
+	right.y = slope + 2. * curve * clampf(across, -8.2, 8.2)
+	forward = banked_tangent(i, across).lerp(banked_tangent(j, across), t).normalized()
+	var normal := right.cross(forward).normalized()
+	return Transform3D(Basis(forward, normal, forward.cross(normal)), p)
+
+
 func pose(
 	xy: Vector2, lateral: float, projection: RoadSample = null, course := Vector2.ZERO
 ) -> Transform3D:
@@ -127,6 +178,8 @@ func pose(
 					continue
 				var d := line[i] - pos
 				var distance := d.x * d.x + d.z * d.z
+				if i >= main_size:
+					distance += PIT_TIE_SQUARED
 				if distance < best:
 					best = distance
 					index = i
@@ -142,7 +195,6 @@ func pose(
 		projection.station = index
 		projection.neighbor = neighbor
 		projection.weight = f
-	pos.y = lerpf(line[index].y, line[neighbor].y, f) + 0.032
 	var forward := axis.lerp(tangent(neighbor), f).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
 	if lateral != 0. and (garage_side != 0. or lateral * divider_side > 0.):
@@ -152,4 +204,4 @@ func pose(
 			estimated_shift(neighbor, lateral, measured),
 			f
 		)
-	return Transform3D(Basis(forward, right.cross(forward), right), pos + right * lateral)
+	return chassis(index, neighbor, f, pos, forward, right, lateral)

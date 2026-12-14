@@ -136,16 +136,31 @@ class Road:
         return distance >= self.barrier(i, side) + margin
 
     def asphalt(self, pit, width, crossfall=None):
-        for i in range(self.n):
-            s.poly(
-                [self.at(j, d * self.limit(j, d)) for j, d in ((i, -1), (i, 1), (i + 1, 1), (i + 1, -1))],
-                s.asphalt,
-            )
+        # Subdivide a curved cross-section into contiguous longitudinal
+        # strips. The UVs must span the full road for the tyre wear shader.
+        bands = getattr(self, "bands", 1)
+        if bands > 1:
+            s.scene["road_bands"] = bands
+
+        def point(j, band):
+            if band == 0:
+                return self.at(j, -self.limit(j, -1))
+            if band == bands:
+                return self.at(j, self.limit(j, 1))
+            left, right = -self.limit(j, -1), self.limit(j, 1)
+            return self.at(j, left + (right - left) * band / bands)
+
+        coords = []
+        for k in range(bands):
+            a, b = k / bands, (k + 1) / bands
+            for i in range(self.n):
+                s.poly([point(i, k), point(i, k + 1), point(i + 1, k + 1), point(i + 1, k)], s.asphalt)
+            coords.extend([a, 0, b, 0, b, 1, a, 1] * self.n)
         main = s.flush("Road   •   Racing surface")
-        main["strip_lengths"] = [-self.n]
+        main["strip_lengths"] = [-self.n] * bands
         uv = main.data.uv_layers.new(name="UVMap")
-        uv.data.foreach_set("uv", [0, 0, 1, 0, 1, 1, 0, 1] * self.n)
-        # One continuous strip per route is shared by the renderer and tire contact.
+        uv.data.foreach_set("uv", coords)
+        # Both routes use the same triangulation for rendering and tyre contact.
         rights = [s.unit(pit[min(i + 2, len(pit) - 1)] - pit[max(0, i - 2)]).cross(Z) for i in range(len(pit))]
 
         def lane(i, d, h=0):
