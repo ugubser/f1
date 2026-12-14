@@ -62,6 +62,16 @@ void fragment() {
 			ALBEDO = tint * (0.26 + 0.82 * wear);
 		}
 		ROUGHNESS = 0.84;
+	} else if (COLOR.a < 0.625) {
+		// Mirrored façades on the bay. The sloping crown catches sky
+		// while the upright panels reflect the darker horizon.
+		vec3 ray = reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, n);
+		float sky = smoothstep(-0.26, 0.36, ray.y);
+		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0., 1.), 3.0);
+		ALBEDO = tint * (0.87 + 0.31 * sky);
+		EMISSION = mix(vec3(.016,.033,.044), vec3(.065,.135,.20), sky) * (0.71 + 0.43 * edge);
+		ROUGHNESS = 0.18;
+		METALLIC = 0.47;
 	} else if (COLOR.a < 0.7) {
 		// Recessed blinds and mullions seen through reflective glazing.
 		vec2 room = wall + (INV_VIEW_MATRIX * vec4(VIEW,0.0)).xy * 0.045;

@@ -44,7 +44,7 @@ def run(*command):
 
 def build(name, folder, blender, godot, stills):
     slug, _ = STUDY[name]
-    legacy = name in ("Singapore", "LasVegas", "Baku")
+    legacy = name in ("Singapore", "LasVegas")
     native = folder / "native.blend"
     args = ["--python-exit-code", "1", "-P"]
     monte_carlo = name == "Monaco"

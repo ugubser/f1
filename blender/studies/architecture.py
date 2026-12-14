@@ -119,3 +119,38 @@ def rounded_tower(c, u, width, depth, floors, radius=6.0, glazing=None, trim=Non
     s.box(c + Z * (height + 1.85), width * 0.63, depth * 0.7, 3.4, s.glass, u)
     s.box(c + Z * (height + 3.68), width * 0.71, depth * 0.74, 0.46, trim, u)
     s.flush("Rounded balconies")
+
+
+class Frontages:
+    """Index street polygons so that shrubs, trees and kiosks stay outside walls."""
+
+    def __init__(self):
+        self.cells = {}
+
+    def add(self, points):
+        corners = [(p.x, p.y) for p in points]
+        xs, ys = zip(*corners)
+        for ix in range(int((min(xs) - 4) // 32), int((max(xs) + 4) // 32) + 1):
+            for iy in range(int((min(ys) - 4) // 32), int((max(ys) + 4) // 32) + 1):
+                self.cells.setdefault((ix, iy), []).append(corners)
+
+    def blocked(self, p, pad):
+        x, y = p.x, p.y
+        for polygon in self.cells.get((int(x // 32), int(y // 32)), ()):
+            inside = False
+            for (ax, ay), (bx, by) in s.ring(polygon):
+                if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+                    inside = not inside
+                dx, dy = bx - ax, by - ay
+                t = max(
+                    0,
+                    min(
+                        1,
+                        ((x - ax) * dx + (y - ay) * dy) / max(1e-8, dx * dx + dy * dy),
+                    ),
+                )
+                if (ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2 < pad * pad:
+                    return True
+            if inside:
+                return True
+        return False

@@ -194,6 +194,18 @@ node godot/tools/record.mjs 11369 "$work/madrid-start" --shotlist blender/studie
 node godot/tools/record.mjs 11369 "$work/madrid-lap" --driver 22 --lap 54 --fps 30 --size 1280x720
 ```
 
+## Rebuild Baku
+
+Use the [Baku survey notes](studies/BAKU.md) and the [map subset](studies/maps/README.md#baku). Check the uphill wall, the two sides of the median, the pit exit around Turn 1 and the piers. The estimated lines are limited by the room on each side of the road.
+
+```bash
+node blender/studies/boards.mjs Baku
+python3 blender/produce.py Baku "$work/baku" --build --stills
+python3 blender/produce.py Baku "$work/baku-check" --capture
+node godot/tools/record.mjs 9598 "$work/baku-start" --shotlist blender/studies/reviews/Baku/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9598 "$work/baku-lap" --driver 4 --lap 42 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

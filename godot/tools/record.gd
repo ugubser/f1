@@ -21,7 +21,7 @@ func buffered(minimum: float) -> bool:
 		or race.screens.pending
 	):
 		if api.error or Time.get_ticks_msec() > until_ms:
-			push_error("Missing historical samples " + api.status)
+			push_error("Missing historical samples %s %s" % [api.status, api.error])
 			return false
 		await process_frame
 	return true

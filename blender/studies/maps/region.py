@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Baku": ((49.853247, 40.372688), (-3350, -1800, 2450, 2480), (-2240, -640, 590, 1380)),
     "Madrid": ((-3.616887, 40.465178), (-2850, -3490, 2460, 1840), (-1200, -2230, 864, 418)),
     "Monza": ((9.281223, 45.618975), (-1650, -2540, 2640, 2350), (-452, -1700, 1680, 1340)),
     "Zandvoort": ((4.540491, 52.388408), (-2050, -2060, 2310, 2425), (-735, -761, 1101, 792)),
@@ -129,6 +130,20 @@ def woodland(source, project, bounds):
     ]
 
 
+def caspian(parts):
+    """The signed Caspian shoreline runs from the port past the old town to the east."""
+    # Close well beyond the camera district, then trim off the open sea.
+    edge = []
+    for key in (1528395467, 1528410534, 287035247):
+        way = parts[key]
+        if edge and edge[-1] != way[0]:
+            raise ValueError("Check the Baku waterfront joins")
+        edge.extend(way[1:] if edge else way)
+    area = shp.Polygon([*edge, (11000, 6500), (-1800, 6500)])
+    water = area.intersection(shp.box(-5200, -1800, 4600, 4300))
+    return [list(r.coords)[:-1] for r in (water.exterior, *water.interiors)]
+
+
 def extract(source, origin, bounds, detail):
     lon, lat = origin
     dx = 111320 * cos(radians(lat))
@@ -141,6 +156,7 @@ def extract(source, origin, bounds, detail):
         return west < p[0] < east and north < p[1] < south
 
     features = dict(buildings=[], structures=[], roads=[], waters=[], trees=[], rows=[], pitches=[], land=[])
+    shore = {}
     for node in osmium.FileProcessor(source, osmium.osm.NODE).with_filter(
         osmium.filter.TagFilter(("natural", "tree"))
     ):
@@ -156,6 +172,9 @@ def extract(source, origin, bounds, detail):
             # outside the local window. Retain only the nearby towers.
             run = [project(p) for p in way.nodes if p.location.valid()]
             features["pylons"] = [[x, y] for x, y in run if -780 < x < 1450]
+        if origin == SITES["Baku"][0] and way.id in (1528395467, 1528410534, 287035247):
+            shore[way.id] = [project(p) for p in way.nodes if p.location.valid()]
+            continue
         first = project(way.nodes[0])
         if not inside(first):
             continue
@@ -167,6 +186,9 @@ def extract(source, origin, bounds, detail):
         street = t.get("highway")
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
+            continue
+        if origin == SITES["Baku"][0] and way.id in (25359784, 164613152, 186930646, 220425433):
+            features.setdefault("piers", []).append([way.id, pts])
             continue
         if origin == SITES["Madrid"][0] and way.id in {
             246354193, 246354190, 131504895, 246354184, 34049837, 1084407615,
@@ -372,6 +394,15 @@ def extract(source, origin, bounds, detail):
             ):
                 kind = "carpark" if t.get("amenity") == "parking" else land or "forest"
                 features["land"].append([kind, ring])
+    if origin == SITES["Baku"][0]:
+        # Fine-grained blocks along the return leg and within the medieval walls.
+        # Keep the high skyline to the east and the towers on the western ridge.
+        features["waters"].append(caspian(shore))
+        features["buildings"] = [
+            b for b in features["buildings"]
+            if b[1] >= 24 or -2260 < b[2][0][0] < 580 and -610 < b[2][0][1] < 1380
+        ]
+        features["roads"] = [r for r in features["roads"] if r[0] >= 5 or -2100 < r[1][0][0] < 390 and -540 < r[1][0][1] < 1280]
     if origin == SITES["Madrid"][0]:
         # Keep the convention centre, the residential walls of Valdebebas
         # and the skyline. Low buildings far behind them are not visible.

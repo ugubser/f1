@@ -117,6 +117,18 @@ def landscape(walls=None):
         apron=s.mat("Skid pad", "acaeaf"),
         paint=s.white,
     )
+    if s.key == "Baku":
+        materials.update(
+            granite=s.mat("Caspian promenade", "cebda1", grain=3),
+            paving=s.mat("Old City · limestone paving", "bdab94", grain=3),
+            apron=s.mat("Azadlıq · marshalling", "817e7d", grain=4),
+            park=meadow,
+            old_city=s.mat("Paving", "d6c6aa", grain=3),
+            quay=s.mat("Promenade · tile", "d7c8b6", grain=5),
+            paths=s.mat("Sandstone", "c7ae90", grain=3),
+        )
+        for surface, shade in ((turf, "afa693"), (meadow, "7a873e"), (distant, "b9ab8e")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Madrid":
         materials.update(
             apron=s.mat("IFEMA · exhibition access", "817f7d", grain=3),
@@ -595,25 +607,27 @@ def shoulders(r, widths, gravel, skip, adjust=None, *, escape=None):
     shoulders["exposed_surface"] = True
 
 
-def branches(r, lane, windows, name):
+def branches(r, lane, windows, name, *, side=1):
     """Connect each split using paired ranges on the main road and in the pit lane."""
     for a, b, c, d in windows:
 
         def end(k):
             j = round(c + (k - a) * (d - c) / (b - a))
-            delta = (lane(j, 0) - s.line[k]).dot(r.right[k])
-            edge = min(delta - 2.9, r.limit(k, 1) - 0.17)
+            delta = (lane(j, 0) - s.line[k]).dot(r.right[k]) * side
+            edge = min(delta - 2.9, r.limit(k, side) - 0.17)
             return [
-                r.at(k, edge, -0.031),
-                lane(j, -2.78, -0.055),
-                lane(j, 2.79, -0.059),
-                r.roadside(k, 1, 0.09, -0.093) if delta + 3.1 < r.barrier(k, 1) else lane(j, 3.12, -0.079),
+                r.at(k, side * edge, -0.031),
+                lane(j, side * -2.78, -0.055),
+                lane(j, side * 2.79, -0.059),
+                r.roadside(k, side, 0.09, -0.093)
+                if delta + 3.1 < r.barrier(k, side)
+                else lane(j, side * 3.12, -0.079),
             ]
 
         for k in range(a, b):
             x, y = end(k), end(k + 1)
-            s.poly([x[0], x[1], y[1], y[0]], r.pavement)
-            s.poly([x[2], x[3], y[3], y[2]], r.pavement)
+            s.poly([x[0], x[1], y[1], y[0]][::side], r.pavement)
+            s.poly([x[2], x[3], y[3], y[2]][::side], r.pavement)
     surface = s.flush(name)
     surface["pit_fork"] = True
     surface["exposed_surface"] = True

@@ -190,12 +190,7 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 	else:
 		if id == Venues.MONACO:
 			scenery.gallery(self)
-		if id == Venues.BAKU:
-			sun.look_at(Vector3(385, -346, 193))
-			sun.light_color = Color("ffe3bf")
-			env.fog_light_color = Color("dcd6cf")
-			env.fog_density = .000115
-		elif venue.has("park_sun"):
+		if venue.has("park_sun"):
 			var sky := ShaderMaterial.new()
 			sun.look_at(venue.park_sun)
 			var cloudy: bool = venue.get("cloud_cover", false)
@@ -219,6 +214,11 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 				env.ambient_light_energy = .58
 				env.fog_light_color = Color("c2c8d4")
 				env.fog_density = .000097
+			elif id == Venues.BAKU:
+				sun.light_color = Color("ffe7ca")
+				env.fog_light_color = Color("dcd6cf")
+				env.fog_density = .000113
+				env.ambient_light_energy = .45
 			elif id in [Venues.SUZUKA, Venues.MONTREAL]:
 				sky.set_shader_parameter("overcast", .72)
 				sun.light_color = Color("f6f6f3")

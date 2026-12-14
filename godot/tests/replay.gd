@@ -620,16 +620,22 @@ func run():
 		"Rewind leaked audio"
 	)
 	if OS.get_environment("F1_TEST_SEASONS") == "1":
-		for key in [9157, 9912, 11361, 11245, 9998, 7787, 9693, 11234, 9928, 9133, 11342, 9149, 9920, 11353]:
+		for key in [9070, 9904, 11377, 9157, 9912, 11361, 11245, 9998, 7787, 9693, 11234, 9928, 9133, 11342, 9149, 9920, 11353]:
 			viewer.open_session(key)
 			await wait_for_state(240000, key != 11245)
-			var count := 22 if key in [11361, 11245, 11234, 11342, 11353] else 20
+			var count := 22 if key in [11377, 11361, 11245, 11234, 11342, 11353] else 20
 			check(race.native and race.models.size() == count, "Wrong season grid for %d" % key)
 			for model in race.models.values():
 				check(
 					not model.material_override.get_shader_parameter("neutral"),
 					"Unknown livery at %d" % key
 				)
+			if key in [9070, 9904, 11377]:
+				check(race.circuit == 9598 and viewer.venue.slug == "baku", "Wrong Caspian circuit")
+				check(race.road.passing_limits.size() == 11924, "Missing Baku street widths")
+				await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
+				await wait_for_state()
+				check(race.shown >= 16, "Missing Baku field after one minute")
 			if key in [9157, 9912, 11361]:
 				check(race.circuit == 9590 and viewer.venue.slug == "monza", "Wrong Italian circuit")
 				await api.command({"action": "seek", "time": motion.state.playback.start + 60000})

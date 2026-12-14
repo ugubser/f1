@@ -30,18 +30,20 @@ The [Monza study](MONZA.md) includes the 1955 high-speed ring and its concrete r
 
 The [Madrid study](MADRID.md) includes the exhibition halls and elevated walkway, both M-11 crossings, the flag plaza and the 24 percent banking at La Monumental. See the [comparison viewer](reviews/Madrid/index.html) and [251 reference positions](output/Madrid/reference.csv).
 
+The [Baku study](BAKU.md) includes the castle climb, the Double Gates, Government House, the divided boulevard and the shore of the Caspian. See the [comparison viewer](reviews/Baku/index.html) and [248 reference positions](output/Baku/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
 
 | Frame | Singapore | Las Vegas | Miami | Baku | Melbourne |
 | ---: | --- | --- | --- | --- | --- |
-| 1 | Anderson Bridge | Sphere | Stadium | Castle climb | Fangio straight |
-| 25 | Singapore Flyer | Paris Las Vegas | Starting straight | Street-level climb | Jones and Brabham |
-| 49 | Marina Bay Sands | Strip at road level | MIA Marina | Maiden Tower | Lakeside Stadium |
-| 73 | Fullerton | High Roller | Beach Club | Seafront | Palm avenue |
-| 97 | Sheares viaduct | Bellagio | Turnpike | Old City | Waite chicane |
-| 121 | Marina Bay | Circuit overview | Miami Gardens | Caspian shore | Albert Park Lake |
+| 1 | Anderson Bridge | Sphere | Stadium | Absheron | Fangio straight |
+| 25 | Singapore Flyer | Paris Las Vegas | Starting straight | Qala divarı | Jones and Brabham |
+| 49 | Marina Bay Sands | Strip at road level | MIA Marina | Qoşa Qala | Lakeside Stadium |
+| 73 | Fullerton | High Roller | Beach Club | Qız Qalası | Palm avenue |
+| 97 | Sheares viaduct | Bellagio | Turnpike | Neftçilər | Waite chicane |
+| 121 | Marina Bay | Circuit overview | Miami Gardens | Bakı körfəzi | Albert Park Lake |
 | 145 to end | 5008 | 6299 | 5494 | 6106 | 5384 |
 
 The camera travels at one spatial sample per frame, approximately one metre, at 24 fps and 1.42 m above the road. Its speed is constant for inspection. Colour and lighting appear in the renders. The Outliner groups geography, the racing surface, fencing, lighting, buildings, plantings, grandstands, landmarks and cameras. In the original city studies, hide collection 03 to inspect the scene without fencing, boards and gantries.
@@ -95,7 +97,7 @@ Use Node 22+, project dependencies, Python with NumPy, SciPy and Shapely 2.1+, a
 node blender/studies/survey.mjs
 python3 blender/studies/land.py
 cd blender/studies
-for city in Singapore LasVegas Baku
+for city in Singapore LasVegas
 do
   blender -b --factory-startup --python-exit-code 1 -P build.py -- "$city" || exit 1
   file="output/$city/$city.blend"

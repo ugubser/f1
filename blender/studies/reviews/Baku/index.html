@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baku City Circuit · 2024 Baku review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Baku",
+  "session": 9598,
+  "versions": ["0.23.0", "0.24.0"],
+  "stations": [
+    [0, 0, "Azadlıq", "The pit lane at the start of the lap", "Absheron"],
+    [2700, 2696, "Qala divarı", "Narrow street at the tower", "Qala divarı"],
+    [2775, 2771, "Qoşa Qala", "The two portals above the climb", "Qoşa Qala"],
+    [3650, 3661, "Filarmoniya", "The downhill approach to Turn 15", "Qız Qalası"],
+    [4025, 4015, "Azneft", "The left turn onto the seafront", "Neftçilər"],
+    [4775, 4770, "Neftçilər", "Two straights side by side", "Bakı körfəzi"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Baku City Circuit <small>Baku · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Norris · Lap 42 <time>1:45</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="The two portals above the climb">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Baku/Baku.blend">Blender scene</a>
+      <a href="../../output/Baku/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../BAKU.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

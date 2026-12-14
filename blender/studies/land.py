@@ -42,7 +42,11 @@ def prepare(source):
     # Each new survey keeps its terrain, pit route and local map layers
     # together. All use the same triangulation and station schedule.
     district = None
-    if key == "Madrid":
+    if key == "Baku":
+        from baku_survey import Baku
+
+        district = Baku(line, data["pit"], data["terrain"], extra)
+    elif key == "Madrid":
         from madrid_survey import Madrid
 
         district = Madrid(line, data["pit"], extra)
@@ -104,7 +108,7 @@ def prepare(source):
         from relief import Ponds
 
         ponds = Ponds(coast, lambda p: dunes.terrain(p, elevation(p)))
-    if district:
+    if district and key != "Baku":
         from relief import Ponds
 
         ponds = Ponds(coast, district.elevation)
@@ -169,8 +173,6 @@ def prepare(source):
             h = np.where(quay & (d < 45), ref, plateau)
         if key == "Singapore":
             h = np.clip(h, 0, 2)
-        if key == "Baku":
-            h = np.where(y > 130 - x * 0.43, np.minimum(h, 2), h)
         h = (
             ref
             - 0.26
@@ -311,8 +313,6 @@ def prepare(source):
         water = shp.contains_xy(coast, x, y)
         if key == "Singapore":
             water |= (y > 450) & (x > -960) & (x < -305) & (y < 890)
-        if key == "Baku":
-            water |= (y > np.maximum(360 - 0.42 * x, 210 - 0.64 * x)) & (x > -1430)
         if key in ("Melbourne", "Shanghai", "Miami", "Montreal"):
             water &= d > 9.4
         if ponds:
@@ -498,7 +498,9 @@ def prepare(source):
         if not extra and key == "Miami" and idx in (0, 1):
             continue
         poly = shp.Polygon(np.reshape(f, (-1, 2))).buffer(0)
-        if poly.geom_type != "Polygon" or poly.area < 32 or poly.distance(center) < 10:
+        if key == "Baku":
+            poly = district.setback(poly)
+        if poly.geom_type != "Polygon" or poly.area < 32 or (key != "Baku" and poly.distance(center) < 10):
             continue
         if valley and shp.intersects(coast, poly):
             continue

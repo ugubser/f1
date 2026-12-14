@@ -184,3 +184,14 @@ python3 blender/studies/maps/region.py Madrid comunidad_de_madrid-latest.osm.pbf
 python3 blender/studies/maps/heights.py Madrid dem.tif -3850 -4400 3590 3280 --step 5
 python3 blender/studies/maps/ridges.py Madrid -170 -802
 ```
+
+## Baku
+
+[Baku.json.gz](Baku.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [downloadable subset](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Baku.json.gz) includes street frontages, the Caspian shoreline and four piers. The origin is the first [circuit outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/az-2016.geojson) vertex at longitude 49.853247, latitude 40.372688. The [Geofabrik extract](https://download.geofabrik.de/asia/azerbaijan-latest.osm.pbf) was dated 13 December 2026 at 21:20:59 UTC. Its SHA-256 was `58b76f9dad2f9536cb5cdb149558f2f6b288d783de46663124b9537ee025b924`.
+
+[Baku-relief.json.gz](Baku-relief.json.gz) uses 16 [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 652–655 and rows 384–387. See [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The surface near the roads follows the measured lap.
+
+```bash
+python3 blender/studies/maps/region.py Baku azerbaijan-latest.osm.pbf
+python3 blender/studies/maps/ridges.py Baku -810 388
+```

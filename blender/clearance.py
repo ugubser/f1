@@ -1,9 +1,13 @@
 """Lateral clearance along the lap, measured from the driving line."""
 
 
-def constrained(divider, length, index, signed):
-    """Mirror the replay's pit divider limit when aiming or checking a camera."""
-    if not divider or not 0 <= index < length:
+def constrained(divider, length, index, signed, limits=None):
+    """Reproduce the room for estimated moves on each side of a lap station."""
+    if not 0 <= index < length:
+        return signed
+    if limits is not None:
+        signed = max(-limits[2 * index], min(limits[2 * index + 1], signed))
+    if not divider:
         return signed
     side = divider[1]
     j = (index - int(divider[0])) % length

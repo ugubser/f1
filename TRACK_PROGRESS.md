@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G28 Madrid.** Open the [comparison viewer](blender/studies/reviews/Madrid/index.html), [race start](blender/studies/reviews/Madrid/start.mp4), [Tsunoda onboard](blender/studies/reviews/Madrid/lap.mp4) or [Blender scene](blender/studies/output/Madrid/Madrid.blend). Use the [Mac launch instructions](godot/README.md#review-madrid-on-mac) with version **0.23.0** or later. The next circuit is Baku.
+**Current review · G29 Baku.** Open the [comparison viewer](blender/studies/reviews/Baku/index.html), [race start](blender/studies/reviews/Baku/start.mp4), [Norris onboard](blender/studies/reviews/Baku/lap.mp4) or [Blender scene](blender/studies/output/Baku/Baku.blend). Use the [Mac launch instructions](godot/README.md#review-baku-on-mac) with version **0.24.0** or later. The next circuit is Kuala Lumpur.
 
 ## How each circuit advances
 
@@ -199,6 +199,19 @@ The [source notes](blender/studies/MADRID.md) include the [reference times](blen
 
 **Limits.** Madrid first appears in 2026. Road level under the motorway, slopes approaching the bank, architecture, seating and event dressing are reconstructed.
 
+## G29 · Baku
+
+The [source notes](blender/studies/BAKU.md) include the [reference times](blender/studies/output/Baku/reference.csv) for 248 filmed positions. The [review](blender/studies/reviews/Baku/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Baku/start.mp4) and [Norris onboard](blender/studies/reviews/Baku/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Baku/geometry.json) | 5,962 road and 824 pit stations. Checked 35,856 barrier samples, 12,084 pavement samples, 160 Old City foundations, 679 quay contacts and 4,240 plantings. |
+| [Godot](blender/studies/reviews/Baku/review.json) | 12,875 High frames at 1280 × 720 and 77,616 wheel contacts. No image flags or failed contacts. |
+| Replay | Norris’s lap 42 and lap 37 stop underpin the 2024 scene. Checked all four years, both sides of the median, the castle limits and the two pit starters on the 2024 grid. |
+| Manual review | Compared Leclerc’s pole lap, race footage, the FIA map, the spectator guide and photographs. Moved four pit cameras clear of the wall, repositioned a stand and shrubs, corrected the pit roof lettering and checked the arches at Maiden Tower. |
+
+**Limits.** The seasons share one scene. The 7.6 m pinch point is documented. The other widths, arcade positions, roof heights, street detail and boat berths are estimates.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -219,7 +232,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G26 | Zandvoort | [Complete](blender/studies/reviews/Zandvoort/index.html) |
 | G27 | Monza | [Complete](blender/studies/reviews/Monza/index.html) |
 | G28 | Madrid | [Complete](blender/studies/reviews/Madrid/index.html) |
-| G29 | Baku | Refine the Old City and seafront |
+| G29 | Baku | [Complete](blender/studies/reviews/Baku/index.html) |
 | G30 | Kuala Lumpur | Rebuild tropical planting and grandstand roofs |
 | G31 | Singapore | Refine floodlighting and the dense skyline |
 | G32 | Austin | Rebuild the tower, amphitheatre and climb |

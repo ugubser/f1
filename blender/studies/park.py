@@ -164,14 +164,14 @@ class Park:
         self.gums = [tree(i, leaf, bark) for i in range(8)]
         self.reach = {mesh: max(v.co.xy.length for v in mesh.vertices) for mesh in self.gums}
 
-    def plant(self, p, height, palm=False, minimum=4.5):
+    def plant(self, p, height, palm=False, minimum=4.5, *, setback=None):
         k, d = s.nearest(p)
         side = 1 if (p - s.line[k]).dot(self.road.right[k]) > 0 else -1
         # Exclude the whole installed fence profile, not just the racing line.
         reserve = self.road.barrier(k, side)
         if s.key == "Melbourne" and (k > 4630 or k < 200) and side > 0:
             reserve = max(reserve, 24.0)
-        gap = 2.1 if palm else 4.1
+        gap = (2.1 if palm else 4.1) if setback is None else setback
         if d < reserve + gap or on_runoff(self.road.runoff, p, gap) or self.venue.occupied(p, 1.68):
             return
         key = (int(p.x // 10), int(p.y // 10))

@@ -16,6 +16,8 @@ var main_size := 0
 var garage_side := 0.
 var service_bounds := Vector2i.ZERO
 var estimate_limit := 0.
+# Maximum centre displacement, left and right in metres, at each lap station.
+var passing_limits := PackedFloat32Array()
 # Pairs [slope, curvature] for each station on a surveyed banked road.
 var banking := PackedFloat32Array()
 var divider_start := 0
@@ -37,6 +39,9 @@ func _init(tour: PackedVector3Array, pit: Array, survey := {}):
 	original_fit = fit
 	original_offset = offset
 	main_size = tour.size()
+	if survey.has("passing_limits"):
+		passing_limits = PackedFloat32Array(survey.passing_limits)
+		assert(passing_limits.size() == 2 * main_size)
 	if survey.has("garage_side"):
 		garage_side = float(survey.garage_side)
 		service_bounds = Vector2i(survey.service_bounds[0], survey.service_bounds[1])
@@ -98,9 +103,12 @@ func estimated_shift(i: int, lateral: float, measured := 0.) -> float:
 			var room := maxf(0., 4.8 * taper - maxf(0., measured * garage_side))
 			return garage_side * minf(absf(lateral) * taper, room)
 		return lateral
-	if estimate_limit > 0. and lateral != 0.:
+	if lateral != 0. and (estimate_limit > 0. or not passing_limits.is_empty()):
 		var side := signf(lateral)
-		lateral = side * minf(absf(lateral), maxf(0., estimate_limit - measured * side))
+		var limit := estimate_limit
+		if not passing_limits.is_empty():
+			limit = passing_limits[2 * i + int(side > 0.)]
+		lateral = side * minf(absf(lateral), maxf(0., limit - measured * side))
 	if lateral * divider_side <= 0.:
 		return lateral
 	var k := posmod(i - divider_start, main_size)
@@ -197,7 +205,7 @@ func pose(
 		projection.weight = f
 	var forward := axis.lerp(tangent(neighbor), f).normalized()
 	var right := forward.cross(Vector3.UP).normalized()
-	if lateral != 0. and (garage_side != 0. or lateral * divider_side > 0.):
+	if lateral != 0. and (garage_side != 0. or lateral * divider_side > 0. or not passing_limits.is_empty()):
 		var measured := (pos - line[index]).dot(right)
 		lateral = lerpf(
 			estimated_shift(index, lateral, measured),

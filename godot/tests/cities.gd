@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9598: 20,
 	11369: 24,
 	9590: 11,
 	9582: 14,
@@ -116,6 +117,24 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9598:
+			check(road.main_size == 5962 and road.line.size() == 6786, "Incomplete Baku survey")
+			check(road.line[5962].distance_to(road.line[5625]) < .08, "Baku pit entry")
+			check(road.line[-1].distance_to(road.line[497]) < .08, "Baku pit exit")
+			check(road.passing_limits.size() == 11924, "Missing two-sided street profile")
+			check(road.estimated_shift(2700, 0., .69) == 0., "Recorded line was displaced")
+			check(absf(road.estimated_shift(2700, 4.6, .6) - 1.941) < .003, "Castle right wall")
+			check(absf(road.estimated_shift(2700, -4.6, -.6) + 1.73) < .003, "Castle left wall")
+			check(road.estimated_shift(2324, -4.6) > -3., "Outgoing boulevard median")
+			check(road.estimated_shift(4800, -4.6) > -3.1, "Returning boulevard median")
+			check(road.estimated_shift(260, -4.6) > -2., "Azadlıq pit divider")
+			check(road.estimated_shift(260, 4.6) > 4.59, "T1 outer lane")
+			check(road.estimated_shift(6334, 4.6) < -4.59, "Baku pit boxes on wrong side")
+			check(road.estimated_shift(6670, 4.6) == 0., "Pit exit parking offset")
+			for k in [260, 1201, 2700, 4800]:
+				for side in [-4.6, 4.6]:
+					var pose: Transform3D = road.at_station(k, side)
+					check(pose.basis.is_conformal() and pose.basis.determinant() > .999, "Baku chassis")
 		if key == 11369:
 			check(road.main_size == 5342 and road.line.size() == 6269, "Incomplete Madrid survey")
 			check(road.line[5342].distance_to(road.line[5107]) < .08, "IFEMA pit entry")

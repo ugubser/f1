@@ -100,13 +100,16 @@ const RACES := {
 		"night": false,
 		"seats": {2: 43, 20: 50},
 		"sections": DISTRICTS,
-		"radii": [39., 22., 110., 280., 495., 2360.],
+		"center": Vector2(-850, 370),
+		"park_sun": Vector3(580, -291, -161),
+		"asphalt": Vector3(.34, .36, .394),
+		"radii": [519., 47., 183., 199., 242., 2000.],
 		"details":
 		[
-			["Government House", Vector3(55, 36, -60), Vector3(5, 20, -173), 83.],
-			["Flame Towers", Vector3(-2561, 211, 1750), Vector3(-2300, 120, 1380), 55.],
-			["Qız Qalası", Vector3(-1378, 41, 788), Vector3(-1359, 17, 727), 47.],
-			["Icherisheher", Vector3(-1411, 52, 458), Vector3(-1360, 13, 418), 69.],
+			["Government House", Vector3(65, 68, -45), Vector3(-48, 27, -122), 58.],
+			["Flame Towers", Vector3(-1760, 192, 1670), Vector3(-2277, 156, 1410), 48.],
+			["Qız Qalası", Vector3(-1273, 52, 766), Vector3(-1359, 14, 727), 42.],
+			["Qoşa Qala", Vector3(-1451, 16, 401), Vector3(-1438, 14, 435), 67.],
 		]
 	},
 	MIAMI:

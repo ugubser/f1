@@ -7,7 +7,7 @@ const cities = [
   ['Singapore', 'Anderson Bridge', 'Singapore Flyer', 'Marina Bay Sands', 'Fullerton', 'Sheares viaduct', 'Marina Bay'],
   ['Las Vegas', 'Sphere', 'Paris Las Vegas', 'The Strip', 'High Roller', 'Bellagio', 'Circuit overview'],
   ['Miami', 'Hard Rock Stadium', 'Starting straight', 'MIA Marina', 'Beach Club', 'Turnpike', 'Miami Gardens'],
-  ['Baku', 'Castle climb', 'Street-level climb', 'Maiden Tower', 'Seafront', 'Old City', 'Caspian shore'],
+  ['Baku', 'Absheron', 'Qala divarı', 'Qoşa Qala', 'Qız Qalası', 'Neftçilər', 'Bakı körfəzi'],
   ['Melbourne', 'Fangio straight', 'Jones and Brabham', 'Lakeside Stadium', 'Palm avenue', 'Waite chicane', 'Albert Park Lake'],
   ['Suzuka', 'Grandstand V', 'Circuit Wheel', 'The Esses', 'Grade separation', 'Spoon exit', 'Suzuka Circuit'],
   ['Shanghai', 'Flying bridges', 'First complex', 'Team pavilions', 'Anting', 'Lotus terraces', 'Shanghai International Circuit'],

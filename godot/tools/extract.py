@@ -140,6 +140,12 @@ def bake():
         metadata["banking"] = bank.round(6).tolist()
     if "passing_width" in scene:
         metadata["passing_width"] = scene["passing_width"]
+    if "passing_limits" in scene:
+        # Maximum movement of the car centre to the left and right.
+        limits = np.asarray(scene["passing_limits"], dtype=float)
+        if len(limits) != 2 * len(path) or not np.isfinite(limits).all() or np.any(limits < 0):
+            raise ValueError("Invalid street clearance profile")
+        metadata["passing_limits"] = limits.round(3).tolist()
     if "garage_side" in scene:
         metadata["garage_side"] = scene["garage_side"]
     if "divider" in scene:
@@ -256,6 +262,8 @@ def bake():
                         road and mat.name == "Porcelain"
                     ):
                         finishes[i] = 0.55
+                    elif mat.name.startswith("Reflective curtain wall"):
+                        finishes[i] = 0.61
                     elif mat.name.startswith(("Glazing", "Midnight glass")):
                         finishes[i] = 0.65
                 detail = finishes[mid] > 0

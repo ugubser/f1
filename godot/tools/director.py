@@ -37,11 +37,12 @@ def direct(path, offset, width):
 
     right = [(sample(i + 3) - sample(i - 3)).cross(up).normalized() for i in range(len(road))]
     divider = chart.get("divider") if offset else None
+    limits = chart.get("passing_limits") if offset else None
     banking = chart.get("banking")
     base = 0 if offset else len(chart["path"])
 
     def target(i, x):
-        r = constrained(divider, len(road), i, x)
+        r = constrained(divider, len(road), i, x, limits)
         return road[i] + up * (0.64 + elevation_delta(banking, base + i, r)) + right[i] * r
 
     targets = [[target(i, x) for x in (0, -width, width)] for i in range(len(road))]

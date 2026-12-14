@@ -237,6 +237,7 @@ class Inspector:
         width = 1.1 if pit else self.scene.get("passing_width", 3.2)
         target = 1 if pit else 2.4
         divider = None if pit else self.scene.get("divider")
+        limits = None if pit else self.scene.get("passing_limits")
         bank = self.scene.get("banking")
         base = self.scene.get("samples") if pit and bank else 0
         name = prefix + ("pit" if pit else "lap")
@@ -252,7 +253,7 @@ class Inspector:
                 stride = (p - road[i - 1]).length
                 self.test("station spacing", (0.05 if pit else 0.68) < stride < 1.22, [name, i, stride])
             for k in (-1, 0, 1):
-                r = constrained(divider, len(road), i, k * width)
+                r = constrained(divider, len(road), i, k * width, limits)
                 h = elevation_delta(bank, base + i, r)
                 q = p + side * r + UP * (1.42 + h)
                 obj, spot, normal = self.rays.cast(q, -UP * 1.8)
@@ -260,7 +261,7 @@ class Inspector:
                 self.test(name + " surface", ok, [i, k, obj.name if obj else "void"])
                 self.clear(name + " headroom", q, q + UP * 2.88, [i, k])
                 self.clear(name + " forward", q, q + u * 1.25, [i, k])
-                aim = constrained(divider, len(road), i, k * target)
+                aim = constrained(divider, len(road), i, k * target, limits)
                 target_height = 0.64 + elevation_delta(bank, base + i, aim)
                 self.clear(name + " director", eyes[i], p + side * aim + UP * target_height, [i, k])
             self.clear(name + " chase", p - u * 8.8 + UP * 3.03, p + UP * 0.6, i)

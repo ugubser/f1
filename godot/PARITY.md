@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Baku in 0.24.0
+
+[Baku City Circuit](../blender/studies/BAKU.md) includes the castle climb, the Double Gates, Government House, the divided boulevard and the shore of the Caspian. The [viewer](../blender/studies/reviews/Baku/index.html) shows the race start and Norris on lap 42.
+
 ## Madrid in 0.23.0
 
 [Circuito de Madrid · IFEMA](../blender/studies/MADRID.md) includes the exhibition halls and elevated walkway, both M-11 crossings, the flag plaza and the 24 percent banking at La Monumental. There are now seventeen detailed environments and 9 converted venues. The [viewer](../blender/studies/reviews/Madrid/index.html) shows the race start and Tsunoda on lap 54.
