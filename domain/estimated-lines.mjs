@@ -236,10 +236,10 @@ export async function estimatedLines(dataset, pits) {
   const {points, positions, start, end} = dataset;
   const restart = standingRestart(dataset);
   const pitPath = dataset.geometry?.pitLane?.points.map((p) => [0, ...p]) || [];
-  // Use the event grid where known. At Spa pole is on the pit side,
-  // inside La Source (see the Belgian GP pit drawings in SPA.md).
+  // Use the event grid where known. Spa puts pole on the right at La
+  // Source. Mexico City puts pole on the left, opposite the pit wall.
   // The lateral spacing is illustrative. A pit starter stays in lane.
-  const poleRight = [7, 9, 12, 14, 22, 61, 65, 70, 144, 149, 152].includes(dataset.session?.circuit_key);
+  const poleRight = [7, 9, 12, 14, 22, 61, 70, 144, 149, 152].includes(dataset.session?.circuit_key);
   const cars = [...points]
     .sort(([a], [b]) => a - b)
     .map(([n, rows]) => {

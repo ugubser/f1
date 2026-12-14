@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Mexico": ((-99.094338, 19.406226), (-2140, -1620, 2780, 2220), (-962, -617, 1620, 1500)),
     "Austin": ((-97.639651, 30.13176), (-1940, -2320, 3310, 1810), (-620, -1110, 1720, 550)),
     "Singapore": ((103.864144, 1.291728), (-3240, -2080, 2200, 2390), (-1850, -665, 325, 1230)),
     "Sepang": ((101.735641, 2.760529), (-2360, -2180, 2600, 2060), (-1120, -1000, 1280, 1010)),
@@ -214,6 +215,30 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if near and origin == SITES["Mexico"][0]:
+            if way.id in (828705077, 1527624820):
+                features.setdefault("shells", []).append([way.id, pts[:-1]])
+                continue
+            if t.get("barrier") in ("guard_rail", "wall", "tyres"):
+                features.setdefault("barriers", []).append(pts)
+                continue
+            if t.get("leisure") == "pitch" and len(pts) > 3 and pts[0] == pts[-1]:
+                features["pitches"].append([t.get("sport", "multi"), pts[:-1]])
+                continue
+            if way.id in (43701369, 1423915379, 1423915382, 656551224, 656551223):
+                features.setdefault("metro", []).append([way.id, pts])
+                continue
+            if street == "raceway":
+                if way.id in (638504647, 772763791):
+                    features.setdefault("pit", []).extend(pts)
+                elif way.id in (
+                    605367312, 772754604, 772754606, 772754607, 772754609,
+                    772755822, 772763792, 823823138, 823823139, 1128592397,
+                ):
+                    features.setdefault("links", []).append(pts)
+                elif way.id == 999266810:
+                    features["karting"] = pts
+                continue
         if near and origin == SITES["Austin"][0]:
             if t.get("barrier") in ("guard_rail", "wall"):
                 features.setdefault("barriers", []).append(pts)
@@ -484,6 +509,13 @@ def extract(source, origin, bounds, detail):
             ):
                 kind = "carpark" if t.get("amenity") == "parking" else land or "forest"
                 features["land"].append([kind, ring])
+    if origin == SITES["Mexico"][0]:
+        # Keep Ciudad Deportiva, its immediate neighbourhood and tall buildings
+        # on the skyline. Low houses behind the rail viaduct are occluded.
+        features["buildings"] = [
+            b for b in features["buildings"]
+            if b[1] > 14 or -966 < b[2][0][0] < 1490 and -494 < b[2][0][1] < 1350
+        ]
     if origin == SITES["Singapore"][0]:
         features["waters"] = marina(source, project, bounds)
         # The theatre, retail arcade and some civic buildings are relations.

@@ -22,6 +22,7 @@ const cities = [
   ['Madrid', 'Recta de meta', 'La Bandera', 'Las Cárcavas', 'La Monumental', 'IFEMA', 'Madring'],
   ['Sepang', 'Kuala Lumpur', 'Pangkor Laut', 'Genting', 'KLIA', 'Bunga Raya', 'Sepang'],
   ['Austin', 'The grid', 'Big Red', 'The Esses', 'Grand Plaza', 'The red veil', 'Travis County'],
+  ['Mexico', 'Grid', 'Tridente', 'Las eses', 'Estadio', 'Peraltada', 'Ciudad Deportiva'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

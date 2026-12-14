@@ -233,3 +233,17 @@ python3 blender/studies/maps/region.py Austin Austin.osm.pbf
 python3 blender/studies/maps/heights.py Austin USGS_one_meter_x63y334_TX_Central_B1_2017.tif -2100 -2510 3450 2010 --step 2 --adjacent USGS_one_meter_x62y334_TX_Central_B1_2017.tif
 python3 blender/studies/maps/ridges.py Austin 540 -310
 ```
+
+## Mexico City
+
+[Mexico.json.gz](Mexico.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [downloadable subset](https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Mexico.json.gz) covers the park, permanent stands, streets, trees, sports fields, Line 9 and building footprints. The [BBBike Mexico City extract](https://download.bbbike.org/osm/bbbike/MexicoCity/MexicoCity.osm.pbf) used here has HTTP modification time 2026-12-12 16:55:54 UTC and SHA-256 `29e67af6341fb701ee52f3cdf092aed86a4260609dd55947d3f578513767746e`. Local origin is 99.094338° W, 19.406226° N.
+
+[Mexico-height.npz](Mexico-height.npz) contains surface heights resampled onto a two-metre grid, quantized to decimetres. Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14A39c3, 2020. See the [catalogue](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463843221), [terms](https://www.inegi.org.mx/contenidos/inegi/doc/terminos_info.pdf) and [source archive](https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/geografia/imagen_cartografica/1_10_000/lidar/1_5m/Superficie/889463843221_t.zip), SHA-256 `0ae90e04e6a6e11dbb371e9e66ca8b115f15dd5d12073830f224baafe5f0cbe3`. The 2018 optical surface in Mexico ITRF2008 UTM 14N includes roofs and vegetation. F1 Replay resampled and processed this information. Ground estimation, canopy detection and the outer neighbourhood roof groups are project interpretations. INEGI has no role in their production.
+
+[Mexico-relief.json.gz](Mexico-relief.json.gz) uses sixteen [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 228–231 and rows 454–457. See the [source credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+```bash
+python3 blender/studies/maps/region.py Mexico MexicoCity.osm.pbf
+python3 blender/studies/maps/heights.py Mexico conjunto_de_datos/e14a39c3_ms.tif -1490 -1630 2780 2220 --step 2
+python3 blender/studies/maps/ridges.py Mexico 460 490
+```

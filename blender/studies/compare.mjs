@@ -37,19 +37,20 @@ for (const [i, [a, b]] of config.stations.entries()) {
 }
 if (config.rebuild) {
   assert.ok(rebuilt, 'The year comparison also needs the second capture');
-  const sources = [after, rebuilt];
   const second = JSON.parse(readFileSync(join(rebuilt, 'inspection.json'), 'utf8'));
   const {years, views} = config.rebuild;
   assert.equal(second.venue, config.session);
   assert.equal(second.art_hash, approved.art_hash, 'Scenery changed between years');
   assert.equal(second.quality, manifests[1].quality);
   assert.deepEqual(second.size, manifests[1].size);
-  assert.deepEqual([manifests[1].year, second.year], years);
-  assert.deepEqual([manifests[1].architecture, second.architecture], ['classic', 'modern']);
+  // The primary capture can be either side of the renovation.
+  const editions = [[manifests[1], after], [second, rebuilt]].sort(([a], [b]) => a.year - b.year);
+  assert.deepEqual(editions.map(([report]) => report.year), years);
+  assert.deepEqual(editions.map(([report]) => report.architecture), ['classic', 'modern']);
   for (const [id] of views) {
-    for (const [index, report] of [manifests[1], second].entries()) {
+    for (const [report, source] of editions) {
       assert.ok(report.frames.preset.includes(id), 'Missing fixed camera ' + id);
-      const input = resolve(sources[index], 'preset-' + String(id).padStart(5, '0') + '.jpg');
+      const input = resolve(source, 'preset-' + String(id).padStart(5, '0') + '.jpg');
       assert.ok(existsSync(input), 'Missing ' + input);
       images.push([input, join(folder, 'images', 'preset-' + report.year + '-' + id + '.jpg')]);
     }

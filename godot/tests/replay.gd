@@ -397,7 +397,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
@@ -429,6 +429,14 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 9625:
+				if number == 31:
+					check(opening >= finish, "Ocon moved out of the Mexico pit lane")
+				else:
+					check(opening in range(12, 176), "Outside the Mexico City grid")
+				if number in [55, 1]:
+					var side: float = motion.sample(number, race.time).lateral
+					check(side < -2.5 if number == 55 else side > 2.5, "Sainz on the left in Mexico")
 			elif key == 9617:
 				if number == 63:
 					check(opening >= finish, "Russell moved out of the Austin pit lane")
@@ -578,7 +586,7 @@ func run():
 			)
 			viewer.act("scenery")
 			check(not mist.visible, "Spray remained enabled")
-		var driver: int = {9598: 50, 9606: 43, 9617: 30, 11369: 22, 11731: 3}.get(key, 4)
+		var driver: int = {9598: 50, 9606: 43, 9617: 30, 9625: 30, 11369: 22, 11731: 3}.get(key, 4)
 		viewer.act("driver/%d" % driver)
 		await wait_for_state()
 		await api.command({"action": "seek", "time": motion.state.playback.start + 60000})

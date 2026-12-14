@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autódromo Hermanos Rodríguez · 2024 Mexico City review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Mexico",
+  "session": 9625,
+  "versions": ["0.27.0", "0.28.0"],
+  "rebuild": {
+    "years": [2023, 2024],
+    "views": [
+      [0, "Grid", "Stadium crest just above the pit complex"],
+      [5, "Park", "The two stadium arms west of the garages"],
+      [3, "Stadium", "Open floodlight banks and the new orange membrane"],
+      [6, "Turn 13", "The gap beneath the curved steel trusses"],
+      [7, "Screen", "The west end of the north stand"],
+      [4, "Turn 16", "The exterior of the stadium around Peraltada"]
+    ]
+  },
+  "stations": [
+    [25, 65, "Main straight", "Two banks of seating opposite the garage balconies", "Grid"],
+    [600, 1185, "First chicane", "Temporary stands ring the first change of direction", "Tridente"],
+    [1050, 2114, "Turn 5", "Yellow hospitality fascia and the tight right ahead", "Las eses"],
+    [1800, 3575, "Stadium entry", "The two rakes and the floor below the orange roof", "Estadio"],
+    [1875, 3749, "Turn 13", "Red stars in the painted apron", "Peraltada"],
+    [1975, 3972, "Last bend", "White tower and the short roofed stands on the outside", "Ciudad Deportiva"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Autódromo Hermanos Rodríguez <small>Mexico City · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Leclerc · Lap 71 <time>1:18</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button><button id="rebuild">Stadium</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Yellow hospitality fascia and the tight right ahead">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Stadium compares 2023 and 2024. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Mexico/Mexico.blend">Blender scene</a>
+      <a href="../../output/Mexico/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="classic.json">2023 checks</a>
+      <a href="review.json">2024 checks</a>
+      <a href="../../MEXICO.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

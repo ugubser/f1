@@ -19,6 +19,7 @@ const MONZA := 9590
 const MADRID := 11369
 const SEPANG := 11731
 const AUSTIN := 9617
+const MEXICO := 9625
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -392,6 +393,26 @@ const RACES := {
 			["Observation deck", Vector3(187, 90, -244), Vector3(170, 79, -276), 55.],
 			["Paddock", Vector3(20, 61, 123), Vector3(-126, 12, -133), 68.],
 			["Turn 11", Vector3(1523, 59, -807), Vector3(1444, 16, -837), 76.],
+		]
+	},
+	MEXICO:
+	{
+		"slug": "mexico",
+		"title": "MEXICO CITY",
+		"night": false,
+		"rebuild": 2024,
+		"seats": {2: 43, 3: 30},
+		"sections": DISTRICTS,
+		"center": Vector2(465, 407),
+		"park_sun": Vector3(218, -550, -383),
+		"asphalt": Vector3(.265, .262, .272),
+		"radii": [172., 243., 254., 282., 208., 1225.],
+		"details":
+		[
+			["Foro Sol", Vector3(-35, 53, 149), Vector3(-174, 13, 115), 62.],
+			["Peraltada", Vector3(-263, 33, 137), Vector3(-232, 8, 44), 68.],
+			["Harp Helú", Vector3(815, 72, 24), Vector3(921, 15, 226), 65.],
+			["The Esses", Vector3(866, 79, 585), Vector3(715, 4, 619), 66.],
 		]
 	},
 }

@@ -242,6 +242,19 @@ node godot/tools/record.mjs 9617 "$work/austin-start" --shotlist blender/studies
 node godot/tools/record.mjs 9617 "$work/austin-lap" --driver 31 --lap 53 --fps 30 --size 1280x720
 ```
 
+## Rebuild Mexico City
+
+Use the [Mexico City survey notes](studies/MEXICO.md) and the [map subset](studies/maps/README.md#mexico-city). Compare the exposed 2023 light banks with the orange roof in 2024. Inspect the stars in the stadium, the Peraltada pit entry and the last pit exit stripes.
+
+```bash
+node blender/studies/boards.mjs Mexico
+python3 blender/produce.py Mexico "$work/mexico" --build --stills
+python3 blender/produce.py Mexico "$work/mexico-check" --capture
+python3 blender/produce.py Mexico "$work/mexico-2023" --capture --year 2023
+node godot/tools/record.mjs 9625 "$work/mexico-start" --shotlist blender/studies/reviews/Mexico/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9625 "$work/mexico-lap" --driver 16 --lap 71 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

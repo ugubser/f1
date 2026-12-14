@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G32 Austin.** Open the [comparison viewer](blender/studies/reviews/Austin/index.html), [race start](blender/studies/reviews/Austin/start.mp4), [Ocon onboard](blender/studies/reviews/Austin/lap.mp4) or [Blender scene](blender/studies/output/Austin/Austin.blend). Use the [Mac launch instructions](godot/README.md#review-austin-on-mac) with version **0.27.0** or later. The next circuit is Mexico City.
+**Current review · G33 Mexico City.** Open the [comparison viewer](blender/studies/reviews/Mexico/index.html), [race start](blender/studies/reviews/Mexico/start.mp4), [Leclerc onboard](blender/studies/reviews/Mexico/lap.mp4) or [Blender scene](blender/studies/output/Mexico/Mexico.blend). Use the [Mac launch instructions](godot/README.md#review-mexico-city-on-mac) with version **0.28.0** or later. The next circuit is Interlagos.
 
 ## How each circuit advances
 
@@ -251,6 +251,19 @@ The [source notes](blender/studies/AUSTIN.md) include the [reference times](blen
 
 **Limits.** The 2024 structures and graphics serve all years. Camber, temporary grandstands, crowds, roof outlines and artwork are estimates. The elevation tiles are complete. The lidar used to check roof heights was partial.
 
+## G33 · Mexico City
+
+The [source notes](blender/studies/MEXICO.md) include the [reference times](blender/studies/output/Mexico/reference.csv) for 190 filmed positions. The [review](blender/studies/reviews/Mexico/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Mexico/start.mp4) and [Leclerc onboard](blender/studies/reviews/Mexico/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Mexico/geometry.json) | 4,245 road and 794 pit stations. Checked 25,899 barrier points, 26,861 pavement samples, 72,884 spectator positions, 7,853 plantings and 12,406 distant building bases. |
+| [Godot](blender/studies/reviews/Mexico/review.json) | 9,379 High frames at 1280 × 720 and 56,260 wheel contacts. No image flags or failed contacts. |
+| Replay | The [2023 pass](blender/studies/reviews/Mexico/classic.json) adds 9,379 High frames and 56,260 wheel contacts without defects. Verified the open crest and newer roof separately. Sainz starts on the left, Verstappen on the right and Ocon in the pit lane in 2024. |
+| Manual review | Compared Sainz’s pole lap, race cameras, earlier and later editions, FIA drawings, the stadium plans and the elevation survey. Reworked the tricolour, screen, last bleachers, urban backdrop and sloping queue below the stadium. |
+
+**Limits.** The model has brighter daylight and some more regularly spaced trees than the footage. The 2018 surface predates both new stadium roofs. The outer neighbourhoods use estimated roof groups in gaps between surveyed footprints. Most event dressing follows 2024.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -275,7 +288,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G30 | Kuala Lumpur | [Complete](blender/studies/reviews/Sepang/index.html) |
 | G31 | Singapore | [Complete](blender/studies/reviews/Singapore/index.html) |
 | G32 | Austin | [Complete](blender/studies/reviews/Austin/index.html) |
-| G33 | Mexico City | Rebuild the stadium section and city park |
+| G33 | Mexico City | [Complete](blender/studies/reviews/Mexico/index.html) |
 | G34 | Interlagos | Rebuild hills, stands and residential skyline |
 | G35 | Las Vegas | Refine hotels, signs and displays |
 | G36 | Lusail | Rebuild the desert and floodlighting |

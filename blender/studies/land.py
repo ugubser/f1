@@ -42,7 +42,11 @@ def prepare(source):
     # Each new survey keeps its terrain, pit route and local map layers
     # together. All use the same triangulation and station schedule.
     district = None
-    if key == "Austin":
+    if key == "Mexico":
+        from mexico_survey import Mexico
+
+        district = Mexico(line, data["pit"], extra)
+    elif key == "Austin":
         from austin_survey import Austin
 
         district = Austin(line, data["pit"], extra)
@@ -394,7 +398,7 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    if key in ("Sepang", "Austin"):
+    if key in ("Sepang", "Austin", "Mexico"):
         district.cut_terraces(xy, h)
     if extra and not ponds:
         bank = coast.boundary

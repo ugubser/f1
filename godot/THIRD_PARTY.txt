@@ -2508,3 +2508,16 @@ Regional relief derived from Mapzen Terrain Tiles on AWS.
 https://registry.opendata.aws/terrain-tiles/
 https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#austin
+
+Mexico City, Autódromo Hermanos Rodríguez and Ciudad Deportiva
+Map data © OpenStreetMap contributors. Adapted database under ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/Mexico.json.gz
+Fuente: INEGI, Modelo digital de elevación de tipo superficie con resolución de 1.5 metros generado a partir de datos de altimetría del relieve. E14A39c3, 2020.
+F1 Replay resampled the survey and estimated terrain, vegetation and building groups.
+https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463843221
+https://www.inegi.org.mx/contenidos/inegi/doc/terminos_info.pdf
+Regional relief derived from Mapzen Terrain Tiles on AWS.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+https://github.com/ugubser/f1/blob/godot-ui/blender/studies/maps/README.md#mexico-city

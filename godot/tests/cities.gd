@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9625: 17,
 	9617: 20,
 	9606: 19,
 	11731: 15,
@@ -52,7 +53,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -132,6 +133,16 @@ func run():
 					var pose: Transform3D = road.at_station(k, side)
 					check(pose.basis.is_conformal() and pose.basis.determinant() > .999, "Baku chassis")
 		check((race.wet_surface != null) == (key == 11731), "Water leaked into another venue")
+		if key == 9625:
+			check_rebuild("modern")
+			check(road.main_size == 4245 and road.line.size() == 5039, "Incomplete Mexico City survey")
+			check(road.line[4245].distance_to(road.line[3928]) < .08, "Peraltada pit entry")
+			check(road.line[-1].distance_to(road.line[480]) < .08, "Mexico pit exit")
+			for i in range(4635, 4715):
+				var step: Vector3 = road.line[i + 1] - road.line[i]
+				check(step.x > .98, "Mexican pit lane reversed at the stationary trace")
+			check(road.estimated_shift(4675, -4.6) > 4.59, "Mexican garages should be on the right")
+			check(road.estimated_shift(4820, 4.6) == 0., "Parking beyond the Mexican service strip")
 		if key == 9617:
 			check(road.main_size == 5430 and road.line.size() == 6278, "Incomplete Austin survey")
 			check(road.line[5430].distance_to(road.line[5015]) < .08, "Austin pit entry")
@@ -272,10 +283,10 @@ func run():
 		check(
 			(
 				race.models.has(50) == (key == 9598)
-				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617])
-				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617])
-				and race.models.has(3) == (key != 9617)
-				and race.models.has(30) == (recent or key == 9617)
+				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617, 9625])
+				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617, 9625])
+				and race.models.has(3) == (key not in [9617, 9625])
+				and race.models.has(30) == (recent or key in [9617, 9625])
 			),
 			"Wrong roster in " + name
 		)
@@ -295,6 +306,10 @@ func run():
 		# before importing the next one, as it does during normal playback.
 		await process_frame
 		print(name, " checked ", road.line.size(), " m")
+	for year in [2023, 2026]:
+		viewer.load_city(9625, {}, year)
+		check_rebuild("classic" if year == 2023 else "modern")
+		await process_frame
 	for year in [2025, 2023, 2026]:
 		viewer.load_city(9566, {}, year)
 		check_rebuild("modern" if year >= 2025 else "classic")

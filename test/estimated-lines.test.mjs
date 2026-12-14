@@ -32,15 +32,17 @@ test('grid uses pre-start order only and eases back to the line without a pass',
   assert.equal(await estimatedLines({...d, cancelled: true}, []), null);
 });
 
-test('Spa pole starts on the right and the second row follows the same allocation', async () => {
+test('Spa and Mexico City use opposite pole sides through both rows', async () => {
   const d = race(...[0, 80, 160, 240].map((x) => samples((t) => t * 100 - x)));
-  d.session = {circuit_key: 7};
   const order = [3, 1, 2, 4];
   for (const n of d.points.keys()) {
     d.positions.set(n, [{date: new Date(start).toISOString(), position: order[n - 1]}]);
   }
-  const plan = await estimatedLines(d, []);
-  assert.deepEqual([...d.points.keys()].map((n) => offsetAt(plan.get(n), start)), [2.75, 2.75, -2.75, -2.75]);
+  for (const [circuit_key, pole] of [[7, 2.75], [65, -2.75]]) {
+    const plan = await estimatedLines({...d, session: {circuit_key}}, []);
+    const lanes = [...d.points.keys()].map((n) => offsetAt(plan.get(n), start));
+    assert.deepEqual(lanes, [pole, pole, -pole, -pole], `circuit ${circuit_key}`);
+  }
 });
 
 test('three cars take distinct lanes at a crossing, stable through rewinds and independent of load order', async () => {
