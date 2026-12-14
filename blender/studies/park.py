@@ -5,6 +5,7 @@ from collections import defaultdict
 
 import bpy
 import studio as s
+from clearance import on_runoff
 from artwork import canopy
 from trackside import Z, attribute, footing, instance, textured
 
@@ -170,7 +171,8 @@ class Park:
         reserve = self.road.barrier(k, side)
         if s.key == "Melbourne" and (k > 4630 or k < 200) and side > 0:
             reserve = max(reserve, 24.0)
-        if d < reserve + (2.1 if palm else 4.1) or self.venue.occupied(p, 1.68):
+        gap = 2.1 if palm else 4.1
+        if d < reserve + gap or on_runoff(self.road.runoff, p, gap) or self.venue.occupied(p, 1.68):
             return
         key = (int(p.x // 10), int(p.y // 10))
         for x in (-1, 0, 1):
@@ -178,7 +180,7 @@ class Park:
                 if any((q - p).xy.length < minimum for q in self.used.get((key[0] + x, key[1] + y), [])):
                     return
         h = self.venue.floor(p)
-        if h < -0.48 and s.key not in ("Spielberg", "Spa", "Hungaroring"):
+        if h < -0.48 and s.key not in ("Spielberg", "Spa", "Hungaroring", "Monza"):
             return
         point = s.V((p.x, p.y, h - 0.046))
         plant = self.palm if palm else s.choice(self.gums)

@@ -18,6 +18,7 @@ const cities = [
   ['Spa', 'Formula 1 pit straight', 'La Source', 'Eau Rouge', 'Raidillon', 'Double Gauche', 'Ardennes'],
   ['Hungaroring', 'Super Gold', 'First hairpin', 'Valley and overpass', 'Chicane', 'Last turn', 'Mogyoród'],
   ['Zandvoort', 'Main straight', 'Tarzan', 'Hugenholtz', 'Dunes', 'Arena', 'North Sea'],
+  ['Monza', 'Rettifilo', 'Prima Variante', 'Lesmo', 'Serraglio', 'Parabolica', 'Parco di Monza'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

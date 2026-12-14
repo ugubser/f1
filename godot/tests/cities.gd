@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9590: 11,
 	9582: 14,
 	9566: 16,
 	9574: 19,
@@ -46,7 +47,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -82,18 +83,19 @@ func run():
 			if key in TURNS:
 				check(
 					"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
-					"Missing crowd or wind"
+					"Missing crowd or wind in " + name
 				)
 				check(
 					viewer.landmarks.size() == TURNS[key],
 					"Missing turn markers"
 				)
-				viewer.scenery.present(4.5)
-				var leaf: ShaderMaterial = viewer.scenery.leaves[0]
-				check(leaf.get_shader_parameter("scene_seconds") == 4.5, "Incorrect wind clock")
-				viewer.scenery.set_enabled(false)
-				check(not leaf.get_shader_parameter("moving"), "Wind remained enabled")
-				viewer.scenery.set_enabled(true)
+				if not viewer.scenery.leaves.is_empty():
+					viewer.scenery.present(4.5)
+					var leaf: ShaderMaterial = viewer.scenery.leaves[0]
+					check(leaf.get_shader_parameter("scene_seconds") == 4.5, "Incorrect wind clock")
+					viewer.scenery.set_enabled(false)
+					check(not leaf.get_shader_parameter("moving"), "Wind remained enabled")
+					viewer.scenery.set_enabled(true)
 				# KEEP_WIDTH matches the horizontal lens in the 16:9 Blender still.
 				var lens: Dictionary = viewer.presets[5]
 				var wide := tan(deg_to_rad(lens.fov) * .5)
@@ -113,6 +115,11 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9590:
+			check(road.main_size == 5761 and road.line.size() == 6705, "Incomplete Monza survey")
+			check(road.line[5761].distance_to(road.line[5480]) < .18, "Parabolica pit entry")
+			check(road.line[-1].distance_to(road.line[661]) < .18, "Monza pit exit")
+			check(road.line[2821].y - road.line[3538].y > 4.5, "Lost the Serraglio cutting")
 		if key == 9582:
 			check_banking(road)
 		if key == 9566:
@@ -199,11 +206,11 @@ func run():
 		check(
 			(
 				race.models.has(50) == (key == 9598)
-				and race.models.has(43) == (key in [9606, 9598])
-				and race.models.has(2) == (key in TURNS and key != 9488)
+				and race.models.has(43) == (key in [9590, 9598, 9606])
+				and race.models.has(2) == (key not in [9488, 9590, 9598, 9606])
 				and race.models.has(3)
 			),
-			"Wrong roster"
+			"Wrong roster in " + name
 		)
 		for car in race.models.values():
 			var paint = car.material_override

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autodromo Nazionale Monza · 2024 Monza review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Monza",
+  "session": 9590,
+  "versions": ["0.21.0", "0.22.0"],
+  "stations": [
+    [2875, 5757, "Rettifilo", "Pit straight, covered grandstands and glazing", "Rettifilo"],
+    [425, 849, "Chicane", "First chicane, escape road and high stands", "Prima Variante"],
+    [1225, 2471, "Lesmo", "Red banners and gravel at the first Lesmo", "Lesmo"],
+    [1750, 3494, "Serraglio", "Dip under the old high-speed ring", "Serraglio"],
+    [1950, 3891, "Ascari", "Turn left through the gravel-lined chicane", "Parabolica"],
+    [2600, 5198, "Parabolica", "Turn 11, the last curve before the grid", "Parco di Monza"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Autodromo Nazionale Monza <small>Monza · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Verstappen · Lap 43 <time>1:22</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Red banners and gravel at the first Lesmo">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Monza/Monza.blend">Blender scene</a>
+      <a href="../../output/Monza/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../MONZA.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

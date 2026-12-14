@@ -9,7 +9,7 @@ import {referenceLap, pitLaneFromStops} from '../../domain/replay.mjs';
 import {circuits} from '../../public/venue.js';
 import {buildTrack} from '../../public/track3d.js';
 import {buildVenue} from '../../public/circuit-scene.js';
-import {monzaGeometry, sceneryTexture} from '../../public/monza.js';
+import {sceneryTexture} from '../../public/monza.js';
 import {streetTexture} from '../../public/street-textures.js';
 
 const kit = createRequire(import.meta.url)('@napi-rs/canvas');
@@ -18,7 +18,7 @@ const save = (file, data) => writeFile(new URL('../art/calendar/' + file, import
 const history = new HistoryService();
 const events = [];
 for (const year of [2024, 2025, 2023, 2026]) events.push(...(await history.races({year})).races);
-const special = new Set([2, 4, 7, 10, 15, 19, 22, 23, 46, 49, 55, 61, 144, 151, 152]);
+const special = new Set([2, 4, 7, 10, 15, 19, 22, 23, 39, 46, 49, 55, 61, 144, 151, 152]);
 const list = {};
 for (const venue of circuits) {
   const race = events.find((e) => e.circuit_key === venue.id);
@@ -86,7 +86,6 @@ async function bake(venue, id) {
       put(index);
     }
     const batches = [result.land, result.detail];
-    if (venue.id === 39) batches.push(monzaGeometry(T, track));
     if (result.street) batches.push(result.street);
     for (const g of batches) batch(g);
     const mesh = gzipSync(Buffer.concat(chunks), {level: 6});
@@ -94,7 +93,7 @@ async function bake(venue, id) {
     for (const street of result.street ? [false, true] : [false]) {
       const canvas = kit.createCanvas(2048, 1024);
       if (street) streetTexture(canvas.getContext('2d'), venue.id);
-      else sceneryTexture(canvas.getContext('2d'), venue.id === 39 ? null : venue);
+      else sceneryTexture(canvas.getContext('2d'), venue);
       await save(id + (street ? '-street' : '') + '.png', canvas.toBuffer('image/png'));
     }
     const survey = {

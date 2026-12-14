@@ -117,6 +117,21 @@ def landscape(walls=None):
         apron=s.mat("Skid pad", "acaeaf"),
         paint=s.white,
     )
+    if s.key == "Monza":
+        materials.update(
+            apron=s.mat("Paddock · worn asphalt", "69696c", grain=4),
+            concrete=s.concrete,
+            tiles=s.plaster,
+            pool=s.aqua,
+            channel=s.mat("River Lambro", "36594a", 0.27, 0.18),
+            oval=meadow,
+            fairway=s.mat("Turf · golf course", "769442"),
+            green=s.mat("Turf · putting green", "89aa5d"),
+            bunker=s.mat("Golf sand", "d6cbaa"),
+            forest=s.mat("Turf · oak litter", "3d4724"),
+        )
+        for surface, shade in ((turf, "758443"), (meadow, "697637"), (distant, "5b6b35")):
+            surface.diffuse_color = s.rgb(shade)
     if s.key == "Zandvoort":
         materials.update(
             apron=s.mat("Paddock · gravel grey", "737579", grain=4),

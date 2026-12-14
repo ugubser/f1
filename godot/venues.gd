@@ -15,6 +15,7 @@ const SILVERSTONE := 9558
 const SPA := 9574
 const HUNGARORING := 9566
 const ZANDVOORT := 9582
+const MONZA := 9590
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -304,6 +305,25 @@ const RACES := {
 			["Hugenholtz", Vector3(113, 35, 35), Vector3(63, 6, 23), 56.],
 			["Dunes", Vector3(542, 56, 13), Vector3(672, 12, -49), 58.],
 			["Arie Luyendyk", Vector3(-32, 47, 336), Vector3(-111, 11, 351), 59.],
+		]
+	},
+	MONZA:
+	{
+		"slug": "monza",
+		"title": "MONZA",
+		"night": false,
+		"seats": {2: 43},
+		"sections": DISTRICTS,
+		"center": Vector2(581, -291),
+		"park_sun": Vector3(310, -568, -340),
+		"asphalt": Vector3(.298, .301, .319),
+		"radii": [228., 332., 260., 361., 292., 1520.],
+		"details":
+		[
+			["Podio", Vector3(-50, 23, 327), Vector3(-16, 9, 262), 58.],
+			["Rettifilo", Vector3(72, 47, -736), Vector3(76, 9, -603), 57.],
+			["Serraglio", Vector3(689, 45, -629), Vector3(620, 8, -645), 60.],
+			["Parabolica", Vector3(187, 78, 882), Vector3(83, 1, 749), 60.],
 		]
 	},
 }

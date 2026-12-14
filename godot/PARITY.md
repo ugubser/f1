@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Monza in 0.22.0
+
+[Autodromo Nazionale Monza](../blender/studies/MONZA.md) includes the 1955 high-speed ring and its concrete ribs, the bridge over Serraglio, woodland and golf clearings, the podium, the numbered pit workshops and the red stands. There are now sixteen detailed environments and 10 converted venues. The [viewer](../blender/studies/reviews/Monza/index.html) shows the race start and Verstappen on lap 43.
+
 ## Zandvoort in 0.21.0
 
 [Circuit Zandvoort](../blender/studies/ZANDVOORT.md) includes the progressive bank at Hugenholtz, the long tilt through Arie Luyendyk, the dunes, lakes, pit balconies, orange grandstands and the North Sea. There are now fifteen detailed environments and 11 converted venues. The [viewer](../blender/studies/reviews/Zandvoort/index.html) shows the race start and Piastri on lap 36.

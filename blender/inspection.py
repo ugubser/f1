@@ -18,7 +18,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rays import Rays
-from clearance import constrained, elevation_delta
+from clearance import constrained, elevation_delta, on_runoff, runoff_index
 
 UP = V((0, 0, 1))
 
@@ -42,6 +42,12 @@ class Inspector:
     def clear(self, name, a, b, location):
         obj, _, _ = self.rays.cast(a, b - a)
         self.test(name, obj is None, [location, obj.name if obj else ""])
+
+    def deck(self, obj):
+        """Check the upper surface at a crossing, separate from the road below."""
+        for i, xyz in enumerate(np.asarray(obj.data["clear_above"]).reshape(-1, 3)):
+            p = obj.matrix_world @ V(xyz)
+            self.clear("deck clearance", p + UP * 0.06, p + UP * 2.25, [obj.name, i])
 
     def fixed_views(self, cameras):
         # Test the exported horizontal FOV in camera space. A photo taken
@@ -145,6 +151,7 @@ class Inspector:
         """Catch small props between ray samples or on an adjacent straight."""
         # A broad pit fork may extend well beyond either centreline.
         # Test the actual paved area, including the road between both traces.
+        runoff = runoff_index(objects) if self.scene.get("inspect_runoff") else None
         forks = []
         for obj in objects:
             if obj.get("pit_fork"):
@@ -168,6 +175,8 @@ class Inspector:
                 hit = fork.ray_cast(p + UP * 1.4, -UP, 2.4)[0]
                 self.test("pit fork clearance", hit is None, [obj.name, i, list(p)])
             buffer = 0 if kind == "plantings" else 1.5
+            if runoff is not None:
+                self.test("runoff clearance", not on_runoff(runoff,p,buffer), [obj.name,i,list(p)])
             gap = (7.0 if i < len(path) else 3.6) + buffer
             self.test("trackside clearance", d >= gap, [obj.name, i, round(d, 2)])
 
@@ -277,6 +286,8 @@ class Inspector:
         self.crowds(objects)
         self.enclosures(objects)
         for obj in objects:
+            if "clear_above" in obj.data:
+                self.deck(obj)
             if "strip_lengths" in obj:
                 self.seams(obj)
         print("Foundations and seams", dict(self.counts), flush=True)

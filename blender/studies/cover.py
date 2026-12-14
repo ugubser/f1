@@ -27,6 +27,8 @@ class GroundCover:
             self.add(kind, shp.union_all(fields.get(kind, [])).difference(restricted).simplify(0.55), 12)
         for name, ring in data.get("land", []):
             fields.setdefault(name, []).append(shp.Polygon(ring).buffer(0))
+        for outer, *holes in data.get("woods", []):
+            fields.setdefault("forest", []).append(shp.Polygon(outer, holes).buffer(0))
         for name in ("forest", "orchard", "farmland", "industrial", "grass", "meadow", "carpark"):
             if name in fields:
                 self.add(name, shp.union_all(fields[name]).difference(restricted).simplify(0.6), 19)

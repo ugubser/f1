@@ -39,6 +39,17 @@ def prepare(source):
         )
 
     datum = np.median(elevation(line) - line[:, 2])
+    # Each new survey keeps its terrain, pit route and local map layers
+    # together. All use the same triangulation and station schedule.
+    district = None
+    if key == "Monza":
+        from monza_survey import Monza
+
+        district = Monza(line, data["pit"], extra)
+    if district:
+        service = district.pit
+        apron = cKDTree(service[:, :2])
+        datum = district.datum
     coast = shp.union_all(
         [
             shp.make_valid(shp.Polygon(np.reshape(p[0], (-1, 2)), [np.reshape(r, (-1, 2)) for r in p[1:]]))
@@ -89,7 +100,11 @@ def prepare(source):
         from relief import Ponds
 
         ponds = Ponds(coast, lambda p: dunes.terrain(p, elevation(p)))
-    valley = key in ("Spielberg", "Spa", "Hungaroring", "Zandvoort")
+    if district:
+        from relief import Ponds
+
+        ponds = Ponds(coast, district.elevation)
+    valley = district is not None or key in ("Spielberg", "Spa", "Hungaroring", "Zandvoort")
     if key in ("Suzuka", "Barcelona", "Spielberg", "Silverstone", "Spa", "Hungaroring"):
         from relief import Ponds, terraces
 
@@ -280,7 +295,9 @@ def prepare(source):
             hillside.paddock(points, h, service)
         if dunes:
             h = dunes.terrain(points, h)
-        if key in ("Silverstone", "Spa", "Hungaroring", "Zandvoort"):
+        if district:
+            h = district.terrain(points, d, i)
+        if district or key in ("Silverstone", "Spa", "Hungaroring", "Zandvoort"):
             # Cut the lane after bank smoothing so the higher track at
             # Abbey or La Source cannot lift the ground through pit exit.
             distance, station = apron.query(points)
@@ -308,6 +325,8 @@ def prepare(source):
 
     # A triangle across the edge of a wide gravel trap can hide a barrier.
     radius = {"Barcelona": 54, "Spielberg": 127, "Silverstone": 112, "Spa": 97, "Hungaroring": 75}.get(key, 39)
+    if district:
+        radius = district.radius
     near = grid(max(radius + 1, 55), 4)
     near = near[tree.query(near)[0] < radius]
     edges = [
@@ -317,6 +336,8 @@ def prepare(source):
         # Constrain both sides of the bank. A bare terrain grid produces
         # triangular teeth when a long triangle cuts through the lake level.
         cover = GroundCover(extra, line, coast)
+        if district:
+            district.infield(cover)
         if dunes:
             dunes.infield(cover, line, extra)
         if key == "Silverstone":
@@ -388,6 +409,8 @@ def prepare(source):
     if extra:
         result["field"] = cover.apply(xy, faces, field[faces].max(1)).tolist()
         result["surfaces"] = list(cover.regions)
+    if district:
+        district.populate(result, cover, coast)
     if dunes:
         from dutch_coast import margins
 
@@ -449,7 +472,7 @@ def prepare(source):
             if len(lane) != 417 or np.linalg.norm(np.array(lane[256][:2]) - [-63.88, 76.25]) > 0.1:
                 raise ValueError("Recheck the Barcelona service road")
             lane = [line[4241].tolist(), line[4247].tolist(), *lane[7:254], *lane[261:-1], line[504].tolist()]
-        if key in ("Spielberg", "Silverstone", "Spa", "Hungaroring", "Zandvoort"):
+        if district or key in ("Spielberg", "Silverstone", "Spa", "Hungaroring", "Zandvoort"):
             result["pit"] = service.tolist()
         else:
             result["pit"] = service_road(lane, line, pin_ends=key in ("Suzuka", "Miami", "Montreal", "Barcelona"))

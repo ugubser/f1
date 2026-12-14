@@ -151,3 +151,22 @@ The reduced grids are enough for routine builds. To regenerate the classificatio
 python3 blender/studies/maps/region.py Zandvoort noord-holland-latest.osm.pbf
 python3 blender/studies/maps/ahn.py dtm.tif dsm.tif --ortho path/to/tiles
 ```
+
+## Monza
+
+[Monza.json.gz](Monza.json.gz) is an adapted database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [OpenStreetMap France Lombardy extract](https://download.openstreetmap.fr/extracts/europe/italy/lombardia-latest.osm.pbf) dated 13 December 2026 has SHA-256 `b60f445716550fdaa47e3a0ef6c5553b4275e9b4d644acbbd97ab11cf5b7a337`. Origin 9.281223° E, 45.618975° N. The regional subset includes the 12 connected ways of the high-speed oval, 55 structures, 1,796 buildings, 6,428 mapped trees, 95 woodland polygons and golf greens. Forest relations keep their interior holes.
+
+[Monza-height.npz](Monza-height.npz) adapts the ground heights from [TINITALY](https://tinitaly.pi.ingv.it/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Tarquini S., I. Isola, M. Favalli, A. Battistini, G. Dotta (2023). [TINITALY, a digital elevation model of Italy with a 10 meters cell size (Version 1.1)](https://doi.org/10.13127/tinitaly/1.1). Istituto Nazionale di Geofisica e Vulcanologia (INGV).
+
+The [WCS cutout](https://tinitaly.pi.ingv.it/TINItaly_1_1/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=TINItaly_1_1__tinitaly_dem&subset=E%28518000%2C527000%29&subset=N%285048000%2C5057000%29&format=image%2Ftiff) covers a 9 km square in UTM 32N. Its SHA-256 is `dac1ff0b9269de499783cf2d78fd8c87d5d9782ee1d75f38e208802dd2f5a5bc`. [heights.py](heights.py) uses rasterio and pyproj to resample the coverage onto the local 10 m grid and convert heights to decimetres. The [park builder](../monza_survey.py) subtracts 179 m and blends the road cutting and pit platform into the ground.
+
+[Monza-relief.json.gz](Monza-relief.json.gz) uses 20 [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) at zoom 10, columns 536–540 and rows 364–367. [Elevation credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) include EU-DEM and Copernicus. The coarse grid supplies the distant horizon.
+
+```bash
+osmium extract -b 9.214,45.568,9.348,45.670 -s complete_ways -o lombardia-park.osm.pbf lombardia-latest.osm.pbf
+python3 blender/studies/maps/region.py Monza lombardia-park.osm.pbf
+python3 blender/studies/maps/heights.py Monza dem.tif -3750 -4850 4900 3520
+python3 blender/studies/maps/ridges.py Monza 581 -291
+```

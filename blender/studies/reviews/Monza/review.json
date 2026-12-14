@@ -1,0 +1,40 @@
+{
+  "venue": 9590,
+  "frames": {
+    "onboard": 5761,
+    "chase": 5761,
+    "corner": 11,
+    "director": 89,
+    "pit": 944,
+    "preset": 11
+  },
+  "checks": 74740,
+  "wheel_defects": [],
+  "stride": 1,
+  "quality": 3,
+  "max_contact_error_m": 5.50341606142535e-06,
+  "flags": [],
+  "comparison": {},
+  "lap_offsets": [
+    -4.6,
+    0.0,
+    4.6
+  ],
+  "service_offsets": [
+    0.0,
+    2.65,
+    4.8
+  ],
+  "service_bounds": [
+    246.0,
+    475.0
+  ],
+  "art_hash": "11d3c82e667fbefc3ac5e19903b1a7308a15f59cefdca3d05f23baecd540d166",
+  "year": 2024,
+  "architecture": "",
+  "size": [
+    1280,
+    720
+  ],
+  "reference_views": 199
+}

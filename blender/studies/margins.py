@@ -198,3 +198,48 @@ def pit_descent(path):
     weight = np.clip(np.minimum((j - 8) / 22, (138 - j) / 34), 0, 1)
     h += (gaussian_filter1d(h, 22, mode="nearest") - h) * weight
     return lane.round(4)
+
+
+def measured_margins(line, data, anchors, *, guides=None, minimum=8.45, match=3.4, smooth=4.4):
+    """Combine a filmed event perimeter with mapped walls and gravel.
+
+    Only accept mapped wall hits near the known event perimeter. On a
+    folded bend, project the far end of each cross-section onto a separate
+    guide and remeasure the trap on the resulting two-leg path.
+    """
+    n = len(line)
+    ids = np.arange(n)
+    base = dict(barriers=data.get("barriers", []), traps=data.get("traps", []))
+    sections = cross_sections(line, base)
+    traps = [shp.Polygon(c).buffer(0) for c in base["traps"]]
+    right = normals(line)
+    for side in (-1, 1):
+        sample = sections[side]
+        k, value = np.asarray(anchors[side]).T
+        if np.any(np.diff(k) <= 0) or k[0] < 0 or k[-1] >= n:
+            raise ValueError("Unordered perimeter anchors")
+        offsets = np.interp(ids, k, value, period=n)
+        mapped = np.asarray(sample["wall"])
+        near = (abs(mapped - offsets) < match) & (mapped > minimum)
+        offsets[near] = mapped[near]
+        widths = np.round(fairing(offsets, 13, minimum=minimum, sigma=smooth), 2)
+        sample["wall"] = widths.tolist()
+        gravel = np.asarray(sample["gravel"])
+        course = {}
+        if guides:
+            edge = line[:, :2] + side * right * widths[:, None]
+            for first, last, points in guides.get(side, []):
+                for i, move in follow_wall(edge, first, last, points).items():
+                    if i in course or widths[i] <= 10:
+                        raise ValueError("Overlapping wall guides or no space around the hinge")
+                    course[i] = move
+                    origin = line[i, :2]
+                    hinge = origin + 10 * side * right[i]
+                    gravel[i] = bent_gravel(origin, hinge, edge[i] + move, widths[i], traps)
+        if course:
+            sample["course"] = course
+        start, stop = gaussian_filter1d(gravel, 1.56, axis=0, mode="wrap").T
+        start = np.maximum(7.68, start)
+        stop = np.maximum(start, np.minimum(stop, widths - 0.38))
+        sample["gravel"] = np.column_stack([start, stop]).round(2).tolist()
+    return sections

@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Monza: [39, 'ITALIAN', '#ItalianGP', 'MONZA'],
   Zandvoort: [55, 'DUTCH', '#DutchGP', 'ZANDVOORT'],
   Hungaroring: [4, 'HUNGARIAN', '#HungarianGP', 'HUNGARORING'],
   Spa: [7, 'BELGIAN', '#BelgianGP', 'SPA-FRANCORCHAMPS'],
@@ -19,6 +20,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const italy = study === 'Monza';
 const dutch = study === 'Zandvoort';
 const hungary = study === 'Hungaroring';
 const belgium = study === 'Spa';
@@ -124,7 +126,20 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (dutch) {
+if (italy) {
+  tile('city', '#73c490');
+  for (const [y, color] of [[121, '#008f56'], [140, snow], [159, '#d71d38']]) {
+    c.strokeStyle = color;
+    c.lineWidth = 15;
+    c.beginPath();
+    c.moveTo(28, y + 9);
+    c.bezierCurveTo(78, y - 7, 82, y - 111, 183, y - 50);
+    c.quadraticCurveTo(252, y, 297, y - 77);
+    c.stroke();
+  }
+  text('A U T O D R O M O', 660, 81, 74, 546, snow, sans, 'italic bold');
+  text('MONZA', 664, 174, 102, 550, snow, sans, 'italic bold');
+} else if (dutch) {
   tile('city', '#16181c');
   for (let j = 0; j < 3; j++) {
     const x = 63 + j * 65;
@@ -270,7 +285,7 @@ if (britain) {
   polygon([[61, 186], [125, 124], [144, 125], [171, 84], [224, 157], [269, 186]], snow);
   polygon([[181, 119], [209, 165], [189, 149]], '#055ccb');
   text('Paramount+', 622, 119, 169, 610, snow, serif, 'italic bold');
-} else if (japan || belgium || hungary || dutch) {
+} else if (japan || belgium || hungary || dutch || italy) {
   tile('bridge', '#1c1619');
   text('P ZERO', 512, 119, 180, 560, yellow, sans, 'italic bold');
 } else if (china) {
@@ -297,7 +312,7 @@ if (britain) {
   text('salesforce', 516, 128, 91, 392, snow, sans, 'italic');
 }
 tile('zero', '#00783a');
-if (dutch) {
+if (dutch || italy) {
   rect(651, 0, 373, 256, '#113b7d');
   text('Heineken', 298, 122, 173, 533, snow, serif);
   text('0.0', 869, 123, 154, 208, snow);
@@ -323,7 +338,7 @@ if (monaco) {
     c.restore();
   }
   text('UBS', 587, 116, 200, 460, '#c8001a', serif, 'normal');
-} else if (canada || spain) {
+} else if (canada || spain || italy) {
   tile('consulting', '#181a21');
   text('Globant', 447, 119, 173, 620, snow);
   polygon([[786, 74], [924, 74], [924, 201], [868, 201], [868, 130], [786, 130]], '#bce630');
@@ -333,7 +348,7 @@ if (monaco) {
   text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
   text('NEVER DRINK', 512, 179, 108, 639, snow);
 }
-if (britain || belgium) {
+if (britain || belgium || italy) {
   tile('strip', '#442681');
   text('Vegas', 211, 114, 140, 272, snow, serif, 'italic bold');
   text('LAS VEGAS', 653, 119, 127, 529, snow, sans, 'italic bold');
@@ -385,7 +400,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan || monaco || austria || britain || belgium || hungary || dutch) {
+if (japan || monaco || austria || britain || belgium || hungary || dutch || italy) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -439,10 +454,18 @@ polygon(
 text('crypto.com', 582, 119, 156, 600, snow, sans, 'normal');
 tile('event', '#15161c');
 text(hashtag, 512, 122, 191, 660, snow, sans, 'italic bold');
-tile('depot', '#ffcf00');
-text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
-for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
-if (dutch) {
+if (italy) {
+  tile('phone', '#191921');
+  disk(199, 128, 87, snow);
+  polygon([[138, 170], [170, 70], [199, 150], [228, 70], [260, 170],
+           [227, 132], [199, 171], [171, 132]], '#191921');
+  text('motorola', 585, 128, 157, 556, snow, sans, 'normal');
+} else {
+  tile('depot', '#ffcf00');
+  text('DHL', 510, 127, 162, 450, red, sans, 'italic bold');
+  for (let j = 0; j < 3; j++) for (const x of [99, 738]) rect(x, 127 + j * 18, 183, 9, red);
+}
+if (dutch || italy) {
   tile('sales', '#08316a');
   for (const [x, y, r] of [[244, 120, 67], [317, 94, 69], [354, 134, 62], [293, 147, 64]]) {
     disk(x, y, r, '#1396dd');
@@ -487,30 +510,44 @@ for (const [name, metres, width] of [
   ['hundred', '100', 692],
   ['distance', '150', 693],
 ]) {
-  tile(name, japan || spain || austria || britain || dutch ? snow : '#17181a');
-  text(metres, 512, 116, 245, width, japan || spain || austria || britain || dutch ? '#17181a' : snow);
+  tile(name, japan || spain || austria || britain || dutch || italy ? snow : '#17181a');
+  text(metres, 512, 116, 245, width, japan || spain || austria || britain || dutch || italy ? '#17181a' : snow);
 }
 tile('zone', '#ffffff');
 text('DRS', 512, 119, 219, 801, '#14171a');
-tile('speed', '#191e22');
-for (let i = 0; i < 31; i++) {
-  const tint = i % 3 === 0 ? '#484f55' : '#282d36';
-  rect(0, i * 8, 1024, 7, tint);
+if (italy) {
+  tile('work', '#123681');
+  text('workday', 512, 156, 155, 608, snow, sans, 'normal');
+  c.beginPath();
+  c.strokeStyle = '#ff9d37';
+  c.lineWidth = 14;
+  c.arc(510, 189, 152, -2.76, -0.38);
+  c.stroke();
+} else {
+  tile('speed', '#191e22');
+  for (let i = 0; i < 31; i++) {
+    const tint = i % 3 === 0 ? '#484f55' : '#282d36';
+    rect(0, i * 8, 1024, 7, tint);
+  }
+  text(
+    localName,
+    512,
+    129,
+    149,
+    851,
+    '#cddcef',
+    china ? 'Noto Sans CJK SC' : japan ? 'Noto Sans CJK JP' : sans,
+    'italic bold',
+  );
 }
-text(
-  localName,
-  512,
-  129,
-  149,
-  851,
-  '#cddcef',
-  china ? 'Noto Sans CJK SC' : japan ? 'Noto Sans CJK JP' : sans,
-  'italic bold',
-);
 tile('circuit', '#111722');
 text(title, 512, 84, 86, 760, snow);
 text('2 0 2 4', 512, 181, 75, 386, '#40eab9');
-if (canada) {
+if (italy) {
+  rect(0, 0, 1024, 256, '#00783a');
+  text('WHEN YOU DRIVE', 512, 76, 99, 799, snow);
+  text('NEVER DRINK', 512, 179, 108, 639, snow);
+} else if (canada) {
   rect(0, 0, 1024, 256, '#181525');
   polygon([
     [177, 26], [201, 79], [223, 65], [214, 120], [252, 91],
@@ -647,9 +684,9 @@ text(title, 512, 126, 126, 852, snow, sans, 'italic bold');
 text([...event].join(' ') + '   G R A N D   P R I X', 512, 549, 38, 815, snow);
 c.restore();
 for (let i = 0; i < 10; i++) {
-  // Both Mogyoród buildings serve more than one season. Identify teams
+  // Some pit buildings serve more than one season. Identify teams
   // without putting last year's drivers over replacement garage doors.
-  const names = hungary ? [
+  const names = hungary || italy ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'SAUBER', 'HAAS',
   ] : [

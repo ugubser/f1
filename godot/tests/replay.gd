@@ -397,7 +397,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(viewer.camera.position == race.shots[at], "Wrong Vegas broadcast camera")
-	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582]:
+	for key in [9606, 9598, 9507, 9488, 9673, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590]:
 		viewer.open_session(key)
 		await wait_for_state(200000)
 		check(
@@ -424,6 +424,11 @@ func run():
 						opening >= 5040 and opening <= 5194,
 						"Off the Melbourne grid at %d" % opening
 					)
+			elif key == 9590:
+				check(opening >= 115 and opening <= 274, "Outside the Monza grid")
+				if number in [4, 81]:
+					var side: float = motion.sample(number, race.time).lateral
+					check(side < -2.5 if number == 4 else side > 2.5, "Monza pole must be left")
 			elif key == 9582:
 				if number == 20:
 					check(opening >= finish, "Magnussen moved onto the Dutch grid")
@@ -524,8 +529,8 @@ func run():
 		await process_frame
 		var station: int = race.projections[race.models[driver]].station
 		check(viewer.camera.position == race.shots[station], "Wrong broadcast camera %d" % key)
-	viewer.open_session(9590)
-	await wait_for_state(200000)
+	viewer.act("restart")
+	await wait_for_state()
 	check(race.native and race.circuit == 9590 and not screens.tiles.is_empty(), "Monza 3D switch")
 	check(race.models[16].visible and race.motion.state.geometry.points.size() > 10, "Monza grid")
 	viewer.act("map_only")
@@ -617,6 +622,11 @@ func run():
 					not model.material_override.get_shader_parameter("neutral"),
 					"Unknown livery at %d" % key
 				)
+			if key in [9157, 9912, 11361]:
+				check(race.circuit == 9590 and viewer.venue.slug == "monza", "Wrong Italian circuit")
+				await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
+				await wait_for_state()
+				check(race.shown >= 16, "Missing Monza field after one minute")
 			if key in [9149, 9920, 11353]:
 				check(race.circuit == 9582 and viewer.venue.slug == "zandvoort", "Wrong Dutch circuit")
 				check(race.road.at_station(3703).basis.z.y < -.28, "Missing Dutch banking")

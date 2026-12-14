@@ -5,6 +5,7 @@ from bisect import bisect_right
 import bpy
 
 import studio as s
+from clearance import on_runoff
 from artwork import Graphics as BoardSheet, attribute as attribute, texture, textured as material_with_texture
 
 Z = s.Z
@@ -79,6 +80,7 @@ class Road:
     """Continuous cross sections, independently profiled at either side of the road."""
 
     def __init__(self, verges, walls, graphics, floor):
+        self.runoff = None
         self.graphics = graphics
         self.floor = floor
         self.n = s.N
@@ -133,7 +135,7 @@ class Road:
         """An offset from one straight can lie on the next one."""
         i, distance = s.nearest(p)
         side = 1 if (p - s.line[i]).dot(self.right[i]) > 0 else -1
-        return distance >= self.barrier(i, side) + margin
+        return distance >= self.barrier(i, side) + margin and not on_runoff(self.runoff, p, margin)
 
     def asphalt(self, pit, width, crossfall=None):
         # Subdivide a curved cross-section into contiguous longitudinal

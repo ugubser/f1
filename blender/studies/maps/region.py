@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Monza": ((9.281223, 45.618975), (-1650, -2540, 2640, 2350), (-452, -1700, 1680, 1340)),
     "Zandvoort": ((4.540491, 52.388408), (-2050, -2060, 2310, 2425), (-735, -761, 1101, 792)),
     "Hungaroring": ((19.245888, 47.58026), (-3022, -2996, 3438, 2417), (-549, -1215, 1090, 602)),
     "Spa": ((5.96502, 50.444251), (-3140, -2240, 3530, 4060), (-681, -481, 1188, 2186)),
@@ -103,6 +104,30 @@ def waterways(source, project, bounds):
     ]
 
 
+def woodland(source, project, bounds):
+    """Preserve holes such as fairways and clearings inside a forest relation."""
+    window = shp.box(*bounds)
+    canopy = []
+    process = osmium.FileProcessor(source).with_areas(
+        osmium.filter.TagFilter(("landuse", "forest"), ("natural", "wood"))
+    )
+    for area in process.with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
+        if area.tags.get("landuse") != "forest" and area.tags.get("natural") != "wood":
+            continue
+        for outer in area.outer_rings():
+            edge = [project(p) for p in outer]
+            if not window.intersects(shp.Polygon(edge)):
+                continue
+            islands = [[project(p) for p in ring] for ring in area.inner_rings(outer)]
+            shape = shp.Polygon(edge, islands).buffer(0).intersection(window)
+            canopy.append(shape)
+    return [
+        [list(r.coords)[:-1] for r in (p.exterior, *p.interiors)]
+        for p in shp.get_parts(shp.union_all(canopy).simplify(0.48))
+        if p.geom_type == "Polygon" and p.area > 45
+    ]
+
+
 def extract(source, origin, bounds, detail):
     lon, lat = origin
     dx = 111320 * cos(radians(lat))
@@ -142,6 +167,47 @@ def extract(source, origin, bounds, detail):
         pts = [project(p) for p in way.nodes if p.location.valid()]
         if len(pts) < 2:
             continue
+        if origin == SITES["Monza"][0]:
+            # The larger woods contain open golf courses and service paths.
+            # Assemble the relation and its inner rings together below.
+            if natural == "wood" or land == "forest":
+                continue
+            golf = t.get("golf")
+            if golf in ("green", "bunker", "fairway") and len(pts) > 3 and pts[0] == pts[-1]:
+                features["pitches"].append([golf, pts[:-1]])
+                continue
+            if t.get("waterway") == "river":
+                features.setdefault("river", []).append(pts)
+                continue
+            if near:
+                if street == "raceway":
+                    if way.id == 38168747:
+                        features["pit"] = pts
+                    elif way.id in (34404709, 179968267):
+                        features.setdefault("links", []).append(pts)
+                    elif "sopraelevata" in t.get("name", "").lower() or way.id in (34404729, 231256008):
+                        features.setdefault("oval", []).append([way.id, pts])
+                    elif way.id in (38168756, 179968242, 179968245, 179968239):
+                        features.setdefault("chicanes", []).append([way.id, pts])
+                    continue
+                if t.get("barrier") in ("wall", "guard_rail"):
+                    features.setdefault("barriers", []).append(pts)
+                if natural == "sand" and len(pts) > 3:
+                    features.setdefault("traps", []).append(pts)
+                if t.get("bridge") == "yes" and street == "footway":
+                    features.setdefault("walkways", []).append([way.id, pts])
+                    continue
+                if way.id == 219396377:
+                    features["podium"] = pts
+                    continue
+                if t.get("tunnel") == "yes" and street in ("service", "footway"):
+                    features.setdefault("tunnels", []).append(pts)
+                if way.id == 231452149:
+                    features["helipad"] = pts
+                    continue
+                if t.get("leisure") == "swimming_pool" and len(pts) > 3:
+                    features.setdefault("pools", []).append(pts)
+                    continue
         if origin == SITES["Zandvoort"][0]:
             # A dry infiltration basin beside Tarzan is visible under the
             # temporary decks. Only keep year-round ponds in the water layer.
@@ -297,6 +363,13 @@ def extract(source, origin, bounds, detail):
             ):
                 kind = "carpark" if t.get("amenity") == "parking" else land or "forest"
                 features["land"].append([kind, ring])
+    if origin == SITES["Monza"][0]:
+        features["woods"] = woodland(source, project, bounds)
+        # Keep the Villoresi neighbourhoods around the park and the skyline
+        # beyond the treetops. Detached houses further out are occluded.
+        features["buildings"] = [
+            b for b in features["buildings"] if b[1] >= 15 or -525 < b[2][0][0] < 1700 and -1620 < b[2][0][1] < 1360
+        ]
     if origin == SITES["Montreal"][0]:
         features["waters"] = waterways(source, project, bounds)
         # Keep the nearby structures and distant skyline. Exclude small

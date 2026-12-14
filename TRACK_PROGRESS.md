@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G26 Zandvoort.** Open the [comparison viewer](blender/studies/reviews/Zandvoort/index.html), [race start](blender/studies/reviews/Zandvoort/start.mp4), [Piastri onboard](blender/studies/reviews/Zandvoort/lap.mp4) or [Blender scene](blender/studies/output/Zandvoort/Zandvoort.blend). Use the [Mac launch instructions](godot/README.md#review-zandvoort-on-mac) with version **0.21.0** or later. The next circuit is Monza.
+**Current review · G27 Monza.** Open the [comparison viewer](blender/studies/reviews/Monza/index.html), [race start](blender/studies/reviews/Monza/start.mp4), [Verstappen onboard](blender/studies/reviews/Monza/lap.mp4) or [Blender scene](blender/studies/output/Monza/Monza.blend). Use the [Mac launch instructions](godot/README.md#review-monza-on-mac) with version **0.22.0** or later. The next circuit is Madrid.
 
 ## How each circuit advances
 
@@ -173,6 +173,19 @@ The [source notes](blender/studies/ZANDVOORT.md) include the [reference times](b
 
 **Limits.** The 2024 event setting is shared across seasons. The height survey constrains the slopes. Barriers, pit joins, temporary structures, crowds and the painted areas remain estimates.
 
+## G27 · Monza
+
+The [source notes](blender/studies/MONZA.md) include the [reference times](blender/studies/output/Monza/reference.csv) for 199 filmed positions. The [review](blender/studies/reviews/Monza/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Monza/start.mp4) and [Verstappen onboard](blender/studies/reviews/Monza/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Monza/geometry.json) | 5,761 road and 944 pit stations. Checked 34,446 barrier points, 38,902 pavement points, 735 locations over the banking, 52 spectator enclosures, 23,659 plantings and 23,708 tree and equipment positions against the escape areas. |
+| [Godot](blender/studies/reviews/Monza/review.json) | 12,577 High frames at 1280 × 720 and 74,740 wheel contacts. No image flags or failed contacts. |
+| Replay | Verstappen’s lap 43 and lap 22 stop supply the road and pit paths. All four seasons loaded the Monza survey. Checked the 2024 McLaren front row, Colapinto’s Williams and the offset between the grid and the timing line. |
+| Manual review | Used the 2024 pole and race, the 1954 cross-section and the FIA drawing. Corrected a tree on the escape road, a fold in the verge and beams poking through the upper roadway. |
+
+**Limits.** One 2024 setting serves all years. The deck transitions, natural cover, building heights and track furniture are estimates.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -191,7 +204,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G24 | Spa-Francorchamps | [Complete](blender/studies/reviews/Spa/index.html) |
 | G25 | Hungaroring | [Complete](blender/studies/reviews/Hungaroring/index.html) |
 | G26 | Zandvoort | [Complete](blender/studies/reviews/Zandvoort/index.html) |
-| G27 | Monza | Rebuild the park, historic banking and trees |
+| G27 | Monza | [Complete](blender/studies/reviews/Monza/index.html) |
 | G28 | Madrid | Rebuild the urban and exhibition precincts |
 | G29 | Baku | Refine the Old City and seafront |
 | G30 | Kuala Lumpur | Rebuild tropical planting and grandstand roofs |

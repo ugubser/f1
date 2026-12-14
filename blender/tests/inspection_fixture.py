@@ -181,6 +181,36 @@ def check_fixed(scene):
     assert all(point[0] == "near" and ob == "roof" for point, ob in checks.problems[key])
 
 
+def check_escape_lane(scene):
+    scene["inspect_runoff"] = True
+    lane = sheet("Offset escape lane", [floor(0)])
+    lane.location = (47,0,3)
+    lane["exposed_surface"] = True
+    tree = sheet("Plant", [floor(0)])
+    tree["support_type"] = "plantings"
+    for x,intrudes in ((47.35,True),(48.5,False),(46.7,False)):
+        tree.location = (x,.7,-2)
+        bpy.context.view_layer.update()
+        checks=Inspector(scene)
+        checks.trackside([tree,lane],[V((0,0,2))],[])
+        assert checks.counts["runoff clearance"] == 1
+        assert ("runoff clearance" in checks.problems) == intrudes, checks.problems
+
+
+def check_deck(scene):
+    deck = sheet("bank", [floor(0), floor(1)])
+    deck.location = V((4, 1, 3))
+    deck.data["clear_above"] = [.5, 0., 0., 1.5, 0., 0.]
+    sheet("transom", [floor(5)]).location.z = 4.25
+    sheet("base", [floor(4)]).location.z = 2.74
+    bpy.context.view_layer.update()
+    checks = Inspector(scene)
+    checks.rays = Rays(scene, checks.graph)
+    checks.deck(deck)
+    assert checks.counts["deck clearance"] == 2
+    assert checks.problems["deck clearance"] == [[["bank", 1], "transom"]]
+
+
 def check_joins(scene):
     path = [V((i, 0, 0)) for i in range(35)]
     pit = [V((i, 0.44, 0)) for i in range(10, 24)]
@@ -197,7 +227,7 @@ def check_joins(scene):
 
 
 if __name__ == "__main__":
-    for case in (check_supports, check_rays, check_joins, check_fixed, check_pavement, check_verges):
+    for case in (check_supports, check_rays, check_joins, check_fixed, check_pavement, check_verges, check_deck, check_escape_lane):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         case(bpy.context.scene)
         print("OK", case.__name__)
