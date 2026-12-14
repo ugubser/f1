@@ -61,7 +61,14 @@ FINISH = {
 }
 
 
-def night_finish(name, material):
+def night_finish(name, material, floodlit):
+    # On the desert course these two slots are free of video screens.
+    # Keep granular beds separate from painted runoff and the service apron.
+    if floodlit:
+        if material.startswith(("Washed gravel", "Desert · graded")):
+            return 0.7
+        if material.startswith(("Apron", "Enamel · ")):
+            return 0.9
     if name == "Landform":
         return 1.0
     if name.startswith("Exosphere") and (
@@ -93,7 +100,7 @@ def night_finish(name, material):
 
 def bake():
     venue = scene.get("venue", "monaco")
-    night = venue in ("vegas", "singapore")
+    night = venue in ("vegas", "singapore", "lusail")
     contact = []
     aprons = []
     meshes = defaultdict(list)
@@ -148,6 +155,13 @@ def bake():
         if len(limits) != 2 * len(path) or not np.isfinite(limits).all() or np.any(limits < 0):
             raise ValueError("Invalid street clearance profile")
         metadata["passing_limits"] = limits.round(3).tolist()
+    if "lighting_pools" in scene:
+        # Each pool represents a group of luminaires aimed at the same
+        # patch of the track. Store position, linear RGB, power and reach.
+        pools = np.asarray(scene["lighting_pools"], dtype=float).reshape(-1, 8)
+        if not len(pools) or not np.isfinite(pools).all() or (pools[:, 3:] <= 0).any():
+            raise ValueError("Invalid floodlight data")
+        metadata["lighting_pools"] = pools.round(4).tolist()
     if "wheel" in scene:
         frame = np.asarray(scene["wheel"], dtype=float).reshape(2, 3)
         if not np.isfinite(frame).all() or not np.isclose(np.linalg.norm(frame[1]), 1):
@@ -189,7 +203,7 @@ def bake():
                 color = np.array(mat.diffuse_color[:3])
                 kind = 0.43 if mat.name.startswith("Glazing") else 0.97 if mat.name == "Sodium" else 0
                 if night:
-                    kind = night_finish(obj.name, mat.name)
+                    kind = night_finish(obj.name, mat.name, "lighting_pools" in scene)
                 palette.append([*np.maximum(0, color) ** (1 / 2.2), kind])
             rgba = np.array(palette, dtype="<f4")[mid]
             pos = field(m.vertices, "co", 3, "<f4") @ axes.T

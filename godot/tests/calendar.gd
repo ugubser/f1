@@ -32,6 +32,22 @@ func run():
 	var race = viewer.race
 	check(viewer.calendar.sites.size() == 26, "Incomplete calendar")
 	var calendar = viewer.calendar
+	var loop := PackedVector3Array(
+		[
+			Vector3.ZERO,
+			Vector3(20, 0, 0),
+			Vector3(20, 0, 80),
+			Vector3(-40, 0, 80),
+			Vector3(-40, 0, 0)
+		]
+	)
+	var samples := []
+	for p in loop:
+		samples.append([0, p.x * 10., -p.z * 10.])
+	samples.append([0, 35., 0.])
+	var closure: Dictionary = calendar.register(loop, samples)
+	check(not closure.is_empty() and closure.error < .01, "Control line counted twice")
+	check(samples.size() == 6, "Changed the received lap")
 	for label in ["Catalunya", "Barcelona"]:
 		check(calendar.tour_id(["--tour", label]) == 9539, "Missing Barcelona alias")
 	check(calendar.tour_id(["--tour", "Spielberg"]) == 9550, "Wrong Austrian circuit")
@@ -46,6 +62,7 @@ func run():
 	for label in ["Kuala Lumpur", "Sepang"]:
 		check(calendar.tour_id(["--tour", label]) == 11731, "Wrong Sepang tour")
 	check(calendar.tour_year([], 11731) == 2026, "Sepang tour season")
+	check(calendar.tour_id(["--tour", "Lusail"]) == 9655, "Wrong Qatar tour")
 	check(calendar.tour_id(["--tour", "Interlagos"]) == 9636, "Wrong São Paulo tour")
 	check(calendar.tour_id(["--tour", "Mexico City"]) == 9625, "Wrong Mexico City tour")
 	check(calendar.tour_id(["--tour", "Austin"]) == 9617, "Wrong Texas tour")

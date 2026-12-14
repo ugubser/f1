@@ -21,6 +21,7 @@ const SEPANG := 11731
 const AUSTIN := 9617
 const MEXICO := 9625
 const INTERLAGOS := 9636
+const LUSAIL := 9655
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -443,6 +444,23 @@ const RACES := {
 			["Reta Oposta", Vector3(418, 71, 72), Vector3(537, 22, -81), 65.],
 			["Descida do Lago", Vector3(450, 81, -630), Vector3(548, 7, -474), 67.],
 			["Junção", Vector3(265, 88, -825), Vector3(357, 14, -704), 62.],
+		]
+	},
+	LUSAIL:
+	{
+		"slug": "lusail",
+		"title": "LUSAIL",
+		"night": true,
+		"seats": {2: 43, 3: 30},
+		"sections": DISTRICTS,
+		"center": Vector2(405, -158),
+		"radii": [188., 203., 236., 198., 183., 1140.],
+		"details":
+		[
+			["Paddock Club", Vector3(-134, 49, -230), Vector3(-19, 10, -88), 65.],
+			["Lusail Hill", Vector3(-291, 53, -513), Vector3(-160, 8, -429), 66.],
+			["Double right", Vector3(525, 79, -1006), Vector3(444, 8, -869), 62.],
+			["Triple right", Vector3(1171, 106, 54), Vector3(997, 5, 63), 66.],
 		]
 	},
 }

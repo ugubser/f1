@@ -4,8 +4,12 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_rough : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float scene_seconds = 0.;
 uniform bool bay = false;
+uniform bool floodlit = false;
+uniform int braking_count = 0;
+uniform float braking_points[32];
 uniform bool foliage = false;
 varying vec3 world;
 #include "res://art/monaco/wind.gdshaderinc"
@@ -89,7 +93,12 @@ float rubber(vec2 uv) {
 			+ braking(k, 2517.) + braking(k, 2682.) + braking(k, 2784.)
 			+ braking(k, 2964.) + braking(k, 3480.) + braking(k, 4214.)
 			+ braking(k, 4587.);
-	if (!bay) {
+	if (floodlit) {
+		zone = 0.;
+		for (int i=0; i<braking_count; i++) {
+			zone = max(zone,braking(k, braking_points[i]));
+		}
+	} else if (!bay) {
 		zone = braking(k, 278.) + braking(k, 565.) + braking(k, 1541.)
 			+ braking(k, 2023.) + braking(k, 2205.) + braking(k, 3184.)
 			+ braking(k, 5118.);
@@ -120,7 +129,13 @@ void fragment() {
 		float rough = texture(asphalt_rough,st).r;
 		float worn = smoothstep(.025,.19,abs(abs(UV.x-.5)-.126));
 		ALBEDO = mix(paint,sample_color,.65)*(.86+.13*worn);
-		if (bay) {
+		if (floodlit) {
+			// The uninterrupted resurfacing has shallow longitudinal joins.
+			float track = rubber(UV);
+			float seam = 1.-smoothstep(.002,.017,abs(fract(UV.x*3.+.07)-.5));
+			ALBEDO *= (.364 + .025*rough) * (1. - track - fine*.115*seam);
+			ROUGHNESS = .45 + .26*rough - .135*track;
+		} else if (bay) {
 			float track = rubber(UV);
 			float seams = (1.-smoothstep(.017,.063,abs(fract(UV.y*.063)-.5)*15.87));
 			float patch = hash(floor(vec2(UV.x*3., UV.y*.063)));
@@ -203,6 +218,13 @@ void fragment() {
 		}
 	} else if (finish == 5 || finish == 6) {
 		EMISSION = paint*(finish == 6 ? 7. : 1.97);
+	} else if (finish == 7 && floodlit) {
+		// The granular beds have a slight rake, even under the floodlights.
+		vec3 stones = texture(gravel, world.xz*.78).rgb;
+		float rake = .044 * sin(dot(world.xz,vec2(3.,18.))) * fine;
+		ALBEDO = (.87 + rake) * mix(paint,stones,.57);
+		ROUGHNESS = .93;
+		SPECULAR = .095;
 	} else if (finish == 7) {
 		vec3 direction = normalize(world-vec3(-77.,36.2,-1262.));
 		vec2 angles = vec2(atan(direction.z,direction.x),asin(clamp(direction.y,-1.,1.)));
@@ -216,11 +238,24 @@ void fragment() {
 		EMISSION *= .77 + .23*abs((mat3(INV_VIEW_MATRIX) * NORMAL).x);
 	} else if (finish == 8) {
 		EMISSION = paint*(.54+hash(floor(world.xy*3.+vec2(0.,t*15.)))*1.4);
+	} else if (finish == 9 && floodlit) {
+		vec2 q = world.xz*.39;
+		float grain = texture(asphalt_rough,q).r;
+		ALBEDO = paint*(.78+.32*(grain-.45));
+		ROUGHNESS = .61+.23*grain;
+		vec2 bump = texture(asphalt_normal,q).xy*2.-1.;
+		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(bump.x,0.,bump.y)*.27);
 	} else if (finish == 9) {
 		vec2 uv = vec2(world.z*.067,world.y*.074);
 		float line = fract(uv.x-uv.y*.65-t*.28);
 		ALBEDO = vec3(.004);
 		EMISSION = ribbons(uv, t*1.5)*(.54+.65*step(.2,line)) + .9*step(.973,line);
+	} else if (finish == 10 && floodlit) {
+		float grit = hash(floor(world.xz*11.));
+		float dust = hash(floor(world.xz*.47));
+		float wind = texture(gravel,world.xz*vec2(.025,.1)).r;
+		ALBEDO = paint * (.67 + .18*(grit - .5)*fine + .055*dust + .23*wind);
+		ROUGHNESS = .92;
 	} else if (finish == 10 && bay) {
 		// Park, excavation, quay and road boundaries come from the site.
 		ALBEDO = paint * (.53 + .06*hash(floor(world.xz*.75))*fine);

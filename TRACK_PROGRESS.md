@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G35 Las Vegas.** Open the [comparison viewer](blender/studies/reviews/LasVegas/index.html), [race start](blender/studies/reviews/LasVegas/start.mp4), [Norris onboard](blender/studies/reviews/LasVegas/lap.mp4) or [Blender scene](blender/studies/output/LasVegas/LasVegas.blend). Use the [Mac launch instructions](godot/README.md#review-las-vegas-on-mac) with version **0.30.0** or later. The next circuit is Lusail.
+**Current review · G36 Lusail.** Open the [comparison viewer](blender/studies/reviews/Lusail/index.html), [race start](blender/studies/reviews/Lusail/start.mp4), [Norris onboard](blender/studies/reviews/Lusail/lap.mp4) or [Blender scene](blender/studies/output/Lusail/Lusail.blend). Use the [Mac launch instructions](godot/README.md#review-lusail-on-mac) with version **0.31.0** or later. The next circuit is Abu Dhabi.
 
 ## How each circuit advances
 
@@ -290,6 +290,19 @@ The [source notes](blender/studies/LASVEGAS.md) include the [reference times](bl
 
 **Limits.** The model uses the 2024 event footprint in all seasons. The 2023 pole lap has different signs and darker shopfronts. The fountain display and animated Sphere graphics are original sequences. The survey predates the race facilities.
 
+## G36 · Lusail
+
+The [source notes](blender/studies/LUSAIL.md) include the [reference times](blender/studies/output/Lusail/reference.csv) for 213 filmed positions. The [review](blender/studies/reviews/Lusail/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Lusail/start.mp4) and [Norris onboard](blender/studies/reviews/Lusail/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Lusail/geometry.json) | 5,390 road and 1,284 pit stations. Checked 32,334 wall samples, 80,099 pavement samples, 3,986 plantings, 24 spectator decks and 530 perimeter masts. |
+| [Godot](blender/studies/reviews/Lusail/review.json) | 12,180 High frames at 1280 × 720 and 72,272 wheel contacts. No image flags or failed contacts. |
+| Replay | Checked the two starting lanes, service offsets, control-line continuity and removal of night lighting on circuit changes. Trimming a repeated distance sample reduced the 2024 registration RMS error from 2.01 m to 0.26 m. The other 92 measurements were unchanged. |
+| Manual review | Checked the Verstappen qualifying lap, race photographs and fan views against the filmed positions. Revised the blue pattern and fence on the straight, the backlit T7 sign, the T13 lights and the opening camera. Increased the density of the perimeter arrays. |
+
+**Limits.** All years use the 2024 layout. The pit entry fork follows the inside of Turn 16, while historical positions separate later. Lighting, facades, paint and furniture are approximate. Distant buildings are compressed to fit the camera range.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -317,7 +330,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G33 | Mexico City | [Complete](blender/studies/reviews/Mexico/index.html) |
 | G34 | Interlagos | [Complete](blender/studies/reviews/Interlagos/index.html) |
 | G35 | Las Vegas | [Complete](blender/studies/reviews/LasVegas/index.html) |
-| G36 | Lusail | Rebuild the desert and floodlighting |
+| G36 | Lusail | [Complete](blender/studies/reviews/Lusail/index.html) |
 | G37 | Abu Dhabi | Rebuild the hotel, marina and twilight lighting |
 | G38 | Bahrain | Rebuild the tower and night environment |
 | G39 | Jeddah | Rebuild the waterfront and narrow street corridor |

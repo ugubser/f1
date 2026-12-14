@@ -280,3 +280,15 @@ python3 blender/studies/maps/heights.py LasVegas USGS_1M_11_x66y400_NV_ClarkCoun
 python3 blender/studies/maps/strip.py /path/to/local/clark --download
 python3 blender/studies/maps/ridges.py LasVegas -460 -789
 ```
+## Lusail
+
+[Lusail.json.gz](Lusail.json.gz) contains 295 building outlines, four boundary traces, the inside approach to Turn 16, four connecting roads, the kart circuit, land cover, planting and the main access network. The southern extension retains 205 distant building outlines with height tags or floor counts, including Lusail Plaza. Coordinates are in local metres east and south of 51.449681°, 25.489077° on the [F1 Circuits outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/qa-2004.geojson).
+
+Adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [OSM France Qatar extract](https://download.openstreetmap.fr/extracts/asia/qatar-latest.osm.pbf) dated 13 December 2026 has SHA-256 `31fe065de70d618aa311c93ee2d2a1df36b57e94d68b820c014911d92301c841`. Use the full country file to include the skyline. The scene compresses its distance and height after extraction.
+
+[Lusail-relief.json.gz](Lusail-relief.json.gz) uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, zoom 10, columns 656–659 and rows 435–438. See the [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+```bash
+python3 blender/studies/maps/region.py Lusail qatar-latest.osm.pbf
+python3 blender/studies/maps/ridges.py Lusail 348 -170
+```

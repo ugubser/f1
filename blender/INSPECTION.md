@@ -279,6 +279,18 @@ node godot/tools/record.mjs 9644 "$work/lasvegas-start" --shotlist blender/studi
 node godot/tools/record.mjs 9644 "$work/lasvegas-lap" --driver 4 --lap 50 --fps 30 --size 1280x720
 ```
 
+## Rebuild Lusail
+
+Use the [Lusail survey notes](studies/LUSAIL.md) and the [map subset](studies/maps/README.md#lusail). Check the turn onto the separate pit approach, the timing desks and the colour change in each sector. Compare the film with the gallery by Turn 1, the back straight display and the lights beyond Turn 13.
+
+```bash
+node blender/studies/boards.mjs Lusail
+python3 blender/produce.py Lusail "$work/lusail" --build --stills
+python3 blender/produce.py Lusail "$work/lusail-check" --capture
+node godot/tools/record.mjs 9655 "$work/lusail-start" --shotlist blender/studies/reviews/Lusail/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9655 "$work/lusail-lap" --driver 4 --lap 56 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

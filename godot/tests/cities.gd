@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9655: 16,
 	9636: 15,
 	9625: 17,
 	9617: 20,
@@ -54,7 +55,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -63,9 +64,12 @@ func run():
 			viewer.scenery.tunnel.is_empty() and viewer.camera.attributes == null,
 			"Tunnel exposure retained"
 		)
-		check(viewer.env.glow_enabled == (key == 9606), "Lighting leaked")
+		check(viewer.env.glow_enabled == (key in [9606, 9655]), "Lighting leaked")
 		if key == 9606:
 			check_marina(race, viewer.scenery)
+		elif key == 9655:
+			check(viewer.scenery.attraction == null, "Observation wheel in Qatar")
+			check(viewer.lights.get_child_count() >= 180, "Missing floodlight arrays")
 		else:
 			check(
 				(
@@ -79,7 +83,7 @@ func run():
 			for kind in ["Flags", "Sea", "Fans"]:
 				if item.name.begins_with(kind):
 					kinds[kind] = true
-		check("Flags" in kinds and ("Sea" in kinds or key == 9606), "Missing animation in " + name)
+		check("Flags" in kinds and ("Sea" in kinds or key in [9606, 9655]), "Missing animation in " + name)
 		if key in TURNS:
 			check(
 				"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
@@ -115,6 +119,16 @@ func run():
 			name += "-2026"
 		else:
 			check(road.line.size() > viewer.path.size() + 650, "Missing pit")
+		if key == 9655:
+			check(road.main_size == 5390 and road.line.size() == 6674, "Incomplete Lusail survey")
+			check(road.line[5390].distance_to(road.line[4684]) < .08, "Lusail pit entry")
+			check(road.line[-1].distance_to(road.line[598]) < .08, "Lusail pit exit")
+			check(road.estimated_shift(5900, 4.6) == 0., "Parking on the T16 fork")
+			check(road.estimated_shift(6200, 4.6) > 2.6, "Lusail box on wrong side")
+			for i in range(5370, 5390):
+				var step: Vector3 = road.line[(i + 1) % road.main_size] - road.line[i]
+				check(step.length() > .85 and step.length() < 1.15, "Repeated control line")
+				check(step.dot(road.line[1] - road.line[0]) > .86, "Reversed start straight")
 		if key == 9598:
 			check(road.main_size == 5962 and road.line.size() == 6786, "Incomplete Baku survey")
 			check(road.line[5962].distance_to(road.line[5625]) < .08, "Baku pit entry")
@@ -310,10 +324,10 @@ func run():
 		check(
 			(
 				race.models.has(50) == (key in [9598, 9636])
-				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617, 9625, 9636])
-				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617, 9625, 9636])
-				and race.models.has(3) == (key not in [9617, 9625, 9636])
-				and race.models.has(30) == (recent or key in [9617, 9625, 9636])
+				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617, 9625, 9636, 9655])
+				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617, 9625, 9636, 9655])
+				and race.models.has(3) == (key not in [9617, 9625, 9636, 9655])
+				and race.models.has(30) == (recent or key in [9617, 9625, 9636, 9655])
 			),
 			"Wrong roster in " + name
 		)

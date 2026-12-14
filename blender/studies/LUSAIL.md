@@ -1,0 +1,25 @@
+# Lusail · the 2024 Qatar Grand Prix
+
+The [Blender scene](output/Lusail/Lusail.blend) opens on the main straight. Frames 25, 49, 73, 97 and 121 look over the Paddock Club, Lusail Hill, the north loop, the triple right and the full site. The camera moves one station per frame from frame 145. The [comparison viewer](reviews/Lusail/index.html) includes the same six views, six before-and-after pairs and two recordings from the native client.
+
+## Lap, grid and service lane
+
+Lando Norris’s race lap 56 supplies the road profile. The 2024 race is OpenF1 session 9655. Its line includes a 3.54 m overlap at the start and a short return over that segment. The [survey](lusail_survey.py) verifies the join before trimming the seven redundant one-metre samples. This leaves 5,390 stations. Station numbers follow the measured line, so they differ from official chainage.
+
+The [Verstappen qualifying lap](https://www.youtube.com/watch?v=aMEoQSPRRh4) is 80.520 seconds, with the timer starting at 5.20 in the video. The [213 comparison times](output/Lusail/reference.csv) follow the separate qualifying trace from session 9646, car 1, lap 21. Match the T1 braking boards and pit exit, T3 club building, T6 blue strip, back straight display, third sector paint, violet lights and final pit fork. The heading, lens and position of the filmed car differ from the native camera. The [spectator view](https://www.youtube.com/watch?v=_SZOFNZyKys) and [race photos](https://www.f1-fansite.com/f1-wallpaper/wallpaper-photos-2024-qatar-f1-grand-prix/) help locate the side views.
+
+The [starting grid](https://www.fia.com/sites/default/files/decision-document/2024%20Qatar%20Grand%20Prix%20-%20Final%20Starting%20Grid.pdf) places Russell ahead of Verstappen. Their first samples lie at stations 227 and 219. The [circuit, pit and garage plans](https://www.fia.com/sites/default/files/decision-document/2024%20Qatar%20Grand%20Prix%20-%20Event%20Notes%20-%20Circuit%20Map%2C%20Pit%20Lane%20and%20Red%20Zone.pdf) place the entrance before the final right. The recorded pit line branches much later. Model the physical lane inside T16, blend into the observed fast lane and keep the replay positions intact. A car can therefore remain on the race surface past the painted fork. Estimated stops use the right-hand apron between pit stations 671 and 978.
+
+## Building the venue
+
+1. Extract the [mapped fences, practice circuits, skyline and terrain](maps/README.md#lusail). Project each fence against the measured line. Inside T7, T9, T10 and T15, trace the wall independently where its projections would double back. Join those cells to the road at a ten-metre offset.
+2. Use the [race director’s notes](https://www.fia.com/sites/default/files/decision-document/2024%20Qatar%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20.pdf) for the nine gravel strips and the lowered kerbs. Follow the changes from berry and blue to orange, violet and red. The apron and advertising are original drawings.
+3. Use [Tilke’s photographs](https://tilke.de/projects/lusail-race-track-qatar/) for the 402 m pit building, projecting slabs, red terrace, villas and branching shades. The 50 numbered doors follow the garage plan, including the four split bays. Compare the [spectator map](https://www.fia.com/sites/default/files/qatar_gp_2024_media_kit_0.pdf#page=4), [view from the hill](https://gpdestinations.com/readers-experiences-at-lusail-2024-qatar-grand-prix/), [main grandstand](https://oversteer48.com/main-grandstand-qatar-lusail/) and [last corner](https://oversteer48.com/t16-grandstand-qatar-lusail/) to check the placement of the crowd.
+4. Follow the [lighting upgrade](https://www.ashghal.gov.qa/en/MediaHub/News/Pages/Completion-of-80-percent-of-Development-Works-on-Losail-International-Circuit.aspx) and filmed sightlines for the density and shape of the arrays. Group neighbouring lamps into 392 light sources shared by Blender and Godot. The 530 perimeter masts are placed by fence distance and clearance. The precise mounting points, intensity and trackside equipment are estimates.
+5. Scale the 205 distant outlines about the circuit centre so they fit inside the visible range. Use the [Lusail Plaza design](https://www.cibse.org/media/d2tdmppj/clg-annual-seminar-2024-lusail-towers.pdf#page=12) for the four twisting towers. The compressed horizon changes parallax, especially from high viewpoints.
+
+The venue uses one 2024 layout for all seasons. Club buildings, furnishings, vegetation, service routes, sign faces and the lighting beyond T13 are visual estimates. Reference photographs and video frames remain outside the project.
+
+## Rebuild
+
+Follow the [production commands](../INSPECTION.md#rebuild-lusail). Run `python3 -m unittest discover -s blender -p test_lusail.py` to check the control line, the service road, both triangles in each runoff cell, the lighting coverage and the filmed turn sequence. The [geometry report](reviews/Lusail/geometry.json) and [camera report](reviews/Lusail/review.json) cover the packed scene.

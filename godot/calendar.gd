@@ -295,6 +295,20 @@ static func register(path: PackedVector3Array, rows: Array) -> Dictionary:
 		x.append(Vector2(p.x, p.z))
 	for p in rows:
 		y.append(Vector2(p[1], -p[2]) * .1)
+	# A feed can include the first fix of the next lap. Counting the
+	# short reverse trip to close the loop shifts every distance sample.
+	# Only trim a fix on the first straight whose incoming segment has
+	# already crossed the first point. Never change the recorded rows.
+	if y.size() > 3:
+		var seam := y[-1] - y[0]
+		var first := y[1] - y[0]
+		if (
+			seam.dot(first) > 0.
+			and seam.length() < first.length()
+			and (y[-2] - y[0]).dot(first) < 0.
+			and Geometry2D.get_closest_point_to_segment(y[0], y[-2], y[-1]).distance_to(y[0]) < .2
+		):
+			y.resize(y.size() - 1)
 	var a := samples(x, N)
 	var b := samples(y, N)
 	if a.length < 100 or absf(b.length / a.length - 1.) > .065:

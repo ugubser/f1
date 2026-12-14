@@ -24,6 +24,7 @@ const cities = [
   ['Austin', 'The grid', 'Big Red', 'The Esses', 'Grand Plaza', 'The red veil', 'Travis County'],
   ['Mexico', 'Grid', 'Tridente', 'Las eses', 'Estadio', 'Peraltada', 'Ciudad Deportiva'],
   ['Interlagos', 'Largada', 'S do Senna', 'Reta Oposta', 'Descida do Lago', 'Bico de Pato', 'Cidade Dutra'],
+  ['Lusail', 'Main straight', 'Paddock Club', 'Lusail Hill', 'North loop', 'Triple right', 'Qatar'],
 ];
 const out = fileURLToPath(new URL('output/', import.meta.url));
 const inline = !process.argv.includes('--thread');

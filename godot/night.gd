@@ -12,12 +12,14 @@ static func lamp(view, point: Vector3, color: Color, energy: float, reach: float
 	view.lights.add_child(light)
 
 
-static func setup(view, animate: bool, wheel: Array):
+static func setup(view, animate: bool, data: Dictionary):
+	var floodlit := data.has("lighting_pools")
 	var bay: bool = view.race.circuit == view.Venues.SINGAPORE
 	var env: Environment = view.env
 	var sky := ShaderMaterial.new()
 	sky.shader = preload("res://art/vegas/dusk.gdshader")
 	sky.set_shader_parameter("bay", bay)
+	sky.set_shader_parameter("floodlit", floodlit)
 	env.sky.sky_material = sky
 	env.ambient_light_color = Color("abb6e3")
 	env.ambient_light_energy = 0.17
@@ -35,8 +37,23 @@ static func setup(view, animate: bool, wheel: Array):
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://art/vegas/night.gdshader")
 	mat.set_shader_parameter("bay", bay)
+	if floodlit:
+		env.fog_light_color = Color("565870")
+		env.fog_density = 0.00016
+		env.ambient_light_color = Color("b9c3df")
+		env.ambient_light_energy = 0.175
+		env.tonemap_exposure = 1.18
+		view.sun.light_energy = 0.115
+		mat.set_shader_parameter("floodlit", true)
+		var braking := PackedFloat32Array()
+		for corner in data.landmarks:
+			braking.append(float(corner[0]))
+		assert(braking.size() <= 32)
+		mat.set_shader_parameter("braking_count", braking.size())
+		braking.resize(32)
+		mat.set_shader_parameter("braking_points", braking)
 	var surfaces := preload("res://art/fairmont/stone.tres")
-	for key in ["asphalt", "asphalt_normal", "asphalt_rough"]:
+	for key in ["asphalt", "asphalt_normal", "asphalt_rough", "gravel"]:
 		mat.set_shader_parameter(key, surfaces.get_shader_parameter(key))
 	var palms := mat.duplicate()
 	palms.set_shader_parameter("foliage", true)
@@ -56,12 +73,19 @@ static func setup(view, animate: bool, wheel: Array):
 		var foliage: bool = item is MultiMeshInstance3D and not item.name.begins_with("Static_")
 		item.material_override = palms if foliage else mat
 	# Both observation wheels export their hub and axle in scene coordinates.
-	assert(wheel.size() == 2)
-	var center: Vector3 = view.vec(wheel[0])
-	var axis: Vector3 = view.vec(wheel[1]).normalized()
-	view.scenery.attraction = ObservationWheel.new(view.city, center, axis)
+	if data.has("wheel"):
+		var wheel: Array = data.wheel
+		assert(wheel.size() == 2)
+		var center: Vector3 = view.vec(wheel[0])
+		var axis: Vector3 = view.vec(wheel[1]).normalized()
+		view.scenery.attraction = ObservationWheel.new(view.city, center, axis)
 	view.scenery.materials.append(mat)
 	view.scenery.setup(view.city, animate, false, true)
+	if floodlit:
+		for pool in data.lighting_pools:
+			var rgb := Color(pool[3], pool[4], pool[5]).linear_to_srgb()
+			lamp(view, Vector3(pool[0], pool[1], pool[2]), rgb, pool[6], pool[7])
+		return
 	if not bay:
 		# The hotels have warm architectural lighting below their rooflines.
 		# Separate these pools from the white trusses above the street.

@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Lusail": ((51.449681, 25.489077), (-2520, -3490, 3950, 3180), (-1570, -1770, 2070, 1220)),
     "LasVegas": ((-115.161202, 36.109904), (-3535, -4084, 2370, 2150), (-1810, -2500, 940, 960)),
     "Interlagos": ((-46.699905, -23.703744), (-2080, -2390, 2360, 1980), (-1100, -1420, 1530, 1050)),
     "Mexico": ((-99.094338, 19.406226), (-2140, -1620, 2780, 2220), (-962, -617, 1620, 1500)),
@@ -206,6 +207,18 @@ def extract(source, origin, bounds, detail):
             shore[way.id] = [project(p) for p in way.nodes if p.location.valid()]
             continue
         first = project(way.nodes[0])
+        if origin == SITES["Lusail"][0] and 3700 < first[1] < 20500 and -4500 < first[0] < 15000:
+            # Compress only the distant, low-angle silhouettes in Blender.
+            # Retain real building positions and measured/tagged heights here.
+            if "building" in way.tags:
+                height = measurement(way.tags.get("height", "")) or 3.18 * measurement(
+                    way.tags.get("building:levels", "")
+                )
+                if height >= 54:
+                    points = [project(p) for p in way.nodes if p.location.valid()]
+                    if len(points) >= 4:
+                        features.setdefault("skyline", []).append([way.id, round(height, 2), points])
+            continue
         if not inside(first):
             continue
         x, y = first
@@ -300,6 +313,19 @@ def extract(source, origin, bounds, detail):
                 continue
             if t.get("leisure") == "park" and len(pts) > 3 and pts[0] == pts[-1]:
                 features["land"].append(["park", pts[:-1]])
+        if near and origin == SITES["Lusail"][0]:
+            # Perimeter, infield and the two short return fences. Exclude
+            # the outer site fence and the separate karting enclosures.
+            if way.id in (152483923, 152484309, 1320495186, 1320495211):
+                features.setdefault("barriers", []).append(pts)
+            if street == "raceway":
+                if way.id == 1037707300:
+                    features["entry"] = pts
+                elif way.id == 1316259420:
+                    features["karting"] = pts
+                elif way.id in (1316236347, 1316236348, 1299064755, 1004121313):
+                    features.setdefault("links", []).append(pts)
+                continue
         if near and origin == SITES["Sepang"][0]:
             if t.get("barrier") in ("wall", "guard_rail"):
                 features.setdefault("barriers", []).append(pts)

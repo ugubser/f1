@@ -212,14 +212,14 @@ class Road:
             self.right[i % self.n],
         )
 
-    def kerbs(self, ranges, colors=None):
+    def kerbs(self, ranges, colors=None, *, height=0.062):
         lengths = []
         for start, stop, side, w in ranges:
 
             def cross(j):
                 x = self.limit(j, side)
                 t = min(1, (j - start + 1) * 0.23, (stop - j + 1) * 0.23)
-                return [self.at(j, side * (x - 0.025), 0.017), self.at(j, side * (x + w * t), 0.062 * t)]
+                return [self.at(j, side * (x - 0.025), 0.017), self.at(j, side * (x + w * t), height * t)]
 
             for i in range(start, stop):
                 paint = colors or (self.gold, self.green)
@@ -232,7 +232,7 @@ class Road:
                 def down(j):
                     t = min(1, (j - start + 1) * 0.23, (stop - j + 1) * 0.23)
                     r = side * (self.limit(j, side) + w * t)
-                    return [self.at(j, r, 0.062 * t), self.at(j, r, -0.084)]
+                    return [self.at(j, r, height * t), self.at(j, r, -0.084)]
 
                 s.poly(down(i) + down(i + 1)[::-1], s.concrete)
         s.flush("Kerb skirts")

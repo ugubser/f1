@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Lusail: [150, 'QATAR', '#QatarGP', 'LUSAIL'],
   LasVegas: [152, 'LAS VEGAS', '#LasVegasGP', 'LAS VEGAS STRIP'],
   Interlagos: [14, 'SÃO PAULO', '#BrazilGP', 'JOSÉ CARLOS PACE'],
   Mexico: [65, 'MEXICO CITY', '#MexicoGP', 'HERMANOS RODRÍGUEZ'],
@@ -28,6 +29,7 @@ if (!Object.hasOwn(editions, study)) throw Error('Unknown event artwork');
 const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
+const lusail = study === 'Lusail';
 const vegas = study === 'LasVegas';
 const paulista = study === 'Interlagos';
 const mexico = study === 'Mexico';
@@ -55,7 +57,7 @@ import {writeFileSync} from 'node:fs';
 const {createCanvas} = createRequire(import.meta.url)('@napi-rs/canvas');
 // Larger fields and venues with extra event art need more slots. Keep both
 // dimensions under 4096 and preserve earlier studies' UV coordinates.
-const [columns, rows] = vegas || season26 || mexico || paulista ? [3, 13] : [2, 16];
+const [columns, rows] = lusail || vegas || season26 || mexico || paulista ? [3, 13] : [2, 16];
 const surface = createCanvas(1024 * columns, 256 * rows);
 const c = surface.getContext('2d');
 const slots = {};
@@ -155,7 +157,32 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (vegas) {
+if (lusail) {
+  tile('city', '#611133');
+  for (let i = 0; i < 6; i++) {
+    const x = 78 + 30 * i;
+    const y = i % 2 === 0 ? 83 : 120;
+    polygon([[x, y], [x + 39, y - 39], [x + 78, y], [x + 39, y + 39]],
+      ['#ec6d1c', '#c42845', '#de1563', '#53b8c0', '#0980b7', '#252c74'][i]);
+  }
+  text('L U S A I L', 638, 94, 150, 582, snow, sans, 'italic bold');
+  text('INTERNATIONAL CIRCUIT', 624, 191, 41, 569, snow);
+  tile('doha', '#761034');
+  text('FLY TO DOHA', 508, 123, 170, 887, snow);
+  tile('airline', '#151625');
+  text("WORLD’S BEST AIRLINE", 519, 123, 165, 912, snow);
+  tile('globe', '#191c21');
+  text('Globant', 454, 119, 172, 603, snow, sans, 'normal');
+  polygon([[776, 59], [850, 59], [902, 125], [850, 191], [776, 191], [830, 125]], '#c0d947');
+  tile('auto24', '#141419');
+  text('QatarGP', 550, 118, 188, 648, snow, sans, 'italic bold');
+  rect(125, 58, 89, 34, '#e52e36');
+  rect(104, 101, 89, 34, '#e52e36');
+  rect(83, 144, 89, 34, '#e52e36');
+  tile('visitqa', '#360452');
+  text('VISIT', 342, 124, 145, 300, snow, sans, 'normal');
+  text('QATAR', 690, 123, 164, 374, snow);
+} else if (vegas) {
   // Draw the race-week graphics on a shared sheet. The narrow violet
   // direction arrows also mark the alternating changes of side at T7–9.
   tile('city', '#221c37');
@@ -659,7 +686,7 @@ text('MSC', 270, 125, 38, 89, snow, serif);
 text('MSC', 578, 98, 176, 392, snow, serif);
 text('C R U I S E S', 578, 196, 51, 390, snow, serif);
 tile('air', '#610c35');
-if (japan || monaco || austria || britain || belgium || hungary || dutch || italy || baku || bay || texas || mexico || paulista || vegas) {
+if (japan || monaco || austria || britain || belgium || hungary || dutch || italy || baku || bay || texas || mexico || paulista || vegas || lusail) {
   text('QATAR', 305, 119, 164, 470, snow, serif);
   text('AIRWAYS', 754, 119, 110, 369, snow, serif, 'normal');
 } else {
@@ -964,7 +991,7 @@ for (let i = 0; i < (season26 ? 11 : 10); i++) {
   const names = season26 ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'AUDI', 'HAAS', 'CADILLAC',
-  ] : hungary || italy || baku || bay || texas || mexico || paulista || vegas ? [
+  ] : hungary || italy || baku || bay || texas || mexico || paulista || vegas || lusail ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'SAUBER', 'HAAS',
   ] : [

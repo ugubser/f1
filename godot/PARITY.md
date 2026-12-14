@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Lusail in 0.31.0
+
+[Lusail International Circuit](../blender/studies/LUSAIL.md) includes the white pit galleries, corner stands, Lusail Hill, the karting circuit, patterned runoff and the illuminated city to the south. The [viewer](../blender/studies/reviews/Lusail/index.html) shows the race start and Norris on lap 56.
+
 ## Las Vegas in 0.30.0
 
 [Las Vegas Strip Circuit](../blender/studies/LASVEGAS.md) includes Grand Prix Plaza, the Koval grandstands, the illuminated Sphere, the High Roller and the hotel frontage along Las Vegas Boulevard. The wheel, fountain jets and light patterns follow replay time. The [viewer](../blender/studies/reviews/LasVegas/index.html) shows the race start and Norris on lap 50.

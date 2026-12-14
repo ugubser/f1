@@ -25,6 +25,10 @@ def prepare(source):
         data["water"] = extra["waters"] if "waters" in extra else [extra["water"]]
         data["roads"] = extra["roads"]
     line = np.array(data["line"])
+    if key == "Lusail":
+        from lusail_survey import close_straight
+
+        line = close_straight(line)
     line[:, :2] = gaussian_filter1d(line[:, :2], 2.4, axis=0, mode="wrap")
     line[:, 2] = gaussian_filter1d(line[:, 2], 6, mode="wrap")
     tree = cKDTree(line[:, :2])
@@ -46,6 +50,10 @@ def prepare(source):
         from vegas_survey import Strip
 
         district = Strip(line, data["pit"], extra)
+    elif key == "Lusail":
+        from lusail_survey import Lusail
+
+        district = Lusail(line, data["pit"], data["terrain"], extra)
     elif key == "Interlagos":
         from interlagos_survey import Interlagos
 
@@ -406,7 +414,7 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    if key in ("Sepang", "Austin", "Mexico", "Interlagos"):
+    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail"):
         district.cut_terraces(xy, h)
     if extra and not ponds:
         bank = coast.boundary

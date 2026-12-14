@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lusail International Circuit · 2024 Lusail review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Lusail",
+  "session": 9655,
+  "versions": ["0.30.0", "0.31.0"],
+  "stations": [
+    [50, 100, "Start line", "Pit-wall fence, grandstand canopy and start gantry", "Main straight"],
+    [2600, 5199, "Pit entry", "Entry to the Paddock Club and start of the pit wall", "Paddock Club"],
+    [300, 600, "Turn 1", "Viewing terrace, hill and umbrella shades before the right-hander", "Lusail Hill"],
+    [750, 1500, "North loop", "Orange runoff and bridge before the twin right-handers", "North loop"],
+    [2000, 3999, "Turns 13 and 14", "Evening terrace lights and the black crossing above the triple right", "Triple right"],
+    [1225, 2450, "Turn 7", "Blue runoff and the green and blue screen at the end of the straight", "Qatar"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Lusail International Circuit <small>Lusail · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:36</time></a>
+      <a href="lap.mp4">Norris · Lap 56 <time>1:22</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Viewing terrace, hill and umbrella shades before the right-hander">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Lusail/Lusail.blend">Blender scene</a>
+      <a href="../../output/Lusail/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../LUSAIL.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>
