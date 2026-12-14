@@ -54,6 +54,13 @@ def prepare(source):
         from abudhabi_survey import YasMarina
 
         district = YasMarina(line, data["pit"], extra)
+    elif key == "Jeddah":
+        from jeddah_survey import Corniche, infill
+
+        district = Corniche(line, data["pit"], extra)
+        data["water"] = [district.sea, district.lagoon]
+        with gzip.open(extract.with_name("Jeddah-footprints.json.gz")) as roofs:
+            extra["buildings"].extend(infill(json.load(roofs), extra, district))
     elif key == "Bahrain":
         from bahrain_survey import Sakhir
 
@@ -148,7 +155,7 @@ def prepare(source):
         from relief import Ponds
 
         ponds = Ponds(coast, lambda p: dunes.terrain(p, elevation(p)))
-    if district and key not in ("Baku", "Singapore", "AbuDhabi"):
+    if district and key not in ("Baku", "Singapore", "AbuDhabi", "Jeddah"):
         from relief import Ponds
 
         ponds = Ponds(coast, district.elevation)
@@ -422,7 +429,7 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail", "AbuDhabi", "Bahrain"):
+    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail", "AbuDhabi", "Bahrain", "Jeddah"):
         district.cut_terraces(xy, h)
     if extra and not ponds:
         bank = coast.boundary

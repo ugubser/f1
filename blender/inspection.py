@@ -49,11 +49,18 @@ class Inspector:
             p = obj.matrix_world @ V(xyz)
             self.clear("deck clearance", p + UP * 0.06, p + UP * 2.25, [obj.name, i])
 
-    def fixed_views(self, cameras):
+    def fixed_views(self, cameras, terrain=None):
         # Test the exported horizontal FOV in camera space. A photo taken
         # behind a roof can be bright and detailed yet miss the race.
         for name, basis, fov in cameras:
             right, up, back, eye = map(vector, basis)
+            # A clear near plane alone also passes a camera aimed into empty
+            # sky, or one entirely below the terrain after an axis swap.
+            hit, _, _ = self.rays.cast(eye, -back * 9000)
+            self.test("fixed view subject", hit is not None, name)
+            if terrain is not None:
+                surface = terrain.ray_cast(eye + UP * 9000, -UP, 9000)[0]
+                self.test("fixed view elevation", surface is None, name)
             half = float(np.tan(np.deg2rad(fov) * 0.5))
             for x in (-1, 0, 1):
                 for y in (-1, 0, 1):
@@ -93,6 +100,7 @@ class Inspector:
                     gap is not None and -below <= gap <= above,
                     [obj.name, *[round(v, 2) for v in p], gap],
                 )
+        return surfaces.get("terrain")
 
     def pavement(self, obj, terrain):
         """Sample the centre and the long span of wide runoff panels."""
@@ -282,8 +290,8 @@ class Inspector:
         s.frame_set(1)
         objects = [o for o in s.objects if o.type == "MESH"]
         self.rays = Rays(s, self.graph)
-        self.fixed_views(data["cameras"])
-        self.feet(objects)
+        terrain = self.feet(objects)
+        self.fixed_views(data["cameras"], terrain)
         self.crowds(objects)
         self.enclosures(objects)
         for obj in objects:

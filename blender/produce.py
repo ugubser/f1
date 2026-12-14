@@ -39,6 +39,7 @@ STUDY = {
     "Lusail": ("lusail", 9655),
     "AbuDhabi": ("abudhabi", 9662),
     "Bahrain": ("bahrain", 9472),
+    "Jeddah": ("jeddah", 9480),
     "Shanghai2026": ("shanghai", 11245),
 }
 PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}

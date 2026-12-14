@@ -317,6 +317,19 @@ node godot/tools/record.mjs 9472 "$work/bahrain-pit" --shotlist blender/studies/
 node godot/tools/record.mjs 9472 "$work/bahrain-lap" --driver 1 --lap 39 --fps 30 --size 1280x720
 ```
 
+## Rebuild Jeddah
+
+Use the [Jeddah survey notes](studies/JEDDAH.md) and the [map subset](studies/maps/README.md#jeddah). Check the paired hospitality crossings and the first chicane from both directions. Compare Turn 13 with the marina view and look south at the start of the long straight. Test the pit box with car 16 at 702.316 s.
+
+```bash
+node blender/studies/boards.mjs Jeddah
+python3 blender/produce.py Jeddah "$work/jeddah" --build --stills
+python3 blender/produce.py Jeddah "$work/jeddah-check" --capture
+node godot/tools/record.mjs 9480 "$work/jeddah-start" --shotlist blender/studies/reviews/Jeddah/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9480 "$work/jeddah-pit" --shotlist blender/studies/reviews/Jeddah/pit.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9480 "$work/jeddah-lap" --driver 16 --lap 50 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

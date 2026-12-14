@@ -9,6 +9,7 @@ uniform float scene_seconds = 0.;
 uniform bool bay = false;
 uniform bool floodlit = false;
 uniform bool island = false;
+uniform bool corniche = false;
 uniform vec3 tower_origin;
 uniform float pond_level = 0.;
 uniform vec3 sun_direction;
@@ -169,9 +170,8 @@ void fragment() {
 		ALBEDO = paint*.34;
 		EMISSION = paint*(.19+.28*spray);
 		ROUGHNESS = .43;
-	} else if (finish == 2 && island) {
-		// The long W wings, yacht club and paddock illuminate different
-		// parts of the basin. Reflect them from the current lens position.
+	} else if (finish == 2 && (island || corniche)) {
+		// A moving lens sees a different stretch of the illuminated shoreline.
 		vec2 p = world.xz;
 		float a = sin(dot(p,vec2(.33,.88)) + .94*t);
 		float b = sin(dot(p,vec2(1.81,-2.17)) - 1.58*t + a);
@@ -179,11 +179,27 @@ void fragment() {
 		vec3 n = normalize(vec3(.028*a+.046*b+.031*c,1.,.043*b+.021*c));
 		vec3 r = reflect(normalize(world-CAMERA_POSITION_WORLD),n);
 		NORMAL = mat3(VIEW_MATRIX) * n;
-		vec3 reflection = vec3(.141,.141,.92) * reflected_strip(p,r,vec2(140.,282.),58.,60.);
-		reflection += vec3(.273,.11,.68) * reflected_strip(p,r,vec2(22.,290.),92.,51.);
-		reflection += vec3(.53,.29,.17) * reflected_strip(p,r,vec2(62.,67.),168.,28.);
-		reflection += vec3(.38,.28,.19) * reflected_strip(p,r,vec2(385.,344.),92.,29.);
-		reflection += vec3(.39,.253,.11) * reflected_strip(p,r,vec2(170.,554.),162.,16.);
+		vec3 reflection;
+		if (corniche) {
+			if (p.y < -1670.) {
+				reflection = vec3(.46,.29,.15)*reflected_strip(p,r,vec2(-395.,-2146.),68.,32.);
+				reflection += vec3(.47,.37,.26)*reflected_strip(p,r,vec2(-553.,-2210.),104.,21.);
+				reflection += vec3(.28,.35,.38)*reflected_strip(p,r,vec2(-440.,-1966.),29.,35.);
+			} else {
+				// Floodlit promenade and the two inner banks of the lagoon.
+				reflection = vec3(.32,.049,.72)*reflected_strip(p,r,vec2(-321.,-521.),236.,17.);
+				reflection += vec3(.03,.62,.19)*reflected_strip(p,r,vec2(-199.,147.),97.,16.);
+				reflection += vec3(.05,.59,.21)*reflected_strip(p,r,vec2(-18.,211.),98.,14.);
+				reflection += vec3(.42,.28,.17)*reflected_strip(p,r,vec2(-56.,-79.),161.,36.);
+				reflection += vec3(.48,.33,.17)*reflected_strip(p,r,vec2(315.,910.),83.,264.);
+			}
+		} else {
+			reflection = vec3(.141,.141,.92) * reflected_strip(p,r,vec2(140.,282.),58.,60.);
+			reflection += vec3(.273,.11,.68) * reflected_strip(p,r,vec2(22.,290.),92.,51.);
+			reflection += vec3(.53,.29,.17) * reflected_strip(p,r,vec2(62.,67.),168.,28.);
+			reflection += vec3(.38,.28,.19) * reflected_strip(p,r,vec2(385.,344.),92.,29.);
+			reflection += vec3(.39,.253,.11) * reflected_strip(p,r,vec2(170.,554.),162.,16.);
+		}
 		float sparkle = pow(max(0.,dot(sun_direction,r)),156.);
 		ALBEDO = mix(vec3(.004,.026,.049),vec3(.024,.127,.141),day);
 		EMISSION = (1.-.86*day) * (reflection*(.52+.2*b+.17*c) + vec3(.001,.005,.012));
@@ -285,6 +301,27 @@ void fragment() {
 		vec3 color = racing_globe(angles,t,1.-smoothstep(.071,.22,length(fwidth(world))));
 		ALBEDO = vec3(.003);
 		EMISSION = color;
+	} else if (finish == 8 && corniche) {
+		// Distant windows share the orientation of each individual wall.
+		// Integrate down to the average light of a pane at aerial distances.
+		vec3 n = mat3(INV_VIEW_MATRIX) * NORMAL;
+		vec2 pos = vec2(dot(world.xz,vec2(n.z,-n.x))*.28,world.y*.31);
+		float visible = 1.-smoothstep(.37,1.2,length(fwidth(pos)));
+		float seed = hash(floor(pos) + floor(world.xz*.026));
+		vec2 pane = abs(fract(pos)-.52);
+		float glass = (1.-smoothstep(.17,.247,pane.x))*(1.-smoothstep(.21,.29,pane.y));
+		if (COLOR.a > .82) {
+			// The terrain triangulation carries the road footprint around
+			// the irregular blocks beyond the main street lights.
+			float glow = .7+.22*cos(world.z*.135+world.x*.08)+.08*sin(world.z*.061);
+			EMISSION = vec3(.137,.062,.021) * glow;
+		} else {
+			float warm = hash(floor(world.xz*.048));
+			vec3 lamp = mix(vec3(.45,.61,.75),vec3(.95,.48,.19),smoothstep(.15,.5,warm));
+			float lit = mix(.061,glass*step(.64,seed),visible);
+			EMISSION = lamp*(.18+.65*warm)*lit*(1.-abs(n.y));
+			ALBEDO = paint*.19;
+		}
 	} else if (finish == 8 && island) {
 		// The pane tint moves in a broad wave over the two linked shells.
 		float wave = .5+.5*cos(.046*world.x-.024*world.z+.084*world.y-t*.47);
@@ -335,6 +372,7 @@ void fragment() {
 		float dust = hash(floor(world.xz*.47));
 		float wind = texture(gravel,world.xz*vec2(.025,.1)).r;
 		ALBEDO = paint * (.67 + .18*(grit - .5)*fine + .055*dust + .23*wind);
+		if (corniche) ALBEDO *= .52;
 		ROUGHNESS = .92;
 	} else if (finish == 10 && bay) {
 		// Park, excavation, quay and road boundaries come from the site.

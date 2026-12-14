@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9480: 27,
 	9472: 15,
 	9662: 16,
 	9655: 16,
@@ -57,7 +58,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655, 9662, 9472]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655, 9662, 9472, 9480]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -66,12 +67,20 @@ func run():
 			viewer.scenery.tunnel.is_empty() and viewer.camera.attributes == null,
 			"Tunnel exposure retained"
 		)
-		check(viewer.env.glow_enabled == (key in [9606, 9655, 9662, 9472]), "Lighting leaked")
+		check(viewer.env.glow_enabled == (key in [9606, 9655, 9662, 9472, 9480]), "Lighting leaked")
 		if key == 9606:
 			check_marina(race, viewer.scenery)
-		elif key in [9655, 9662, 9472]:
-			check((viewer.scenery.attraction != null) == (key == 9472), "Wrong fairground in " + name)
+		elif key in [9655, 9662, 9472, 9480]:
+			check((viewer.scenery.attraction != null) == (key in [9472, 9480]), "Wrong fairground in " + name)
 			check(viewer.lights.get_child_count() >= 180, "Missing floodlight arrays")
+			# Looking south out of Jeddah T13 brings nearly the whole course
+			# into one view. Exceeding the Forward+ budget drops nearby lights.
+			check(
+				viewer.lights.get_child_count() <= int(
+					ProjectSettings.get_setting("rendering/limits/cluster_builder/max_clustered_elements")
+				),
+				"Floodlights exceed the view budget in " + name
+			)
 		else:
 			check(
 				(
@@ -85,7 +94,7 @@ func run():
 			for kind in ["Flags", "Sea", "Fans"]:
 				if item.name.begins_with(kind):
 					kinds[kind] = true
-		check("Flags" in kinds and ("Sea" in kinds or key in [9606, 9655, 9662, 9472]), "Missing animation in " + name)
+		check("Flags" in kinds and ("Sea" in kinds or key in [9606, 9655, 9662, 9472, 9480]), "Missing animation in " + name)
 		if key in TURNS:
 			check(
 				"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
@@ -126,6 +135,8 @@ func run():
 			check_yas(race, viewer.scenery)
 		elif key == 9472:
 			check_sakhir(road, viewer.scenery)
+		elif key == 9480:
+			check_jeddah(road, viewer.scenery)
 		elif key == 9655:
 			check(road.main_size == 5390 and road.line.size() == 6674, "Incomplete Lusail survey")
 			check(road.line[5390].distance_to(road.line[4684]) < .08, "Lusail pit entry")
@@ -330,7 +341,8 @@ func run():
 		)
 		check(
 			(
-				race.models.has(50) == (key in [9598, 9636])
+				(key != 9480 or (race.models.has(38) and not race.models.has(55)))
+				and race.models.has(50) == (key in [9598, 9636])
 				and race.models.has(61) == (key == 9662)
 				and race.models.has(43) == (recent or key in [9590, 9598, 9606, 9617, 9625, 9636, 9655, 9662])
 				and race.models.has(2) == (not recent and key not in [9488, 9590, 9598, 9606, 9617, 9625, 9636, 9655, 9662])
@@ -513,6 +525,47 @@ func check_decks(race, lower: int, upper: int):
 			absf(pose.origin.x - point.x) < .001 and absf(pose.origin.z - point.z) < .001,
 			"Crossing moved a recorded coordinate"
 		)
+
+func check_jeddah(road, scenery):
+	check(road.main_size == 6112 and road.line.size() == 7026, "Incomplete Corniche survey")
+	check(road.line[6112].distance_to(road.line[5800]) < .08, "Jeddah pit entry")
+	check(road.line[-1].distance_to(road.line[610]) < .08, "Turn 2 pit exit")
+	for station in [2244, 2384, 2552]:
+		var pose: Transform3D = road.at_station(station)
+		var bank := 12. if station == 2384 else 0.
+		check(absf(rad_to_deg(asin(pose.basis.z.y)) - bank) < .1, "Turn 13 crossfall")
+		check(pose.basis.is_conformal() and pose.basis.determinant() > .999, "Skewed in Turn 13")
+	check(road.estimated_shift(6433, -2.65) == 0., "Parked on the entrance")
+	check(road.estimated_shift(6673, -2.65) == 0., "Parked after the garages")
+	# Leclerc in the pits 702.316 seconds into 9480, on the fast-lane trace.
+	var fix := Vector2(-1720, 1096)
+	var raw: Vector3 = road.world(fix)
+	var measured: Transform3D = road.pose(fix, 0.)
+	var service: Transform3D = road.pose(fix, -2.65)
+	var across: Vector3 = road.tangent(6498).cross(Vector3.UP).normalized()
+	var box: Vector3 = road.line[6498] - across * 5.35
+	check(service.origin.distance_to(box) < .5, "Missed the Ferrari service marks")
+	check(absf((measured.origin - raw).dot(across)) < .001, "Altered the recorded Ferrari fix")
+	check(road.estimated_shift(6498, -2.65, -5.4) == 0., "Overshot the left pit box")
+	if scenery.attraction:
+		check_wheel(scenery, 36, 192., 27.4)
+	var lit := 0
+	for mat in scenery.materials:
+		if mat.shader == preload("res://art/vegas/night.gdshader"):
+			lit += 1
+			check(mat.get_shader_parameter("corniche"), "Missing waterfront reflections")
+	check(lit == 2, "Missing Corniche night materials")
+	# Water at a night race stays on the skyline shader. Only the fleet
+	# participates in the independent, switchable motion batches.
+	var shore := false
+	var boats := false
+	for item in viewer.city.get_children():
+		if item.name.begins_with("Sea") and not item.name.begins_with("Seats"):
+			shore = item.material_override.shader == preload("res://art/vegas/night.gdshader")
+		if item.name.begins_with("Yachts") and item in scenery.batches:
+			boats = true
+	check(shore and boats, "Missing Jeddah waterfront")
+
 
 func check_sakhir(road, scenery):
 	check(road.main_size == 5339 and road.line.size() == 6179, "Incomplete Sakhir survey")

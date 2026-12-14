@@ -50,6 +50,8 @@ The [Abu Dhabi study](ABUDHABI.md) includes the pit underpass, Shams Tower, five
 
 The [Bahrain study](BAHRAIN.md) includes the ring-lit Sakhir Tower, University and Victory stands, the double galleries, a working Ferris wheel and the painted esses. See the [comparison viewer](reviews/Bahrain/index.html) and [209 reference positions](output/Bahrain/reference.csv).
 
+The [Jeddah study](JEDDAH.md) includes the banked Turn 13, Yacht Club, Al-Rahma, four Central stands, rotating wheel and the green lights around the lagoon. See the [comparison viewer](reviews/Jeddah/index.html) and [286 reference positions](output/Jeddah/reference.csv).
+
 ## Reviewing a scene
 
 Open the city's .blend file. The viewport starts in solid shading with material colours for navigation. Press F12 for the lit Cycles view, especially at the two night races. Numpad 0 leaves or returns to the camera. The first six seconds cut between the stills. Enter 145 as the current frame and press Space for the tour. For repeated laps, set the playback start to 145. The timeline marks the principal corners.
@@ -106,6 +108,7 @@ OpenF1 provided the clean race laps used for registration. The video drivers may
 | Lusail | 9655 | Norris 56 | 5,390 |
 | Abu Dhabi | 9662 | Magnussen 57 | 5,233 |
 | Bahrain | 9472 | Verstappen 39 | 5,339 |
+| Jeddah | 9480 | Leclerc 50 | 6,112 |
 | Shanghai 2026 | 11245 | Kimi Antonelli 52 | 5,448 |
 
 These are studies of the views and landmarks. The road follows a smoothed racing line with estimated edge offsets. The positions are approximate. The buildings use simplified footprints, with custom modelling at selected landmarks. Heights, lighting, shorelines, foliage, spectators, parking areas, signage and background districts are illustrative. Outlying scenery is cropped. The scenes have no moving cars, pit simulation or race timing.

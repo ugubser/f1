@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Jeddah": ((39.105076, 21.631053), (-3700, -5250, 3750, 3630), (-1700, -3650, 1810, 1970)),
     "Bahrain": ((50.510539, 26.031766), (-4000, -4000, 4280, 3580), (-1580, -1540, 1850, 1600)),
     "AbuDhabi": ((54.605463, 24.46997), (-3360, -3960, 3160, 2850), (-1780, -2450, 1850, 1910)),
     "Lusail": ((51.449681, 25.489077), (-2520, -3490, 3950, 3180), (-1570, -1770, 2070, 1220)),
@@ -192,6 +193,18 @@ def gulf(parts):
     return [list(r.coords)[:-1] for r in (water.exterior, *water.interiors)]
 
 
+def red_sea(parts):
+    """Keep the yacht club, the offshore islet and the narrow strip behind Turn 26 dry."""
+    window = shp.box(-3720, -3425, 2075, 1675)
+    joined = shp.union_all([window.boundary, *(shp.LineString(p) for p in parts)])
+    polygons = shp.get_parts(shp.polygonize(shp.get_parts(joined)))
+    basin = [p for p in polygons if shp.contains_xy(p, -2400, -300)]
+    if len(basin) != 1 or not 17e6 < basin[0].area < 17.5e6 or shp.contains_xy(basin[0], 0, 0):
+        raise ValueError("Recheck the Red Sea shoreline")
+    water = basin[0].simplify(0.09)
+    return [list(r.coords)[:-1] for r in (water.exterior, *water.interiors)]
+
+
 def extract(source, origin, bounds, detail):
     lon, lat = origin
     dx = 111320 * cos(radians(lat))
@@ -205,17 +218,20 @@ def extract(source, origin, bounds, detail):
 
     features = dict(buildings=[], structures=[], roads=[], waters=[], trees=[], rows=[], pitches=[], land=[])
     shore = {}
-    for node in osmium.FileProcessor(source, osmium.osm.NODE).with_filter(
-        osmium.filter.TagFilter(("natural", "tree"))
-    ):
+    tags = [("natural", "tree")]
+    if origin == SITES["Jeddah"][0]:
+        tags.append(("amenity", "place_of_worship"))
+    for node in osmium.FileProcessor(source, osmium.osm.NODE).with_filter(osmium.filter.TagFilter(*tags)):
         p = project(node.location)
-        if inside(p):
+        if origin == SITES["Jeddah"][0] and node.id in (539501874, 608700976):
+            features.setdefault("mosques", {})[str(node.id)] = p
+        elif inside(p) and node.tags.get("natural") == "tree":
             features["trees"].append(p)
     process = osmium.FileProcessor(source, osmium.osm.NODE | osmium.osm.WAY).with_locations()
     for way in process.with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)):
         if len(way.nodes) < 2 or not way.nodes[0].location.valid():
             continue
-        if origin == SITES["AbuDhabi"][0] and way.tags.get("natural") == "coastline":
+        if origin in (SITES["AbuDhabi"][0], SITES["Jeddah"][0]) and way.tags.get("natural") == "coastline":
             # Some harbour segments begin outside the reduced map.
             run = [project(p) for p in way.nodes if p.location.valid()]
             if len(run) > 1 and shp.LineString(run).intersects(shp.box(*bounds)):
@@ -336,6 +352,24 @@ def extract(source, origin, bounds, detail):
                 continue
             if t.get("leisure") == "park" and len(pts) > 3 and pts[0] == pts[-1]:
                 features["land"].append(["park", pts[:-1]])
+        if near and origin == SITES["Jeddah"][0]:
+            if way.id == 1485777385:
+                features["central_link"] = pts
+                continue
+            if street == "raceway":
+                if way.id in (1121870473, 1257884703, 1257884704):
+                    features.setdefault("pit", {})[str(way.id)] = pts
+                elif way.id in (1007989410, 1257884699, 1359884756, 1359884757, 1359884758,
+                                 1359884759, 1359884760, 1359884761, 1359884762):
+                    features.setdefault("circuit", {})[str(way.id)] = pts
+                continue
+            if t.get("man_made") == "pier" and -710 < x < -170 and y < -1880:
+                features.setdefault("piers", []).append(pts)
+                continue
+            if way.id in (1154622779, 1154622780, 1154622781, 1154622782, 1257884698,
+                          1257884705, 1244131504, 1258744123, 1041158265, 1258945369):
+                features.setdefault("landmarks", {})[str(way.id)] = pts
+                continue
         if near and origin == SITES["Bahrain"][0]:
             if street == "raceway":
                 if way.id == 187123422:
@@ -738,6 +772,8 @@ def extract(source, origin, bounds, detail):
         # use the dedicated survey. Keep the mountain backdrop across the border.
         features = {"buildings": features["buildings"],
                     "land": [r for r in features["land"] if r[0] == "forest"]}
+    if origin == SITES["Jeddah"][0]:
+        features["sea"] = red_sea(shore.values())
     if origin == SITES["AbuDhabi"][0]:
         features["waters"].append(gulf(shore.values()))
         features["buildings"] = [

@@ -318,3 +318,19 @@ Adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyr
 python3 blender/studies/maps/region.py Bahrain bahrain-latest.osm.pbf
 python3 blender/studies/maps/ridges.py Bahrain 380 20
 ```
+
+## Jeddah
+
+[Jeddah.json.gz](Jeddah.json.gz) retains 825 buildings, nine circuit segments, three pit ways, seven pier polygons, ten landmark outlines, two mosque locations, the central footbridge, streets and the shoreline with its island. Coordinates are metres east and south of 39.105076°, 21.631053°, the origin of the [F1 Circuits outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/sa-2021.geojson). The lagoon, banked corner and arcades are reconstructed in [the local survey](../jeddah_survey.py).
+
+Adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [OSM France extract for Saudi Arabia](https://download.openstreetmap.fr/extracts/asia/saudi_arabia-latest.osm.pbf) dated 9 December 2026 has SHA-256 `c0d828387af3774f0f9746b54334b80458b989b0a7cbf0eb43e4b06b7cd10800`.
+
+[Jeddah-footprints.json.gz](Jeddah-footprints.json.gz) is a separate projection of [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) under [CDLA Permissive 2.0](CDLA-Permissive-2.0.md). The [13 August 2026 manifest](https://bfppub.blob.core.windows.net/%24web/2026-08-13/dataset-links.csv) lists the [Kingdom of Saudi Arabia tile 122310111](https://bfppub.z5.web.core.windows.net/2026-08-13/global-buildings.geojsonl/RegionName=KingdomofSaudiArabia/quadkey=122310111/part-00138-110f5303-ff85-4c71-a2bf-c6070024fec8.c000.csv.gz), SHA-256 `84a7f7603fe93c8e45c7a3edc89dc623f276739d50036fd793423dc480c52293`. Save it as `buildings.csv.gz`. Of 399,866 records the extractor keeps 5,034 valid exterior rings at least 56 m² in area, with the first vertex in the local crop. Each record pairs its negated one-based source row with a ring rounded to 0.1 m and simplified at 0.65 m. The scene uses 4,274 of these shapes after screening for overlap with one another, the track, dedicated models, mapped buildings, roads and water. Heights are estimates.
+
+[Jeddah-relief.json.gz](Jeddah-relief.json.gz) uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, zoom 10, columns 621–624 and rows 447–450. See the [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+```bash
+python3 blender/studies/maps/region.py Jeddah saudi_arabia-latest.osm.pbf
+python3 blender/studies/maps/footprints.py buildings.csv.gz
+python3 blender/studies/maps/ridges.py Jeddah -139 -743
+```

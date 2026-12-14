@@ -6,11 +6,13 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 
 if __package__:
+    from .berthing import pier_decks, place_fleet
     from .abudhabi_island import canopy, hill_mark, rides
     from .margins import cross_sections, fairing, follow_wall, normals
     from .reference import match_merges, service_road
     from .relief import cut_terraces
 else:
+    from berthing import pier_decks, place_fleet
     from abudhabi_island import canopy, hill_mark, rides
     from margins import cross_sections, fairing, follow_wall, normals
     from reference import match_merges, service_road
@@ -286,11 +288,7 @@ class YasMarina:
         result["rides"] = rides(self.data)
         result["margins"] = self.margins
         result["moorings"] = moorings(self.data, coast)
-        result["pier_decks"] = [
-            shp.get_coordinates(triangle)[:3].round(3).tolist()
-            for dock in self.data["piers"]
-            for triangle in shp.get_parts(shp.constrained_delaunay_triangles(shp.Polygon(dock)))
-        ]
+        result["pier_decks"] = pier_decks(self.data["piers"])
         waterfront = shp.intersection(coast.boundary, shp.box(-80, 45, 446, 581))
         result["quays"] = [shp.get_coordinates(r).tolist() for r in shp.get_parts(waterfront)]
         for key in ("karting", "landmarks", "piers"):
@@ -304,50 +302,6 @@ class YasMarina:
         ]
 
 
-def berth_outline(stern, direction, length):
-    """Conservative rectangular clearance for the flybridge, rails and mooring gear."""
-    u = np.asarray(direction)
-    w = np.array([-u[1], u[0]]) * (0.122 * length + 0.36)
-    p = np.asarray(stern) - 0.029 * length * u
-    q = np.asarray(stern) + (length + 0.59) * u
-    return shp.Polygon([p - w, p + w, q + w, q - w])
-
-
 def moorings(data, coast):
-    """Lay out individual boats against the pier edges where the entire hull will fit."""
-    docks = [shp.Polygon(c) for c in data["piers"]]
     wing = shp.Polygon(data["landmarks"]["520940413"]).buffer(8)
-    allowed = coast.difference(shp.union_all([*docks, wing]))
-    shp.prepare(allowed)
-    candidates = []
-    for p in docks:
-        edge = np.array(p.simplify(0.35).exterior.coords)
-        for a, b in zip(edge, edge[1:]):
-            span = np.linalg.norm(b - a)
-            if span < 11:
-                continue
-            u = (b - a) / span
-            for sign in (-1, 1):
-                v = sign * np.array([-u[1], u[0]])
-                # The finger piers are much closer together than the
-                # long outer breakwater. Try both side-on and stern-in.
-                for d in np.arange(3.5, span - 1.5, 4.6):
-                    for length in (49, 42, 35, 29, 23, 17):
-                        for angle in (0, 1, -1):
-                            axis = angle * u if angle else v
-                            origin = a + u * d + v * (2.17 if not angle else 0.122 * length + 1.12)
-                            hull = berth_outline(origin, axis, length)
-                            if shp.contains(allowed, hull):
-                                candidates.append((length, origin, axis, hull))
-    rng = np.random.default_rng(37)
-    scores = [length**0.19 * rng.uniform(0.1, 1.24) for length, *_ in candidates]
-    fleet, occupied = [], []
-    for k in np.argsort(scores)[::-1]:
-        length, p, u, hull = candidates[k]
-        if len(fleet) >= 102:
-            break
-        if any(q.intersects(hull) for q in occupied):
-            continue
-        occupied.append(hull)
-        fleet.append([*p.round(3), *u.round(6), length])
-    return fleet
+    return place_fleet(data["piers"], coast, limit=102, seed=37, exclude=[wing])

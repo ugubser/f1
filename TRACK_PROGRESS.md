@@ -1,6 +1,6 @@
 # Circuit reconstruction
 
-**Current review · G38 Bahrain.** Open the [comparison viewer](blender/studies/reviews/Bahrain/index.html), [race start](blender/studies/reviews/Bahrain/start.mp4), [Verstappen onboard](blender/studies/reviews/Bahrain/lap.mp4) or [Blender scene](blender/studies/output/Bahrain/Bahrain.blend). Use the [Mac launch instructions](godot/README.md#review-bahrain-on-mac) with version **0.33.0** or later. The next circuit is Jeddah.
+**Current review · G39 Jeddah.** Open the [comparison viewer](blender/studies/reviews/Jeddah/index.html), [race start](blender/studies/reviews/Jeddah/start.mp4), [Leclerc onboard](blender/studies/reviews/Jeddah/lap.mp4) or [Blender scene](blender/studies/output/Jeddah/Jeddah.blend). Use the [Mac launch instructions](godot/README.md#review-jeddah-on-mac) with version **0.34.0** or later. The next circuit is Imola.
 
 ## How each circuit advances
 
@@ -329,6 +329,19 @@ The [source notes](blender/studies/BAHRAIN.md) include the [reference times](ble
 
 **Limits.** The three races share the 2024 event. The pit entry branches earlier than some recorded positions. Wall placement, roofs, lighting, jets and fairground motion are estimates. The pit staff do not move.
 
+## G39 · Jeddah
+
+The [source notes](blender/studies/JEDDAH.md) include the [reference times](blender/studies/output/Jeddah/reference.csv) for 286 filmed positions. The [review](blender/studies/reviews/Jeddah/index.html) includes six onboard pairs and six fixed views. Watch the [race start](blender/studies/reviews/Jeddah/start.mp4) and [Leclerc onboard](blender/studies/reviews/Jeddah/lap.mp4).
+
+| Check | Result |
+| --- | --- |
+| [Blender](blender/studies/reviews/Jeddah/geometry.json) | 6,112 road and 914 pit stations. Checked 37,578 wall samples, 17,331 pavement samples, 487 floodlight bases, 5,092 building bases, 1,095 plantings and 48 spectator decks. |
+| [Godot](blender/studies/reviews/Jeddah/review.json) | 13,273 High frames at 1280 × 720 and 78,920 wheel contacts. No image flags or failed contacts. |
+| Replay | Sessions 7779, 9480 and 10022 use the Corniche survey. Checked the 20-car grid, Bearman’s substitution and car 16 on the Ferrari service mark. All 93 race alignments passed, with a maximum RMS error of 1.74 m. |
+| Manual review | Compared all 286 views to the 2024 pole lap. Matched the first chicane, painted waves, both hospitality crossings and the wheel. Fixed dropped lighting when looking down the long straight after Turn 13. Reframed the grid, lagoon, tower and [Leclerc pit stop](blender/studies/reviews/Jeddah/pit.mp4). |
+
+**Limits.** The three races share the 2024 appearance. Some measured pit entries jump sideways after the physical divider starts. The lagoon outline, heights, bank transition, crowd, lighting, vessel positions and service lanes are estimates. Pit staff are stationary.
+
 ## Circuit order
 
 The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
@@ -359,7 +372,7 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G36 | Lusail | [Complete](blender/studies/reviews/Lusail/index.html) |
 | G37 | Abu Dhabi | [Complete](blender/studies/reviews/AbuDhabi/index.html) |
 | G38 | Bahrain | [Complete](blender/studies/reviews/Bahrain/index.html) |
-| G39 | Jeddah | Rebuild the waterfront and narrow street corridor |
+| G39 | Jeddah | [Complete](blender/studies/reviews/Jeddah/index.html) |
 | G40 | Imola | Rebuild the historic park and waterside |
 | G41 | All venues | Check consistency and seasonal differences |
 | G42 | Apple silicon | Profile, tune graphics scaling and revisit memory use |

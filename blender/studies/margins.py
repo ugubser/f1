@@ -245,18 +245,18 @@ def measured_margins(line, data, anchors, *, guides=None, minimum=8.45, match=3.
     return sections
 
 
-def passing(wall):
+def passing(wall, *, ramp=0.085):
     """Allow for the wheelbase and nose. Ease out before a tight section."""
     from scipy.ndimage import minimum_filter1d
 
     ceiling = np.minimum(4.6, minimum_filter1d(wall, 9, axis=0, mode="wrap") - 1.34)
     limit = ceiling.copy()
-    # Work in both directions to avoid a lateral jump on entering or
-    # leaving a gate. The maximum full stroke takes less than 40 m.
-    for _ in range(42):
+    # Work in both directions before smoothing. Each step is one metre
+    # along the survey. Allow enough steps for the entire lateral range.
+    for _ in range(int(np.ceil(4.6 / ramp))):
         limit = np.minimum(
             limit,
-            np.minimum(np.roll(limit, 1, axis=0), np.roll(limit, -1, axis=0)) + 0.085,
+            np.minimum(np.roll(limit, 1, axis=0), np.roll(limit, -1, axis=0)) + ramp,
         )
     return np.minimum(
         ceiling, gaussian_filter1d(limit, 2.5, axis=0, mode="wrap")

@@ -20,7 +20,7 @@ if not key.isidentifier():
     raise ValueError("Pass a study name after --")
 native_dir = Path(sys.argv[-2]) if sys.argv[-3:-2] == ["--native-base"] else None
 native = native_dir is not None
-night = key in ("Singapore", "LasVegas", "Lusail", "AbuDhabi", "Bahrain")
+night = key in ("Singapore", "LasVegas", "Lusail", "AbuDhabi", "Bahrain", "Jeddah")
 out = root / "output" / key
 data = json.loads((out / "land.json").read_text())
 # In these studies the datum is local. Water is masked by footprint in land.py.
@@ -219,6 +219,7 @@ def label(s, p, u, h, m=white):
     coll.objects.link(ob)
     ob.location = p
     ob.rotation_euler = Matrix([u, Z, -left(u)]).transposed().to_euler()
+    return ob
 
 
 def light(name, pos, power, size, col, kind="AREA"):
@@ -790,7 +791,9 @@ def finish(views, markers, native_dir=None, *, sun_position=pt(375, 230, 555), n
     scene.view_settings.exposure = -0.45
 
     if night:
-        scene.view_settings.exposure = 0.30
+        # The close two-sided rig at Jeddah spills onto white painted
+        # garages and the marina. Protect the Cycles highlights there.
+        scene.view_settings.exposure = -0.59 if key == "Jeddah" else 0.30
     for number, (name, pos, target, lens) in enumerate(views):
         ob = camera(1 + number * 24, f"{number + 1:02}  " + name, pos, target, lens)
         if number == 0:
@@ -824,6 +827,8 @@ def finish(views, markers, native_dir=None, *, sun_position=pt(375, 230, 555), n
             space.region_3d.view_distance = 65
     bpy.data.texts.load(str(root.parents[1] / "public/credits.html"), internal=True)
     bpy.data.texts.load(str(root / notes), internal=True)
+    if key == "Jeddah":
+        bpy.data.texts.load(str(root / "maps/CDLA-Permissive-2.0.md"), internal=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(
         filepath=str(native_dir / "native.blend" if native_dir else out / (key + ".blend")), compress=True

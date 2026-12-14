@@ -15,6 +15,7 @@ static func lamp(view, point: Vector3, color: Color, energy: float, reach: float
 static func setup(view, animate: bool, data: Dictionary):
 	var floodlit := data.has("lighting_pools")
 	var bay: bool = view.race.circuit == view.Venues.SINGAPORE
+	var corniche: bool = view.race.circuit == view.Venues.JEDDAH
 	var env: Environment = view.env
 	var sky := ShaderMaterial.new()
 	sky.shader = preload("res://art/vegas/dusk.gdshader")
@@ -37,6 +38,7 @@ static func setup(view, animate: bool, data: Dictionary):
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://art/vegas/night.gdshader")
 	mat.set_shader_parameter("bay", bay)
+	mat.set_shader_parameter("corniche", corniche)
 	if floodlit:
 		env.fog_light_color = Color("565870")
 		env.fog_density = 0.00016
@@ -52,6 +54,13 @@ static func setup(view, animate: bool, data: Dictionary):
 		mat.set_shader_parameter("braking_count", braking.size())
 		braking.resize(32)
 		mat.set_shader_parameter("braking_points", braking)
+	if corniche:
+		# Keep the lights on the two shores legible from the long marina view.
+		env.fog_light_color = Color("292b42")
+		env.fog_density = 0.000093
+		env.ambient_light_energy = 0.091
+		env.tonemap_exposure = 1.09
+		view.sun.light_energy = 0.045
 	var surfaces := preload("res://art/fairmont/stone.tres")
 	for key in ["asphalt", "asphalt_normal", "asphalt_rough", "gravel"]:
 		mat.set_shader_parameter(key, surfaces.get_shader_parameter(key))
@@ -84,7 +93,11 @@ static func setup(view, animate: bool, data: Dictionary):
 		assert(wheel.size() == 2)
 		var center: Vector3 = view.vec(wheel[0])
 		var axis: Vector3 = view.vec(wheel[1]).normalized()
-		var seconds := 138.0 if view.race.circuit == view.Venues.BAHRAIN else 1800.0
+		var seconds := 1800.0
+		if view.race.circuit == view.Venues.BAHRAIN:
+			seconds = 138.0
+		elif view.race.circuit == view.Venues.JEDDAH:
+			seconds = 192.0
 		view.scenery.attraction = ObservationWheel.new(view.city, center, axis, seconds)
 	view.scenery.materials.append(mat)
 	view.scenery.setup(view.city, animate, false, true)

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeddah Corniche Circuit · 2024 Jeddah review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Jeddah",
+  "session": 9480,
+  "versions": ["0.33.0", "0.34.0"],
+  "stations": [
+    [25, 50, "Grid", "The pit decks, banners and two main stands", "Pit straight"],
+    [250, 500, "Turn 2", "The painted waves and the two crossings around the chicane", "First chicane"],
+    [700, 1400, "Central", "The rotating wheel and the rings of the escape road", "Central"],
+    [1175, 2350, "Turn 13", "The banked curve above the marina", "Yacht Club"],
+    [2725, 5450, "Turn 27", "Tapered tower against the night sky before the final left", "Lagoon"],
+    [1750, 3500, "Turn 19", "Enclosed footbridge on the return along the Red Sea", "The Corniche"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Jeddah Corniche Circuit <small>Jeddah · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:43</time></a>
+      <a href="pit.mp4">Pit stop <time>0:38</time></a>
+      <a href="lap.mp4">Leclerc · Lap 50 <time>1:32</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="The rotating wheel and the rings of the escape road">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Jeddah/Jeddah.blend">Blender scene</a>
+      <a href="../../output/Jeddah/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../JEDDAH.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

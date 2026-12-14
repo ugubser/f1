@@ -2,6 +2,7 @@
 // Each entry occupies a padded 4:1 tile. The gutters isolate neighbouring mipmaps.
 const study = process.argv[2] ?? 'Melbourne';
 const editions = {
+  Jeddah: [149, 'SAUDI ARABIA', '#SaudiArabianGP', 'JEDDAH'],
   Bahrain: [63, 'BAHRAIN', '#BahrainGP', 'SAKHIR'],
   AbuDhabi: [70, 'ABU DHABI', '#AbuDhabiGP', 'YAS MARINA'],
   Lusail: [150, 'QATAR', '#QatarGP', 'LUSAIL'],
@@ -32,6 +33,7 @@ const [id, event, hashtag, localName] = editions[study];
 const {default: circuit} = await import('../../public/circuits/' + id + '.js');
 const china = study === 'Shanghai';
 const sakhir = study === 'Bahrain';
+const corniche = study === 'Jeddah';
 const yas = study === 'AbuDhabi';
 const lusail = study === 'Lusail';
 const vegas = study === 'LasVegas';
@@ -61,7 +63,7 @@ import {writeFileSync} from 'node:fs';
 const {createCanvas} = createRequire(import.meta.url)('@napi-rs/canvas');
 // Larger fields and venues with extra event art need more slots. Keep both
 // dimensions under 4096 and preserve earlier studies' UV coordinates.
-const [columns, rows] = sakhir || yas || lusail || vegas || season26 || mexico || paulista ? [3, 13] : [2, 16];
+const [columns, rows] = corniche || sakhir || yas || lusail || vegas || season26 || mexico || paulista ? [3, 13] : [2, 16];
 const surface = createCanvas(1024 * columns, 256 * rows);
 const c = surface.getContext('2d');
 const slots = {};
@@ -161,7 +163,50 @@ for (const [x, v] of [
   band.addColorStop(x, v);
 rect(0, 0, 1024, 256, band);
 text('aramco', 512, 113, 226, 778, snow, sans, 'normal');
-if (sakhir) {
+if (corniche) {
+  const purple = '#542294';
+  tile('city', purple);
+  text('stc', 512, 115, 237, 395, snow);
+  rect(671, 141, 28, 29, '#ff5a6b');
+  tile('banner', '#2f1357');
+  text('stc', 152, 118, 181, 220, snow);
+  text('SAUDI ARABIAN', 611, 86, 83, 534, snow, sans, 'italic bold');
+  text('GRAND PRIX', 579, 171, 86, 468, snow, sans, 'italic bold');
+  tile('black', '#17151c');
+  text('P ZERO', 512, 116, 184, 642, yellow, sans, 'italic bold');
+  tile('corniche', '#202331');
+  // Infield identity on the escape road at the Corniche mosque.
+  for (const [i, j] of [[0, 0], [1, 1], [2, 0], [3, 1], [4, 0]]) {
+    rect(103 + i * 48, 39 + j * 42, i < 2 ? 48 : 38, 42, snow);
+  }
+  rect(151, 121, 48, 96, snow);
+  text('JEDDAH', 459, 73, 70, 225, snow);
+  text('CORNICHE CIRCUIT', 623, 135, 66, 555, snow);
+  rect(349, 186, 454, 9, snow);
+  rect(822, 186, 74, 9, snow);
+  tile('seaair', '#084a47');
+  text('S A U D I A', 477, 115, 174, 699, '#eee5c1', serif);
+  tile('view', '#481a67');
+  const ribbon = ['#f63888', '#f9ae47', '#358fee', '#41d7ca'];
+  for (let j = 0; j < 4; j++) {
+    c.beginPath();
+    c.moveTo(-39, 260 - 31 * j);
+    c.bezierCurveTo(329, 380 - 69 * j, 451, -120 + 64 * j, 1098, 183 - 57 * j);
+    c.lineWidth = 27;
+    c.strokeStyle = ribbon[j];
+    c.stroke();
+  }
+  text('JEDDAH', 510, 124, 146, 736, snow, sans, 'italic bold');
+  tile('lagoon', '#153238');
+  text('S A U D I   A R A B I A', 511, 124, 116, 941, snow);
+  tile('timing', '#15121f');
+  for (let i = 0; i < 9; i++) {
+    const x = 78 + 100 * i;
+    rect(x, 24, 59, 196, '#2f293e');
+    for (let j = 0; j < 5; j++)
+      rect(x + 4, 30 + j * 38, 51, 21, ((j + i * 3) % 8) < 2 ? '#c367c9' : '#cde8ea');
+  }
+} else if (sakhir) {
   const midnight = '#191825';
   tile('city', midnight);
   for (let i = 0; i < 6; i++) {
@@ -1051,7 +1096,7 @@ for (let i = 0; i < (season26 ? 11 : 10); i++) {
   const names = season26 ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'AUDI', 'HAAS', 'CADILLAC',
-  ] : hungary || italy || baku || bay || texas || mexico || paulista || vegas || lusail || yas || sakhir ? [
+  ] : hungary || italy || baku || bay || texas || mexico || paulista || vegas || lusail || yas || sakhir || corniche ? [
     'RED BULL', 'MERCEDES', 'FERRARI', 'McLAREN', 'ASTON MARTIN',
     'ALPINE', 'WILLIAMS', 'RACING BULLS', 'SAUBER', 'HAAS',
   ] : [

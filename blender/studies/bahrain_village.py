@@ -14,6 +14,7 @@ from bahrain_tower import (
     WHITE,
     tent,
 )
+from gondolas import cabins
 from trackside import Z, footing
 
 SKY = s.neon("Spectrum · light wheel", "bcdeff", 2.38)
@@ -69,18 +70,7 @@ def wheel(v, lights):
             s.rod(at(j, d * 1.11), at(j, d * 1.62), 0.197, GILT, 9)
         s.rod(at(j, -1.31, 15.86), at(j, 1.31, 15.86), 0.073, WHITE, 5)
     s.flush("WheelRim · twin lattice and radial LEDs")
-    for j in range(seats):
-        p = at(j, 0)
-        # The exported bounding-box centre is the bearing. Symmetric roof
-        # and floor extents keep the pivot on the two moving stub axles.
-        s.rod(p - Z * 1.03, p - Z * 0.45, 1.09, WHITE, 8, 1.16)
-        s.rod(p - Z * 0.46, p + Z * 0.76, 1.12, TINT, 8)
-        s.rod(p + Z * 0.76, p + Z * 1.03, 1.22, IVORY, 8, 0.95)
-        s.rod(p - Z * 0.86, p - Z * 0.73, 1.16, SKY if j % 2 else ROSE, 8)
-        for k in range(8):
-            a = p + s.az(k * tau / 8) * 1.111
-            s.rod(a - Z * 0.51, a + Z * 0.81, 0.051, GILT, 5)
-        s.flush("WheelPod · white gondola")
+    cabins(at, seats, WHITE, TINT, IVORY, GILT, SKY, ROSE)
     for sign in [-1, 1]:
         lights.pool(c + w * sign * 7.1 - Z * 12, 4.91, 28, (0.61, 0.78, 1), size=12)
 

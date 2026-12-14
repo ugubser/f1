@@ -104,7 +104,7 @@ def night_finish(name, material, floodlit):
 
 def bake():
     venue = scene.get("venue", "monaco")
-    night = venue in ("vegas", "singapore", "lusail", "abudhabi", "bahrain")
+    night = venue in ("vegas", "singapore", "lusail", "abudhabi", "bahrain", "jeddah")
     contact = []
     aprons = []
     meshes = defaultdict(list)
@@ -217,6 +217,11 @@ def bake():
                 kind = 0.43 if mat.name.startswith("Glazing") else 0.97 if mat.name == "Sodium" else 0
                 if night and obj.get("motion") != "Yachts":
                     kind = night_finish(obj.name, mat.name, "lighting_pools" in scene)
+                    if venue == "jeddah":
+                        if obj.name.startswith("Distant districts") and mat.name.startswith("Stucco"):
+                            kind = 0.8  # Low-rise apartments on the east bank.
+                        if obj.name == "Landform" and mat.name == "Access road":
+                            kind = 0.84  # Follow the mapped street faces.
                 palette.append([*np.maximum(0, color) ** (1 / 2.2), kind])
             rgba = np.array(palette, dtype="<f4")[mid]
             pos = field(m.vertices, "co", 3, "<f4") @ axes.T

@@ -24,6 +24,7 @@ const INTERLAGOS := 9636
 const LUSAIL := 9655
 const ABUDHABI := 9662
 const BAHRAIN := 9472
+const JEDDAH := 9480
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -498,6 +499,23 @@ const RACES := {
 			["University", Vector3(330, 47, -649), Vector3(163, 3, -540), 61.],
 			["Beyon", Vector3(307, 40, -89), Vector3(142, 9, -112), 67.],
 			["Victory", Vector3(93, 52, 704), Vector3(55, 6, 589), 64.],
+		]
+	},
+	JEDDAH:
+	{
+		"slug": "jeddah",
+		"title": "JEDDAH",
+		"night": true,
+		"seats": {55: 38},
+		"sections": DISTRICTS,
+		"center": Vector2(-143, -756),
+		"radii": [227.7, 185.9, 246.1, 369.3, 397.4, 2830.6],
+		"details":
+		[
+			["Golden Tower", Vector3(-273, 84, -246), Vector3(-77, 93, -416), 89.],
+			["Central", Vector3(-465, 39, -1209), Vector3(-305, 6, -1280), 63.],
+			["Yacht Club", Vector3(-617, 63, -2310), Vector3(-416, 10, -2198), 69.],
+			["Lagoon", Vector3(-281, 66, 268), Vector3(-83, 6, 203), 61.],
 		]
 	},
 }

@@ -13,7 +13,8 @@ from scipy.spatial.distance import cdist
 
 from studies import abudhabi_shell as hotel
 from studies.abudhabi_island import PARK, canopy, rides
-from studies.abudhabi_survey import berth_outline, moorings, pit_road
+from studies.abudhabi_survey import moorings, pit_road
+from studies.berthing import berth_outline
 
 
 class YasTests(unittest.TestCase):

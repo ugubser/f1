@@ -169,7 +169,8 @@ def check_rays(scene):
 
 
 def check_fixed(scene):
-    sheet("roof", [floor(0)])
+    roof = sheet("roof", [floor(0)])
+    roof["support_layer"] = "terrain"
     bpy.context.view_layer.update()
     checks = Inspector(scene)
     checks.rays = Rays(scene, checks.graph)
@@ -179,6 +180,18 @@ def check_fixed(scene):
     assert checks.counts[key] == 18
     assert len(checks.problems[key]) == 9
     assert all(point[0] == "near" and ob == "roof" for point, ob in checks.problems[key])
+    assert not checks.problems["fixed view subject"]
+    terrain = checks.feet([roof])
+    checks.fixed_views(
+        [
+            ("normal", [*basis, [0.5, 20, 0]], 45),
+            ("empty", [*basis, [80, 20, 0]], 45),
+            ("buried", [*basis, [0.5, -30, 0]], 45),
+        ],
+        terrain,
+    )
+    assert checks.problems["fixed view elevation"] == ["buried"]
+    assert checks.problems["fixed view subject"] == ["empty", "buried"]
 
 
 def check_escape_lane(scene):
