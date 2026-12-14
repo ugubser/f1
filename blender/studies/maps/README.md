@@ -305,3 +305,16 @@ Adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyr
 python3 blender/studies/maps/region.py AbuDhabi united_arab_emirates-latest.osm.pbf
 python3 blender/studies/maps/ridges.py AbuDhabi 25 -103
 ```
+
+## Bahrain
+
+[Bahrain.json.gz](Bahrain.json.gz) includes 796 buildings, 19 landmark outlines, 106 barrier fragments and the approaches to the pit lane. Keep the outer circuit and the adjacent kart and drag courses separate. The local origin is 50.510539°, 26.031766° on the [F1 Circuits outline](https://github.com/bacinger/f1-circuits/blob/master/circuits/bh-2002.geojson). Distances are metres east and south.
+
+Adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The [OSM France Bahrain extract](https://download.openstreetmap.fr/extracts/asia/bahrain-latest.osm.pbf) dated 13 December 2026 has SHA-256 `0b20e5aee97cc6555d4afab1827ea10b5662e15d39b42d54a05d0d88658ab445`.
+
+[Bahrain-relief.json.gz](Bahrain-relief.json.gz) uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, zoom 10, columns 654–657 and rows 433–436. See the [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+```bash
+python3 blender/studies/maps/region.py Bahrain bahrain-latest.osm.pbf
+python3 blender/studies/maps/ridges.py Bahrain 380 20
+```

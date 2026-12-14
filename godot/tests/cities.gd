@@ -2,6 +2,7 @@ extends SceneTree
 ## Optional capture directory after -- for a visual review on a graphics driver.
 # Corner stations, including intermediate timing markers where supplied.
 const TURNS := {
+	9472: 15,
 	9662: 16,
 	9655: 16,
 	9636: 15,
@@ -56,7 +57,7 @@ func run():
 	viewer.set_quality(3)
 	var race = viewer.race
 	viewer.act("venue")
-	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655, 9662]:
+	for key in [9606, 9598, 9507, 9488, 9673, 11245, 9496, 9531, 9539, 9550, 9558, 9574, 9566, 9582, 9590, 11369, 11731, 9617, 9625, 9636, 9655, 9662, 9472]:
 		viewer.act("venue")
 		var name: String = viewer.venue.slug
 		check(race.circuit == key and viewer.screens.venue == key, "Wrong venue")
@@ -65,11 +66,11 @@ func run():
 			viewer.scenery.tunnel.is_empty() and viewer.camera.attributes == null,
 			"Tunnel exposure retained"
 		)
-		check(viewer.env.glow_enabled == (key in [9606, 9655, 9662]), "Lighting leaked")
+		check(viewer.env.glow_enabled == (key in [9606, 9655, 9662, 9472]), "Lighting leaked")
 		if key == 9606:
 			check_marina(race, viewer.scenery)
-		elif key in [9655, 9662]:
-			check(viewer.scenery.attraction == null, "Unexpected observation wheel in " + name)
+		elif key in [9655, 9662, 9472]:
+			check((viewer.scenery.attraction != null) == (key == 9472), "Wrong fairground in " + name)
 			check(viewer.lights.get_child_count() >= 180, "Missing floodlight arrays")
 		else:
 			check(
@@ -84,7 +85,7 @@ func run():
 			for kind in ["Flags", "Sea", "Fans"]:
 				if item.name.begins_with(kind):
 					kinds[kind] = true
-		check("Flags" in kinds and ("Sea" in kinds or key in [9606, 9655, 9662]), "Missing animation in " + name)
+		check("Flags" in kinds and ("Sea" in kinds or key in [9606, 9655, 9662, 9472]), "Missing animation in " + name)
 		if key in TURNS:
 			check(
 				"Fans" in kinds and not viewer.scenery.leaves.is_empty(),
@@ -123,6 +124,8 @@ func run():
 		check((viewer.scenery.twilight != null) == (key == 9662), "Retained Yas Island sun")
 		if key == 9662:
 			check_yas(race, viewer.scenery)
+		elif key == 9472:
+			check_sakhir(road, viewer.scenery)
 		elif key == 9655:
 			check(road.main_size == 5390 and road.line.size() == 6674, "Incomplete Lusail survey")
 			check(road.line[5390].distance_to(road.line[4684]) < .08, "Lusail pit entry")
@@ -510,6 +513,43 @@ func check_decks(race, lower: int, upper: int):
 			absf(pose.origin.x - point.x) < .001 and absf(pose.origin.z - point.z) < .001,
 			"Crossing moved a recorded coordinate"
 		)
+
+func check_sakhir(road, scenery):
+	check(road.main_size == 5339 and road.line.size() == 6179, "Incomplete Sakhir survey")
+	check(road.line[5339].distance_to(road.line[5020]) < .08, "Bahrain entry")
+	check(road.line[-1].distance_to(road.line[515]) < .08, "Bahrain exit")
+	check(road.estimated_shift(5577, 4.6) == 0., "Bahrain box on the entry lane")
+	check(road.estimated_shift(5698, 4.6) > 4.5, "Bahrain first garage")
+	check(road.estimated_shift(5969, -4.6) > 4.5, "Bahrain last garage")
+	check(road.estimated_shift(6030, 4.6) == 0., "Bahrain box in the exit")
+	# Car 1, 1,658 s into session 9472. The recorded fix is in the fast lane.
+	var fix := Vector2(-201, 1882)
+	var raw: Vector3 = road.world(fix)
+	var recorded: Transform3D = road.pose(fix, 0.)
+	var service: Transform3D = road.pose(fix, 2.65)
+	var entering: Transform3D = road.pose(fix, 1.325)
+	var across: Vector3 = road.tangent(5698).cross(Vector3.UP).normalized()
+	var box: Vector3 = road.line[5698] + across * 5.66
+	check((service.origin - box).length() < .5, "Bahrain stop outside the blue service box")
+	check(absf((recorded.origin - raw).dot(across)) < .001, "Altered the recorded stop")
+	check(entering.origin.distance_to(recorded.origin.lerp(service.origin, .5)) < .01, "Box ramp")
+	check(road.estimated_shift(5698, 2.65, 6.) == 0., "Moved a fix already beyond its mark")
+	check(road.line[1477].y - road.line[2182].y > 15., "Lost T4 to T8 descent")
+	if scenery.attraction:
+		check_wheel(scenery, 30, 138., 17.75)
+	var lit := 0
+	for mat in scenery.materials:
+		if mat.shader != preload("res://art/vegas/night.gdshader"):
+			continue
+		lit += 1
+		var p: Vector3 = mat.get_shader_parameter("tower_origin")
+		check(p.distance_to(Vector3(100.565, 1.373, -411.655)) < .05, "Misplaced Sakhir LED rings")
+		check(is_equal_approx(mat.get_shader_parameter("pond_level"), 12.46), "Unanchored spray")
+		for time in [18.25, 4.5, 18.25]:
+			scenery.present(time)
+			check(mat.get_shader_parameter("scene_seconds") == time, "Sakhir seek")
+	check(lit == 2, "Missing Sakhir light materials")
+
 
 func check_yas(race, scenery):
 	var road = race.road

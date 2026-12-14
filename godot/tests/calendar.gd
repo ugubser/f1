@@ -62,6 +62,8 @@ func run():
 	for label in ["Kuala Lumpur", "Sepang"]:
 		check(calendar.tour_id(["--tour", label]) == 11731, "Wrong Sepang tour")
 	check(calendar.tour_year([], 11731) == 2026, "Sepang tour season")
+	for title in ["Bahrain", "Sakhir", "Bahrain International Circuit"]:
+		check(calendar.tour_id(["--tour", title]) == 9472, "Wrong Bahrain tour")
 	for title in ["Abu Dhabi", "Yas Marina", "Yas Marina Circuit"]:
 		check(calendar.tour_id(["--tour", title]) == 9662, "Wrong Abu Dhabi tour")
 	check(calendar.tour_id(["--tour", "Lusail"]) == 9655, "Wrong Qatar tour")

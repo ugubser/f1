@@ -20,6 +20,10 @@ The API owns timing, classification, tire age, availability and delayed state. G
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
 
+## Bahrain in 0.33.0
+
+[Bahrain International Circuit](../blender/studies/BAHRAIN.md) includes the ring-lit Sakhir Tower, University and Victory stands, the double galleries, a working Ferris wheel and the painted esses. The [pit lane](../blender/studies/reviews/Bahrain/pit.mp4) shows the calibrated service offset. The [viewer](../blender/studies/reviews/Bahrain/index.html) shows the race start and Verstappen on lap 39.
+
 ## Abu Dhabi in 0.32.0
 
 [Yas Marina Circuit](../blender/studies/ABUDHABI.md) includes the pit underpass, Shams Tower, five canopy stands, Abu Dhabi Hill and the W hotel over the water. The light follows the replay clock, including pauses and seeks. The [pit exit](../blender/studies/reviews/AbuDhabi/pit.mp4) follows car 20 through the tunnel. The [viewer](../blender/studies/reviews/AbuDhabi/index.html) shows the race start and Magnussen on lap 57.

@@ -9,6 +9,8 @@ uniform float scene_seconds = 0.;
 uniform bool bay = false;
 uniform bool floodlit = false;
 uniform bool island = false;
+uniform vec3 tower_origin;
+uniform float pond_level = 0.;
 uniform vec3 sun_direction;
 uniform float day = 0.;
 uniform int braking_count = 0;
@@ -25,7 +27,14 @@ void vertex() {
 		VERTEX += vec3(.13, 0., -.06) * mat3(MODEL_MATRIX) * gust * flex;
 		VERTEX.y += .09 * flex * sin(scene_seconds*3.2 + VERTEX.z + root.z);
 	}
-	if (!bay && !island && abs(COLOR.a - .8) < .03) {
+	if (floodlit && abs(COLOR.a - .24) < .012) {
+		// Bend the crest slightly downwind, keeping the foot on the pond.
+		float h = max(0., VERTEX.y - pond_level);
+		float wave = sin(2.2*scene_seconds + VERTEX.x*.41 - h*.39);
+		VERTEX.x += .0018*h*h*wave;
+		VERTEX.y += .045*h*wave;
+	}
+	if (!bay && !floodlit && abs(COLOR.a - .8) < .03) {
 		float beat = .5 + .5*cos(VERTEX.z*.116+scene_seconds*2.4);
 		beat *= .78 + .22*sin(.19*VERTEX.x - scene_seconds*1.48);
 		float height = .28 + .72*beat*beat;
@@ -155,6 +164,11 @@ void fragment() {
 		}
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(bump.x,0.,bump.y)*.36);
 		SPECULAR = .32;
+	} else if (finish == 2 && floodlit && COLOR.a > .22) {
+		float spray = hash(floor(vec2((world.x+world.z)*11., world.y*8. - 24.*t)));
+		ALBEDO = paint*.34;
+		EMISSION = paint*(.19+.28*spray);
+		ROUGHNESS = .43;
 	} else if (finish == 2 && island) {
 		// The long W wings, yacht club and paddock illuminate different
 		// parts of the basin. Reflect them from the current lens position.
@@ -176,6 +190,15 @@ void fragment() {
 		EMISSION += day * vec3(1.,.61,.19) * sparkle;
 		ROUGHNESS = .225 + .057*a;
 		SPECULAR = .5;
+	} else if (finish == 2 && floodlit && pond_level > 0.) {
+		vec2 p = world.xz;
+		float ripple = sin(3.1*p.x+2.8*p.y+1.67*t);
+		float wake = cos(5.2*p.y-3.3*p.x-2.64*t+ripple);
+		vec3 n = normalize(vec3(.06*ripple,1.,.074*wake));
+		NORMAL = mat3(VIEW_MATRIX) * n;
+		ALBEDO = paint*.22;
+		EMISSION = vec3(.01,.015,.022)*(.8+.19*ripple);
+		ROUGHNESS = .27;
 	} else if (finish == 2 && bay) {
 		// Break the reflected window columns into interrupted bands with two crossing swells.
 		vec2 p = world.xz;
@@ -270,6 +293,24 @@ void fragment() {
 		EMISSION = (paint*.53 + tint*.64) * (1.-day*.87);
 		ROUGHNESS = .29;
 		SPECULAR = .46;
+	} else if (finish == 8 && floodlit) {
+		// Seven separate display rings. Integer angular frequencies keep
+		// the wave continuous across the back of the cylinder.
+		vec3 p = world - tower_origin;
+		float a = atan(p.z, p.x);
+		float ring = floor((p.y - 7.) / 4.44);
+		float x = 3.*a - .78*t + .34*ring;
+		float sweep = sin(x + .45*sin(2.*a + .27*t));
+		float pulse = pow(.5 + .5*cos(7.*a + .44*ring + t*1.55), 8.);
+		float motif = abs(fract(a*4./3.14159265 + t*.061) - .5);
+		float red = smoothstep(-.14, .12, sin(.254*t + .27*ring) - .49);
+		vec3 hue = mix(vec3(.009,.071,.49),vec3(.028,.52,1.),.5+.5*sweep);
+		hue = mix(hue,vec3(.93,.014,.035),red);
+		float edge = .08 + .27*abs(sin(ring*.78 + t*.61));
+		hue = mix(hue, vec3(.95,.95,1.), .92*(1.-smoothstep(edge-.034,edge+.034,motif)));
+		ALBEDO = paint*.056;
+		EMISSION = hue*(1.19+.42*pulse);
+		ROUGHNESS = .33;
 	} else if (finish == 8 && bay) {
 		// Blue uplighting fades to porcelain white near the petal tips.
 		float tip = smoothstep(10., 53., world.y);

@@ -23,6 +23,7 @@ const MEXICO := 9625
 const INTERLAGOS := 9636
 const LUSAIL := 9655
 const ABUDHABI := 9662
+const BAHRAIN := 9472
 const SHANGHAI_2026 := 11245
 const DISTRICTS := ["west", "east", "north", "south", "props"]
 const SHANGHAI_DETAILS := [
@@ -480,6 +481,23 @@ const RACES := {
 			["North hairpin", Vector3(-69, 44, -868), Vector3(-2, 8, -966), 68.],
 			["The marina", Vector3(316, 70, 510), Vector3(145, 7, 345), 65.],
 			["Gridshell", Vector3(-35, 27, 467), Vector3(100, 19, 304), 65.],
+		]
+	},
+	BAHRAIN:
+	{
+		"slug": "bahrain",
+		"title": "SAKHIR",
+		"night": true,
+		"seats": {},
+		"sections": DISTRICTS,
+		"center": Vector2(368, 30),
+		"radii": [171., 143., 190., 198., 195., 855.],
+		"details":
+		[
+			["Sakhir Tower", Vector3(-69, 36, -308), Vector3(74, 21, -415), 58.],
+			["University", Vector3(330, 47, -649), Vector3(163, 3, -540), 61.],
+			["Beyon", Vector3(307, 40, -89), Vector3(142, 9, -112), 67.],
+			["Victory", Vector3(93, 52, 704), Vector3(55, 6, 589), 64.],
 		]
 	},
 }

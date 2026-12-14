@@ -6,6 +6,7 @@ import sys
 root = Path(__file__).resolve().parent
 sys.path[:0] = [str(root), str(root.parent)]
 import autodrome as track
+from trackside import pit_rail
 import floodlights
 import abudhabi_paint as paint
 import abudhabi_tunnel
@@ -63,7 +64,7 @@ def surface(r, lights):
         lambda k, d: (d == -1 and not 615 < k < 760 and not 382 <= k < 411) or (d == 1 and 366 <= k < 5131),
         interval=4,
     )
-    paint.divider(r)
+    pit_rail(r, 5131, s.N + 307)
     paint.bridge_fence(r)
     track.facing_rail(
         r,

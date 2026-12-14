@@ -58,6 +58,9 @@ static func setup(view, animate: bool, data: Dictionary):
 	var island: bool = view.race.circuit == view.Venues.ABUDHABI
 	if island:
 		mat.set_shader_parameter("island", true)
+	if data.has("sakhir_tower"):
+		mat.set_shader_parameter("tower_origin", view.vec(data.sakhir_tower))
+		mat.set_shader_parameter("pond_level", data.pond_level)
 	var palms := mat.duplicate()
 	palms.set_shader_parameter("foliage", true)
 	view.scenery.materials.append(palms)
@@ -75,13 +78,14 @@ static func setup(view, animate: bool, data: Dictionary):
 			continue
 		var foliage: bool = item is MultiMeshInstance3D and not item.name.begins_with("Static_")
 		item.material_override = palms if foliage else mat
-	# Both observation wheels export their hub and axle in scene coordinates.
+	# Observation wheels export their hub and axle in scene coordinates.
 	if data.has("wheel"):
 		var wheel: Array = data.wheel
 		assert(wheel.size() == 2)
 		var center: Vector3 = view.vec(wheel[0])
 		var axis: Vector3 = view.vec(wheel[1]).normalized()
-		view.scenery.attraction = ObservationWheel.new(view.city, center, axis)
+		var seconds := 138.0 if view.race.circuit == view.Venues.BAHRAIN else 1800.0
+		view.scenery.attraction = ObservationWheel.new(view.city, center, axis, seconds)
 	view.scenery.materials.append(mat)
 	view.scenery.setup(view.city, animate, false, true)
 	if floodlit:

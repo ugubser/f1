@@ -6,6 +6,9 @@ const CELL := 16.0
 # At a shared fork the two metre-spaced surveys can alternate as the
 # nearest sample. Prefer the lap within roughly one station of uncertainty.
 const PIT_TIE_SQUARED := 1.2 * 1.2
+# Full service-stop hint from domain/estimated-lines.mjs. Only use its
+# fraction when the Blender survey supplies the offset to the painted bay.
+const SERVICE_HINT := 2.65
 var line := PackedVector3Array()
 var offset := OFFSET
 var fit := FIT
@@ -15,6 +18,7 @@ var cells := {}
 var main_size := 0
 var garage_side := 0.
 var service_bounds := Vector2i.ZERO
+var box_distance := 0.
 var estimate_limit := 0.
 # Maximum centre displacement, left and right in metres, at each lap station.
 var passing_limits := PackedFloat32Array()
@@ -45,6 +49,7 @@ func _init(tour: PackedVector3Array, pit: Array, survey := {}):
 	if survey.has("garage_side"):
 		garage_side = float(survey.garage_side)
 		service_bounds = Vector2i(survey.service_bounds[0], survey.service_bounds[1])
+		box_distance = float(survey.get("box_distance", 0.))
 		estimate_limit = float(survey.passing_width)
 	if survey.has("banking"):
 		banking = PackedFloat32Array(survey.banking)
@@ -100,6 +105,11 @@ func estimated_shift(i: int, lateral: float, measured := 0.) -> float:
 			# Monaco's garages occupy the strip between the road and fast lane.
 			# Blend out a parking offset before the pavement narrows again.
 			var taper := smoothstep(0., 8., float(mini(j - service_bounds.x, service_bounds.y - j)))
+			if box_distance > 0.:
+				# Ease from the measured path. Already at or beyond the
+				# service mark, keep the reported position.
+				var travel := clampf(box_distance - measured * garage_side, 0., box_distance + 1.)
+				return garage_side * travel * taper * minf(1., absf(lateral) / SERVICE_HINT)
 			var room := maxf(0., 4.8 * taper - maxf(0., measured * garage_side))
 			return garage_side * minf(absf(lateral) * taper, room)
 		return lateral

@@ -65,7 +65,9 @@ def night_finish(name, material, floodlit):
     # On the desert course these two slots are free of video screens.
     # Keep granular beds separate from painted runoff and the service apron.
     if floodlit:
-        if material.startswith("Gridshell"):
+        if material == "Oasis jets":
+            return 0.24  # A moving spray above the adjacent water, finish 2.
+        if material.startswith(("Gridshell", "Sakhir LED")):
             return 0.8
         if material.startswith(("Washed gravel", "Desert · graded")):
             return 0.7
@@ -102,7 +104,7 @@ def night_finish(name, material, floodlit):
 
 def bake():
     venue = scene.get("venue", "monaco")
-    night = venue in ("vegas", "singapore", "lusail", "abudhabi")
+    night = venue in ("vegas", "singapore", "lusail", "abudhabi", "bahrain")
     contact = []
     aprons = []
     meshes = defaultdict(list)
@@ -164,6 +166,13 @@ def bake():
         if not len(pools) or not np.isfinite(pools).all() or (pools[:, 3:] <= 0).any():
             raise ValueError("Invalid floodlight data")
         metadata["lighting_pools"] = pools.round(4).tolist()
+    if "sakhir_tower" in scene:
+        center = np.asarray(scene["sakhir_tower"], dtype=float)
+        panels = [obj["ribbon_panels"] for obj in scene.objects if "ribbon_panels" in obj]
+        if center.shape != (3,) or not np.isfinite(center).all() or panels != [84] * 7:
+            raise ValueError("Check Sakhir Tower's seven display rings")
+        metadata["sakhir_tower"] = center.round(4).tolist()
+        metadata["pond_level"] = float(scene["pond_level"])
     if "wheel" in scene:
         frame = np.asarray(scene["wheel"], dtype=float).reshape(2, 3)
         if not np.isfinite(frame).all() or not np.isclose(np.linalg.norm(frame[1]), 1):
@@ -176,6 +185,8 @@ def bake():
     if "service_bounds" in scene:
         metadata["service_bounds"] = list(scene["service_bounds"])
         metadata["service_offsets"] = list(scene["service_offsets"])
+    if "box_distance" in scene:
+        metadata["box_distance"] = float(scene["box_distance"])
     if "survey_variants" in scene:
         # Same static venue, independent timed surveys. A variant explicitly
         # supplies its own pit trace (possibly empty) and station indices.

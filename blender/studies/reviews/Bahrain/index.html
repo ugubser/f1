@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bahrain International Circuit · 2024 Bahrain review</title>
+<link rel="stylesheet" href="../compare.css">
+<script id="pairing" type="application/json">
+{
+  "study": "Bahrain",
+  "session": 9472,
+  "versions": ["0.32.0", "0.33.0"],
+  "stations": [
+    [25, 50, "Grid", "The double gallery faces the open garages and hospitality decks", "Main straight"],
+    [1300, 2600, "Turn 10", "Seven rings of light on the tower beside the sharp left", "Sakhir Tower"],
+    [425, 850, "Turn 3", "Three University stands and the uphill run into the Pirelli gantry", "University"],
+    [975, 1950, "Turn 7", "The red lettering and blue mosaic on opposite sides of the road", "The esses"],
+    [2450, 4899, "Final turn", "Victory stands, crane and the first dome on the way to the pit entry", "Victory"],
+    [2575, 5149, "Pit entry", "Ferris wheel, race control and the approach to the main straight", "Sakhir"]
+  ]
+}
+</script>
+<script src="../compare.js" defer></script>
+<main>
+  <header>
+    <h1>Bahrain International Circuit <small>Bahrain · 2024</small></h1>
+    <nav aria-label="Watch replay renders">
+      <a href="start.mp4">Race start <time>0:40</time></a>
+      <a href="pit.mp4">Pit stop <time>0:39</time></a>
+      <a href="lap.mp4">Verstappen · Lap 39 <time>1:33</time></a>
+    </nav>
+  </header>
+  <div id="controls">
+    <div role="group" aria-label="Camera">
+      <button id="road">Onboard</button><button id="fixed">Scenery</button>
+    </div>
+    <div role="group" aria-label="Images">
+      <button id="first">Before</button><button id="both">Split</button><button id="last">After</button>
+    </div>
+  </div>
+  <figure>
+    <div id="stage">
+      <img id="current" src="images/after-3.jpg" alt="Three University stands and the uphill run into the Pirelli gantry">
+      <img id="old" alt="">
+      <span id="divider" aria-hidden="true" hidden>↔</span>
+      <input type="range" id="slide" min="0" max="100" value="50" aria-label="Position of divider" hidden>
+    </div>
+    <figcaption aria-live="polite"><strong id="label"></strong><span id="note"></span></figcaption>
+  </figure>
+  <div id="film" role="group" aria-label="Camera position"></div>
+  <footer>
+    <p>The onboard pairs compare corresponding points around the lap. Scenery compares Blender and Godot at the six fixed cameras. Choose Split to drag the divider.</p>
+    <nav aria-label="Study files">
+      <a href="../../output/Bahrain/Bahrain.blend">Blender scene</a>
+      <a href="../../output/Bahrain/reference.csv">Reference times</a>
+      <a href="geometry.json">Geometry</a>
+      <a href="review.json">Frame checks</a>
+      <a href="../../BAHRAIN.md">References</a>
+    </nav>
+    <p>Map data © OpenStreetMap contributors ·
+      <a href="../../../../godot/THIRD_PARTY.txt">Credits</a>
+    </p>
+  </footer>
+</main>
+</html>

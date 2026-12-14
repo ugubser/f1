@@ -6,7 +6,7 @@ import studio as s
 from architecture import city
 from autodrome import equipment
 from equipment import Visitors
-from floodlights import bank
+from floodlights import approaches, bank
 from lusail_paddock import AMBER, BONE, DARK, GOLD, SILVER, STONE, TINT, U, V, WINE, q
 from park import Park, broadleaf
 from trackside import Z, footing
@@ -163,35 +163,6 @@ def panorama(v):
     s.flush("Lusail Plaza and skyline · reduced outlines")
 
 
-def lamps(v):
-    feet = []
-    for width, road in s.data["boulevards"]:
-        length = 0.0
-        for a, b in zip(road, road[1:]):
-            a, b = s.pt(*a), s.pt(*b)
-            axis = s.unit(b - a)
-            step = (b - a).length
-            if step < 0.05:
-                continue
-            while length < step:
-                p = a + axis * length + s.left(axis) * (0.66 * width + 1.0)
-                length += 53
-                if v.occupied(p, 1) or not v.road.outside(p, 9):
-                    continue
-                if any((p - other).xy.length < 16 for other in feet):
-                    continue
-                p.z = v.floor(p) - 0.17
-                feet.append(p)
-                top = p + Z * 12.6
-                s.rod(p, top, 0.13, SILVER, 5, 0.071)
-                for side in [-1, 1]:
-                    head = top + s.left(axis) * side * 2.1 + Z * 0.66
-                    s.rod(top, head, 0.075, SILVER, 5)
-                    s.box(head, 0.66, 1.22, 0.29, AMBER, axis)
-            length -= step
-    footing(s.flush("Approach lights"), "highway lights", feet)
-
-
 def marshals(v, staff):
     s.group("09   /   Marshal stations and club grounds")
     kit = equipment(
@@ -290,7 +261,7 @@ def grounds(v, lights):
     # the hospitality promenade, the spectator mall and the main roads.
     s.group("11   /   Lusail planting and access")
     city(v, omit=[152483597, 1316236404, 1316027508, *range(1316027517, 1316027521)])
-    lamps(v)
+    approaches(v, SILVER, AMBER)
     cars = Visitors(v)
     for x, y, axis, cols, rows in [
         (-302, 28, U, 117, 13),

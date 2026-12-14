@@ -137,7 +137,7 @@ def landscape(walls=None):
         )
         for surface, shade in ((turf, "777871"), (meadow, "437234"), (distant, "5e6267")):
             surface.diffuse_color = s.rgb(shade)
-    if s.key in ("Lusail", "AbuDhabi"):
+    if s.key in ("Lusail", "AbuDhabi", "Bahrain"):
         turf = s.mat("Desert · rolled limestone", "b29d83", grain=4)
         meadow = s.mat("Desert · sand", "af9776", grain=3)
         distant = s.mat("Desert · plain", "ac997e", grain=3)

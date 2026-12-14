@@ -12,6 +12,7 @@ from extract import measurement
 
 # Relative to the first vertex of the matching F1 Circuits outline.
 SITES = {
+    "Bahrain": ((50.510539, 26.031766), (-4000, -4000, 4280, 3580), (-1580, -1540, 1850, 1600)),
     "AbuDhabi": ((54.605463, 24.46997), (-3360, -3960, 3160, 2850), (-1780, -2450, 1850, 1910)),
     "Lusail": ((51.449681, 25.489077), (-2520, -3490, 3950, 3180), (-1570, -1770, 2070, 1220)),
     "LasVegas": ((-115.161202, 36.109904), (-3535, -4084, 2370, 2150), (-1810, -2500, 940, 960)),
@@ -335,6 +336,28 @@ def extract(source, origin, bounds, detail):
                 continue
             if t.get("leisure") == "park" and len(pts) > 3 and pts[0] == pts[-1]:
                 features["land"].append(["park", pts[:-1]])
+        if near and origin == SITES["Bahrain"][0]:
+            if street == "raceway":
+                if way.id == 187123422:
+                    features["pit"] = pts
+                elif "Drag Strip" == t.get("name"):
+                    features.setdefault("drag", {})[str(way.id)] = pts
+                elif x < -280:
+                    features.setdefault("karting", []).append(pts)
+                elif t.get("name") != "Grand Prix Circuit":
+                    features.setdefault("short", {})[str(way.id)] = pts
+                continue
+            if t.get("barrier") in ("wall", "guard_rail", "fence") and -140 < x < 946 and -700 < y < 732:
+                features.setdefault("barriers", []).append(pts)
+                continue
+            # The pits, paddock villas, tower, spectator banks and the
+            # kart circuit have separate surveyed outlines.
+            if (187123411 <= way.id <= 187123419 or way.id in (
+                187123421, 187123438, 271535959, 271535961, 271535964, 271535967,
+                271535981, 271535984, 415669577, 1176476960,
+            )):
+                features.setdefault("landmarks", {})[str(way.id)] = pts
+                continue
         if near and origin == SITES["AbuDhabi"][0]:
             if way.id == 1368817947:
                 features["funnel"] = pts

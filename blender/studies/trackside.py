@@ -327,6 +327,26 @@ class Road:
         self.graphics.flush("Wall panels")
 
 
+def pit_rail(r, start, stop):
+    """Low wire fence and double rail along a right-hand pit wall."""
+    for i in range(start, stop):
+        for z in (1.01, 2.02):
+            s.poly(
+                [
+                    r.roadside(j, 1, 0.08, h)
+                    for j, h in [(i, z), (i, z + 1.01), (i + 1, z + 1.01), (i + 1, z)]
+                ],
+                r.cloth,
+            )
+    fence_uv(s.flush("Mesh fence · pit wall"))
+    for i in range(start, stop, 3):
+        a, b = [r.roadside(j, 1, 0.077, 1.0) for j in (i, min(i + 3, stop))]
+        s.box(a + Z, 0.095, 0.12, 2.13, s.steel, s.heading(i))
+        for z in (1.08, 2.05):
+            s.rod(a + Z * z, b + Z * z, 0.034, s.steel, 5)
+    s.flush("Pit rail")
+
+
 def woven_wire():
     """Model the diamond fabric as a cutout in Cycles and in the native shader."""
     mat = s.mat("Safety mesh", "71797e", 0.42, 0.48)

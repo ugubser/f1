@@ -59,9 +59,9 @@ def bank(head, toward, cols=6, rows=1, pitch=0.86):
             s.box(c - Z * 0.36, 0.7, 0.3, 0.053, SHELL, u)
 
 
-def towers(v, runs, *, spacing=35, height=21.6, setback=1.9):
+def towers(v, runs, *, spacing=35, height=21.6, setback=1.9, paired=False):
     """Follow the fence by its own length so one bend cannot bunch the lights."""
-    s.group("08   /   Floodlights")
+    s.group("10   /   Floodlights" if paired else "08   /   Floodlights")
     r = v.road
     feet = []
     for start, end, side in runs:
@@ -89,8 +89,44 @@ def towers(v, runs, *, spacing=35, height=21.6, setback=1.9):
             for d in (-1, 1):
                 s.rod(head - Z * 1.9, head + s.left(u) * d * 1.84, 0.067, MOUNT, 5)
             s.box(p + wall * 0.38 + Z * 1.49, 0.49, 0.78, 1.08, SHELL, wall)
-            bank(head, u, rows=2 if r.barrier(k, side) > 40 else 1)
+            if paired:
+                # A bank facing into the oncoming field and a second bank
+                # aimed along the straight. Their visors overlap in plan.
+                for sign in (-1, 1):
+                    normal = s.unit(u + sign * wall * 0.55)
+                    bank(head + Z * (0.99 if sign > 0 else 0), normal, cols=5)
+            else:
+                bank(head, u, rows=2 if r.barrier(k, side) > 40 else 1)
             v.exclude(p, wall, 1.5, 1.5)
     obj = s.flush("Musco · perimeter masts")
     footing(obj, "floodlight bases", feet)
     obj["mast_count"] = len(feet)
+
+
+def approaches(v, pole, bulb):
+    feet = []
+    for width, road in s.data["boulevards"]:
+        length = 0.0
+        for a, b in zip(road, road[1:]):
+            a, b = s.pt(*a), s.pt(*b)
+            axis = s.unit(b - a)
+            step = (b - a).length
+            if step < 0.05:
+                continue
+            while length < step:
+                p = a + axis * length + s.left(axis) * (0.66 * width + 1.0)
+                length += 53
+                if v.occupied(p, 1) or not v.road.outside(p, 9):
+                    continue
+                if any((p - other).xy.length < 16 for other in feet):
+                    continue
+                p.z = v.floor(p) - 0.17
+                feet.append(p)
+                top = p + Z * 12.6
+                s.rod(p, top, 0.13, pole, 5, 0.071)
+                for side in [-1, 1]:
+                    head = top + s.left(axis) * side * 2.1 + Z * 0.66
+                    s.rod(top, head, 0.075, pole, 5)
+                    s.box(head, 0.66, 1.22, 0.29, bulb, axis)
+            length -= step
+    footing(s.flush("Approach lights"), "highway lights", feet)

@@ -20,11 +20,11 @@ if not key.isidentifier():
     raise ValueError("Pass a study name after --")
 native_dir = Path(sys.argv[-2]) if sys.argv[-3:-2] == ["--native-base"] else None
 native = native_dir is not None
-night = key in ("Singapore", "LasVegas", "Lusail", "AbuDhabi")
+night = key in ("Singapore", "LasVegas", "Lusail", "AbuDhabi", "Bahrain")
 out = root / "output" / key
 data = json.loads((out / "land.json").read_text())
 # In these studies the datum is local. Water is masked by footprint in land.py.
-inland = key in ("Spielberg", "Spa", "Hungaroring", "Monza", "Madrid", "Sepang", "Austin", "Mexico", "Interlagos", "LasVegas", "Lusail")
+inland = key in ("Spielberg", "Spa", "Hungaroring", "Monza", "Madrid", "Sepang", "Austin", "Mexico", "Interlagos", "LasVegas", "Lusail", "Bahrain")
 rng = Random(1929)
 uniform, choice = rng.uniform, rng.choice
 bpy.ops.wm.read_factory_settings(use_empty=True)

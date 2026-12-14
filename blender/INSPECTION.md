@@ -304,6 +304,19 @@ node godot/tools/record.mjs 9662 "$work/abudhabi-pit" --shotlist blender/studies
 node godot/tools/record.mjs 9662 "$work/abudhabi-lap" --driver 20 --lap 57 --fps 30 --size 1280x720
 ```
 
+## Rebuild Bahrain
+
+Use the [Bahrain survey notes](studies/BAHRAIN.md) and the [map subset](studies/maps/README.md#bahrain). Compare both sides of Turn 7 and the tower from Turns 1 and 10. On the pit clip, watch the right-hand service area at 16 seconds.
+
+```bash
+node blender/studies/boards.mjs Bahrain
+python3 blender/produce.py Bahrain "$work/bahrain" --build --stills
+python3 blender/produce.py Bahrain "$work/bahrain-check" --capture
+node godot/tools/record.mjs 9472 "$work/bahrain-start" --shotlist blender/studies/reviews/Bahrain/start.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9472 "$work/bahrain-pit" --shotlist blender/studies/reviews/Bahrain/pit.json --fps 30 --size 1280x720
+node godot/tools/record.mjs 9472 "$work/bahrain-lap" --driver 1 --lap 39 --fps 30 --size 1280x720
+```
+
 ## Review a real race
 
 The [recorder](../godot/tools/record.mjs) starts a disposable loopback API with an ephemeral application key. Historical frames use the real position windows. The live service is a test fixture and no upstream F1 account is connected. A missing or stale camera subject stops the take. Specify one completed lap or an ordered shot list with time in seconds, lens and driver number. Shots start at the session replay start unless a UTC millisecond start is supplied.

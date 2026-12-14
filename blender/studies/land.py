@@ -54,6 +54,10 @@ def prepare(source):
         from abudhabi_survey import YasMarina
 
         district = YasMarina(line, data["pit"], extra)
+    elif key == "Bahrain":
+        from bahrain_survey import Sakhir
+
+        district = Sakhir(line, data["pit"], data["terrain"], extra)
     elif key == "Lusail":
         from lusail_survey import Lusail
 
@@ -418,7 +422,7 @@ def prepare(source):
         xy = np.unique(samples.round(3), axis=0)
         faces = Delaunay(xy).simplices
     h, d, i = terrain(xy)
-    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail", "AbuDhabi"):
+    if key in ("Sepang", "Austin", "Mexico", "Interlagos", "Lusail", "AbuDhabi", "Bahrain"):
         district.cut_terraces(xy, h)
     if extra and not ponds:
         bank = coast.boundary
