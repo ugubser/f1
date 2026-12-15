@@ -786,6 +786,21 @@ func run():
 				await api.command({"action": "seek", "time": motion.state.playback.start + 60000})
 				await wait_for_state()
 				check(race.shown == 18, "Wrong Shanghai field at one minute")
+	# Exercise real transitions, including a return to the same circuit.
+	# The local player must never replace a driver in the recorded field.
+	for repeat in 2:
+		viewer.act("drive")
+		await process_frame
+		check(viewer.drive and viewer.drive.paused and not api.active, "Drive kept the replay active")
+		check(not api.view_path and motion.state.is_empty() and not race.shown, "Drive retained an API view")
+		check(not viewer.get_viewport().disable_3d and not race.native, "Practice viewport disabled")
+		var player: MeshInstance3D = viewer.drive.model
+		check(player.visible and not player in race.models.values(), "Player in replay field")
+		viewer.drive.action("race")
+		await wait_for_state(200000)
+		check(not viewer.drive and not is_instance_valid(player), "Player survived return to Race")
+		check(race.shown == 20 and race.models[16].visible, "Recorded Ferrari missing after Drive")
+		check(motion.state.session.key == 9590 and not motion.state.playback.playing, "Wrong replay after Drive")
 	if OS.get_environment("F1_TEST_LIVE_FIXTURE") == "1":
 		viewer.set_delay(17000)
 		viewer.open_session(0)
@@ -828,9 +843,11 @@ func run():
 		viewer.act("delay/5")
 		await create_timer(.25).timeout
 		check(motion.state.playback.delayMs == 5000, "TV delay setting")
-		await race.stop()
+		viewer.act("drive")
+		check(not api.active and not motion.cars and viewer.drive, "Drive retained the live session")
 		await menu.check_live(menu.current)
 		check(menu.live_status == "streaming", "Leaving a view disconnected the feed")
+		viewer.drive.action("tour")
 		viewer.set_delay(0)
 		viewer.open_session(0)
 		await wait_for_state()

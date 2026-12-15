@@ -148,15 +148,16 @@ func draw_header(race, screens):
 			[p, p + Vector2(9, -20), p + Vector2(15, -20), p + Vector2(6, 0)],
 			RED if i < 2 else Color.WHITE
 		)
-	button("sessions", Rect2(54, 6, 231, 42))
-	label(Vector2(63, 34), title.left(19) + "  ▾", 16, Color.WHITE, true)
-	chip("race", Rect2(285, 10, 61, 34), "Tour")
+	button("sessions", Rect2(54, 6, 207, 42))
+	label(Vector2(63, 34), title.left(18) + "  ▾", 16, Color.WHITE, true)
+	chip("race", Rect2(261, 10, 53, 34), "Tour")
+	chip("drive", Rect2(322, 10, 60, 34), "Drive")
 	if race.api.loaded:
 		if race.native:
-			chip("map_only", Rect2(355, 10, 77, 34), "Map" if compact else "3D")
+			chip("map_only", Rect2(390, 10, 55, 34), "Map" if compact else "3D")
 			if compact:
 				for i in screens.NAMES.size():
-					var rect := Rect2(442 + i * 40, 9, 37, 36)
+					var rect := Rect2(453 + i * 38, 9, 35, 36)
 					if i == screens.layout:
 						box(rect, Color("cb283f"), 6)
 					button("layout/%d" % i, rect)

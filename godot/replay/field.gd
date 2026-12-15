@@ -1,34 +1,8 @@
 extends Node3D
 const Road = preload("res://replay/road.gd")
 const Vehicle = preload("res://replay/vehicle.gd")
-const PAINT = preload("res://art/cars/paint.gdshader")
 const Venues = preload("res://venues.gd")
 const MONACO := Venues.MONACO
-const HELMETS := {
-	16: "ea102c",
-	55: "ffb817",
-	4: "e0fc24",
-	81: "ff9232",
-	44: "f4ea32",
-	63: "54b7ff",
-	1: "f7f3eb",
-	11: "e9ef40",
-	14: "1a90e6",
-	18: "26ad96",
-	2: "6187e5",
-	43: "80d8ff",
-	23: "ff6840",
-	10: "ee7ca3",
-	31: "e52238",
-	3: "ef9dcd",
-	30: "fa6884",
-	22: "eeeeff",
-	24: "8a52d3",
-	77: "82cdf8",
-	20: "e64238",
-	50: "ffda32",
-	27: "caed28"
-}
 var circuit := MONACO
 var catalog: Dictionary = JSON.parse_string(
 	FileAccess.get_file_as_string("res://art/cars/catalog.json")
@@ -94,11 +68,7 @@ func configure(path: PackedVector3Array, survey: Dictionary, id: int, scene: Nod
 	directory = Venues.directory(id) if id in Venues.RACES else ""
 	faces = []
 	prepared = ""
-	for car in models.values():
-		car.free()
-	models.clear()
-	projections.clear()
-	vehicle = null
+	release_models()
 	shots.clear()
 	road = Road.new(path, survey.pit, survey)
 	if id in Venues.RACES:
@@ -123,16 +93,8 @@ func configure(path: PackedVector3Array, survey: Dictionary, id: int, scene: Nod
 func build_models(entries: Dictionary = {}, year := 2024):
 	if wet_surface:
 		wet_surface.emitters.clear()
-	for car in models.values():
-		car.free()
-	models.clear()
-	projections.clear()
+	release_models()
 	vehicle = Vehicle.new(road, directory, faces)
-	var contact := PlaneMesh.new()
-	contact.size = Vector2(6.4, 2.8)
-	var shade := ShaderMaterial.new()
-	shade.shader = preload("res://art/cars/contact.gdshader")
-	contact.material = shade
 	var lineup := {}
 	if entries.is_empty():
 		# Offline studies can have substitutions or a vacant seat (zero).
@@ -154,34 +116,22 @@ func build_models(entries: Dictionary = {}, year := 2024):
 	for number in lineup:
 		var pair: String = lineup[number][0]
 		var art: String = lineup[number][1]
-		var mesh = null if pair == "16-55" else load("res://art/cars/" + pair + ".res")
-		var car := MeshInstance3D.new()
-		car.mesh = mesh
+		var tint := Color.WHITE if art else Color(entries[number].color)
+		var car := vehicle.make_car(number, pair, art, tint, night, circuit == Venues.SINGAPORE)
 		car.visible = false
-		var paint := ShaderMaterial.new()
-		paint.shader = PAINT
-		paint.set_shader_parameter("helmet", Color(HELMETS.get(number, "f4dc58")))
-		paint.set_shader_parameter("night", night)
-		paint.set_shader_parameter("bay", circuit == Venues.SINGAPORE)
-		var shadow := MeshInstance3D.new()
-		shadow.mesh = contact
-		shadow.position.y = -0.007
-		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		shadow.visibility_range_end = 65
-		car.add_child(shadow)
-		paint.set_shader_parameter(
-			"decals", load("res://art/cars/" + art + ".png") if art else null
-		)
-		if not art:
-			paint.set_shader_parameter("neutral", true)
-			paint.set_shader_parameter("team_color", Color(entries[number].color))
-		car.material_override = paint
-		vehicle.attach(car)
 		if wet_surface:
 			wet_surface.attach(car, number)
 		projections[car] = vehicle.projections[car]
 		models[number] = car
 		add_child(car)
+
+
+func release_models():
+	for car in models.values():
+		car.free()
+	models.clear()
+	projections.clear()
+	vehicle = null
 
 
 func start(id := 9523):
@@ -193,11 +143,7 @@ func start(id := 9523):
 
 func activate_scene(year: int):
 	build_models(motion.cars, year)
-	var boxes: Array = motion.state.geometry.get("gridBoxes", [])
-	if circuit in Venues.RACES and not api.live and boxes.size() >= starting_grid.MIN_BOXES:
-		var file := "res://art/%s/grid.json" % Venues.RACES[circuit].slug
-		var mask: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
-		starting_grid.apply(city, mask, road, vehicle, boxes, night)
+	paint_grid()
 	for i in 4:
 		if not models.has(screens.drivers[i]):
 			screens.drivers[i] = 0
@@ -205,6 +151,14 @@ func activate_scene(year: int):
 	screens.pending = true
 	screens.dirty = true
 	previous_sequence = -1
+
+
+func paint_grid():
+	var boxes: Array = motion.state.geometry.get("gridBoxes", [])
+	if circuit in Venues.RACES and not api.live and boxes.size() >= starting_grid.MIN_BOXES:
+		var file := "res://art/%s/grid.json" % Venues.RACES[circuit].slug
+		var mask: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+		starting_grid.apply(city, mask, road, vehicle, boxes, night)
 
 
 func clear_field():
@@ -418,26 +372,33 @@ func sample_field(at_ms: float):
 func update_models(samples: Dictionary):
 	for n in models:
 		var car: MeshInstance3D = models[n]
-		car.visible = false
 		if not markers.has(n):
+			car.visible = false
 			continue
 		var sample: Dictionary = samples[n]
-		var transform3 := road.sample_pose(sample, projections[car])
-		if transform3 == Transform3D.IDENTITY:
+		if not place_car(n, sample):
 			continue
-		car.transform = transform3
-		car.visible = true
 		shown += 1
-		var tire = motion.cars[n].tire
-		var rubber: String = RUBBER.get(tire.compound if tire != null else "", "111319")
-		car.material_override.set_shader_parameter("compound", Color(rubber))
-		car.material_override.set_shader_parameter("stale", stale[n])
-		vehicle.present(car, road, Color(rubber), stale[n])
 		if wet_surface:
 			var speed := 0.
 			if not stale[n] and not projections[car].held and sample.segment_ms > 0.:
 				speed = 100. * sample.course.length() / (sample.segment_ms * road.fit.length())
 			wet_surface.present(n, speed, vehicle.curvature(road, projections[car].station))
+
+
+func place_car(n: int, sample: Dictionary) -> bool:
+	var car: MeshInstance3D = models[n]
+	var transform3 := road.sample_pose(sample, projections[car])
+	car.visible = transform3 != Transform3D.IDENTITY
+	if not car.visible:
+		return false
+	car.transform = transform3
+	var tire = motion.cars[n].tire
+	var rubber: String = RUBBER.get(tire.compound if tire != null else "", "111319")
+	car.material_override.set_shader_parameter("compound", Color(rubber))
+	car.material_override.set_shader_parameter("stale", sample.stale)
+	vehicle.present(car, road, Color(rubber), sample.stale)
+	return true
 
 
 # Fixed trackside mounts and a pan/zoom on the displayed car. No lookahead.
@@ -456,8 +417,6 @@ func direct(i: int, car: MeshInstance3D):
 
 
 func track(camera: Camera3D, car: MeshInstance3D, perspective: String, i: int):
-	var forward := car.basis.x
-	var up := car.basis.y
 	var pos := car.position
 	camera.near = 0.07
 	camera.fov = rad_to_deg(
@@ -508,12 +467,8 @@ func track(camera: Camera3D, car: MeshInstance3D, perspective: String, i: int):
 					)
 				)
 
-		"onboard":
-			camera.position = pos + forward * 0.88 + up * 1.12
-			camera.look_at(camera.position + forward * 20 - up * 1.65, up)
+		"chase", "onboard":
+			Vehicle.follow(camera, car.transform, perspective == "onboard")
 		"birdseye":
 			camera.position = pos + Vector3.UP * 39
 			camera.look_at(pos, Vector3.FORWARD)
-		"chase":
-			camera.position = pos - forward * 8.8 + up * 3.0
-			camera.look_at(pos + forward * 5.5 + up * 0.55)

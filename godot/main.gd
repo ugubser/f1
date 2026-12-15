@@ -1,6 +1,8 @@
 extends Node3D
-## Offline tour, server-timed multiview replay and live timing.
+## Offline tour and practice, server-timed multiview replay and live timing.
 const Venues = preload("res://venues.gd")
+const Drive = preload("res://drive/session.gd")
+var drive: Drive
 const Night = preload("res://night.gd")
 var world := WorldEnvironment.new()
 var city: Node3D
@@ -57,7 +59,7 @@ func _ready():
 	race.setup()
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
-	var tour: int = calendar.tour_id(args)
+	var tour: int = Venues.MONZA if "--drive" in args else calendar.tour_id(args)
 	load_city(tour, {}, calendar.tour_year(args, tour))
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
@@ -68,6 +70,8 @@ func _ready():
 	get_viewport().size_changed.connect(apply_quality)
 	apply_quality()
 	Engine.max_fps = 60
+	if "--drive" in args:
+		open_drive()
 
 
 func load_city(id: int, fallback: Dictionary = {}, year := 2024):
@@ -420,7 +424,34 @@ func activate(i: int):
 		race.update_selection()
 
 
+func open_drive():
+	if drive:
+		return
+	open_session(-1)
+	if race.circuit != Venues.MONZA or architecture != Venues.era(Venues.MONZA, 2024):
+		load_city(Venues.MONZA)
+	# A replay from another season can have registered this same road to a
+	# different coordinate system. Drive always uses Monza 2024.
+	race.road.fit = race.road.original_fit
+	race.road.offset = race.road.original_offset
+	benchmark.running = false
+	hud.button_down = false
+	hud.buttons.clear()
+	hud.hover = ""
+	hud.hide()
+	drive = Drive.new()
+	add_child(drive)
+	drive.setup(self, race.road, tour_camera, preferences)
+	apply_quality()
+
+
 func open_session(id: int):
+	if drive:
+		drive.close()
+		remove_child(drive)
+		drive.queue_free()
+		drive = null
+		select_view(preset)
 	hud.visible = true
 	store_camera()
 	hud.scrubbing = false
@@ -514,6 +545,11 @@ func set_delay(value: int):
 
 
 func act(action: String):
+	if drive and action not in ["quality", "fullscreen"]:
+		return
+	if action == "drive":
+		open_drive()
+		return
 	if action == "at_turn" and race.native and race.api.loaded:
 		hud.menu.camera_action("mount_turn/" + str(race.motion.state.settings.selectedTurn))
 		return
@@ -714,6 +750,9 @@ func zoom(factor: float):
 
 
 func _unhandled_input(event):
+	if drive:
+		drive.handle(event)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.keycode
 		if (
@@ -733,6 +772,7 @@ func _unhandled_input(event):
 			KEY_N: "scenery",
 			KEY_T: "speed",
 			KEY_B: "race",
+			KEY_F3: "drive",
 			KEY_Z: "venue",
 			KEY_C: "camera",
 			KEY_L: "lines",
@@ -826,6 +866,12 @@ func prepare_session():
 
 
 func _process(delta):
+	if drive:
+		drive.update(delta)
+		if not drive.paused:
+			sample_performance(delta)
+		scenery.present(drive.car.running_time)
+		return
 	if race.api.active:
 		prepare_session()
 		var api = race.api

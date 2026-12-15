@@ -1,8 +1,35 @@
 extends RefCounted
-## Geometry driven by road distance, never by wall time or the previous frame.
-## This makes a seek, a dropped frame and a fourth camera agree on wheel phase.
+## Shared rendering and tyre contact. Replays derive wheel motion from the
+## surveyed position. Drive supplies the simulated travel and steering.
+const PAINT = preload("res://art/cars/paint.gdshader")
+const HELMETS := {
+	16: "ea102c",
+	55: "ffb817",
+	4: "e0fc24",
+	81: "ff9232",
+	44: "f4ea32",
+	63: "54b7ff",
+	1: "f7f3eb",
+	11: "e9ef40",
+	14: "1a90e6",
+	18: "26ad96",
+	2: "6187e5",
+	43: "80d8ff",
+	23: "ff6840",
+	10: "ee7ca3",
+	31: "e52238",
+	3: "ef9dcd",
+	30: "fa6884",
+	22: "eeeeff",
+	24: "8a52d3",
+	77: "82cdf8",
+	20: "e64238",
+	50: "ffda32",
+	27: "caed28"
+}
 const RADIUS := 0.348
 const TILE := 5.0
+var contact := PlaneMesh.new()
 var surface := {}
 var axles := {}
 var projections := {}
@@ -12,6 +39,10 @@ var lap_size := 0
 
 
 func _init(road, directory: String, faces := []):
+	contact.size = Vector2(6.4, 2.8)
+	var shade := ShaderMaterial.new()
+	shade.shader = preload("res://art/cars/contact.gdshader")
+	contact.material = shade
 	lap_size = road.main_size
 	var distance := 0.0
 	var angle := 0.0
@@ -42,6 +73,43 @@ func _init(road, directory: String, faces := []):
 		for x in range(floori(bounds.position.x / TILE), floori(bounds.end.x / TILE) + 1):
 			for z in range(floori(bounds.position.z / TILE), floori(bounds.end.z / TILE) + 1):
 				surface.get_or_add(Vector2i(x, z), []).append(triangle)
+
+
+func make_car(
+	number: int, pair: String, art: String, tint := Color.WHITE, night := false, bay := false
+) -> MeshInstance3D:
+	var car := MeshInstance3D.new()
+	if pair != "16-55":
+		car.mesh = load("res://art/cars/" + pair + ".res")
+	var paint := ShaderMaterial.new()
+	paint.shader = PAINT
+	paint.set_shader_parameter("helmet", Color(HELMETS.get(number, "f4dc58")))
+	paint.set_shader_parameter("night", night)
+	paint.set_shader_parameter("bay", bay)
+	paint.set_shader_parameter("decals", load("res://art/cars/" + art + ".png") if art else null)
+	if not art:
+		paint.set_shader_parameter("neutral", true)
+		paint.set_shader_parameter("team_color", tint)
+	car.material_override = paint
+	var shadow := MeshInstance3D.new()
+	shadow.mesh = contact
+	shadow.position.y = -.007
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shadow.visibility_range_end = 65
+	car.add_child(shadow)
+	attach(car)
+	return car
+
+
+static func follow(camera: Camera3D, body: Transform3D, onboard: bool):
+	var forward := body.basis.x
+	var up := body.basis.y
+	if onboard:
+		camera.position = body.origin + forward * .88 + up * 1.12
+		camera.look_at(camera.position + forward * 20 - up * 1.65, up)
+	else:
+		camera.position = body.origin - forward * 8.8 + up * 3.
+		camera.look_at(body.origin + forward * 5.5 + up * .55)
 
 
 func attach(car: MeshInstance3D):
@@ -102,6 +170,12 @@ func present(car: MeshInstance3D, road, compound: Color, stale: bool):
 		s = stations[last] + wrap * (f if i == last else 1.0 - f)
 		yaw = headings[last]
 	var k := lerpf(curvature(road, i), curvature(road, j), f)
+	animate_wheels(car, s, yaw, k, compound, stale)
+
+
+func animate_wheels(
+	car: MeshInstance3D, s: float, yaw: float, k: float, compound: Color, stale: bool
+):
 	for axle in axles[car]:
 		var hub: Vector3 = axle.hub
 		var pivot: Node3D = axle.pivot

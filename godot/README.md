@@ -1,12 +1,20 @@
-# F1 Replay in Godot · 0.36.0
+# F1 Replay in Godot · 0.38.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Drive Monza
+
+On the Mac Studio, open [Drive Monza.command](Drive%20Monza.command) with the Thrustmaster plugged in. Keep the launcher beside the exported app or use the copy in this directory with Godot 4.8 installed. It sets the Mac joystick options only for this launch. For a standard gamepad, use `./godot/Drive\ Monza.command --standard`. From Tour or Race, click **Drive** or press **F3**. From a terminal use `godot --path godot -- --drive`.
+
+The Mac Studio preset for the Thrustmaster T.A320 Copilot selects **Throttle lever**, twist steering and brake button 6. Move the lever once and leave it at the idle stop just above reverse. Test the bars while paused. To change the assignments, choose **Calibrate** and follow the prompts. **Push forward** is an independent alternative. With no joystick, use **W A S D** or the arrow keys. Press **Enter** with the controls released to start. **C** changes camera, **R** recovers the car, **Shift+R** starts a new run and **Space** pauses or resumes. See the [first-lap guide](DRIVE.md#first-lap) for the braking cues and remaining limitations.
+
+Drive opens in **Solo practice** offline. Choose [**Italian Grand Prix**](DRIVE.md#italian-grand-prix) to load the 2024 race through the existing replay API. Select **1 lap**, **3 laps** or **Full · 53 laps**. Press **Enter** in neutral and accelerate when all five lights go out. You take P4 in Ferrari #16. The other 19 cars follow the recording without contact. **L** shows Leclerc’s original run as a blue ghost. **Tab** compares the two results after the finish.
 
 ### Compare seasons on Mac
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.36.0** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.38.0** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -212,7 +220,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.36.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.38.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -272,6 +280,7 @@ To use the local Node server, start it as described in the [project README](../R
 | O / P | Sessions / Settings, including version, server status, GPU, graphics and frame timing |
 | Z | Switch offline circuit |
 | B | Open the current circuit’s reference race or return to its offline tour |
+| F3 | Start offline Drive setup at Monza |
 | Ctrl + 2 / Shift + R | Switch between full map and 3D / reset the replay clock |
 | V / Tab | Cycle layouts / select next pane |
 | X / M | Expand selected pane / toggle map and standings |
@@ -364,8 +373,13 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G39 · Jeddah | Inspect [the circuit](../blender/studies/JEDDAH.md) and the [race start](../blender/studies/reviews/Jeddah/index.html). |
 | G40 · Imola | Inspect [the circuit](../blender/studies/IMOLA.md) and the [race start](../blender/studies/reviews/Imola/index.html). |
 | G41 · All circuits | [Compare 93 races](../blender/studies/reviews/index.html) and check the starting paint, service bays and changes between seasons. |
+| G42 · Apple silicon | Deferred profiling and tuning on the target Mac. |
+| G43 · First drive | [Drive the Ferrari](DRIVE.md#first-lap) for a timed lap at Monza using the throttle lever, forward travel or keyboard. |
+| G47 · Historical Grand Prix | [Take the fourth grid slot](DRIVE.md#italian-grand-prix) and race the 19 other drivers at their actual recorded pace. |
 
 The backend remains authoritative for race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser.
+
+The [Drive roadmap](DRIVE.md) covers the joystick checks, historical race tests, and planned time trial, handling and visual work.
 
 ## Rebuild the art
 
@@ -406,6 +420,9 @@ Run these from the repository root. The integration test starts a disposable loo
 godot --headless --path godot --script tests/motion.gd
 godot --headless --path godot --script tests/grid.gd
 godot --headless --path godot --script tests/boards.gd
+godot --headless --path godot --script tests/drive_inputs.gd
+godot --headless --path godot --script tests/drive.gd
+godot --headless --path godot --script tests/drive_session.gd
 F1_TEST_SEASONS=1 node godot/tests/replay.mjs
 node godot/tests/registration.mjs
 godot --path godot --script tests/calendar.gd
@@ -448,6 +465,7 @@ With matching Godot 4.8 export templates installed, run the following from the r
 mkdir -p godot/build
 godot --headless --editor --path godot --import
 godot --headless --path godot --export-release macOS build/Monaco-macOS.zip
+zip -j godot/build/Monaco-macOS.zip 'godot/Drive Monza.command'
 ```
 
 The local arm64 test build uses ad hoc signing and has no Apple notarization. macOS may block downloaded copies. Running from the installed editor is the simplest review path. Keep exported applications out of Git. Engine and dependency notices are in [THIRD_PARTY.txt](THIRD_PARTY.txt).

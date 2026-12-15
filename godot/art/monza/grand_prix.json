@@ -1,0 +1,166 @@
+{
+  "session": 9590,
+  "start": 1725195814412,
+  "targets": {
+    "1": {
+      "first": 90728,
+      "third": 262812,
+      "laps": 53,
+      "end": 4519169,
+      "score": 4518659,
+      "place": 6
+    },
+    "3": {
+      "first": 93455,
+      "third": 267254,
+      "laps": 53,
+      "end": 4559571,
+      "score": 4574179,
+      "place": 13
+    },
+    "4": {
+      "first": 89428,
+      "third": 260065,
+      "laps": 53,
+      "end": 4487556,
+      "score": 4486880,
+      "place": 3
+    },
+    "10": {
+      "first": 95185,
+      "third": 268554,
+      "laps": 52,
+      "end": 4499432,
+      "score": null,
+      "place": 15
+    },
+    "11": {
+      "first": 92200,
+      "third": 264364,
+      "laps": 53,
+      "end": 4535353,
+      "score": 4534875,
+      "place": 8
+    },
+    "14": {
+      "first": 92835,
+      "third": 266479,
+      "laps": 53,
+      "end": 4549613,
+      "score": 4549222,
+      "place": 11
+    },
+    "16": {
+      "first": 88594,
+      "third": 259218,
+      "laps": 53,
+      "end": 4481248,
+      "score": 4480727,
+      "place": 1
+    },
+    "18": {
+      "first": 96228,
+      "third": 271364,
+      "laps": 52,
+      "end": 4524694,
+      "score": null,
+      "place": 19
+    },
+    "20": {
+      "first": 94237,
+      "third": 268181,
+      "laps": 53,
+      "end": 4539450,
+      "score": 4549029,
+      "place": 10
+    },
+    "22": {
+      "first": 95617,
+      "third": 269933,
+      "laps": 7,
+      "end": 637092,
+      "score": null,
+      "place": null
+    },
+    "23": {
+      "first": 92473,
+      "third": 265740,
+      "laps": 53,
+      "end": 4548597,
+      "score": 4548183,
+      "place": 9
+    },
+    "24": {
+      "first": 97145,
+      "third": 272909,
+      "laps": 52,
+      "end": 4521196,
+      "score": null,
+      "place": 18
+    },
+    "27": {
+      "first": 95931,
+      "third": 269890,
+      "laps": 52,
+      "end": 4511960,
+      "score": null,
+      "place": 17
+    },
+    "31": {
+      "first": 95807,
+      "third": 269158,
+      "laps": 52,
+      "end": 4493917,
+      "score": null,
+      "place": 14
+    },
+    "43": {
+      "first": 96313,
+      "third": 270770,
+      "laps": 53,
+      "end": 4562487,
+      "score": 4562035,
+      "place": 12
+    },
+    "44": {
+      "first": 90185,
+      "third": 261848,
+      "laps": 53,
+      "end": 4503960,
+      "score": 4503547,
+      "place": 5
+    },
+    "55": {
+      "first": 89854,
+      "third": 260959,
+      "laps": 53,
+      "end": 4496842,
+      "score": 4496348,
+      "place": 4
+    },
+    "63": {
+      "first": 92010,
+      "third": 263770,
+      "laps": 53,
+      "end": 4521007,
+      "score": 4520442,
+      "place": 7
+    },
+    "77": {
+      "first": 96787,
+      "third": 272057,
+      "laps": 52,
+      "end": 4508310,
+      "score": null,
+      "place": 16
+    },
+    "81": {
+      "first": 88152,
+      "third": 258571,
+      "laps": 53,
+      "end": 4483830,
+      "score": 4483391,
+      "place": 2
+    }
+  }
+}

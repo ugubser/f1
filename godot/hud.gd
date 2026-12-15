@@ -1,6 +1,7 @@
 extends "res://dashboard.gd"
 const ROWS := [
-	["B   /   C   /   U", "Race, cycle camera, broadcast"],
+	["B   /   F3", "Race replay, drive at Monza"],
+	["C   /   U", "Cycle camera, broadcast"],
 	["1 – 9   /   I", "Viewpoints, cycle scenery"],
 	["0   /   F   /   Y", "Ferrari close-up, overview, hairpin pan"],
 	["J   /   K   /   L", "Seek ±5 s, toggle estimated lines"],
@@ -101,14 +102,15 @@ func draw_tour():
 	button("help", Rect2(w - 72, 31, 38, 38))
 	draw_circle(Vector2(w - 53, 50), 11, Color.WHITE, false, 1.4, true)
 	label(Vector2(w - 57, 55), "?", 14, Color.WHITE, true)
-	chip("race", Rect2(270, 31, 150, 46), "Race replay", true)
-	chip("sessions", Rect2(430, 31, 144, 46), "Sessions   ▾")
+	chip("race", Rect2(270, 31, 134, 46), "Race replay", true)
+	chip("drive", Rect2(414, 31, 124, 46), "Drive   F3")
+	chip("sessions", Rect2(548, 31, 126, 46), "Sessions   ▾")
 	chip(
 		"settings",
-		Rect2(584, 31, 152, 46),
+		Rect2(684, 31, 164, 46),
 		"Settings   v" + ProjectSettings.get_setting("application/config/version")
 	)
-	chip("details", Rect2(746, 31, 166, 46), "Scenery   I")
+	chip("details", Rect2(858, 31, 122, 46), "Scenery   I")
 	var length := minf(w - 56, 1000)
 	var start := (w - length) / 2
 	var y := size.y - 72
@@ -183,10 +185,10 @@ func draw_help():
 	label(p + Vector2(24, 38), "Camera controls", 20, Color.WHITE, true)
 	for i in ROWS.size():
 		var row: Array = ROWS[i]
-		if i == 2 and (view.race.circuit != view.race.MONACO or not view.race.api.active):
+		if i == 3 and (view.race.circuit != view.race.MONACO or not view.race.api.active):
 			row = ["Z", "Switch circuit in offline tour"]
-		label(p + Vector2(24, 78 + i * 33), row[0], 15, Color.WHITE, true)
-		label(p + Vector2(164, 78 + i * 33), row[1], 15, MUTED)
+		label(p + Vector2(24, 78 + i * 31), row[0], 15, Color.WHITE, true)
+		label(p + Vector2(164, 78 + i * 31), row[1], 15, MUTED)
 	label(p + Vector2(24, 585), "OpenF1   ·   Map © OpenStreetMap contributors", 13, MUTED)
 
 

@@ -4,6 +4,8 @@ An API-first Formula 1 dashboard with historical OpenF1 replay and direct F1 sub
 
 The [native Godot client for Apple silicon](godot/README.md) opens the same race catalog, timing, live feed and team radio. It includes 26 offline circuit tours and 2023–2026 team artwork. Use **O** for sessions and **Z** to cycle tours. Open the [offline circuit review](blender/studies/reviews/index.html) from a checkout to compare the 93 recorded races by year. See the [implementation and verification plan](godot/PARITY.md) for coverage and limitations.
 
+Choose **Drive** in the native client to [practise offline](godot/DRIVE.md#first-lap) or [race the 2024 Italian Grand Prix field](godot/DRIVE.md#italian-grand-prix). Start fourth in Ferrari #16 with a joystick or keyboard. The other 19 cars follow the original recording at 1× through the replay API.
+
 ## Start locally
 
 Requires Node.js 22 or newer. Server and upstream F1 WebSockets use the pinned `ws` package; browsers use their native WebSocket API.

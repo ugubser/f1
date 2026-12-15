@@ -1,0 +1,309 @@
+extends SceneTree
+## Real viewer frame loop, physical keyboard events, HTTP commands and socket
+## recovery. Run only with the disposable loopback server in grand_prix.mjs.
+var viewer
+var drive
+var gp
+var replay
+var api
+var checks := 0
+var failures := 0
+
+
+func _initialize():
+	run.call_deferred()
+
+
+func check(ok: bool, description: String):
+	checks += 1
+	if not ok:
+		push_error(description)
+		failures += 1
+
+
+func until(condition: Callable, why: String, timeout := 10000):
+	var expires := Time.get_ticks_msec() + timeout
+	while not condition.call():
+		if Time.get_ticks_msec() > expires:
+			push_error("Timeout: %s, API %s / %s" % [why, api.status, api.error])
+			quit(1)
+			await process_frame
+			return
+		await process_frame
+
+
+func key(code: Key, down: bool, shift := false):
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = down
+	event.shift_pressed = shift
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func press(code: Key, shift := false):
+	key(code, true, shift)
+	key(code, false, shift)
+
+
+func ready():
+	return drive.paused and gp.ready
+
+
+func test_loading(origin: String):
+	# No request may leave this computer. Invalid origin fails locally.
+	OS.set_environment("F1_API_URL", "http://insecure.invalid")
+	drive.action("gp")
+	gp = drive.gp
+	await until(func(): return not gp.feed.error.is_empty(), "local refusal")
+	OS.set_environment("F1_API_URL", origin)
+	check(drive.paused and not drive.started and not gp.grid_loaded, "Invented a starting grid")
+	check(not api.view_path and not replay.models, "Opened a view for an invalid API")
+	press(KEY_ENTER)
+	drive.action("distance/3")
+	await until(ready, "retry and load Monza", 140000)
+	check(gp.board.distance == 3 and gp.board.position == 4, "Selection lost during loading")
+	check(not gp.board.interrupted, "A fresh run inherited a connection issue")
+	print("API rejection, manual retry and grid load passed")
+
+
+func test_countdown():
+	key(KEY_W, true)
+	await process_frame
+	press(KEY_ENTER)
+	check(drive.paused and not drive.started, "Started without neutral")
+	key(KEY_W, false)
+	await process_frame
+	press(KEY_ENTER)
+	await until(func(): return gp.signals.lit == 2, "two illuminated columns")
+	check(gp.opponents.fades[63] == 0., "P3 missing on the starting grid")
+	check(drive.sound.motor.playing and drive.sound.rivals[63].playing, "Silent grid")
+	check(drive.sound.rivals.size() < 19 and not drive.sound.rivals.has(16), "Extra engine")
+	press(KEY_SPACE)
+	var red: float = gp.countdown
+	await until(ready, "paused countdown")
+	await create_timer(.2).timeout
+	check(red > 0. and red < gp.LIGHTS and red == gp.countdown, "Countdown drift")
+	check(gp.signals.lit == 2 and gp.signals.get_child(1).visible, "Lost the paused lights")
+	check(not gp.signals.get_child(2).visible, "A column lit too early")
+	check(not api.motion.state.playback.playing, "Recording rolled before lights out")
+	check(not drive.sound.motor.playing and not drive.sound.rivals[63].playing, "Noise on pause")
+	press(KEY_SPACE)
+	key(KEY_W, true)
+	await create_timer(.1).timeout
+	check(drive.car.speed == 0. and drive.car.running_time == 0., "Accelerated on red")
+	await until(func(): return drive.car.running_time > 1.5, "first metres", 18000)
+	check(gp.signals.lit == 0, "Red at launch")
+	check(drive.car.speed > 12., "No keyboard drive")
+	check(gp.opponents.visible_count == 19 and not gp.board.missing, "Lost a starter")
+	check(replay.models[81].visible and not replay.models[16].visible, "Incorrect field")
+	press(KEY_L)
+	await until(func(): return replay.models[16].visible, "reference on")
+	check(gp.board.field[16] not in gp.board.order, "Extra scored car")
+	check(not drive.sound.rivals.has(16), "Reference should be silent")
+	check(drive.sound.rivals[81].position == replay.models[81].position, "Opponent audio lag")
+	press(KEY_M)
+	check(not drive.sound.rivals[81].playing and not drive.sound.motor.playing, "Mute grid")
+	press(KEY_M)
+	await until(func(): return drive.sound.rivals[81].playing, "unmute field")
+	press(KEY_L)
+	await until(func(): return not replay.models[16].visible, "reference off")
+	press(KEY_C)
+	check(drive.onboard, "No onboard camera")
+	print("Keyboard, countdown, cameras and optional ghost passed")
+
+
+func check_pose():
+	var at: float = gp.feed.origin + drive.car.running_time * 1000.
+	var sample: Dictionary = api.motion.sample(81, at)
+	var pose: Transform3D = drive.track.road.sample_pose(
+		sample, replay.projections[replay.models[81]]
+	)
+	check(pose.is_equal_approx(replay.models[81].transform), "Competitor off the physics tick")
+
+
+func test_interruptions():
+	check_pose()
+	var old_id: String = api.view_path
+	var generation: int = api.generation
+	api.socket.close()
+	await until(func(): return drive.paused and generation != api.generation, "socket loss")
+	var held: float = drive.car.running_time
+	var opponents: Transform3D = replay.models[81].transform
+	await until(ready, "replace stream after disconnect", 30000)
+	check(gp.board.interrupted and drive.started, "Disconnect was not marked")
+	check(api.view_path == old_id, "Reconnection created a second view")
+	check(held == drive.car.running_time and drive.car.throttle == 0., "Player ran during outage")
+	check(replay.models[81].transform == opponents, "Field moved during outage")
+	check(
+		absf(api.motion.state.playback.time - gp.feed.origin - held * 1000.) <= .51, "Resume drift"
+	)
+	press(KEY_ENTER)
+	check(drive.paused, "Held throttle bypassed neutral after reconnect")
+	key(KEY_W, false)
+	await process_frame
+	press(KEY_ENTER)
+	await until(func(): return drive.car.running_time > held + .15, "post-disconnect resume")
+	check_pose()
+	print("Closed WebSocket, held both cars and rejoined at %.3f s" % held)
+	for command in [
+		{"action": "seek", "time": gp.feed.origin + 180000.}, {"action": "speed", "speed": 10}
+	]:
+		# Force an unexpected change from outside the driving UI.
+		api.command(command)
+		await until(ready, "reject " + command.action)
+		var p: Dictionary = api.motion.state.playback
+		check(drive.car.running_time < held + 5., "Unexpected time jump during " + command.action)
+		check(not p.playing and p.speed == 1, "Wrong speed after " + command.action)
+		check(absf(p.time - gp.feed.origin - drive.car.running_time * 1000.) <= .51, "Seek drift")
+		var frozen: float = drive.car.running_time
+		press(KEY_ENTER)
+		await until(func(): return drive.car.running_time > frozen + .12, "resuming recording")
+		check_pose()
+	print("Rejected externally changed time and speed")
+
+
+## Stop reading the open socket until the prefetched data runs out. When
+## reads resume, queued frames from the old epoch must not move either car.
+func test_exhausted_window():
+	var view: String = api.view_path
+	var covered: float = (api.motion.coverage - gp.feed.origin) * .001
+	var before: float = drive.car.running_time
+	api.set_process(false)
+	await until(func(): return drive.paused, "exhausted coordinate window")
+	var held: float = drive.car.running_time
+	var other: Transform3D = replay.models[81].transform
+	check(held > before and held <= covered, "Did not respect buffered time")
+	check(not drive.reason.is_empty(), "Buffer pause lacks an explanation")
+	api.set_process(true)
+	await until(ready, "window after stalled socket", 30000)
+	check(api.view_path == view, "Opening a fresh stream changed views")
+	check(held == drive.car.running_time and other == replay.models[81].transform, "Stale frame")
+	var at: float = api.motion.state.playback.time - gp.feed.origin
+	check(absf(at - held * 1000.) <= .51, "Wrong tick after refilling the window")
+	press(KEY_ENTER)
+	await until(func(): return drive.car.running_time > held + .12, "resume after refill")
+	check_pose()
+	print("Paused at the end of buffered data and rejoined at %.3f s" % held)
+
+
+func test_recovery():
+	var before: float = drive.car.running_time
+	press(KEY_R)
+	await until(ready, "recovery")
+	check(drive.car.running_time == before and drive.car.speed == 0., "Recovery reset time")
+	check(gp.board.recoveries == 1 and not drive.car.lap.valid, "Recovery scored")
+	check(drive.car.station == 0. and drive.car.lap.number == 1, "Recovery added a lap")
+	press(KEY_R, true)
+	await until(ready, "restart")
+	check(drive.car.running_time == 0. and gp.countdown == gp.LIGHTS, "Grid reset")
+	check(gp.board.position == 4 and not drive.started, "Player not back on P4")
+	check(not gp.board.interrupted and not gp.board.recoveries, "Carried old lap state")
+	check(gp.board.distance == 3 and not api.motion.state.playback.playing, "Lost distance")
+	drive.action("distance/53")
+	check(gp.board.distance == 53, "Cannot select full distance")
+	print("Track recovery, restart and distance selection passed")
+
+
+## Test-only checkpoints exercise the end of a long session in the short
+## suite too. Seek the real view. No point, tyre or result is injected.
+func checkpoint(seconds: float):
+	drive.car.running_time = seconds
+	gp.hold(drive.car)
+	await until(ready, "checkpoint %.3f" % seconds)
+	for row in gp.board.field.values():
+		row.progress = -1.
+	gp.opponents.draw_field(drive.car, drive.camera)
+	check(not gp.board.missing, "Missing recording at %.3f" % seconds)
+	check(api.motion.state.playback.time == gp.feed.origin + roundi(seconds * 1000.), "Rejoin")
+
+
+func test_recording():
+	await checkpoint(636.)
+	check(replay.models[22].visible and not gp.board.field[22].done, "Premature retirement")
+	await checkpoint(637.2)
+	check(not replay.models[22].visible and gp.board.field[22].done, "Missing retirement")
+	await checkpoint(1350.)
+	var progress: float = gp.board.field[16].progress
+	check(progress > drive.track.length * 14 and not replay.models[16].visible, "Reference lap")
+	press(KEY_L)
+	check(replay.models[16].visible and gp.board.field[16].progress == progress, "Ghost jump")
+	press(KEY_L)
+	check(
+		not gp.board.field[81].pit and api.motion.cars[81].tire.compound == "MEDIUM", "First stint"
+	)
+	for time in [1370., 3233.]:
+		await checkpoint(time)
+		var car = replay.models[81]
+		var bay: int = replay.projections[car].station - drive.track.length
+		check(car.visible and gp.board.field[81].pit and bay in [341, 342], "McLaren service bay")
+		check(api.motion.cars[81].tire.compound == "HARD", "McLaren pit compound")
+		check_pose()
+		await checkpoint(time + 35.)
+		check(not gp.board.field[81].pit, "Car stayed in pit lane")
+	print("Retirement, two McLaren services and both exits passed")
+	await checkpoint(gp.board.last_ms * .001 - .65)
+	check(gp.opponents.visible_count == 1 and replay.models[43].visible, "Last recorded car")
+	drive.started = true
+	gp.countdown = 0.
+	press(KEY_ENTER)
+	await until(func(): return not api.active and not gp.opponents.visible_count, "last sample")
+	check(not drive.paused and not gp.finished, "Forced the player to stop mid-lap")
+	var last: float = drive.car.running_time
+	await until(func(): return drive.car.running_time > last + .15, "drive after the recording")
+	press(KEY_SPACE)
+	await until(ready, "pause beyond final sample")
+	check(not api.active, "Reconnected after all cars finished")
+	drive.action("restart")
+	await until(ready, "return to grid after recording", 30000)
+	check(api.loaded and gp.board.position == 4 and not drive.started, "Failed to reload grid")
+	print("Final sample, independent finish and full restart passed")
+
+
+func test_leave():
+	var player = drive.model
+	drive.action("race")
+	await until(func(): return replay.native and replay.shown == 20, "switch to replay", 30000)
+	check(not viewer.drive and not is_instance_valid(player), "Player leaked into replay")
+	check(
+		replay.models[16].visible and replay.motion.cars[16].position == 4, "Corrupt recorded seat"
+	)
+	check(not api.motion.state.playback.playing, "Normal replay inherited a running clock")
+	press(KEY_F3)
+	await process_frame
+	drive = viewer.drive
+	check(drive and not drive.gp and not api.active, "Drive inherited a replay")
+	drive.action("gp")
+	drive.action("solo")
+	await create_timer(.3).timeout
+	check(not api.active and not replay.models and not replay.starting_grid.count, "Cancelled view")
+	press(KEY_ESCAPE)
+	await process_frame
+	check(not viewer.drive and viewer.hud.visible and not api.active, "Tour did not resume")
+
+
+func run():
+	var origin := OS.get_environment("F1_API_URL")
+	if not origin.begins_with("http://127.0.0.1:"):
+		quit(1)
+		return
+	viewer = load("res://main.tscn").instantiate()
+	viewer.preferences = ""
+	root.add_child(viewer)
+	drive = viewer.drive
+	drive.controls.select(-1)
+	replay = viewer.race
+	api = replay.api
+	await process_frame
+	await test_loading(origin)
+	await test_countdown()
+	await test_interruptions()
+	await test_exhausted_window()
+	await test_recovery()
+	await test_recording()
+	await test_leave()
+	viewer.queue_free()
+	await create_timer(.25).timeout
+	print("GP transitions • %d checks • %d failures" % [checks, failures])
+	quit(int(failures > 0))

@@ -1,0 +1,79 @@
+// Isolated tests of the real historical recording. No live account.
+import {createReplayServer} from '../../server.mjs';
+import {ViewService} from '../../services/views.mjs';
+import {fakeLive} from '../../test/fixtures.mjs';
+import {randomBytes} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {resolve} from 'node:path';
+import {pipeline} from 'node:stream/promises';
+import assert from 'node:assert/strict';
+
+async function run(suite, env, input) {
+  const launch = env.F1_GP_PACK ? ['--main-pack', resolve(env.F1_GP_PACK)] : ['--path', 'godot'];
+  const options = !input && env.F1_GP_CAPTURE ? ['--audio-driver', 'Dummy'] : ['--headless'];
+  const args = [...options, ...launch, '--script', resolve('godot/tests', suite), '--', '--drive'];
+  const child = spawn(env.GODOT || 'godot', args, {
+    stdio: [input ? 'pipe' : 'ignore', 'inherit', 'pipe'],
+    timeout: env.F1_GP_LAPS === '53' ? 5200000 : 550000,
+    env,
+  });
+  let failed = false;
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (text) => {
+    if (text.includes('ERROR:')) failed = true;
+    process.stderr.write(text);
+  });
+  const [[code, signal]] = await Promise.all([
+    once(child, 'close'),
+    input && pipeline(input, child.stdin),
+  ]);
+  assert.equal(code, 0, signal ? 'Godot stopped by ' + signal : 'Godot test failed');
+  assert.equal(failed, false, 'Engine or script error');
+}
+
+// Move the service clock without waiting for wall time. Stream bounded windows
+// to the test only. The normal client tests below still use tickets and sockets.
+async function* fieldWindows() {
+  let elapsed = 0;
+  const views = new ViewService({now: () => elapsed, clock: () => elapsed});
+  try {
+    const {id, history} = views.create({source: 'history', raceId: 9590});
+    await history.task;
+    assert.equal(history.status, 'ready', history.message);
+    views.patch(id, {cameras: []});
+    views.playback(id, {action: 'speed', speed: 1});
+    views.playback(id, {action: 'play'});
+    let cursor = null;
+    const duration = history.end - history.start;
+    for (; elapsed < duration; elapsed += 2000) {
+      const state = await views.snapshot(id, {geometry: elapsed === 0, eventLimit: 0});
+      assert.equal(state.playback.time, history.start + elapsed);
+      const packet = views.coordinates(id, state, cursor);
+      if (packet) cursor = {epoch: packet.epoch, until: packet.until, telemetry: packet.telemetryKey};
+      yield JSON.stringify({state, packet, until: Math.min(duration, elapsed + 2000)}) + '\n';
+    }
+  } finally {
+    views.close();
+  }
+}
+
+if (process.argv.includes('--field')) {
+  await run('grand_prix_field.gd', process.env, fieldWindows());
+} else {
+  const apiToken = randomBytes(32).toString('base64url');
+  const {live, tokens} = fakeLive();
+  const server = createReplayServer({apiToken, uiConfig: {apiToken}, live, tokens});
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const env = {...process.env, F1_API_URL: 'http://127.0.0.1:' + server.address().port};
+    delete env.F1_API_TOKEN;
+    const suite = process.argv.includes('--transitions') ? 'grand_prix_transitions.gd' : 'grand_prix.gd';
+    await run(suite, env);
+    assert.equal(server.services.views.views.size, 0, 'A historical view was left open');
+  } finally {
+    server.shutdown();
+    server.close();
+  }
+}
