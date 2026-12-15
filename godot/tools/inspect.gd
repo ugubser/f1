@@ -46,7 +46,7 @@ func run():
 	viewer.preferences = ""
 	root.add_child(viewer)
 	viewer.set_process(false)
-	var year := int(args[6]) if args.size() >= 7 else 2024
+	var year: int = int(args[6]) if args.size() >= 7 else viewer.Venues.reference_year(id)
 	if id != viewer.Venues.MONACO:
 		viewer.load_city(id, {}, year)
 	viewer.set_quality(quality)

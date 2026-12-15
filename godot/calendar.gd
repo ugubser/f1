@@ -32,6 +32,8 @@ func tour_id(args: PackedStringArray) -> int:
 		return Venues.BAHRAIN
 	if name.replace(" ", "") == "ABUDHABI":
 		return Venues.ABUDHABI
+	if name == "SHANGHAI" and tour_year(args) == 2026:
+		return Venues.SHANGHAI_2026
 	if name.replace(" ", "") == "SHANGHAI2026":
 		return Venues.SHANGHAI_2026
 	for id in ids():
@@ -46,7 +48,7 @@ func tour_year(args: PackedStringArray, id: int = Venues.MONACO) -> int:
 	var at := args.find("--year")
 	if at >= 0 and at + 1 < args.size() and args[at + 1].is_valid_int():
 		return int(args[at + 1])
-	return Venues.RACES.get(id, {}).get("year", 2024)
+	return Venues.reference_year(id)
 
 
 func ids() -> Array:

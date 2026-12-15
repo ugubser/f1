@@ -49,10 +49,9 @@ func setup(city: Node3D, animate: bool, lake := false, night := false):
 		elif item.name.begins_with("Static_"):
 			continue
 		if kind < 0:
-			for k in range(1, TYPES.size()):
-				if item.name.begins_with(TYPES[k]):
-					kind = k
-					break
+			# bake.gd appends a numeric batch index. A prefix match would
+			# give Monaco's distant Seats the same shader as the Sea.
+			kind = TYPES.find(String(item.name).rstrip("0123456789"))
 		if kind >= 0:
 			batches[item] = materials[offset + kind]
 			item.extra_cull_margin = 0.8

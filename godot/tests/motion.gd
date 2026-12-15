@@ -8,7 +8,35 @@ func check(value: bool, reason: String):
 		failures += 1
 
 
+func check_pit_entry(id: int, a: Vector2, b: Vector2, dt: int, blocked: bool):
+	var data := preload("res://venues.gd").survey(id)
+	var path := PackedVector3Array()
+	for p in data.path:
+		path.append(Vector3(p[0], p[1], p[2]))
+	var road := preload("res://replay/road.gd").new(path, data.pit, data)
+	var m := preload("res://replay/motion.gd").new()
+	m.state = {"source": "history", "rendering": {"maxGapMs": 5000, "staleAfterMs": 2000}}
+	m.points[1] = [[0, a.x, a.y, 0, 0.], [dt, b.x, b.y, 0, 0.]]
+	var projection = road.RoadSample.new()
+	for t in [0., .25, .5, .75, 1., .5]:
+		var sample := m.sample(1, t * dt)
+		var pose := road.sample_pose(sample, projection)
+		var xy := a.lerp(b, t)
+		check(sample.xy == xy, "Changed map position in %s" % id)
+		var held: bool = blocked and t < 1.
+		check(projection.held == held, "Wrong pit entry decision at %s in %s" % [t, id])
+		var expected := road.pose(a if held else xy, 0.)
+		check(pose.is_equal_approx(expected), "Unexpected 3D position in %s" % id)
+		check((pose == Transform3D.IDENTITY) == (id == 11245 and held), "Placeholder in %s" % id)
+
+
 func _initialize():
+	# Real consecutive fixes at Jeddah's wall, Zandvoort's divider nose,
+	# Imola's open fork and Shanghai's off-circuit placeholder.
+	check_pit_entry(9480, Vector2(-1156, -174), Vector2(-1271, -211), 220, true)
+	check_pit_entry(9582, Vector2(-104, 2201), Vector2(47, 2288), 280, true)
+	check_pit_entry(9515, Vector2(581, -1093), Vector2(487, -1037), 140, false)
+	check_pit_entry(11245, Vector2(-8325, -7058), Vector2(-2927, -2203), 819, true)
 	var api = preload("res://replay/client.gd").new()
 	check(
 		api.valid_origin("http://localhost:3000") and api.valid_origin("https://f1.tribecans.com"),

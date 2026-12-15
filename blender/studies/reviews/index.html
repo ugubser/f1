@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Circuit review · F1 Replay</title>
+  <link rel="stylesheet" href="seasons.css">
+  <script src="season-data.js" defer></script>
+  <script src="seasons.js" defer></script>
+</head>
+<body>
+  <header>
+    <strong><i aria-hidden="true"></i>F1 Replay</strong>
+    <span>Circuit review</span>
+    <small id="totals"></small>
+    <b>G41</b>
+  </header>
+  <main>
+    <nav aria-label="Circuits">
+      <label class="search">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg>
+        <input type="search" placeholder="Find a circuit" aria-label="Find a circuit" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <div id="circuits"></div>
+      <p id="empty" hidden>No matching circuits</p>
+    </nav>
+    <article>
+      <div class="title">
+        <h1></h1>
+        <select id="mobile" aria-label="Choose a circuit"></select>
+        <div id="years" role="group" aria-label="Race season"></div>
+      </div>
+      <div class="toolbar">
+        <div id="views" role="group" aria-label="Camera">
+          <button type="button"></button><button type="button"></button><button type="button">Circuit</button>
+        </div>
+        <div id="pair">
+          <button type="button" id="compare">Compare years</button>
+          <select hidden id="other" aria-label="Second season"></select>
+        </div>
+      </div>
+      <div id="photos" aria-live="polite"></div>
+      <div id="checks"></div>
+      <footer>
+        <a id="study">Original track study ↗</a>
+        <a id="geometry">Blender inspection ↗</a>
+        <span id="version">Godot 4.8 · High · 0.36.0</span>
+      </footer>
+      <details>
+        <summary>How to read this review</summary>
+        <p>These are renders of historical replay samples. The driving line estimates, grid markings and pit shifts are illustrative. They do not establish the exact lane or garage used. The same scenery may cover several years. The review identifies both Shanghai surveys, both Hungaroring pit complexes and both editions of the Mexico City stadium.</p>
+        <p>Each race shows the start or a later track view, then a stop or an onboard view. The clock shows elapsed replay time. The circuit tab uses a fixed camera from the offline survey. The numbers describe the whole session, including drivers whose positions may be unavailable in the selected frame.</p>
+        <p>The camera and wheel checks use the matching offline survey. Select a report to inspect coverage, contact error and flagged frames. The circuit comparison opens the earlier track study, including its original season and footage.</p>
+        <p id="coverage"></p>
+      </details>
+    </article>
+  </main>
+  <dialog>
+    <form method="dialog"><button aria-label="Close image">×</button></form>
+    <img alt="">
+    <p></p>
+  </dialog>
+  <noscript>Enable JavaScript to switch between the local race images.</noscript>
+</body>
+</html>

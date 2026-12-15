@@ -68,13 +68,16 @@ func record(config: Dictionary, folder: String) -> bool:
 	Engine.max_fps = 0
 	var playback: Dictionary = api.motion.state.playback
 	var start: float = config.get("start", playback.start)
-	var total := ceili(config.fps * config.duration)
+	# A calendar review needs one still per cut, even if the next pit visit
+	# is an hour later. Use the same API samples and lenses as video.
+	var stills: bool = config.get("stills", false)
+	var total: int = config.shots.size() if stills else ceili(config.fps * config.duration)
 	var shot := 0
 	if start < playback.start or start + config.duration * 1000 > playback.end:
 		push_error("Recording falls outside this session")
 		return false
 	for k in total:
-		var seconds: float = k / float(config.fps)
+		var seconds: float = config.shots[k][0] if stills else k / float(config.fps)
 		var t := start + roundf(seconds * 1000.)
 		if t > api.motion.coverage:
 			await api.command({"action": "seek", "time": int(t)})
@@ -112,7 +115,7 @@ func record(config: Dictionary, folder: String) -> bool:
 			viewer.scenery.twilight.present(t)
 		viewer.scenery.present((t - playback.start) / 1000.)
 		viewer.scenery.expose(camera)
-		if k % int(config.fps) == 0:
+		if stills or k % int(config.fps) == 0:
 			print(
 				"Second ",
 				int(seconds),
@@ -123,7 +126,7 @@ func record(config: Dictionary, folder: String) -> bool:
 				" camera ",
 				cut[1]
 			)
-		if k == 0:
+		if stills or k == 0:
 			for j in 6:
 				await process_frame
 		await RenderingServer.frame_post_draw

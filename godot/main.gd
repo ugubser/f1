@@ -167,7 +167,7 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 	env = Environment.new()
 	daylight()
 	race.night = venue.night
-	race.configure(path, data, id)
+	race.configure(path, data, id, city)
 	if study and venue.has("wetness"):
 		scenery.wet_surface = preload("res://replay/wet_surface.gd").new(stone, id, venue.wetness)
 	race.wet_surface = scenery.wet_surface

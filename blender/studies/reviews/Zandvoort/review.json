@@ -8,7 +8,7 @@
     "pit": 723,
     "preset": 11
   },
-  "checks": 54968,
+  "checks": 55192,
   "wheel_defects": [],
   "stride": 1,
   "quality": 3,
@@ -26,10 +26,10 @@
     4.8
   ],
   "service_bounds": [
-    247.0,
-    437.0
+    237.0,
+    455.0
   ],
-  "art_hash": "2cbe1f2b129de918d85a0abc0b0f61528e945284ae242b1ca1ec8de6c98ca33e",
+  "art_hash": "4d149445f115edf481a72adb1282d121dc705a6bde3bb6a5666e051d87363714",
   "year": 2024,
   "architecture": "",
   "size": [

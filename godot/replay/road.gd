@@ -28,12 +28,37 @@ var divider_start := 0
 var divider_side := 0.
 var divider := PackedFloat32Array()
 var crossing := Vector2i(-1, -1)
+var pit_walls: Array[PitWall] = []
+
+
+class PitWall:
+	var points := PackedVector2Array()
+	var bounds: Rect2
+
+	func _init(run: Array):
+		for p in run:
+			points.append(Vector2(p[0], p[1]))
+		# Allow for the car's width as it passes the two ends of the wall.
+		points[0] += points[1].direction_to(points[0]) * .9
+		points[-1] += points[-2].direction_to(points[-1]) * .9
+		bounds = Rect2(points[0], Vector2.ZERO)
+		for p in points:
+			bounds = bounds.expand(p)
+
+	func blocks(a: Vector2, b: Vector2) -> bool:
+		if not bounds.intersects(Rect2(a, b - a).abs(), true):
+			return false
+		for j in range(1, points.size()):
+			if Geometry2D.segment_intersects_segment(a, b, points[j - 1], points[j]) != null:
+				return true
+		return false
 
 
 class RoadSample:
 	var station: int
 	var neighbor: int
 	var weight: float
+	var held := false
 
 
 func _init(tour: PackedVector3Array, pit: Array, survey := {}):
@@ -43,6 +68,8 @@ func _init(tour: PackedVector3Array, pit: Array, survey := {}):
 	original_fit = fit
 	original_offset = offset
 	main_size = tour.size()
+	for run in survey.get("pit_walls", []):
+		pit_walls.append(PitWall.new(run))
 	if survey.has("passing_limits"):
 		passing_limits = PackedFloat32Array(survey.passing_limits)
 		assert(passing_limits.size() == 2 * main_size)
@@ -171,10 +198,7 @@ func chassis(
 	return Transform3D(Basis(forward, normal, forward.cross(normal)), p)
 
 
-func pose(
-	xy: Vector2, lateral: float, projection: RoadSample = null, course := Vector2.ZERO
-) -> Transform3D:
-	var pos := world(xy)
+func nearest(pos: Vector3, course: Vector2) -> int:
 	var cell := cell_at(pos)
 	var deck := -1
 	if crossing.x >= 0 and course.length_squared() >= 25.:
@@ -182,11 +206,11 @@ func pose(
 		if delta.x * delta.x + delta.z * delta.z < 20. * 20.:
 			# The session fit may rotate between seasons. Compare in the
 			# survey frame, without moving the car or trusting source Z.
-			var travel := (world(xy + course) - pos).normalized()
+			var travel := Vector2(course.x, -course.y).rotated(-fit.angle()).normalized()
 			var lower := tangent(crossing.x)
 			var upper := tangent(crossing.y)
-			var low := travel.dot(lower)
-			var high := travel.dot(upper)
+			var low := travel.dot(Vector2(lower.x, lower.z))
+			var high := travel.dot(Vector2(upper.x, upper.z))
 			# Yas Marina's decks meet at 56 degrees. Even a perfect
 			# approach only scores a .43 lead over the other deck.
 			var margin := minf(.45, .35 * (1. - lower.dot(upper)))
@@ -206,6 +230,44 @@ func pose(
 				if distance < best:
 					best = distance
 					index = i
+	return index
+
+
+func discontinuity(sample: Dictionary) -> bool:
+	if sample.segment_ms <= 0.:
+		return false
+	var distance: float = sample.course.length()
+	# Same threshold as pitLaneFromStops in domain/replay.mjs, in feed units.
+	# Some sessions alternate between a real fix and a remote placeholder.
+	if distance > maxf(250., 1.667 * sample.segment_ms):
+		return true
+	if distance < 30. or pit_walls.is_empty():
+		return false
+	var a := world(sample.recorded_xy)
+	var b := world(sample.recorded_xy + sample.course)
+	for wall in pit_walls:
+		if wall.blocks(Vector2(a.x, a.z), Vector2(b.x, b.z)):
+			# A bend on a single road can look like a crossing in plan.
+			var i := nearest(a, sample.course)
+			var j := nearest(b, sample.course)
+			return i >= 0 and j >= 0 and (i < main_size) != (j < main_size)
+	return false
+
+
+func sample_pose(sample: Dictionary, projection: RoadSample) -> Transform3D:
+	# Hold only the 3D model until the next actual fix. No earlier entry,
+	# invented path or change to the map. Seeking gives the same result.
+	projection.held = discontinuity(sample)
+	if projection.held:
+		return pose(sample.recorded_xy, sample.recorded_lateral, projection)
+	return pose(sample.xy, sample.lateral, projection, sample.course)
+
+
+func pose(
+	xy: Vector2, lateral: float, projection: RoadSample = null, course := Vector2.ZERO
+) -> Transform3D:
+	var pos := world(xy)
+	var index := nearest(pos, course)
 	if index < 0:
 		return Transform3D.IDENTITY
 	# Interpolate road height and orientation only. Keep both recorded horizontal axes.

@@ -37,8 +37,11 @@ func run():
 	check(viewer.presets.size() == 11 and viewer.landmarks.size() == 17, "Missing Las Vegas views")
 	check(road.line[6155].distance_to(road.line[5879]) < .08, "Harmon pit fork")
 	check(road.line[-1].distance_to(road.line[416]) < .08, "Pit exit after Turn 2")
-	check(road.estimated_shift(6520, 4.6) < -4.59, "Garages on the left")
-	check(road.estimated_shift(6602, -4.6, -3.7) > -1.11, "Parked car clipped workshop")
+	# The service centre is 5.45 m left of the fast lane. Subtract
+	# any measured displacement already present in a recorded stop.
+	check(is_equal_approx(road.estimated_shift(6520, 2.65), -5.45), "Garages on the left")
+	check(is_equal_approx(road.estimated_shift(6602, -4.6, -3.7), -1.75), "Missed service centre")
+	check(road.estimated_shift(6602, -4.6, -5.5) == 0., "Parked car clipped workshop")
 	check(road.estimated_shift(6669, 4.6) == 0., "Pit exit offset")
 	check(road.estimated_shift(2076, 0., 1.2) == 0., "Recorded lateral position changed")
 	check(absf(road.estimated_shift(2076, 4.6, .5) - 2.988) < .004, "T8 right wall")

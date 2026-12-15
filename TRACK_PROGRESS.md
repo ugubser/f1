@@ -1,6 +1,8 @@
 # Circuit reconstruction
 
-**Current review · G40 Imola.** All 26 circuits now have Blender scenes and native Godot replays. G41 covers consistency across venues and seasons. Open the [comparison viewer](blender/studies/reviews/Imola/index.html), [race start](blender/studies/reviews/Imola/start.mp4), [Russell onboard](blender/studies/reviews/Imola/lap.mp4) or [Blender scene](blender/studies/output/Imola/Imola.blend). Use the [Mac launch instructions](godot/README.md#review-imola-on-mac) with version **0.35.0** or later.
+**Current review · G41 across seasons.** Open the [offline review](blender/studies/reviews/index.html) from a checkout to compare 93 races at all 26 circuits. Try the [Las Vegas grid](blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pit buildings](blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](blender/studies/reviews/index.html#9181/circuit/9625). For interactive replays use the [Mac launch instructions](godot/README.md#compare-seasons-on-mac) with **0.36.0** or later.
+
+The individual study entries below describe their original reviews. G41 refreshed the linked inspection reports. The paired video comparisons and films still show the earlier builds.
 
 ## How each circuit advances
 
@@ -355,11 +357,28 @@ The [source notes](blender/studies/IMOLA.md) include the [reference times](blend
 
 **Limits.** The two races share 2024 garage colours and event signage. The road follows filtered ground measurements with local adjustments to accommodate the replay line. The timing feed can jump at pit entry. The villas, planting, river, crowds and service animation are approximations.
 
+## G41 · Across seasons
+
+The [local review](blender/studies/reviews/index.html) contains two Godot replay frames for each of the 93 available races, plus 29 views of the underlying circuit scenes. Select a year and **Compare years**. The circuit tab shows a single image when the two editions share scenery. The [review guide](blender/INSPECTION.md#compare-all-seasons) describes how to regenerate the pictures and results.
+
+| Check | Result |
+| --- | --- |
+| Calendar | 22 races in 2023, 24 in 2024, 24 in 2025 and 23 in 2026. The 27 reference races kept their survey transforms. The other 66 used their own session laps with a maximum alignment error of 1.62 m RMS. The independent fast-lap test covered all 93 races and peaked at 1.74 m RMS. |
+| Scenery | Checked the second Shanghai survey for 2026, the rebuilt Hungaroring pits from 2025 and the roofed Mexico City stadium from 2024. Fixed 71 mirrored panels in Madrid and a water shader applied to eight seating batches in Monaco. |
+| Blender | 6,999,177 checks of the 26 saved scenes, including 31,506 service surface samples, 189,036 clearance probes and 6,942 ground lettering triangles. No reported defects. |
+| Godot | 324,077 frames across 29 full High inspections at 1280 × 720. Covered every onboard, chase and pit station, 2,335 director views, 491 corner views and 329 fixed presets. No automatic image flags or failed wheel checks in 1,943,484 contacts. |
+| Race data | 1,903 driver entries, including seven without a position in the replay window. Checked the car and livery for every entry. Scanned 40,965,559 position samples and checked 17,968 tyre contacts at grid and service positions. |
+| Grid | Verified and painted 1,661 of 1,691 proposed positions across 86 races. Six races had no identified grid. Miami 2025 had a bunched opening. Those seven retain the original track markings. |
+| Pit lane | Of 2,910 in-window service estimates, 2,831 were on a checked apron, including 19 at the tapered ends. Another 18 were outside its bounds. The remaining 61 had no position usable on the surveyed roads. |
+| Continuity | The 3D view holds the last sample for 791 segments crossing pit dividers and 42,261 implausible jumps. The map, replay clock and classification still follow the source. |
+
+**Limits.** OpenF1 returned no pit feed for Bahrain, Saudi Arabia, Australia, Baku, Miami and Monaco in 2023. The 2026 Shanghai survey lacks a pit path. Repeated remote coordinates in Hungary 2026 account for 24,574 implausible jumps. Cars can still jump or disappear as samples change. Estimates cannot recover a driver’s exact lateral path or prove which garage was used. Most venue art remains shared across seasons. A clean geometric inspection cannot establish visual likeness. The Apple silicon package was checked on Linux. Native Metal timing remains deferred.
+
 ## Circuit order
 
-The sequence follows the agreed replay catalogue. “Refine” indicates an existing Blender study. “Rebuild” indicates the converted web scene currently used by Godot.
+The sequence follows the agreed replay catalogue. G15 through G40 cover the individual Blender studies. G41 compares them across seasons.
 
-| Stage | Circuit | Next visual work |
+| Stage | Circuit | Status |
 | --- | --- | --- |
 | G15 | Melbourne | Reviewed on Mac |
 | G16 | Shanghai | [Complete · both surveys](blender/studies/reviews/Shanghai/index.html) |
@@ -387,5 +406,5 @@ The sequence follows the agreed replay catalogue. “Refine” indicates an exis
 | G38 | Bahrain | [Complete](blender/studies/reviews/Bahrain/index.html) |
 | G39 | Jeddah | [Complete](blender/studies/reviews/Jeddah/index.html) |
 | G40 | Imola | [Complete](blender/studies/reviews/Imola/index.html) |
-| G41 | All venues | Check consistency and seasonal differences |
-| G42 | Apple silicon | Profile, tune graphics scaling and revisit memory use |
+| G41 | All venues | [Complete · compare 93 races](blender/studies/reviews/index.html) |
+| G42 | Apple silicon | Deferred · profile, tune graphics scaling and revisit memory use |

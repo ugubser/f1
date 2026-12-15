@@ -14,6 +14,7 @@ const {positionals, values} = parseArgs({
   allowPositionals: true,
   options: {
     shotlist: {type: 'string'},
+    stills: {type: 'boolean', default: false},
     driver: {type: 'string'},
     lap: {type: 'string'},
     camera: {type: 'string', default: 'onboard'},
@@ -31,7 +32,7 @@ if (
   !/^[1-9]\d*x[1-9]\d*$/.test(values.size)
 ) {
   throw Error(
-    'Usage: node godot/tools/record.mjs SESSION FOLDER (--driver N --lap N | --shotlist FILE) [--fps 60] [--size 1920x1080]',
+    'Usage: node godot/tools/record.mjs SESSION FOLDER (--driver N --lap N | --shotlist FILE [--stills]) [--fps 60] [--size 1920x1080]',
   );
 }
 const directory = resolve(positionals[1]);
@@ -50,6 +51,7 @@ try {
     config = JSON.parse(await readFile(values.shotlist, 'utf8'));
     assert.equal(config.session, session);
   } else {
+    assert.ok(!values.stills, '--stills needs a shot list');
     const driver = Number(values.driver),
       number = Number(values.lap);
     assert.ok(
@@ -68,7 +70,7 @@ try {
   }
   const {duration, shots} = config;
   assert.ok(config.start === undefined || Number.isSafeInteger(config.start), 'Expected a UTC start in milliseconds');
-  assert.ok(Number.isFinite(duration) && duration > 0 && shots?.[0]?.[0] === 0);
+  assert.ok(Number.isFinite(duration) && duration > 0 && (values.stills ? shots?.[0]?.[0] >= 0 : shots?.[0]?.[0] === 0));
   for (const [i, [start, mode, n, eye, target, fov]] of shots.entries()) {
     assert.ok(Number.isFinite(start) && start < duration && (!i || start > shots[i - 1][0]));
     assert.ok(
@@ -82,7 +84,7 @@ try {
     }
   }
   const input = join(directory, 'record.json');
-  await writeFile(input, JSON.stringify({...config, fps}, null, 2) + '\n');
+  await writeFile(input, JSON.stringify({...config, fps, stills: values.stills}, null, 2) + '\n');
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const env = {...process.env, F1_API_TOKEN: apiToken, F1_API_URL: 'http://127.0.0.1:' + server.address().port};

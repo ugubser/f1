@@ -541,6 +541,11 @@ const RACES := {
 }
 
 
+static func reference_year(id: int) -> int:
+	# The alternate Shanghai survey shares the same static districts.
+	return 2026 if id == SHANGHAI_2026 else RACES.get(id, {}).get("year", 2024)
+
+
 ## Only load the optional district that was standing during this session.
 static func era(id: int, year: int) -> String:
 	var rebuilt: int = RACES.get(id, {}).get("rebuild", 0)
@@ -563,4 +568,7 @@ static func survey(id: int) -> Dictionary:
 	if other:
 		data.merge(other, true)
 		data.shots_file = "shots-%d.json" % id
+	if not data.pit.is_empty():
+		var pit_file := "res://art/%s/pit.json" % RACES[id].slug
+		data.merge(JSON.parse_string(FileAccess.get_file_as_string(pit_file)), true)
 	return data

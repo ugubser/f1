@@ -1,0 +1,140 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #101316;
+  color: #f5f6f8;
+  --muted: #a7b0b9;
+  --edge: #30373f;
+  --accent: #ff5649;
+}
+body, h1, figure, p { margin: 0 }
+button, input, select { font: inherit; color: inherit; border: 0; border-radius: 6px; background: none }
+button, select, summary { cursor: pointer }
+button { padding: 7px 13px; font-size: 14px; font-weight: 600 }
+button:hover:not(:disabled) { background: #303740 }
+button:disabled { cursor: default; color: #6a737e }
+select { padding: 6px 9px; background: #272e35 }
+a { color: #d2e4fa; text-decoration: none }
+a:hover { text-decoration: underline }
+:focus-visible { outline: 2px solid #a7ddff; outline-offset: 2px }
+[hidden] { display: none !important }
+header, .title, .toolbar, #years, #views, #pair, .search, footer, figcaption {
+  display: flex; align-items: center; gap: 12px;
+}
+header {
+  border-bottom: 1px solid var(--edge); height: 64px;
+  padding: 0 max(22px, (100vw - 1490px) / 2);
+}
+header strong { font-size: 19px; letter-spacing: -.6px; font-weight: 740 }
+i {
+  display: inline-block; width: 19px; height: 14px; transform: skew(-24deg);
+  background: linear-gradient(90deg, var(--accent) 28%, transparent 28% 40%, var(--accent) 40%);
+  margin-right: 10px;
+}
+header span { margin-left: 5px; padding-left: 17px; border-left: 1px solid #3e454d; color: var(--muted) }
+header small { margin-left: auto; color: #c0cad4; font-size: 13px; font-variant-numeric: tabular-nums }
+header b { padding: 2px 8px; background: #2b3238; border-radius: 4px; font-size: 12px; letter-spacing: .05em }
+main { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1536px; margin: auto }
+nav {
+  position: sticky; top: 0; height: calc(100vh - 64px); max-height: 1180px; display: flex;
+  flex-direction: column; padding: 22px 14px; border-right: 1px solid var(--edge);
+}
+.search { padding: 9px 10px; margin: 0 6px 12px; color: var(--muted); background: #1b2025; border-radius: 6px }
+.search:focus-within { outline: 2px solid #a7ddff }
+.search svg { flex-shrink: 0; width: 17px; stroke: currentColor; fill: none; stroke-width: 1.7 }
+.search input { width: 100%; min-width: 0; padding: 0; font-size: 14px; outline: none; color: white }
+.search input::placeholder { color: var(--muted) }
+kbd { line-height: 1; border: 1px solid #404850; border-radius: 4px; padding: 3px 5px; font-size: 12px }
+#circuits { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #49515c transparent; padding: 4px }
+#circuits button {
+  width: 100%; display: flex; align-items: center; gap: 14px; padding: 5px 10px; font-weight: 500;
+  text-align: left; color: #bfc7ce; min-height: 44px;
+}
+#circuits svg { width: 36px; height: 34px; fill: none; stroke: #949fa9; stroke-width: 4.9; stroke-linejoin: round }
+#circuits [aria-current=true] { background: #272e35; color: white; font-weight: 630 }
+#circuits [aria-current=true] svg { stroke: var(--accent) }
+#empty { padding: 10px; color: var(--muted) }
+article { padding: 24px clamp(20px, 3vw, 48px) 32px; min-width: 0 }
+#mobile { display: none }
+.title, .toolbar { justify-content: space-between; flex-wrap: wrap }
+.title { margin-bottom: 16px }
+h1 { font-size: clamp(28px, 3.4vw, 43px); line-height: 1.1; font-weight: 700; letter-spacing: -.045em }
+#years, #views { gap: 2px; color: var(--muted) }
+#years { background: #1c2126; padding: 3px; border-radius: 8px }
+#years [aria-pressed=true] { background: #edf1f5; color: #13181e }
+.toolbar { border-bottom: 1px solid var(--edge); margin-bottom: 18px; padding-bottom: 8px }
+#views button { position: relative }
+#views [aria-pressed=true] { color: white }
+#views [aria-pressed=true]::after {
+  content: ""; height: 3px; background: var(--accent); position: absolute; left: 10px; right: 10px; bottom: -9px;
+}
+#pair { gap: 8px }
+#pair button { color: #d6dde3; border: 1px solid #434b53; font-size: 13px }
+#pair button[aria-pressed=true] { background: #293139 }
+#pair select { font-size: 14px }
+#photos, #checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 375px), 1fr)); gap: 16px }
+#photos { margin-bottom: 14px }
+.shot { padding: 0; position: relative; display: block; cursor: zoom-in; overflow: hidden; width: 100%; background: #242b32 }
+.shot img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover }
+.shot span, .shot svg { position: absolute; top: 14px; background: #0e1219d9; border-radius: 5px }
+.shot span { left: 14px; padding: 4px 9px; font-size: 13px; letter-spacing: .02em }
+.shot svg { padding: 7px; right: 14px; width: 32px; height: 32px; stroke: white; fill: none; stroke-width: 7 }
+figcaption { color: var(--muted); font-size: 13px; gap: 10px; margin: 8px 0; flex-wrap: wrap }
+figcaption strong { color: #eaedf0; font-weight: 600 }
+time { margin-left: auto; font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace }
+section { border-top: 1px solid var(--edge); padding-top: 15px }
+section h2 { font-size: 15px; margin: 0 0 8px; font-weight: 650 }
+dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 13px }
+dt { color: var(--muted); font-size: 13px; margin-bottom: 4px }
+dd { margin: 0; font-size: clamp(17px, 1.7vw, 23px); font-weight: 660; line-height: 1.1; letter-spacing: -.025em }
+dd, section a { font-variant-numeric: tabular-nums }
+section p, section a, details, footer { font-size: 13px; line-height: 1.5 }
+section p, details p { color: #bac4ce; max-width: 86ch; margin: 6px 0 }
+section a { display: inline-block; margin-top: 4px }
+footer { padding: 16px 0; margin-top: 18px; border-top: 1px solid var(--edge); flex-wrap: wrap; column-gap: 24px }
+#version { color: var(--muted); margin-left: auto }
+details { color: var(--muted) }
+details summary:hover { color: white }
+details p { margin: 10px 0 }
+dialog { background: #0b0e11; border: 0; padding: 0; max-height: 98vh; max-width: 98vw; border-radius: 8px }
+dialog::backdrop { background: #07090ceb }
+dialog img { display: block; width: min(96vw, (95vh - 42px) * 16 / 9) }
+dialog button { position: absolute; top: 10px; right: 10px; background: #000c; width: 38px; height: 38px; padding: 0; font-size: 24px }
+dialog p { padding: 8px 16px }
+@media (min-width: 1220px) {
+  #photos:has(figure:only-child), #checks:has(section:only-child) { max-width: max(890px, calc(138vh - 210px)) }
+}
+@media (max-width: 1040px) {
+  main { grid-template-columns: 208px minmax(0, 1fr) }
+  nav { padding-inline: 8px }
+  #circuits button { gap: 8px; padding-inline: 6px }
+  #circuits svg { width: 32px }
+}
+@media (max-width: 840px) {
+  main { display: block }
+  header { height: 56px }
+  nav, header b { display: none }
+  h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  #mobile { display: block; padding: 5px 10px; font-size: 22px; font-weight: 690; letter-spacing: -.03em; max-width: 100% }
+  article { padding-top: 18px }
+}
+@media (max-width: 560px) {
+  header { padding: 0 14px }
+  header span { display: none }
+  header small { font-size: 12px }
+  article { padding: 15px 12px }
+  .title { gap: 10px; margin-bottom: 12px }
+  #mobile { width: 100% }
+  .toolbar { gap: 8px; margin-bottom: 10px }
+  #views button, #pair button { padding-inline: 7px; font-size: 13px }
+  #views [aria-pressed=true]::after { left: 6px; right: 6px; bottom: -2px }
+  #pair { gap: 4px }
+  #pair select { padding-inline: 5px }
+  #photos { margin-bottom: 7px }
+  #years { width: 100% }
+  #years button { flex: 1 }
+  #version { margin-left: 0 }
+  footer { gap: 10px }
+  dt { font-size: 12px }
+}

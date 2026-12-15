@@ -64,8 +64,8 @@ func check_envelope(road):
 	for i in [160, 300, 1445]:
 		check(is_equal_approx(road.estimated_shift(i, 4.6), 3.95), "Too little room away from pit")
 	var pit: int = road.main_size
-	check(road.estimated_shift(pit + 200, 4.8) == -4.8, "Garages are left of the fast lane")
-	check(road.estimated_shift(pit + 200, -4.8, -2.) == -2.8, "Double parking offset")
+	check(is_equal_approx(road.estimated_shift(pit + 200, 4.8), -3.65), "Hit pit equipment")
+	check(is_equal_approx(road.estimated_shift(pit + 200, -4.8, -2.), -1.65), "Double parking offset")
 	for j in [1, 110, 111, 348, 349, 620]:
 		check(is_zero_approx(road.estimated_shift(pit + j, 4.8)), "Parked outside apron")
 	for i in [0, 57, 1206, pit + 200]:
@@ -113,7 +113,16 @@ func run():
 		kinds[kind] = kinds.get(kind, 0) + 1
 	check(kinds.size() == scenery.TYPES.size() and kinds.get(3) == 8, "Missing animated batches")
 	var detailed := 0
+	var distant := 0
+	var water := 0
 	for obj in viewer.get_node("MonteCarlo").get_children():
+		if obj.name.begins_with("Seats"):
+			distant += 1
+			check(obj.visibility_range_begin == 85., "Wrong distant crowd range")
+			check(obj.material_override == null and not obj in scenery.batches, "Animated seating")
+		elif obj.name.begins_with("Sea"):
+			water += 1
+			check(obj in scenery.batches and obj.material_override.shader == scenery.WATER, "Dry port")
 		if obj.name.begins_with("Surfaces"):
 			detailed += 1
 			var surface: ShaderMaterial = obj.material_override
@@ -123,6 +132,7 @@ func run():
 						surface.get_shader_parameter(key + suffix) is Texture2D,
 						"Missing scanned texture"
 					)
+	check(distant == 8 and water == 1, "Missing grandstands or harbour")
 	check(detailed > 100, "No circuit surfaces")
 	var trees := 0
 	var visitors := 0

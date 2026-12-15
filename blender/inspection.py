@@ -18,6 +18,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rays import Rays
+import pitwall
 from clearance import constrained, elevation_delta, on_runoff, runoff_index
 
 UP = V((0, 0, 1))
@@ -49,23 +50,40 @@ class Inspector:
             p = obj.matrix_world @ V(xyz)
             self.clear("deck clearance", p + UP * 0.06, p + UP * 2.25, [obj.name, i])
 
+    def ground_graphics(self, obj):
+        """Check the visible side of painted lettering, including clipped panels."""
+        mesh = obj.data
+        vertices = [obj.matrix_world @ p.co for p in mesh.vertices]
+        # Read the UVs actually sent to Godot. Their vertical coordinate
+        # increases downward, so a readable print has opposite winding.
+        uv = [V(p.vector) for p in mesh.attributes["motion"].data]
+        for face in mesh.loop_triangles:
+            i, j, k = face.vertices
+            normal = (vertices[j] - vertices[i]).cross(vertices[k] - vertices[i])
+            if abs(normal.z) > 0.85 * normal.length:
+                winding = (uv[j] - uv[i]).cross(uv[k] - uv[i])
+                self.test("ground lettering", winding * normal.z < 0, [obj.name, face.index])
+
     def fixed_views(self, cameras, terrain=None):
         # Test the exported horizontal FOV in camera space. A photo taken
         # behind a roof can be bright and detailed yet miss the race.
         for name, basis, fov in cameras:
             right, up, back, eye = map(vector, basis)
-            # A clear near plane alone also passes a camera aimed into empty
-            # sky, or one entirely below the terrain after an axis swap.
-            hit, _, _ = self.rays.cast(eye, -back * 9000)
-            self.test("fixed view subject", hit is not None, name)
             if terrain is not None:
                 surface = terrain.ray_cast(eye + UP * 9000, -UP, 9000)[0]
                 self.test("fixed view elevation", surface is None, name)
             half = float(np.tan(np.deg2rad(fov) * 0.5))
-            for x in (-1, 0, 1):
-                for y in (-1, 0, 1):
+            # The central ray can pass through the open spokes of Suzuka's
+            # wheel or just above a straight's vanishing point. Require a
+            # subject within the central patch, and keep all nine near tests.
+            subject = None
+            for x in (0, -1, 1):
+                for y in (0, -1, 1):
                     aim = -back + right * (x * half * 0.24) + up * (y * half * 0.15)
                     self.clear("fixed view clearance", eye, eye + aim * 8, [name, x, y])
+                    if subject is None:
+                        subject, _, _ = self.rays.cast(eye, aim * 9000)
+            self.test("fixed view subject", subject is not None, name)
 
     def feet(self, objects):
         # Compare each actual planted instance / authored footing with the
@@ -274,6 +292,32 @@ class Inspector:
                 self.clear(name + " director", eyes[i], p + side * aim + UP * target_height, [i, k])
             self.clear(name + " chase", p - u * 8.8 + UP * 3.03, p + UP * 0.6, i)
 
+    def service_apron(self, pit, layout, base):
+        """Check the width of the whole car, including on the tapered returns."""
+        first, last = layout["service_bounds"]
+        bank = self.scene.get("banking")
+        # A thin air hose can fall between metre-spaced stations.
+        for step in range(first * 4, last * 4 + 1):
+            i, quarter = divmod(step, 4)
+            u = quarter / 4
+            station = i + u
+            p = pit[i].lerp(pit[i + 1], u)
+            direction = (pit[i + 3] - pit[i - 3]).lerp(pit[i + 4] - pit[i - 2], u)
+            side = direction.cross(UP).normalized() * layout["garage_side"]
+            # Match Road.estimated_shift. Include the body overhang at both ends.
+            t = min(1.0, min(station - first + 3, last - station + 3) / 8)
+            reach = 1.05 + layout["box_distance"] * t * t * (3 - 2 * t)
+            across = layout["garage_side"] * reach
+            h = (1 - u) * elevation_delta(bank, base + i, across) + u * elevation_delta(bank, base + i + 1, across)
+            edge = p + side * reach + UP * h
+            for z in (0.15, 0.32, 0.52, 0.86, 1.10):
+                self.clear("service clearance", p + UP * z, edge + UP * z, [station, z])
+            # Only the airbox and roll hoop reach this high.
+            self.clear("service clearance", p + UP * 1.2, edge - side * 0.55 + UP * 1.2, [station, 1.2])
+            obj, spot, normal = self.rays.cast(edge + UP * 0.35, -UP * 0.65)
+            ok = obj and abs(spot.z - edge.z) < 0.13 and abs(normal.z) > 0.85
+            self.test("service surface", ok, [station, obj.name if obj else "void"])
+
     def check(self, folder):
         s = self.scene
         venue = s.get("venue", "monaco")
@@ -295,6 +339,8 @@ class Inspector:
         self.crowds(objects)
         self.enclosures(objects)
         for obj in objects:
+            if obj.get("motion") == "Boards":
+                self.ground_graphics(obj)
             if "clear_above" in obj.data:
                 self.deck(obj)
             if "strip_lengths" in obj:
@@ -307,6 +353,12 @@ class Inspector:
             raise ValueError("Director duration does not cover the lap and pit road")
         self.track(path, False, eyes)
         if pit:
+            dividers = pitwall.trace(data, self.rays)
+            self.test("pit divider", bool(dividers), venue)
+            layout = pitwall.service(venue, data)
+            self.service_apron(pit, layout, len(path))
+            layout["pit_walls"] = dividers
+            (folder / "pit.json").write_text(json.dumps(layout, separators=(",", ":")) + "\n")
             if s.get("samples"):
                 self.joins(path, pit)
             self.track(pit, True, eyes[len(path) :])

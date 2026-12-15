@@ -2,7 +2,7 @@
 
 An API-first Formula 1 dashboard with historical OpenF1 replay and direct F1 subscription live timing. The included web UI is a client of the same API intended for native applications.
 
-The [native Godot client for Apple silicon](godot/README.md) opens the same race catalog, timing, live feed and team radio. It includes 26 offline circuit tours and 2023–2026 team artwork. Use **O** for sessions and **Z** to cycle tours. See the [implementation and verification plan](godot/PARITY.md) for coverage and limitations.
+The [native Godot client for Apple silicon](godot/README.md) opens the same race catalog, timing, live feed and team radio. It includes 26 offline circuit tours and 2023–2026 team artwork. Use **O** for sessions and **Z** to cycle tours. Open the [offline circuit review](blender/studies/reviews/index.html) from a checkout to compare the 93 recorded races by year. See the [implementation and verification plan](godot/PARITY.md) for coverage and limitations.
 
 ## Start locally
 

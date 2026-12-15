@@ -1,0 +1,40 @@
+{
+  "sizes": [
+    360,
+    120,
+    2340,
+    111,
+    48,
+    1912
+  ],
+  "surfaces": {
+    "07df68518aa28d5b306e44bfa366aa3ccad032aac23cde95b0cee619ed9870c3": [
+      0,
+      540
+    ],
+    "68d873edb153ed06db9d979f533706ece5f2692af2cefebdac20192c0a590190": [
+      0,
+      180
+    ],
+    "acd90652e45a6afee2862b8e73086465ed61beb509f9f9da3cbde9033d88b62c": [
+      2580,
+      3474
+    ],
+    "f2e24710a578e892d7b7c4dda096579dd9460ff874abe3c0fcdfc8c77c3bc1fe": [
+      159,
+      165
+    ],
+    "502fd33c153cfc9b06b156a6f15d28e5f11d41c163e4b0298c4a2f7a6b0e9949": [
+      60,
+      72
+    ],
+    "2d55047bf2e5ba46d48cbee38690b7e8b8f9f54779a3421983bb4b2e68d81afd": [
+      2574,
+      2862
+    ]
+  },
+  "center": [
+    78.399,
+    81.659
+  ]
+}

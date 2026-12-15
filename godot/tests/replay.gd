@@ -62,6 +62,7 @@ func run():
 		"Start at 1×, paused"
 	)
 	var base: float = motion.state.playback.start
+	check(not race.starting_grid.paint, "Invented Monaco grid without a standing start")
 	var first: Vector3 = race.models[16].position
 	# Probe directly so a missing road cannot silently use the plane fallback.
 	var misses := 0
@@ -410,6 +411,10 @@ func run():
 		check(
 			race.native and race.circuit == key and motion.state.session.key == key,
 			"Wrong venue %d" % key
+		)
+		check(
+			is_instance_valid(race.starting_grid.paint) == (key not in [9496, 11731]),
+			"Unexpected replacement grid in %d" % key
 		)
 		var grid := 22 if key in [11369, 11731] else (19 if key == 9488 else 20)
 		var visible: int = {11731: 21, 9636: 18}.get(key, grid)
@@ -773,6 +778,7 @@ func run():
 					viewer.venue.slug == "shanghai" and race.road.main_size == 5448,
 					"Wrong Shanghai 2026 scenery"
 				)
+				check(not race.starting_grid.paint, "Borrowed an earlier season's starting grid")
 				check(race.road.line.size() == race.road.main_size, "Unexpected 2026 pit trace")
 				check(
 					race.circuit == 11245 and race.shown == 0, "Invalid Shanghai opening positions"
@@ -795,6 +801,7 @@ func run():
 			),
 			"Joining started a live connection or retained old cars"
 		)
+		check(not race.starting_grid.paint, "Retained a replay grid in live mode")
 		check(motion.state.settings.liveDelayMs == 17000, "Initial TV delay")
 		viewer.set_delay(0)
 		viewer.act("sessions")

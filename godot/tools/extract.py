@@ -13,6 +13,9 @@ import sys
 import bpy
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "blender"))
+import grid_paint
+
 dest = Path(sys.argv[-1])
 scene = bpy.context.scene
 scene.frame_set(1)
@@ -200,6 +203,7 @@ def bake():
     (dest / (venue + ".json")).write_text(
         json.dumps(metadata, separators=(",", ":")) + "\n"
     )
+    grid = {"sizes": [], "surfaces": {}}
     with (dest / (venue + ".bin")).open("wb") as f:
         for key, objects in meshes.items():
             obj = objects[0]
@@ -324,6 +328,14 @@ def bake():
             # Use the original vertex indices for positions, split at hard normals.
             order = np.lexsort((cells[:, 1], cells[:, 0]))
             order = order[keep[order]]
+            paint = grid_paint.grid_mask(obj.name, m)
+            if paint is not None:
+                if "center" in grid:
+                    raise ValueError("Duplicate starting grid")
+                paint, boxes, stripe = paint
+                grid["center"] = centers[boxes][:, [0, 2]].mean(axis=0).astype(float).round(3).tolist()
+                if stripe:
+                    grid["start"] = stripe
             for ids in np.split(
                 order, np.where(np.any(np.diff(cells[order], axis=0), axis=1))[0] + 1
             ):
@@ -369,6 +381,8 @@ def bake():
                     if cells[ids[0], 0] > 1900
                     else kind or "City"
                 )
+                if paint is not None:
+                    grid_paint.collect(grid, pos[verts[unique]], remap, paint[ids])
                 # Parametric cross-section for road wear and woven fence fabric.
                 uv = None
                 if road or fence:
@@ -418,6 +432,9 @@ def bake():
                 elif uv is not None:
                     write_array(f, uv)
             evaluated.to_mesh_clear()
+    if not grid["surfaces"]:
+        raise ValueError(f"No starting paint found for {venue}")
+    (dest / "grid.json").write_text(json.dumps(grid, indent=2) + "\n")
     assert len(contact) == 2 * (scene.get("road_bands", 1) * len(path) + len(pit) - 1), len(contact)
     contact.extend(aprons)
     (dest / "road.json").write_text(json.dumps(contact, separators=(",", ":")) + "\n")

@@ -1,6 +1,6 @@
 # Native replay and live parity
 
-Scope follows the web application. The historical API lists completed grands prix from 2023 through the current year. On 13 December 2026 it listed 22, 24, 24 and 23 races in those four seasons. Live timing can also cover other session types. Historical replays require no F1 sign-in. Live timing uses the existing shared account.
+Scope follows the web application. The historical API lists completed grands prix from 2023 through the current year. On 15 December 2026 it listed 22, 24, 24 and 23 races in those four seasons. Live timing can also cover other session types. Historical replays require no F1 sign-in. Live timing uses the existing shared account.
 
 | Stage | Implementation | Review |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Scope follows the web application. The historical API lists completed grands pri
 | G12 · Sessions and live timing | Filter by month and circuit. Keep F1 sign-in separate from connecting. Apply TV delay to the individual API view. | Test with a disposable live fixture. Confirm disconnect clears the screen and never reconnects automatically. |
 | G13 · Delivery | Run historical integration, offline geometry checks, graphics checks and an arm64 export. | Review the new version in Settings on a Mac. |
 
-The API owns timing, classification, tire age, availability and delayed state. Godot owns camera transforms, lighting, geometry and audio playback. Circuit scenery is approximate. The shared web artwork provides calendar coverage. Hand-modelled street scenes remain a separate level of visual detail.
+The API owns timing, classification, tire age, availability and delayed state. Godot owns camera transforms, lighting, geometry and audio playback. Circuit scenery is approximate. All 26 venues now use their Blender scenes. The web calendar still supplies venue names and survey identifiers.
 
 ## How the implementation works
 
@@ -19,6 +19,12 @@ The API owns timing, classification, tire age, availability and delayed state. G
 3. [The dashboard](dashboard.gd) draws timing, map layers and telemetry. [The workspace](workspace.gd) assigns drivers, lenses and trackside mounts, and filters the event list. [Camera panes](replay/screens.gd) share one field, API view, WebSocket and clock. Changing a lens leaves the selected radio clip playing.
 4. [The radio player](replay/radio.gd) waits for the API to select a clip. It fetches the audio from the same authenticated origin with redirects disabled. Audio stays in memory. The server owns selection and playback controls. Rewind, disconnect and stream replacement discard the clip.
 5. [Sessions](sessions.gd) uses a separate HTTP client for browsing and account actions. The app discards the sign-in fields and editing history on submission or cancellation. [The view client](replay/client.gd) applies the local TV delay before requesting the WebSocket ticket. Closing a view never stops the shared upstream connection.
+
+## Cross-season review in 0.36.0
+
+The [calendar review](../blender/studies/reviews/index.html) pairs two Godot replay views for each of 93 races with its offline circuit inspection. It works from the checkout without a server. The [season test](tests/seasons.mjs) runs real positions and the API line plan through the client. It checks car meshes, numbered liveries, session grids, wheel contact during service and abrupt transitions near pit walls.
+
+The [starting grid](replay/starting_grid.gd) replaces only verified strokes in 86 races. The other seven retain the original paint. The [Blender calibration](../blender/pitwall.py) supplies a usable apron and divider traces for each pit lane. The 2026 Shanghai survey has no pit trace. Mexico City changes stadium in 2024 and the Hungaroring changes pit buildings in 2025. Most trackside art is shared between seasons. The [progress report](../TRACK_PROGRESS.md#g41--across-seasons) records measured coverage and missing data.
 
 ## Imola in 0.35.0
 

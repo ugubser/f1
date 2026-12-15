@@ -79,6 +79,9 @@ func run():
 	check(calendar.tour_id([]) == viewer.Venues.MONACO, "Wrong default tour")
 	check(calendar.tour_id(["--tour", "Shanghai"]) == 9673, "Wrong default survey")
 	check(calendar.tour_id(["--tour", "Shanghai2026"]) == 11245, "Wrong second survey")
+	check(calendar.tour_year([], 11245) == 2026, "Shanghai alternate season")
+	check(calendar.tour_id(["--tour", "Shanghai", "--year", "2026"]) == 11245, "Shanghai 2026")
+	check(calendar.tour_id(["--year", "2025", "--tour", "Shanghai"]) == 9673, "Shanghai 2025")
 	check(calendar.tour_id(["--tour", "melbourne"]) == 9488, "Unrecognised offline study")
 	check(
 		calendar.tour_id(["--tour", "Spa"]) == calendar.sites["Spa-Francorchamps"].id, "Tour title"

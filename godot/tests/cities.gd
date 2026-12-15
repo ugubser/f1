@@ -313,7 +313,8 @@ func run():
 			check(road.estimated_shift(4234, -4.6) > -4.1, "Passing line clips pit wall")
 			check(road.estimated_shift(4234, -4.6, -4.5) == 0., "Moved an outlying position")
 			check(road.estimated_shift(4234, 4.6) == 4.6, "Limited the open side")
-			check(road.estimated_shift(4734, -4.8) == -4.8, "Limited a pit stop")
+			check(is_equal_approx(road.estimated_shift(4734, -2.65), -5.2), "Montréal service mark")
+			check(road.estimated_shift(4734, -4.8, -5.2) == 0., "Passed the Montréal service mark")
 			var right: Vector3 = road.tangent(4234).cross(Vector3.UP).normalized()
 			var recorded: Vector3 = road.line[4234] - 2.3 * right
 			var raw: Dictionary = road.session_point(recorded)
@@ -547,7 +548,7 @@ func check_jeddah(road, scenery):
 		var bank := 12. if station == 2384 else 0.
 		check(absf(rad_to_deg(asin(pose.basis.z.y)) - bank) < .1, "Turn 13 crossfall")
 		check(pose.basis.is_conformal() and pose.basis.determinant() > .999, "Skewed in Turn 13")
-	check(road.estimated_shift(6433, -2.65) == 0., "Parked on the entrance")
+	check(road.estimated_shift(6406, -2.65) == 0., "Parked on the entrance")
 	check(road.estimated_shift(6673, -2.65) == 0., "Parked after the garages")
 	# Leclerc in the pits 702.316 seconds into 9480, on the fast-lane trace.
 	var fix := Vector2(-1720, 1096)

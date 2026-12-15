@@ -56,6 +56,8 @@ var api := preload("res://replay/client.gd").new()
 var motion = api.motion
 var road: Road
 var vehicle: Vehicle
+var city: Node3D
+var starting_grid := preload("res://replay/starting_grid.gd").new()
 var models := {}
 var projections := {}
 var shots := PackedVector3Array()
@@ -85,7 +87,9 @@ func setup():
 	add_child(screens)
 
 
-func configure(path: PackedVector3Array, survey: Dictionary, id: int):
+func configure(path: PackedVector3Array, survey: Dictionary, id: int, scene: Node3D):
+	starting_grid.clear()
+	city = scene
 	circuit = id
 	directory = Venues.directory(id) if id in Venues.RACES else ""
 	faces = []
@@ -189,6 +193,11 @@ func start(id := 9523):
 
 func activate_scene(year: int):
 	build_models(motion.cars, year)
+	var boxes: Array = motion.state.geometry.get("gridBoxes", [])
+	if circuit in Venues.RACES and not api.live and boxes.size() >= starting_grid.MIN_BOXES:
+		var file := "res://art/%s/grid.json" % Venues.RACES[circuit].slug
+		var mask: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
+		starting_grid.apply(city, mask, road, vehicle, boxes, night)
 	for i in 4:
 		if not models.has(screens.drivers[i]):
 			screens.drivers[i] = 0
@@ -199,6 +208,7 @@ func activate_scene(year: int):
 
 
 func clear_field():
+	starting_grid.clear()
 	if wet_surface:
 		wet_surface.update({}, 0.)
 	for car in models.values():
@@ -412,7 +422,7 @@ func update_models(samples: Dictionary):
 		if not markers.has(n):
 			continue
 		var sample: Dictionary = samples[n]
-		var transform3 := road.pose(sample.xy, sample.lateral, projections[car], sample.course)
+		var transform3 := road.sample_pose(sample, projections[car])
 		if transform3 == Transform3D.IDENTITY:
 			continue
 		car.transform = transform3
@@ -425,7 +435,7 @@ func update_models(samples: Dictionary):
 		vehicle.present(car, road, Color(rubber), stale[n])
 		if wet_surface:
 			var speed := 0.
-			if not stale[n] and sample.segment_ms > 0.:
+			if not stale[n] and not projections[car].held and sample.segment_ms > 0.:
 				speed = 100. * sample.course.length() / (sample.segment_ms * road.fit.length())
 			wet_surface.present(n, speed, vehicle.curvature(road, projections[car].station))
 

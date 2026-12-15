@@ -125,10 +125,10 @@ def paved(r):
         if j % 7 == 0:
             r.graphics.quad(
                 [
-                    lane(j, 2.39, 0.031),
                     lane(j + 7, 2.39, 0.031),
-                    lane(j + 7, 4.04, 0.031),
+                    lane(j, 2.39, 0.031),
                     lane(j, 4.04, 0.031),
+                    lane(j + 7, 4.04, 0.031),
                 ],
                 "energy",
             )

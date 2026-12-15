@@ -1,6 +1,20 @@
-# F1 Replay in Godot · 0.35.0
+# F1 Replay in Godot · 0.36.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Compare seasons on Mac
+
+Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
+
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.36.0** or later and choose **High**. The tour needs no server.
+
+```sh
+./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
+./godot/Run\ Monaco.command -- --tour "Mexico City" --year 2023
+./godot/Run\ Monaco.command -- --tour Shanghai --year 2026
+```
+
+Run one command at a time. The year selects the circuit edition for the tour. With the replay API running, use **O** to pick a specific race. **B** opens the reference race, which can be from a different season. Press **L** during a replay to compare the optional estimated lines with the source coordinates.
 
 ### Review Imola on Mac
 
@@ -198,7 +212,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.35.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.36.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -286,6 +300,10 @@ In race mode, moving the camera leaves playback running. Seeking pauses the API 
 
 The viewer maps the session’s horizontal coordinates into the same local frame as the Blender survey. Height and heading come from the nearest main road or pit lane segment. Optional estimated offsets apply only to the 3D models and the cameras following them. Recorded points are approximate. Nearby cars can still overlap and buildings or the tunnel roof can obstruct a camera. The cars use the project’s original season designs. Each team has a shared detailed body, individual 4096 × 2048 paint maps, helmet colors and separate surface finishes. The four seasons include 96 team, year and driver-number combinations. Lawson and Colapinto take the seats of Ricciardo and Sargeant at Las Vegas. The models share suspension and aerodynamic details. The artwork represents season designs with approximate sponsor marks, helmet patterns and event trim.
 
+Where the historical API identifies a standing start, the scene draws the grid boxes on the asphalt under that field. It keeps the original painted grid for offline tours, live timing and uncertain starts. The finish line stays fixed. A service estimate moves a car only toward the marked side within the checked garage strip. The strip ends taper back into the recorded lane. Neither the team’s exact garage nor the lateral path is measured.
+
+If two successive positions cross a modelled pit divider or imply an impossible jump, the 3D car holds its preceding sample until the next one arrives. It can still jump or disappear when the feed does. Timing, classification and map interpolation follow the same API data as before.
+
 ## What to review
 
 This pass focuses on appearance. For a later performance check, start in **Auto**. During playback press **P** and select **Profile for 10 seconds**. After a one-second warmup the viewer measures wall-clock frame intervals and reopens Settings with average FPS, median and 95th percentile frame times. Repeat on the same section at the same resolution with Single, Grid and Focus. To isolate animation cost, choose Balanced, record one run, toggle **N** and repeat. The profile identifies whether motion was enabled. For a steady 60 FPS, look for frame times near 16.7 ms. The free camera can pass through scenery.
@@ -345,6 +363,7 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G38 · Bahrain | Inspect [the circuit](../blender/studies/BAHRAIN.md) and the [race start](../blender/studies/reviews/Bahrain/index.html). |
 | G39 · Jeddah | Inspect [the circuit](../blender/studies/JEDDAH.md) and the [race start](../blender/studies/reviews/Jeddah/index.html). |
 | G40 · Imola | Inspect [the circuit](../blender/studies/IMOLA.md) and the [race start](../blender/studies/reviews/Imola/index.html). |
+| G41 · All circuits | [Compare 93 races](../blender/studies/reviews/index.html) and check the starting paint, service bays and changes between seasons. |
 
 The backend remains authoritative for race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser.
 
@@ -385,6 +404,8 @@ Run these from the repository root. The integration test starts a disposable loo
 
 ```sh
 godot --headless --path godot --script tests/motion.gd
+godot --headless --path godot --script tests/grid.gd
+godot --headless --path godot --script tests/boards.gd
 F1_TEST_SEASONS=1 node godot/tests/replay.mjs
 node godot/tests/registration.mjs
 godot --path godot --script tests/calendar.gd
@@ -392,6 +413,8 @@ npm test
 ```
 
 The motion suite checks epoch invalidation, clock synchronization, interpolation, boundary corrections, telemetry freshness and gaps. Integration checks compare REST locations with streamed samples at four timestamps, exercise camera and driver changes, advance the clock at 1×, 10× and 60×, then reconnect with a fresh ticket. They check four separate telemetry streams on one clock, camera preferences across restart, map-only session switching and explicit live connection behaviour.
+
+The grid and lettering tests use only local assets. To audit the entire historical catalogue, run `node godot/tests/seasons.mjs`. It uses the historical cache, downloads missing data from OpenF1 and deletes its temporary sample files at the end. The [review guide](../blender/INSPECTION.md#compare-all-seasons) covers the aggregate report and stills.
 
 All calendar assets and 96 paint maps are checked in. The registration test downloads a reference lap and checks the entries at every completed race. The calendar test uses a graphics driver and local assets. The viewer uses the SF24 wheel and guard resources across the grid. The Ferrari chassis comes from the Cycles study. The converter detaches the same wheel groups from the other chassis. Rebuild the study and native art above after changing the Ferrari mesh. To refresh after editing the web model, install the canvas tool in a temporary directory and run the two offline converters.
 

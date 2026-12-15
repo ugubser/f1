@@ -223,7 +223,7 @@ func _initialize():
 				key = "east" if offset.x > 0 else "west"
 			else:
 				key = "south" if offset.y > 0 else "north"
-		elif object.name.begins_with("Sea") or object.get_aabb().size.length() > 420:
+		elif object.mesh.surface_get_material(0) == sea or object.get_aabb().size.length() > 420:
 			key = "coast"
 		elif center.z < 125 and (center.y > 14 or center.z < -110):
 			key = "casino"

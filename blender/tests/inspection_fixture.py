@@ -8,6 +8,8 @@ from mathutils import Vector as V
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inspection import Inspector, Rays
+from artwork import attribute
+from pitwall import service, trace
 
 
 def sheet(name, quads):
@@ -185,6 +187,8 @@ def check_fixed(scene):
     checks.fixed_views(
         [
             ("normal", [*basis, [0.5, 20, 0]], 45),
+            # Centre ray misses the thin roof. The left sample at x=.51 hits it.
+            ("off-centre", [*basis, [2.5, 20, 0]], 45),
             ("empty", [*basis, [80, 20, 0]], 45),
             ("buried", [*basis, [0.5, -30, 0]], 45),
         ],
@@ -224,6 +228,69 @@ def check_deck(scene):
     assert checks.problems["deck clearance"] == [[["bank", 1], "transom"]]
 
 
+def check_lettering(scene):
+    # One panel is correctly printed. Its reflected instance reads backwards.
+    panel = sheet("paint", [floor(0)[::-1]])
+    attribute(panel, [(0, 1), (1, 1), (1, 0), (0, 0)], "Boards", uv=True)
+    checks = Inspector(scene)
+    for scale, count in [(1, 0), (-1, 2)]:
+        panel.scale.x = scale
+        bpy.context.view_layer.update()
+        checks.ground_graphics(panel)
+        assert len(checks.problems["ground lettering"]) == count
+    panel.rotation_euler.x = 1.570796
+    bpy.context.view_layer.update()
+    checks.ground_graphics(panel)
+    assert checks.counts["ground lettering"] == 4
+
+
+def check_pit_wall(scene):
+    # A gap between two wall ends must remain open. Kerbs and the deck of a
+    # grade-separated crossing have no vertical divider at chassis height.
+    def panel(a, b, height):
+        return [(a, 4, 0), (a, 4, height), (b, 4, height), (b, 4, 0)]
+
+    sheet("walls", [panel(2.5, 12, 1), panel(12, 24, .12), panel(24, 39.5, 1)])
+    bpy.context.view_layer.update()
+    rays = Rays(scene, bpy.context.evaluated_depsgraph_get())
+    road = [[i, 1.42, 0] for i in range(42)]
+    walls = trace({"path": road, "pit": [[i, 0, -8] for i in range(42)]}, rays)
+    assert len(walls) == 2 and all(len(w) == 2 for w in walls)
+    for segment, expected in zip(walls, [(2.5, 12), (24, 39.5)]):
+        for (x, z), end in zip(segment, expected):
+            assert abs(x - end) < .03 and z == -4, walls
+    assert not trace({"path": road, "pit": [[i, -6, -8] for i in range(42)]}, rays)
+    assert not trace({"path": road, "pit": []}, rays)
+
+
+def check_service_apron(scene):
+    pit = [V((i, 0, 0)) for i in range(36)]
+    data = dict(pit=pit, service_bounds=[5, 30], box_distance=5, service_offsets=[5])
+    layout = service("fixture", data)
+    ground = sheet("apron", [[(0, 0, 0), (0, -7, 0), (36, -7, 0), (36, 0, 0)]])
+
+    def inspect():
+        bpy.context.view_layer.update()
+        checks = Inspector(scene)
+        checks.rays = Rays(scene, checks.graph)
+        checks.service_apron(pit, layout, 0)
+        return checks
+
+    good = inspect()
+    assert not good.problems and good.counts["service surface"] == 101
+    assert good.counts["service clearance"] == 606
+    # A thin hose occupies only a quarter station and only the lower body.
+    sheet("hose", [[(13.2, -5.8, .4), (13.2, -5.8, .6), (13.3, -5.8, .6), (13.3, -5.8, .4)]])
+    assert inspect().problems["service clearance"] == [[[13.25, .52], "hose"]]
+    ground.location.z = -.2
+    assert len(inspect().problems["service surface"]) == 101
+    try:
+        service("fixture", dict(data, service_bounds=[5, 32]))
+    except ValueError:
+        return
+    raise AssertionError("Invalid last tangent accepted")
+
+
 def check_joins(scene):
     path = [V((i, 0, 0)) for i in range(35)]
     pit = [V((i, 0.44, 0)) for i in range(10, 24)]
@@ -240,7 +307,11 @@ def check_joins(scene):
 
 
 if __name__ == "__main__":
-    for case in (check_supports, check_rays, check_joins, check_fixed, check_pavement, check_verges, check_deck, check_escape_lane):
+    for case in (
+        check_supports, check_rays, check_joins, check_fixed, check_pit_wall,
+        check_lettering, check_pavement, check_verges, check_deck, check_escape_lane,
+        check_service_apron,
+    ):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         case(bpy.context.scene)
         print("OK", case.__name__)

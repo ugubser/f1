@@ -74,6 +74,8 @@ def build(name, folder, blender, godot, stills):
     if not monte_carlo:
         target = target / slug
     target.mkdir(exist_ok=True)
+    for filename in ("pit.json", "grid.json"):
+        shutil.copyfile(folder / filename, ROOT / "godot/art" / slug / filename)
     run(godot, "--headless", "--path", "godot", "--import")
     run(
         godot,
@@ -110,18 +112,23 @@ def build(name, folder, blender, godot, stills):
         )
 
 
+def reference_year(study):
+    return 2026 if study in ("Shanghai2026", "Madrid", "Sepang") else 2024
+
+
 def art_hash(study):
     slug = STUDY[study][0]
-    directory = ROOT / "godot/art"
-    if slug != "monaco":
-        directory = directory / slug
-    files = sorted(directory.glob("*.scn")) + [directory / (name + ".json") for name in (slug, "shots", "road")]
+    art = ROOT / "godot/art"
+    scene = art / slug
+    # The Monaco survey predates per-venue directories. Its districts
+    # and service layout live in the same place as every other venue.
+    directory = art if slug == "monaco" else scene
+    files = sorted(scene.glob("*.scn")) + [directory / (name + ".json") for name in (slug, "shots", "road")]
     files.extend(sorted(directory.glob("shots-*.json")))
-    if slug == "monaco":
-        # Monaco predates per-venue folders. Its JSON is in art/ and its
-        # six districts and track lettering are in art/monaco/.
-        files.extend(sorted((directory / slug).glob("*.scn")))
-        files.append(directory / slug / "boards.png")
+    files.append(scene / "pit.json")
+    # Same atlas selection as tools/bake.gd, including Melbourne's shared sheet.
+    panels = scene / "boards.png"
+    files.append(panels if panels.exists() else art / "trackside/boards.png")
     key = hashlib.sha256()
     for path in files:
         with path.open("rb") as source:
@@ -209,7 +216,7 @@ def main():
     parser.add_argument("--blender", default=os.getenv("BLENDER", "blender"))
     args = parser.parse_args()
     if args.year is None:
-        args.year = 2026 if args.study in ("Shanghai2026", "Madrid") else 2024
+        args.year = reference_year(args.study)
     if not (args.build or args.capture) or args.stride < 1 or (args.stills and not args.build):
         parser.error("Choose --build or --capture with positive stride. Stills require --build.")
     if args.build and args.study == "Shanghai2026":

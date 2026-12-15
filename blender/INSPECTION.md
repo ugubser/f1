@@ -18,10 +18,48 @@ On macOS the editor is usually `/Applications/Godot.app/Contents/MacOS/Godot`. A
 Open `index.html` in each output directory. Click an image for the original. Where a station index exists, choosing a matching local reference clip enables paired scrubbing. Click a timed card or use **Previous** and **Next**. The file stays on the machine. The offset belongs to the specific edit of the clip in the study notes. Automated checks find anomalies. Visual likeness still needs a person to compare the two images.
 
 - The default is 1280 × 720, High, one frame at every road and pit station. Allow roughly 4 GB for Melbourne. Use `--size`, `--quality 1|2|3` or `--stride` for a spot check.
-- The three passes are `--capture onboard`, `--capture chase` and `--capture views`. To retry one, use the same folder and settings, then `--capture assemble`. Reports include a hash of the scene and survey files. The assembler rejects mixed revisions, changed settings, mismatched contacts, duplicate modes and missing frames.
+- The three passes are `--capture onboard`, `--capture chase` and `--capture views`. To retry one, use the same folder and settings, then `--capture assemble`. Reports include a hash of the scenes, surveys, director cuts, pit calibration, road mesh and selected event graphics. The assembler rejects mixed revisions, changed settings, mismatched contacts, duplicate modes and missing frames.
 - [inspect.gd](../godot/tools/inspect.gd) uses an offline car as a scale reference. Each station tests four wheel centres against the exported asphalt. Optional survey metadata adds passing offsets and pit box or parking positions. The threshold is 35 mm after suspension travel. This pass measures physical contact independently of a live race or the camera stride.
 - The onboard and chase lenses cover a lap. The other pass visits both ends of the pit lane, every broadcast cut, each marked turn from above and all presets. A turn marker on an older study may represent a sector. Compare camera counts with that study's notes.
 - [review.py](review.py) checks exposure, detail, frozen frames and abrupt changes using reduced images. Temporal comparisons only apply to continuous views with stride at most 3. It writes `review.json` and a local contact sheet. Flagged frames need visual review. A baseline compares common frames and lists the largest differences. It cannot establish geographic accuracy.
+
+## Compare all seasons
+
+Open the [offline circuit review](studies/reviews/index.html) from the checkout. It uses a local script and images, so it works without a server or API credentials. The first two tabs use historical replay data. **Circuit** selects a fixed native preset. Some years share that preset and its inspection. The older paired comparisons and films remain records of the original circuit studies.
+
+Run the following from the repository root after importing Godot. The first two checks need only checked-in files. The season check reads the historical cache and requests missing OpenF1 data. It skips telemetry and never signs in to live timing. Its temporary sample files are deleted at the end. Keep the aggregate JSON outside the project.
+
+```sh
+work=$(mktemp -d)
+godot --headless --path godot --script tests/grid.gd
+godot --headless --path godot --script tests/boards.gd
+node godot/tests/seasons.mjs "$work/results.json"
+python3 blender/season_review.py "$work/stills" --results "$work/results.json"
+```
+
+[seasons.gd](../godot/tests/seasons.gd) opens each race through the normal scene selection and registration code. It checks each numbered livery, the painted grid, all in-window service estimates and each pair of consecutive fixes within the interpolation limit. Wheel checks in that run cover the accepted grid and service positions. They are separate from the offline wheel counts in the circuit reports.
+
+The [review generator](season_review.py) requires the same race IDs as [shots.json](studies/reviews/shots.json). It verifies the season, district, matching survey, image dimensions and current artwork hash before rebuilding the index. When a new race appears, review its fit and pick two shots before refreshing the catalogue. To replace a single pair, use a display and FFmpeg with libwebp. Omit `--session 9644` to record the calendar.
+
+```sh
+python3 blender/season_review.py "$work/stills" --session 9644 --capture --encode
+python3 blender/season_review.py "$work/stills" --results "$work/results.json"
+```
+
+[record.mjs](../godot/tools/record.mjs) starts a disposable loopback API. Each cut gives seconds from the replay start, the camera mode and the driver number. Fixed views add an eye, target and horizontal field of view. The `--stills` mode visits each cut once and waits for the corresponding location samples. Keep the temporary frames, input data and API cache out of Git.
+
+### Recheck edited artwork
+
+The [grid extractor](grid_paint.py) separates repeated starting strokes and a distinct start stripe from permanent road paint. It records the exact triangle ranges and mesh signatures in each venue’s `grid.json`. The [pit survey](pitwall.py) traces lane dividers at car height and exports the service side, distance, bounds and walls into `pit.json`. The Blender inspector checks the supported surface and six heights across the service strip at 25 cm intervals. Both it and the packed Godot test check the orientation of printed ground artwork. Rebuild the venue when a wall, garage, starting surface or mesh partition changes.
+
+A complete calendar pass uses the 27 names in [produce.py](produce.py) plus the 2025 Hungaroring and 2023 Mexico City variants. Each full capture goes in `$work/full-<Study>`. Keep the 2026 Shanghai, 2025 Hungaroring and 2023 Mexico City captures in `full-Shanghai2026`, `full-Hungaroring2025` and `full-Mexico2023` respectively. For example, to check both stadiums, run these commands.
+
+```sh
+python3 blender/produce.py Mexico "$work/full-Mexico" --capture
+python3 blender/produce.py Mexico "$work/full-Mexico2023" --capture --year 2023
+```
+
+Review any flags and publish each accepted report under `studies/reviews/<Study>/review.json`. Alternate reports are `Shanghai/review-2026.json`, `Hungaroring/review-2025.json` and `Mexico/review-2023.json`. Keep each source folder’s report and preset JPEGs when removing temporary lap frames. After all 29 approvals, add `--landmarks "$work"` to the index command to refresh the circuit pictures. The generator checks each source report against its published copy. A changed venue also needs fresh replay stills for the races it hosts.
 
 ## Rebuild the Melbourne study
 
