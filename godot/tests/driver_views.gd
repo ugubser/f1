@@ -159,11 +159,18 @@ func mirror_pixels():
 	mirror.eye.transform = original
 	var delta := 0.
 	var opposite := 0.
+	# Sample the actual output pixels even with window stretch or extra
+	# width. Compare the centre of each pixel with its point in the texture.
+	var canvas: Transform2D = drive.panel.get_viewport_transform()
+	var logical := canvas.affine_inverse()
+	var origin := Vector2((drive.panel.size.x - 448.) * .5, 34.)
 	for i in range(10, 438, 3):
 		for j in range(4, 80, 3):
-			var x := int((i + .5) * raw.get_width() / 448.)
-			var y := int((j + .5) * raw.get_height() / 84.)
-			var screen := frame.get_pixel(416 + i, 34 + j)
+			var sample := Vector2i(canvas * (origin + Vector2(i + .5, j + .5)))
+			var pos := logical * (Vector2(sample) + Vector2(.5, .5)) - origin
+			var x := int(pos.x * raw.get_width() / 448.)
+			var y := int(pos.y * raw.get_height() / 84.)
+			var screen := frame.get_pixelv(sample)
 			delta += absf(screen.v - raw.get_pixel(raw.get_width() - x - 1, y).v)
 			opposite += absf(screen.v - raw.get_pixel(x, y).v)
 	check(delta < .45 * opposite, "Mirror reflection swapped or empty")

@@ -87,6 +87,10 @@ func place(index: int) -> float:
 	return float(index) if index < track.length else pit[index - track.length]
 
 
+func model_position(number: int) -> Vector3:
+	return replay.models[number].position
+
+
 func draw_field(car: Car, camera: Camera3D):
 	visible_count = 0
 	dots.clear()

@@ -70,7 +70,7 @@ func mix_field(field, delta: float):
 			voice.max_db = -22.
 			rivals[n] = voice
 			add_child(voice)
-		voice.position = field.replay.models[n].position
+		voice.position = field.model_position(n)
 		var power := clampf(field.nearby[n] / 78., 0., 1.)
 		var pitch: float = .57 + sqrt(power) * 1.04 + (n % 7 - 3) * .009
 		voice.volume_db = -29. + 5. * power

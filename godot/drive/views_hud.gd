@@ -7,11 +7,11 @@ const Rig = preload("res://drive/driver_camera.gd")
 
 static func mirror(ui, views: Views):
 	if views.mirror and views.show_mirror():
-		var lights: bool = ui.view.gp != null and ui.view.gp.waiting()
-		var top := 152. if lights else 119.
+		var lights: bool = ui.view.event_race != null and ui.view.event_race.waiting()
+		var top := 41. if lights else 119.
 		# Leave the physical start lights visible through the middle.
 		var split := views.rig.mirrors == 2 or (lights and not views.editing)
-		views.mirror.draw(ui, split, 34. if views.editing else top)
+		views.mirror.draw(ui, split, 34. if views.editing else top, lights and not views.editing)
 
 
 static func editor(ui, views: Views):
@@ -21,7 +21,12 @@ static func editor(ui, views: Views):
 	var at := Vector2(24., (ui.size.y - 724.) * .5)
 	var rig := views.rig
 	ui.box(Rect2(at, Vector2(320, 724)), ui.PANEL, 18)
-	ui.label(at + Vector2(22, 31), "MONZA     /     PAUSED", 13, ui.GREEN, true)
+	var mode := "MONZA"
+	if ui.view.interactive:
+		mode = "INTERACTIVE"
+	elif ui.view.gp:
+		mode = "RECORDED GP"
+	ui.label(at + Vector2(22, 31), mode + "     /     PAUSED", 13, ui.GREEN, true)
 	ui.label(at + Vector2(21, 70), "Driver views", 29, ui.PAPER, true)
 	ui.chip("chase", Rect2(at + Vector2(22, 89), Vector2(134, 40)), "Chase", not rig.onboard)
 	ui.chip("onboard", Rect2(at + Vector2(164, 89), Vector2(134, 40)), "Onboard", rig.onboard)

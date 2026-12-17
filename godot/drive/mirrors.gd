@@ -37,15 +37,21 @@ func refresh(body: Transform3D, time: float, force: bool):
 	render_target_update_mode = UPDATE_ONCE
 
 
-func draw(ui, split: bool, top: float):
+func draw(ui, split: bool, top: float, lights := false):
 	var mid: float = ui.size.x * .5
 	if split:
 		# Modest overlap at the centre means a car directly behind us stays
 		# visible in both mirrors. Both images retain the same angular scale.
+		var width := 156. if lights else 236.
+		var space := 374. if lights else (482. if ui.view.views.editing else 430.)
 		for side in [-1, 1]:
-			var x: float = mid + side * minf(mid - 482., 300.) - 118.
+			var x: float = mid + side * minf(mid - space, 320.) - width * .5
 			var start := 352. if side < 0 else 0.
-			window(ui, Rect2(x, top, 236, 82), Rect2(start, 0, 416, HEIGHT))
+			window(
+				ui,
+				Rect2(x, top, width, roundf(width * HEIGHT / 416.)),
+				Rect2(start, 0, 416, HEIGHT)
+			)
 	else:
 		window(ui, Rect2(mid - 224., top, 448, 84), Rect2(0, 0, WIDTH, HEIGHT))
 

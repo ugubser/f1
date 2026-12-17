@@ -4,7 +4,9 @@ An API-first Formula 1 dashboard with historical OpenF1 replay and direct F1 sub
 
 The [native Godot client for Apple silicon](godot/README.md) opens the same race catalog, timing, live feed and team radio. It includes 26 offline circuit tours and 2023–2026 team artwork. Use **O** for sessions and **Z** to cycle tours. Open the [offline circuit review](blender/studies/reviews/index.html) from a checkout to compare the 93 recorded races by year. See the [implementation and verification plan](godot/PARITY.md) for coverage and limitations.
 
-Choose **Drive** in the native client to [practise offline](godot/DRIVE.md#first-lap), [chase your best lap or Leclerc’s lap 29](godot/DRIVE.md#time-trial), or [race the 2024 Italian Grand Prix field](godot/DRIVE.md#italian-grand-prix). Drive Ferrari #16 using a joystick or keyboard. Guided steering and Early braking are on by default. Hold the brake to cut power and release it to return smoothly to the current throttle setting. The recorded rivals follow their original trajectories at 1× without physical contact.
+Choose **Drive** in the native client to [practise offline](godot/DRIVE.md#first-lap) or [chase your best lap or Leclerc’s lap 29](godot/DRIVE.md#time-trial). Drive Ferrari #16 using a joystick or keyboard. Guided steering and Early braking are on by default. Hold the brake to cut power and release it to return smoothly to the current throttle setting.
+
+Both Monza races start you fourth on the 2024 grid. [**Interactive**](godot/DRIVE.md#interactive) runs offline with 19 simulated opponents who pass, defend and respond to contact. [**Recorded GP**](godot/DRIVE.md#italian-grand-prix) follows the actual field at 1× through the replay API. Recorded cars have no physical contact.
 
 Press **V** to [adjust the driving camera](godot/DRIVE.md#driver-views) and save views. **I** changes mirrors. Hold **Q** to look behind.
 

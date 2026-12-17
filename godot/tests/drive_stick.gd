@@ -114,6 +114,7 @@ func run():
 		await check_practice()
 	if not movie:
 		check_corner_stop()
+		await check_interactive()
 		await check_unplug()
 	check(not viewer.race.api.active and viewer.race.api.generation == 0, "Network used")
 	print(
@@ -546,6 +547,64 @@ func check_corner_stop():
 			break
 	check(car.station > 1100. and car.lap.valid and not drive.paused, "Failed to leave chicane")
 	drive.action("pause")
+
+
+func check_interactive():
+	# A held rear button must leave the three measured axes/buttons usable
+	# together, including the power cut and return in a busy field.
+	lever(IDLE)
+	twist(.0039)
+	step()
+	var profile: Dictionary = controls.binding.save()
+	await click("interactive")
+	var race = drive.interactive
+	check(race and race.models.size() == 19, "No local grid with stick")
+	await click("views")
+	await click("bind")
+	brake(true)
+	brake(false)
+	check(drive.views.binding and drive.views.rear_button() < 0, "Camera took brake")
+	button(JOY_BUTTON_Y, true)
+	button(JOY_BUTTON_Y, false)
+	check(drive.views.rear_button() == JOY_BUTTON_Y, "Could not assign rear button")
+	tap(KEY_V)
+	step()
+	await click("pause")
+	step(330)
+	check(not drive.paused and not race.waiting(), "Lights with physical input profile")
+	lever(FULL)
+	step(155)
+	button(JOY_BUTTON_Y, true)
+	twist(.5)
+	step(3)
+	check(drive.views.rear and controls.value.x > 0. and drive.car.throttle == 1., "Rear + power")
+	brake(true)
+	step(2)
+	check(drive.views.rear and controls.lever_demand == 1., "Lost lever or rear view")
+	check(drive.car.throttle == 0. and drive.car.brake > 0., "B6 with rear and twist")
+	await snapshot("stick-interactive-rear")
+	twist(0.)
+	brake(false)
+	step(8)
+	check(drive.car.returning_power and drive.car.throttle > 0., "No return with rear held")
+	button(JOY_BUTTON_Y, false)
+	step(36)
+	check(not drive.views.rear and drive.car.throttle == 1., "Release did not restore the view")
+	var now: int = race.sim.tick
+	tap(KEY_V)
+	step(12)
+	check(drive.paused and drive.views.editing and race.sim.tick == now, "Field moved")
+	tap(KEY_V)
+	tap(KEY_ENTER)
+	check(drive.paused and race.sim.tick == now, "Race resumed at full throttle")
+	lever(IDLE)
+	step()
+	tap(KEY_ENTER)
+	step()
+	check(not drive.paused and race.sim.tick > now, "Neutral resume failed")
+	check(controls.binding.save() == profile, "Camera binding modified calibration")
+	tap(KEY_SPACE)
+	check(drive.paused, "Pause after stick race")
 
 
 func check_unplug():

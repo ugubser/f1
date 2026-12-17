@@ -5,6 +5,7 @@ const Monza = preload("res://drive/monza.gd")
 const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")
 const GrandPrix = preload("res://drive/grand_prix.gd")
+const Interactive = preload("res://drive/racing/event.gd")
 const Trial = preload("res://drive/trial.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
 const DriverViews = preload("res://drive/driver_views.gd")
@@ -30,6 +31,10 @@ var reason := ""
 var focused := true
 var parent_view
 var gp: GrandPrix
+var interactive: Interactive
+var event_race:
+	get:
+		return gp if gp else interactive
 var trial: Trial
 var practice: CornerPractice
 var corner_records := {}
@@ -75,12 +80,19 @@ func close():
 		sound.clear_field()
 		gp.close()
 		gp = null
+	if interactive:
+		sound.clear_field()
+		interactive.close()
+		interactive.free()
+		interactive = null
 
 
 func change_mode(mode: String):
 	var current := "gp" if gp else ("trial" if trial else "solo")
 	if practice:
 		current = "corner"
+	if interactive:
+		current = "interactive"
 	if not paused or controls.wizard or (current == mode and mode != "corner"):
 		return
 	close()
@@ -89,6 +101,10 @@ func change_mode(mode: String):
 	car.restart()
 	if mode == "gp":
 		gp = GrandPrix.new(parent_view.race, track)
+	elif mode == "interactive":
+		interactive = Interactive.new()
+		add_child(interactive)
+		interactive.setup(self)
 	elif mode == "trial":
 		trial = Trial.new(car, parent_view.race.api, parent_view.preferences)
 		add_child(trial)
@@ -105,7 +121,7 @@ func choose_corner():
 		pause()
 	if (
 		not paused
-		or gp
+		or event_race
 		or controls.wizard
 		or (trial and not trial.finished and trial.fault_section < 0)
 	):
@@ -168,6 +184,8 @@ func pause(why := ""):
 	sound.silence()
 	if gp:
 		gp.hold(car)
+	if interactive:
+		interactive.hit.stop()
 	if trial:
 		trial.hold()
 	panel.queue_redraw()
@@ -176,7 +194,7 @@ func pause(why := ""):
 func resume():
 	if not focused or not controls.ready() or car.stopped or choosing or views.editing:
 		return
-	if gp and (gp.finished or not gp.ready):
+	if (event_race and event_race.finished) or (gp and not gp.ready):
 		return
 	if trial and (trial.finished or not trial.available):
 		return
@@ -213,6 +231,17 @@ func reset(fresh: bool):
 	if controls.wizard:
 		return
 	choosing = false
+	if interactive:
+		if fresh:
+			started = false
+			pause()
+			interactive.restart(interactive.board.distance)
+		elif started and not interactive.finished and not interactive.waiting():
+			var clear := interactive.sim.recover()
+			pause("Back on track" if clear else "Track blocked. Restart from the grid.")
+			interactive.present()
+		present()
+		return
 	if practice:
 		pause()
 		started = false
@@ -274,7 +303,7 @@ func action(key: String):
 			panel.queue_redraw()
 		return
 	match key:
-		"solo", "gp", "trial":
+		"solo", "gp", "trial", "interactive":
 			change_mode(key)
 		"best", "leclerc":
 			if trial and paused and not started:
@@ -285,6 +314,12 @@ func action(key: String):
 				gp.configure(int(key.get_slice("/", 1)))
 				if gp.grid_loaded and gp.ready:
 					gp.prepare(car, camera)
+			elif interactive and not started:
+				interactive.restart(int(key.get_slice("/", 1)))
+				present()
+		"pace/0", "pace/1", "pace/2":
+			if interactive and not started:
+				interactive.sim.course.set_level(car, int(key.get_slice("/", 1)))
 		"reference":
 			if trial:
 				trial.ghost_enabled = not trial.ghost_enabled
@@ -311,7 +346,7 @@ func action(key: String):
 		"pause":
 			if practice and practice.finished:
 				reset(false)
-			elif (gp and gp.finished) or (trial and trial.finished):
+			elif (event_race and event_race.finished) or (trial and trial.finished):
 				reset(true)
 			elif not paused:
 				pause()
@@ -339,6 +374,8 @@ func action(key: String):
 		"mute":
 			sound.muted = not sound.muted
 			sound.silence()
+			if interactive:
+				interactive.hit.stop()
 			controls.config.set_value("driver", "muted", sound.muted)
 			controls.flush()
 		"device":
@@ -436,6 +473,11 @@ func update(delta: float):
 	var previous := controls.value
 	if focused:
 		controls.poll(delta)
+	if interactive and interactive.finished and not interactive.sim.finished:
+		# The player's elapsed time is locked. Classify any cars still to
+		# cross the line in short bursts while the results panel is visible.
+		interactive.sim.complete(120)
+		panel.queue_redraw()
 	if trial and paused and not trial.finished:
 		var available := trial.available
 		var status := trial.feed.status
@@ -483,16 +525,20 @@ func advance(delta: float, input: Vector3, digital: bool):
 				sound.mix_field(gp.opponents, delta)
 			return
 		delta = available
-	car.advance(delta, input, digital, practice)
+	if interactive:
+		interactive.advance(delta, input, digital, sound.muted)
+	else:
+		car.advance(delta, input, digital, practice)
 	present()
 	if gp:
 		gp.update(car, camera, previous_lap)
 	if trial:
 		trial.update(camera, previous_lap)
-	if (gp and gp.finished) or (trial and trial.finished):
+	if (event_race and event_race.finished) or (trial and trial.finished):
 		pause()
 	elif car.stopped:
-		pause("Barrier impact" if car.crashed else "Outside track limits")
+		var incident := "Barrier impact" if car.crashed else "Outside track limits"
+		pause("Car contact" if interactive and interactive.sim.contact.crash else incident)
 		if car.crashed and not sound.muted:
 			sound.road.hit_wall()
 	elif practice and practice.finished:
@@ -501,6 +547,8 @@ func advance(delta: float, input: Vector3, digital: bool):
 		sound.mix_state(car, delta)
 		if gp:
 			sound.mix_field(gp.opponents, delta)
+		if interactive:
+			sound.mix_field(interactive, delta)
 
 
 func present():

@@ -3,6 +3,7 @@ extends "res://panel.gd"
 const Controls = preload("res://drive/controls.gd")
 const Monza = preload("res://drive/monza.gd")
 const RaceHUD = preload("res://drive/race_hud.gd")
+const GameHUD = preload("res://drive/racing/hud.gd")
 const TrialHUD = preload("res://drive/trial_hud.gd")
 const PracticeHUD = preload("res://drive/practice_hud.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
@@ -72,6 +73,8 @@ func _draw():
 		PracticeHUD.results(self, view.practice)
 	elif view.gp and view.gp.finished:
 		RaceHUD.results(self, view.gp)
+	elif view.interactive and view.interactive.finished:
+		GameHUD.results(self, view.interactive)
 	elif view.trial and view.trial.finished:
 		TrialHUD.results(self, view.trial)
 	elif view.paused:
@@ -80,8 +83,18 @@ func _draw():
 		driving()
 	elif view.car.wrong_way or view.car.outside:
 		warning()
-	if view.gp and not view.paused:
-		RaceHUD.signal_lights(self, view.gp)
+	if view.event_race and not view.paused:
+		RaceHUD.signal_lights(self, view.event_race)
+		if view.clean:
+			var tag := Rect2(28., 26., 228., 34.)
+			box(tag, DARK, 9)
+			caption(
+				tag,
+				"Interactive   ·   Contact on" if view.interactive else "Recorded   ·   No contact",
+				14
+			)
+		if view.interactive:
+			GameHUD.proximity(self, view.interactive)
 	if view.trial and not view.paused:
 		TrialHUD.start(self, view.trial)
 	if view.practice and not view.paused and view.practice.countdown > 0.:
@@ -91,15 +104,21 @@ func _draw():
 func setup_screen():
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, .018, .05, .15))
 	if not view.controls.wizard:
-		if view.practice:
-			chip("solo", Rect2(42, 30, 135, 40), "Full circuit")
-		else:
-			chip("solo", Rect2(42, 30, 135, 40), "Solo practice", not view.gp and not view.trial)
-		chip("trial", Rect2(186, 30, 129, 40), "Time trial", view.trial != null)
-		chip("gp", Rect2(324, 30, 177, 40), "Italian Grand Prix", view.gp != null)
+		var solo := "Full circuit" if view.practice else "Solo practice"
+		chip(
+			"solo",
+			Rect2(42, 30, 116, 40),
+			solo,
+			not view.event_race and not view.trial and not view.practice
+		)
+		chip("trial", Rect2(165, 30, 100, 40), "Time trial", view.trial != null)
+		chip("gp", Rect2(272, 30, 122, 40), "Recorded GP", view.gp != null)
+		chip("interactive", Rect2(401, 30, 119, 40), "Interactive", view.interactive != null)
 		Aids.settings(self)
 		if view.gp:
 			RaceHUD.event_card(self, view.gp)
+		elif view.interactive:
+			GameHUD.setup(self, view.interactive)
 		elif view.trial:
 			TrialHUD.setup(self, view.trial)
 		else:
@@ -134,11 +153,13 @@ func setup_screen():
 	)
 	var title := "Ferrari SF-24"
 	if view.started:
-		title = "Race paused" if view.gp else "Practice paused"
+		title = "Race paused" if view.event_race else "Practice paused"
 		if view.trial:
 			title = "Trial paused"
 		if view.car.stopped:
 			title = "Barrier impact" if view.car.crashed else "Off track"
+			if view.interactive and view.interactive.sim.contact.crash:
+				title = "Car contact"
 	label(at + Vector2(26, 78), title, 32, PAPER, true)
 	if view.started:
 		var elapsed: float = view.car.running_time if view.practice else view.car.lap.elapsed
@@ -252,7 +273,7 @@ func primary(at: Vector2, c: Controls):
 	var note: String = view.reason
 	var tint := MUTED
 	var disabled := false
-	if view.gp and not view.started:
+	if view.event_race and not view.started:
 		title = "Start race"
 	if view.trial and not view.started:
 		title = "Start flying lap"
@@ -297,8 +318,10 @@ func primary(at: Vector2, c: Controls):
 			if view.trial
 			else "This lap is invalid. Recover to retry the corner."
 		)
+		if view.interactive:
+			note = "Recover behind the corner, then resume in neutral."
 		tint = AMBER
-	elif note.is_empty() and view.gp:
+	elif note.is_empty() and view.event_race:
 		note = (
 			"Accelerate when the five red lights go out."
 			if not view.started
@@ -318,7 +341,7 @@ func primary(at: Vector2, c: Controls):
 		note = "Dry track   ·   Automatic gears   ·   Offline practice"
 	draw_string(font, at + Vector2(28, 448), note, HORIZONTAL_ALIGNMENT_LEFT, 424., 14, tint)
 	var rect := Rect2(at + Vector2(28, 470), Vector2(424, 54))
-	if view.started and c.ready() and not view.gp and not view.trial:
+	if view.started and c.ready() and not view.event_race and not view.trial:
 		rect.size.x = 268
 		var restart := "Restart" if view.practice else "New run"
 		chip("restart", Rect2(at + Vector2(306, 470), Vector2(146, 54)), restart)
@@ -387,6 +410,8 @@ func driving():
 	ViewsHUD.mirror(self, view.views)
 	if view.gp:
 		RaceHUD.tower(self, view.gp)
+	elif view.interactive:
+		GameHUD.timing(self, view.interactive)
 	elif view.trial:
 		TrialHUD.timing(self, view.trial)
 	elif view.practice:
@@ -402,7 +427,7 @@ func driving():
 	if car.wrong_way or car.outside:
 		warning()
 	elif (
-		(not view.gp or (not view.gp.waiting() and car.running_time >= 1.))
+		(not view.event_race or (not view.event_race.waiting() and car.running_time >= 1.))
 		and (not view.trial or view.trial.countdown <= 0.)
 		and (not view.practice or view.practice.countdown <= 0.)
 	):
@@ -534,11 +559,12 @@ func minimap(at: Vector2):
 	var turn: Array = view.track.next_turn(view.car.station)
 	if not view.practice or view.practice.includes_turn(turn):
 		draw_circle(map_point(view.track.points[turn[0]]), 4., AMBER, true, -1, true)
-	if view.gp:
-		for n in view.gp.opponents.dots:
-			var point := map_point(view.gp.opponents.dots[n])
+	if view.event_race:
+		var field = view.gp.opponents if view.gp else view.interactive
+		for n in field.dots:
+			var point := map_point(field.dots[n])
 			draw_circle(point, 4.2, DARK, true, -1, true)
-			var team: Color = RaceHUD.REF if n == 16 else view.gp.board.field[n].color
+			var team: Color = RaceHUD.REF if n == 16 else view.event_race.board.field[n].color
 			draw_circle(point, 3.1, team, true, -1, true)
 	var dot := map_point(view.car.position)
 	if view.trial and view.trial.ghost.visible:

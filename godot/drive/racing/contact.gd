@@ -1,0 +1,162 @@
+extends RefCounted
+## Horizontal contact between oriented car envelopes. Wheel animations and
+## ghosts never generate collision bodies. Only the local interactive event
+## constructs this solver. Test every 120 Hz step, including on a slow display.
+const Entry = preload("res://drive/racing/entry.gd")
+const Course = preload("res://drive/racing/course.gd")
+const Car = preload("res://drive/car.gd")
+# All ten 2024 chassis span −2.764…+2.801 m, up to 1.02 m each side.
+const HALF_LENGTH := 2.82
+const HALF_WIDTH := 1.035
+const RADIUS_SQUARED := 40.
+var course: Course
+var count := 0
+var rival_hits := 0
+var last_code := ""
+var last_time := -10.
+var closing_speed := 0.
+var crash := false
+var side := 0.
+
+
+func _init(route: Course):
+	course = route
+
+
+static func extent(forward: Vector2, axis: Vector2) -> float:
+	return HALF_LENGTH * absf(forward.dot(axis)) + HALF_WIDTH * absf(forward.cross(axis))
+
+
+static func overlap(a: Entry, b: Entry) -> Vector3:
+	var delta := b.position - a.position
+	if delta.length_squared() >= RADIUS_SQUARED:
+		return Vector3.ZERO
+	var depth := INF
+	var normal := Vector2.ZERO
+	for forward in [a.axis, b.axis]:
+		var axis: Vector2 = forward
+		for i in 2:
+			var distance := delta.dot(axis)
+			var penetration := extent(a.axis, axis) + extent(b.axis, axis) - absf(distance)
+			if penetration <= 0.:
+				return Vector3.ZERO
+			if penetration < depth:
+				depth = penetration
+				normal = axis if distance >= 0. else -axis
+			axis = Vector2(-axis.y, axis.x)
+	return Vector3(normal.x, normal.y, depth)
+
+
+func displace(driver: Entry, push: Vector2) -> Vector2:
+	# Only the opponents can absorb lengthwise correction. Return the part
+	# of a sideways correction blocked by the verge or the barrier.
+	var projected := driver.tangent.dot(push)
+	driver.row.progress += projected
+	var side_push := driver.tangent.cross(push)
+	var blocked := 0.
+	if driver.row.pit:
+		var target := driver.side_push + side_push
+		driver.side_push = clampf(target, -2., 2.)
+		blocked = target - driver.side_push
+	else:
+		var target := driver.lane + side_push
+		var room := course.track.widths[int(driver.station)] + .4
+		var limit := course.track.limit(int(driver.station), target, driver.axis)
+		room = minf(room, maxf(0., limit))
+		driver.lane = clampf(target, -room, room)
+		driver.target = driver.lane
+		blocked = target - driver.lane
+	var unspent := Vector2(-driver.tangent.y, driver.tangent.x) * blocked
+	course.sample(driver)
+	return unspent
+
+
+func give_room(driver: Entry, push: Vector2, car: Car):
+	if push.is_zero_approx():
+		return
+	if not driver.human:
+		displace(driver, push)
+		return
+	# If the other car has nowhere left to go, nudge us across the road.
+	# Never award progress, change a gate or push through a wall.
+	var amount := driver.tangent.cross(push)
+	var limit := course.track.limit(int(car.station), amount, driver.axis)
+	var room := maxf(0., limit - signf(amount) * car.lateral)
+	amount = clampf(amount, -room, room)
+	car.position += Vector2(-driver.tangent.y, driver.tangent.x) * amount
+	car.lateral += amount
+	driver.position = car.position
+	driver.lane = car.lateral
+	car.tyres.sample(course.track, car.station, car.position, driver.axis, car.lateral)
+	car.outside = car.tyres.outside
+	if car.outside:
+		car.lap.invalidate()
+
+
+func impulse(driver: Entry, away: Vector2, magnitude: float, car: Car):
+	var along := driver.axis.dot(away)
+	var side_speed := driver.axis.cross(away) * magnitude
+	if driver.human:
+		if along < 0.:
+			car.speed = maxf(0., car.speed + magnitude * along)
+		elif not car.manual_brake and car.speed > 1.:
+			car.speed = minf(95., car.speed + along * minf(magnitude, 4.))
+		# A side strike deflects the nose. No automatic throttle, rewind,
+		# teleport, trigger of a checkpoint or change of the chosen aids.
+		car.heading += clampf(side_speed / maxf(15., car.speed), -.095, .095)
+		car.speed *= 1. - minf(.12, absf(side_speed) * .015)
+		driver.axis = Vector2.from_angle(car.heading)
+		driver.speed = car.speed
+	else:
+		driver.speed = clampf(driver.speed + clampf(along * magnitude, -95., 6.), 0., 96.)
+		driver.side_speed = clampf(driver.side_speed + side_speed, -4., 4.)
+
+
+func resolve(a: Entry, b: Entry, hit: Vector3, car: Car, time: float):
+	var normal := Vector2(hit.x, hit.y)
+	var closing := (a.axis * absf(a.speed) - b.axis * absf(b.speed)).dot(normal)
+	var player := a.human or b.human
+	var shift := (hit.z + .015) * (1. if player else .5)
+	if not a.human:
+		give_room(b, -displace(a, -normal * shift), car)
+	if not b.human:
+		give_room(a, -displace(b, normal * shift), car)
+	if closing > .0:
+		var force := closing * .59
+		impulse(a, -normal, force, car)
+		impulse(b, normal, force, car)
+	if not player:
+		if time >= maxf(a.touching_until, b.touching_until):
+			rival_hits += 1
+		a.touching_until = time + .35
+		b.touching_until = time + .35
+		return
+	var other := b if a.human else a
+	if time >= other.player_touch_until:
+		count += 1
+		last_time = time
+		last_code = other.row.code
+		closing_speed = maxf(0., closing)
+		var to_other := normal if a.human else -normal
+		side = Vector2.from_angle(car.heading).cross(to_other)
+	other.player_touch_until = time + .45
+	if closing > 18. and not crash:
+		crash = true
+		car.halt(true)
+
+
+func solve(pairs: Array[Entry], car: Car, time: float):
+	# A three-wide squeeze can transfer an overlap to an adjacent car.
+	for iteration in 5:
+		var changed := false
+		for k in range(0, pairs.size(), 2):
+			var a := pairs[k]
+			var b := pairs[k + 1]
+			if not a.on_track or not b.on_track:
+				continue
+			var hit := overlap(a, b)
+			if hit.z > .0001:
+				resolve(a, b, hit, car, time)
+				changed = true
+		if not changed:
+			break

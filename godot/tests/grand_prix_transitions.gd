@@ -1,6 +1,9 @@
 extends SceneTree
 ## Real viewer frame loop, physical keyboard events, HTTP commands and socket
 ## recovery. Run only with the disposable loopback server in grand_prix.mjs.
+const Monza = preload("res://drive/monza.gd")
+const Racer = preload("res://drive/racing/entry.gd")
+const Contact = preload("res://drive/racing/contact.gd")
 var viewer
 var drive
 var gp
@@ -261,6 +264,63 @@ func test_recording():
 	print("Final sample, independent finish and full restart passed")
 
 
+func test_interaction():
+	# Reproduce a clipped pass against the same car at the same coordinates.
+	# The recording is a real paused sample. Only the local test driver moves.
+	await checkpoint(7.5)
+	var car = drive.car
+	var recorded: Transform3D = replay.models[81].transform
+	var point := Monza.flat(recorded.origin)
+	var axis := Monza.flat(recorded.basis.x).normalized()
+	var station: int = replay.projections[replay.models[81]].station
+	var rear := point - axis * 5.42
+	car.position = rear
+	car.heading = axis.angle()
+	car.station = drive.track.project(rear, station - 5.)
+	car.speed = 63.
+	drive.present()
+	gp.opponents.draw_field(car, drive.camera)
+	check(gp.opponents.fades[81] > 0., "Recorded overlap did not fade")
+	check(recorded == replay.models[81].transform and car.speed == 63., "Contact in recording")
+	check_pose()
+	drive.action("interactive")
+	var game = drive.interactive
+	check(not api.active and not drive.gp and not replay.models, "Recorded cars entered game")
+	check(not replay.starting_grid.count and game.paint.count == 20, "Mixed grids")
+	var sim = game.sim
+	var other: Racer = sim.rivals[1]
+	check(other.number == 81, "Missing Piastri")
+	car.position = rear
+	car.station = drive.track.project(rear, station - 5.)
+	car.heading = axis.angle()
+	car.speed = 63.
+	sim.player.read_player(car)
+	other.position = point
+	other.axis = axis
+	other.station = drive.track.project(point, station)
+	other.row.progress = other.station
+	other.tangent = drive.track.direction(station)
+	other.lane = other.tangent.cross(point - drive.track.point(other.station))
+	other.speed = 56.
+	var pair: Array[Racer] = [sim.player, other]
+	sim.contact.solve(pair, car, 7.5)
+	check(sim.contact.count == 1 and car.speed < 63., "No contact in Interactive")
+	check(
+		Contact.overlap(sim.player, other).z < .002 and other.position != point,
+		"Game failed to separate the cars"
+	)
+	var old = game.models[81]
+	drive.action("gp")
+	gp = drive.gp
+	await until(ready, "return to recorded grid", 30000)
+	check(not is_instance_valid(old) and not drive.interactive, "Simulated car leaked")
+	check(
+		gp.board.position == 4 and replay.starting_grid.count == 20, "Did not restore recorded grid"
+	)
+	check_pose()
+	print("Same close pass • #81 kept its recording, then took contact in Interactive")
+
+
 func test_leave():
 	var player = drive.model
 	drive.action("race")
@@ -302,6 +362,7 @@ func run():
 	await test_exhausted_window()
 	await test_recovery()
 	await test_recording()
+	await test_interaction()
 	await test_leave()
 	viewer.queue_free()
 	await create_timer(.25).timeout

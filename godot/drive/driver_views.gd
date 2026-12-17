@@ -78,6 +78,10 @@ func frame():
 			Vector2(marker.x, marker.y), Vector2.from_angle(marker.w), marker.z
 		)
 		drive.track.vehicle.animate_wheels(model, marker.z, 0., 0., drive.MEDIUM, false)
+	# A recovery or preview can move the car without advancing the clock.
+	# Discard the old road grade and heading before framing a stationary cut.
+	if drive.paused:
+		rig.cut()
 	rig.frame(camera, model.transform, time, aspect, rear)
 	if show_mirror():
 		if not mirror:
@@ -117,7 +121,7 @@ func open():
 		return
 	if (drive.practice and drive.practice.finished) or (drive.trial and drive.trial.finished):
 		return
-	if drive.gp and drive.gp.finished:
+	if drive.event_race and drive.event_race.finished:
 		return
 	if not drive.paused:
 		drive.pause()

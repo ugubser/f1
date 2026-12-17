@@ -1,0 +1,123 @@
+extends Node3D
+## Offline presentation of the simulated field. Its meshes, signal bridge,
+## painted grid and audio are disposed together on leaving Interactive.
+const Simulation = preload("res://drive/racing/race.gd")
+const Course = preload("res://drive/racing/course.gd")
+const Signals = preload("res://drive/start_lights.gd")
+const Grid = preload("res://replay/starting_grid.gd")
+const Monza = preload("res://drive/monza.gd")
+const LIGHTS := 5.4
+const TYRES := {"MEDIUM": Color("ffdc20"), "HARD": Color.WHITE, "SOFT": Color("f82739")}
+var sim: Simulation
+var signals: Signals
+var paint := Grid.new()
+var models := {}
+var compounds := {}
+var dots := {}
+var nearby := {}
+var countdown := LIGHTS
+var alert_left := false
+var alert_right := false
+var hit := AudioStreamPlayer.new()
+var board: Simulation.Table:
+	get:
+		return sim.board
+var finished: bool:
+	get:
+		return board.player.done
+
+
+func setup(drive):
+	name = "Interactive"
+	sim = Simulation.new(drive.car)
+	var track := sim.course.track
+	var mask := (
+		JSON.parse_string(FileAccess.get_file_as_string(Monza.DIRECTORY + "grid.json"))
+		as Dictionary
+	)
+	paint.apply(drive.parent_view.city, mask, track.road, track.vehicle, sim.course.boxes, false)
+	signals = Signals.new(track)
+	add_child(signals)
+	hit.stream = drive.sound.road.impact
+	add_child(hit)
+	for rival in sim.rivals:
+		var car := track.vehicle.make_car(rival.number, rival.spec.chassis, str(rival.number))
+		car.name = "Rival_%s" % rival.row.code
+		models[rival.number] = car
+		add_child(car)
+	present()
+
+
+func close():
+	paint.clear()
+	var vehicle := sim.course.track.vehicle
+	for model in models.values():
+		vehicle.axles.erase(model)
+		vehicle.projections.erase(model)
+	models.clear()
+	compounds.clear()
+	nearby.clear()
+	dots.clear()
+
+
+func restart(laps: int):
+	hit.stop()
+	countdown = LIGHTS
+	signals.display(0)
+	sim.restart(laps)
+	present()
+
+
+func waiting() -> bool:
+	return countdown > 0.
+
+
+func advance(delta: float, input: Vector3, digital: bool, muted: bool):
+	if waiting():
+		countdown = maxf(0., countdown - clampf(delta, 0., .125))
+		var lit := clampi(1 + floori((LIGHTS - countdown - .35) / .89), 0, 5)
+		signals.display(lit if waiting() else 0)
+		return
+	var before := sim.contact.count
+	sim.advance(delta, input, digital)
+	present()
+	if not muted and sim.contact.count > before and not sim.car.stopped:
+		hit.pitch_scale = 1.32
+		hit.volume_db = lerpf(-18., -7., clampf(sim.contact.closing_speed / 12., 0., 1.))
+		hit.play()
+
+
+func model_position(number: int) -> Vector3:
+	return models[number].position
+
+
+func present():
+	dots.clear()
+	nearby.clear()
+	alert_left = false
+	alert_right = false
+	var track := sim.course.track
+	for rival in sim.rivals:
+		var model: MeshInstance3D = models[rival.number]
+		model.visible = rival.on_track
+		if not model.visible:
+			continue
+		dots[rival.number] = rival.position
+		var delta := rival.position - sim.car.position
+		var distance := delta.length_squared()
+		if distance < 60. * 60.:
+			nearby[rival.number] = rival.speed
+			var side := sim.player.axis.cross(delta)
+			if absf(sim.player.axis.dot(delta)) < 5.9 and absf(side) < 6.:
+				alert_left = alert_left or side < -.4
+				alert_right = alert_right or side > .4
+		model.transform = rival.pose(track)
+		var changed: bool = compounds.get(rival.number, "") != rival.compound
+		var rubber: Color = TYRES[rival.compound]
+		if changed:
+			compounds[rival.number] = rival.compound
+			model.material_override.set_shader_parameter("compound", rubber)
+		# Each tyre has its own material. Refresh the sidewalls at service
+		# even when the player is too far away to see the wheels spin.
+		if changed or distance < 240. * 240.:
+			track.vehicle.animate_wheels(model, rival.travel, rival.yaw, rival.bend, rubber, false)

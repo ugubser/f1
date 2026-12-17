@@ -1,0 +1,120 @@
+extends RefCounted
+## One local game entrant. A row can be shared with the timing tower, but
+## neither a simulated car nor a result is ever inserted in replay.motion.
+enum Move { LINE, GRID, PASS, DEFEND, YIELD, PIT }
+const Standings = preload("res://drive/standings.gd")
+const Monza = preload("res://drive/monza.gd")
+const Car = preload("res://drive/car.gd")
+const RUN_OUT := 700.
+var row: Standings.Entry
+var spec: Dictionary
+var number: int
+var human: bool
+var lap_length: int
+var on_track: bool:
+	get:
+		# Keep the actual cars in a photo finish. Their times are locked
+		# at the stripe, but they drive on until clear of the pit exit.
+		return not row.done or (not human and row.progress < row.laps * lap_length + RUN_OUT)
+var compound: String
+var position := Vector2.ZERO
+var axis := Vector2.RIGHT
+var tangent := Vector2.RIGHT
+var station := 0.
+var lane := 0.
+var speed := 0.
+var side_speed := 0.
+var previous := 0.
+var travel := 0.
+var yaw := 0.
+var bend := 0.
+var target := 0.
+var requested := 0.
+var limit := 100.
+var pace := 1.
+var launch := 0.
+var move := Move.GRID
+var commit_until := 0.
+var defend_after := 0.
+var touching_until := 0.
+var player_touch_until := 0.
+var stop_index := 0
+var pit_start := INF
+var box := 0.
+var service_until := 0.
+var pit_y := 0.
+var offset := 0.
+var entry_lane := 0.
+var side_push := 0.
+var visits := 0
+var stopped := false
+var line_bias := 0.
+var released_at := 0.
+
+
+func _init(source: Dictionary, track: Monza, start: Transform3D, index: int):
+	spec = source
+	number = int(spec.number)
+	human = number == Standings.SEAT
+	lap_length = track.length
+	row = Standings.Entry.new(
+		number, "YOU" if human else spec.code, Color("ff394b") if human else Color(spec.color)
+	)
+	compound = spec.compound
+	position = Monza.flat(start.origin)
+	axis = Monza.flat(start.basis.x).normalized()
+	station = track.project(position, index)
+	tangent = track.direction(int(station))
+	lane = tangent.cross(position - track.point(station))
+	target = lane
+	row.progress = station
+	previous = station
+	# Preserve differences in clean-lap pace without scripting an order.
+	pace = 84500. / spec.median
+	launch = .14 + .013 * (number % 11) + .006 * spec.slot
+	commit_until = 3.3 + .07 * spec.slot
+	line_bias = ((number * 7) % 9 - 4) * .105
+
+
+func read_player(car: Car):
+	previous = row.progress
+	position = car.position
+	axis = Vector2.from_angle(car.heading)
+	tangent = car.track.direction(int(car.station))
+	station = car.station
+	lane = car.lateral
+	speed = car.speed if not car.wrong_way else -car.speed
+	side_speed = tangent.cross(axis) * car.speed
+	row.progress = (car.lap.number - 1) * car.track.length + station
+	# At a backward stripe crossing, the lap counter has not advanced.
+	if not car.lap.next and station > car.track.length * .5:
+		row.progress -= car.track.length
+
+
+func accelerate(dt: float, power: float):
+	var v2 := speed * speed
+	var drive := minf(12.5 + .0021 * v2, 842. / maxf(speed, 1.)) * power - .34 - .00090 * v2
+	var decel := 15.8 + .0028 * v2
+	var goal := minf(limit, requested)
+	var change := clampf(goal - speed, -decel * dt, maxf(.3, drive) * dt)
+	speed = maxf(0., speed + change)
+
+
+func steer(dt: float):
+	# A lane change is a continuous manoeuvre. Side velocity is bounded by
+	# travel speed, including immediately after a stop or during a squeeze.
+	var side_limit := minf(4.85, speed * .23)
+	var demand := clampf((target - lane) * 2.95, -side_limit, side_limit)
+	side_speed = move_toward(side_speed, demand, 12. * dt)
+	side_speed = clampf(side_speed, -side_limit, side_limit)
+	lane += side_speed * dt
+
+
+func pose(track: Monza) -> Transform3D:
+	if not row.pit:
+		return track.pose(position, axis, station)
+	var forward := Vector3(axis.x, 0., axis.y)
+	return Transform3D(
+		Basis(forward, Vector3.UP, forward.cross(Vector3.UP)),
+		Vector3(position.x, pit_y + .032, position.y)
+	)

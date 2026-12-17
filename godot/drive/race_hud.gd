@@ -59,7 +59,7 @@ static func reference_chip(ui, gp: GrandPrix, at: Vector2):
 	)
 
 
-static func signal_lights(ui, gp: GrandPrix):
+static func signal_lights(ui, gp):
 	var mid: float = ui.size.x * .5
 	if gp.waiting() and ui.view.car.running_time > 0.:
 		var badge := Rect2(mid - 114., 30., 228., 45.)
@@ -71,7 +71,7 @@ static func signal_lights(ui, gp: GrandPrix):
 		ui.box(Rect2(at, Vector2(330, 99)), ui.PANEL, 19)
 		for i in 5:
 			var p := at + Vector2(53 + i * 56, 36)
-			var lit := i < gp.signals.lit
+			var lit: bool = i < gp.signals.lit
 			ui.draw_circle(p, 22., Color("04060a"), true, -1., true)
 			ui.draw_circle(p, 17., Color("ff243e") if lit else Color("421b2a"), true, -1., true)
 			if lit:
@@ -103,10 +103,9 @@ static func difference(row: Standings.Entry, player: Standings.Entry, length: in
 	return "%+d m" % roundi(gap)
 
 
-static func tower(ui, gp: GrandPrix):
+static func classification(ui, b):
 	var at := Vector2(28, 26)
 	var car = ui.view.car
-	var b := gp.board
 	ui.box(Rect2(at, Vector2(244, 307)), ui.DARK, 14)
 	ui.label(at + Vector2(15, 39), place(b.position), 29, ui.PAPER, true)
 	ui.label(
@@ -120,9 +119,9 @@ static func tower(ui, gp: GrandPrix):
 	if not b.missing:
 		var start := clampi(b.position - 3, 0, b.order.size() - 5)
 		for i in 5:
-			var row := b.order[start + i]
+			var row: Standings.Entry = b.order[start + i]
 			var pos := at + Vector2(8, 63 + 30 * i)
-			var yours := row == b.player
+			var yours: bool = row == b.player
 			if yours:
 				ui.box(Rect2(pos, Vector2(228, 29)), Color("ac2039"), 5)
 			var ink: Color = ui.PAPER if yours else ui.MUTED
@@ -144,7 +143,10 @@ static func tower(ui, gp: GrandPrix):
 	if (
 		car.lap.valid
 		and b.distance == Standings.FULL
-		and (car.lap.number == Standings.FULL or car.running_time * 1000. >= b.chequered_ms)
+		and (
+			car.lap.number == Standings.FULL
+			or (b.chequered_ms > 0 and car.running_time * 1000. >= b.chequered_ms)
+		)
 	):
 		flag = "FINAL LAP"
 	ui.draw_string(
@@ -156,6 +158,22 @@ static func tower(ui, gp: GrandPrix):
 		14,
 		ui.GREEN if car.lap.valid else ui.AMBER
 	)
+	if car.lap.last_time > 0. and car.lap.elapsed < 8.:
+		var rect := Rect2(at + Vector2(0, 314), Vector2(244, 39))
+		ui.box(rect, ui.DARK, 9)
+		var previous: String = (
+			"LAST   " + ui.clock(car.lap.last_time)
+			if car.lap.last_valid
+			else "PREVIOUS LAP INVALID"
+		)
+		ui.caption(rect, previous, 15, ui.GREEN if car.lap.last_valid else ui.AMBER)
+
+
+static func tower(ui, gp: GrandPrix):
+	classification(ui, gp.board)
+	var at := Vector2(28, 26)
+	var car = ui.view.car
+	var b := gp.board
 	ui.label(at + Vector2(16, 276), "Recorded field   ·   No contact", 13, ui.MUTED, true)
 	var mode := "Estimated lines" if gp.opponents.hinted else "Recorded lines"
 	ui.label(at + Vector2(16, 295), "Est. order   ·   " + mode, 12, ui.MUTED)
@@ -166,15 +184,6 @@ static func tower(ui, gp: GrandPrix):
 		var rect := Rect2(ghost + Vector2(0, 39), Vector2(180, 31))
 		ui.box(rect, ui.DARK, 7)
 		ui.caption(rect, "LEC     " + difference(row, b.player, car.track.length), 14, REF)
-	if car.lap.last_time > 0. and car.lap.elapsed < 8.:
-		var rect := Rect2(at + Vector2(0, 314), Vector2(244, 39))
-		ui.box(rect, ui.DARK, 9)
-		var previous: String = (
-			"LAST   " + ui.clock(car.lap.last_time)
-			if car.lap.last_valid
-			else "PREVIOUS LAP INVALID"
-		)
-		ui.caption(rect, previous, 15, ui.GREEN if car.lap.last_valid else ui.AMBER)
 
 
 static func results(ui, gp: GrandPrix):
@@ -217,6 +226,24 @@ static func results(ui, gp: GrandPrix):
 		"Recorded  ·  Tab",
 		gp.show_recorded
 	)
+	results_table(ui, at, field)
+	var reason := "Local comparison   ·   No contact or player pit stops"
+	if not gp.show_recorded:
+		reason += "   ·   %d recoveries   ·   %d invalid laps" % [b.recoveries, b.invalid_laps]
+		if b.interrupted:
+			reason += "   ·   Interrupted recording"
+	else:
+		reason = "2024 Italian Grand Prix   ·   OpenF1 race timing"
+	ui.label(
+		at + Vector2(33, 562),
+		reason,
+		14,
+		ui.AMBER if b.interrupted and not gp.show_recorded else ui.MUTED
+	)
+	finish_buttons(ui, at)
+
+
+static func results_table(ui, at: Vector2, field: Array[Standings.Entry], pending := false):
 	for i in field.size():
 		var p := at + Vector2(32 + (i / 10) * 464, 159 + (i % 10) * 37)
 		var row := field[i]
@@ -232,7 +259,9 @@ static func results(ui, gp: GrandPrix):
 		ui.label(p + Vector2(145, 23), "#%d" % row.number, 14, ink)
 		ui.label(p + Vector2(232, 23), "%d L" % row.laps, 14, ink)
 		var value: String = ui.clock(row.score_ms * .001)
-		if row.retired:
+		if pending and not row.done:
+			value = "Running"
+		elif row.retired:
 			value = "DNF"
 		elif row.laps < field[0].laps:
 			var lost := field[0].laps - row.laps
@@ -242,19 +271,9 @@ static func results(ui, gp: GrandPrix):
 		ui.draw_string(
 			ui.bold, p + Vector2(283, 23), value, HORIZONTAL_ALIGNMENT_RIGHT, 147, 16, ui.PAPER
 		)
-	var reason := "Local comparison   ·   No contact or player pit stops"
-	if not gp.show_recorded:
-		reason += "   ·   %d recoveries   ·   %d invalid laps" % [b.recoveries, b.invalid_laps]
-		if b.interrupted:
-			reason += "   ·   Interrupted recording"
-	else:
-		reason = "2024 Italian Grand Prix   ·   OpenF1 race timing"
-	ui.label(
-		at + Vector2(33, 562),
-		reason,
-		14,
-		ui.AMBER if b.interrupted and not gp.show_recorded else ui.MUTED
-	)
+
+
+static func finish_buttons(ui, at: Vector2):
 	ui.chip(
 		"restart", Rect2(at + Vector2(32, 595), Vector2(298, 55)), "Back to the grid    Enter", true
 	)

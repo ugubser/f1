@@ -1,12 +1,12 @@
 # Drive at Monza
 
-**Godot 0.40.0 · 17 December 2026**
+**Godot 0.41.0 · 17 December 2026**
 
-Drive Ferrari #16 on dry Monza. Start with [Solo practice](#first-lap), chase a ghost in [Time trial](#time-trial) or take P4 on the [2024 Italian Grand Prix grid](#italian-grand-prix). All three use the same car, controls and driver aids. The player’s inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
+Drive Ferrari #16 on dry Monza. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.40.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.41.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -41,8 +41,8 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | C / H / M | Switch chase and onboard, hide instruments, mute driving sounds |
 | R / Shift+R | Recover or start a new run. In Time trial both restart from setup |
 | P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back |
-| Tab | Review the seven sections after a time trial or switch classifications after a Grand Prix |
-| L | Toggle the comparison ghost in Time trial or the Grand Prix |
+| Tab | Review the seven sections after a time trial or switch classifications after a Recorded GP |
+| L | Toggle the comparison ghost in Time trial or Recorded GP |
 | G / F11 | Cycle graphics quality or toggle full screen |
 | Esc | Cancel calibration, pause while driving, or return from setup to the Monza tour |
 | Race replay in setup | Open a new 2024 Monza replay through the configured API |
@@ -87,11 +87,26 @@ If the lap becomes invalid, **P** pauses the attempt and suggests the section wh
 
 Keep at least one tyre touching the track edge and pass each gate in order. Driving completely outside the edge, going the wrong way, touching a barrier or recovering invalidates the lap. A glancing hit costs speed. A heavy impact or a long excursion stops the car. In Solo practice use **R** to return before the corner or **Shift+R** to start over. In Time trial restart from the flying approach. An invalid lap cannot overwrite a best.
 
-Recorded cars and ghosts still pass through the player and fade when close. Only the barriers affect the car on contact. Responsive opponents are planned for G48.
+Recorded cars and ghosts fade when close and pass through the player. Car contact is active only in Interactive.
+
+## Interactive
+
+1. Choose **Interactive** in Drive setup. Start with **1 lap**, **Club** pace and your usual **Guided · Early · Smooth** aids. You take the fourth grid slot in Ferrari #16. The other 19 cars run locally. This mode needs no network or login.
+2. Centre the stick, leave the lever at idle and press **Enter**. Advance the lever when the five red lights go out. The grid stays still until then. A late launch costs race time.
+3. Watch the mirrors before moving across. Amber arrows show a car alongside. **I** changes the mirrors, **Q** looks behind and **C** changes camera. You can use **V** to pause the entire field and adjust your view. The tower identifies the mode and counts contacts.
+4. Twist to choose a clear line. Guided steering follows the road and Early braking helps with bends. You still need to brake for traffic. Hold **B6** to cut power and slow down behind a car. Release it to ease back towards the current lever setting.
+5. A light touch can slow or deflect either car. A red notice identifies the rival. A heavy collision stops the race and invalidates the lap. Press **R** to recover behind the corner, return to neutral and resume. Recovery holds the clock, checks for traffic and keeps all the time you have spent. **Shift+R** takes you back to the grid.
+6. Take the flag to see the simulated order. Your time locks at the stripe while the remaining cars finish. A lapped car finishes at its first crossing after the winner. **Enter** returns to the grid. Leaving the mode ends the run.
+
+**Rival pace** changes the opponents only. Club gives you room to learn. Sport carries more speed through the corners. GP targets the field’s 2024 pace. The cars react to gaps on both sides, attempt passes, defend and yield when being lapped. The game has no catch-up boost.
+
+**Distance** offers one lap, three laps or the full 53. The short races run without pit stops. The full race uses 29 scheduled rival visits. Look for **PIT** in the tower. Each visiting car follows the surveyed lane to its bay, stops, changes tyres and merges on the right. The 2024 grid, pace differences and pit plans come from [session 9590](art/monza/opponents.json). Race positions and results are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement, so he continues on his starting tyres here.
+
+**Current limits.** Contact uses oriented car footprints, speed changes and steering deflection. There is no body damage or debris. The player pit lane is closed. Player pit stops, tyre wear, mandatory compounds, penalties and race control are planned for G49. Full distance is a driving challenge with an advantage for the player who can stay out.
 
 ## Italian Grand Prix
 
-1. Plug in the flight stick and open [Drive Monza.command](Drive%20Monza.command) on the Mac. Keep the launcher beside the app. Check the device, steering, throttle and brake as described under [First lap](#first-lap). Select **Italian Grand Prix** at the top left. The game opens a private view on the [configured replay API](README.md#try-it-on-a-mac). It needs a network connection to that API and no F1 subscription.
+1. Plug in the flight stick and open [Drive Monza.command](Drive%20Monza.command) on the Mac. Keep the launcher beside the app. Check the device, steering, throttle and brake as described under [First lap](#first-lap). Select **Recorded GP** at the top left. The game opens a private view on the [configured replay API](README.md#try-it-on-a-mac). It needs a network connection to that API and no F1 subscription.
 2. Try **1 lap** first. **3 laps** gives you two more laps to compare pace. **Full · 53 laps** follows the entire event at 1× and takes about 75 minutes. All three start from P4. Return to idle, centre the grip, release the brake and choose **Start race** or press **Enter**.
 3. Watch the gantry. Accelerate when all five red columns go dark. The first lap starts with the lights. It ends at the timing stripe before the grid. **C** changes between chase and onboard. **L** toggles the blue ghost of the original #16 once the cars start moving. **M** mutes your engine, the wind and nearby cars.
 4. **Space** pauses both clocks. **R** returns you to a safe point and pauses the race. Resume in neutral. Recovery invalidates the lap and keeps elapsed time. **Shift+R** takes you back to the starting grid. Changing to **Solo practice**, **Race replay** or **Tour** leaves the current run.
@@ -112,7 +127,7 @@ Recorded cars and ghosts still pass through the player and fade when close. Only
 | G45 · Handling | **Implemented.** Shared tyre grip, downforce, kerbs, runoff, track limits, barriers, independent aids and timed corner practice. | Retry Rettifilo, change your braking point and compare exit speeds. Test the track limits at Ascari. |
 | G46 · Driver views | **Implemented.** Adjust the onboard lens and eye position, look back, use wide or split mirrors and tune the stabilised chase camera. | Find braking boards, see a car in the mirrors and judge the kerbs. Save repeatable camera positions for the visual review. |
 | G47 · Historical Grand Prix | **Implemented.** Take the #16 seat on the 2024 Monza grid. Race the remaining recorded field at its original pace, with an optional reference trace for the replaced driver. | Start with one player and 19 recorded opponents. Check the opening lap, a pit cycle, a pause and the finish. Compare with the original classification in a separate results view. |
-| G48 · Interactive racing | Give simulated opponents a pace and pit strategy informed by the same event. They choose lines, yield, defend and respond to contact. | Run the start sequence, repeat a close pass in both modes and check the finish order. Recorded cars retain their trajectories. Simulated opponents can change theirs. Show which mode is active throughout. |
+| G48 · Interactive racing | **Implemented.** Race 19 simulated opponents with event-based pace and pit plans. They choose lines, yield, defend and respond to contact. | Start a race, repeat a close pass in both modes and check the finish order. Verify the mode label, the pit exit and recovery after a crash. |
 | G49 · Pit strategy and rules | Add wear, temperature, compound selection, pit entry, a speed limiter, service, race distance and penalties. Follow with flags, safety cars and restarts. | Finish races with legal and illegal compound histories. Check pit-speed violations, a wet race and a suspended finish. Label shortened races and accelerated wear as game settings. |
 | G50 · Weather | Extend wet surfaces and spray to changing rain, fog, standing water, grip and a drying line. | Drive the same corner on slicks and intermediates as water accumulates and recedes. Check visibility from the cockpit and from behind another car. |
 | G51a · Visual benchmark | Match a supplied reference from the finished driving cameras. Compare Monza in daylight, Monaco in dense streets and Singapore at night. | Show matched stills and short moving clips at the same speed, lens, exposure and weather. Review readability under braking as well as likeness. |
@@ -163,12 +178,21 @@ godot --headless --path godot --script tests/drive_inputs.gd
 godot --headless --path godot --script tests/drive.gd
 godot --headless --path godot --script tests/drive_session.gd
 godot --headless --path godot --script tests/driver_views.gd -- --drive
+godot --headless --path godot --script tests/racing.gd
+godot --headless --path godot --script tests/racing.gd -- --traffic
+godot --headless --path godot --script tests/interactive.gd -- --drive --pit
+for pace in 0 1 2; do
+    godot --headless --path godot --script tests/racing.gd -- --matrix "$pace"
+    godot --headless --path godot --script tests/racing.gd -- --full "$pace"
+done
 godot --headless --path godot --script tests/drive_stick.gd -- --drive
 godot --headless --path godot --script tests/handling.gd -- --extended --stress
 godot --headless --path godot --script tests/corner_practice.gd -- --matrix --stress
 godot --headless --path godot --script tests/time_trial.gd -- --drive
 work=$(mktemp -d)
 F1_GP_CAPTURE="$work" godot --path godot --script tests/driver_views.gd -- --drive
+F1_GP_CAPTURE="$work" godot --path godot --script tests/interactive.gd -- --drive --pit
+godot --path godot --write-movie "$work/Interactive.avi" --fixed-fps 60 --script tests/interactive.gd -- --drive --film
 F1_GP_CAPTURE="$work" godot --path godot --script tests/time_trial.gd -- --drive
 F1_GP_CAPTURE="$work" godot --path godot --script tests/drive_stick.gd -- --drive
 godot --path godot --write-movie "$work/Corners.avi" --fixed-fps 60 --script tests/drive_stick.gd -- --drive --film-corners
@@ -195,6 +219,7 @@ Run the first command offline. The other commands require the historical data, e
 ```sh
 godot --headless --path godot --script tests/grand_prix_rules.gd
 node godot/tools/monza_race.mjs --check
+node godot/tools/monza_opponents.mjs --check
 node godot/tests/grand_prix.mjs --trial
 node godot/tests/grand_prix.mjs --trial --legacy
 node godot/tests/grand_prix.mjs --trial --mismatch
@@ -213,6 +238,24 @@ The fast `--field` check steps an isolated copy of the replay service through th
 The `--transitions` test drives the keyboard, pauses the lights, closes the socket and also stops reading an open socket until the buffer empties. It checks recovery after an unexpected seek and speed change, then verifies retirement, pit service, pit exit and the end of the recording.
 
 The race test drives with steering, throttle and brake commands at 1×. Allow about 76 minutes for each full event. `F1_GP_GUIDED=1` exercises a lapped finish using the default assistance and a held accelerator. `F1_GP_PUSH=1` exercises a leading finish with the same car physics. Both test drivers are excluded from the release. Use `F1_GP_CAPTURE="$(mktemp -d)"` on a machine with graphics to exercise the buttons and capture the grid, race and result screens. Set `F1_GP_PACK` to an exported PCK file to exercise the packaged game data.
+
+## How G48 works
+
+- [The grid builder](tools/monza_opponents.mjs) checks Monza 2024 against the session and car catalogue. It excludes the start, pit entries and out-laps from each median, then matches the pit windows to stationary position samples and stints. The resulting [grid file](art/monza/opponents.json) contains the 20 starting poses and compact estimates. The original #16 has one of the 30 visits. Replacing that seat leaves 29 for the other drivers.
+- [The race](drive/racing/race.gd) advances the same player physics used in practice. The [opponents](drive/racing/entry.gd) accelerate and brake on a [survey-based profile](drive/racing/course.gd). [Traffic decisions](drive/racing/traffic.gd) run 20 times per second. Checks on both sides account for faster cars approaching from behind. The simulation never writes into the recorded field.
+- [Contact](drive/racing/contact.gd) tests oriented 5.64 m × 2.07 m footprints at 120 Hz. A side impact deflects the car. Corrections cannot move the player along the timing axis. A closing speed above 18 m/s along the contact normal triggers recovery. These are game settings. The mode does not model chassis deformation or a real-world crash threshold.
+- [The race tests](tests/racing.gd) check the standings, steering decisions, short brake presses, cars pinned against either verge, pit entry, bay time and merging. Each `--matrix` tests 12 launch delays. Each `--full` follows the field for 53 laps and measures unresolved overlaps at every physics step. Pace indices 0, 1 and 2 select Club, Sport and GP respectively. Use `--traffic` to vary steering, throttle and braking through the opening 26 seconds. Append a batch number from 1 to 12 to repeat a particular group.
+- [The session test](tests/interactive.gd) operates the setup screen, starts the race, uses both cameras, finishes, restarts, makes contact and recovers. Add `--pit` for an inspection of Hülkenberg’s lap-five stop and all four tyre markings. The [recording transition test](tests/grand_prix_transitions.gd) repeats the same close approach to Piastri in both modes and checks that only the simulated car moves in response.
+
+## Verification results
+
+### Interactive and driver views in 0.41.0
+
+Godot 4.8 on Linux ran the game data extracted from the Apple silicon ZIP. The rendered tests passed 304 camera checks, 177 interactive session checks and 120 controller checks with injected Copilot events. Holding rear look while twisting and braking left B6 in control of the throttle cut. A test profile created with the previous 0.39.1 export retained its calibration, aids and 2,666-sample ghost after the upgrade and a corner practice run. Metal rendering and physical stick input in this build still need a Mac check.
+
+All 36 Guided starts with Early braking finished. With the lever held open through a full race, the test driver finished P4 on the lead lap at Club pace. It finished P20 after 49 laps at Sport pace and 46 laps at GP pace. Each run classified all 20 drivers and completed the 29 scheduled visits. The largest unresolved overlap measured less than 0.1 mm across these runs.
+
+The separate traffic test produced 466 contacts in 264 starts, including 21 heavy collisions. One rendered test with Light braking launched 1.5 seconds late. A collision at 12.342 seconds stopped the car. Recovery preserved elapsed time, moved the car behind Rettifilo and classified the invalid lap at 1:52.393. The same approach to Piastri in both modes left his recorded pose unchanged and displaced the simulated McLaren.
 
 ### Driver views in 0.40.0
 
