@@ -98,6 +98,22 @@ export class ViewService {
     if (body.selectedDriver !== undefined || body.notifications !== undefined) v.radio = null;
     v.revision++; return v;
   }
+  // A comparison may use only a completed lap on this view's timeline.
+  // Missing splits stay unavailable, including laps with partial timing.
+  lapTiming(id, driver, lap) {
+    const v = this.get(id), d = v.history;
+    if (v.source !== 'history' || d?.status !== 'ready') throw new ApiError(409, 'REPLAY_NOT_READY', 'Load a historical race first.');
+    const driverNumber = positiveId(driver, 'driver'), lapNumber = positiveId(lap, 'lap');
+    const row = d.driverLaps.get(driverNumber)?.find(l => l.lap_number === lapNumber);
+    const ms = seconds => Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : 0;
+    const start = Date.parse(row?.date_start), durationMs = ms(row?.lap_duration);
+    const sectorsMs = [1, 2, 3].map(n => ms(row?.['duration_sector_' + n]));
+    if (!Number.isFinite(start) || start < d.start || !durationMs || start + durationMs > this.currentTime(v)
+        || sectorsMs.includes(0) || sectorsMs.reduce((sum, t) => sum + t, 0) !== durationMs) {
+      throw new ApiError(404, 'LAP_UNAVAILABLE', 'No complete lap timing at this point in the replay.');
+    }
+    return {sessionKey: d.id, driverNumber, lap: lapNumber, start, durationMs, sectorsMs};
+  }
   playback(id, body) {
     objectBody(body, ['action','time','speed']); const v = this.get(id), d = v.history;
     if (v.source !== 'history' || d?.status !== 'ready') throw new ApiError(409, 'REPLAY_NOT_READY', 'Load a historical race before controlling playback.');

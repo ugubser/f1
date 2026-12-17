@@ -106,6 +106,25 @@ Geometry contains the original session lap trace (`points` are `[UTC ms,x,y,z]` 
 - Optional `gridBoxes` contains static road markings for historical races with at least ten recognizable grid positions. Each `{x, y, offset}` uses session coordinates from a recent sample at the start and an illustrative transverse offset in metres, positive to the driver's right. Markings are independent of the per-view movement option. The browser also fits rendered car height and pitch to the nearest road or pit surface. Neither adjustment changes source samples.
 - `pitLane`: `{"points":[[x,y,z],...],"driverNumber":27,"lap":5,"entryTime":<entry UTC ms>}` or null. It is one actual pit-stop trace from the same session: the contiguous run of that driver's samples that leaves the reference lap by more than 4 m around a pit record (searched from 20 s before entry to 20 s after exit, then followed to where it rejoins), plus the on-track sample on either side so the lane joins the track. A stop is skipped when the run has a sample gap over 1.5 s, a position jump (a frozen source position followed by more than max(25 m, 600 km/h × Δt)), lasts less than half its lane duration or never rejoins; the next pit record is tried. Stationary repeats in the pit box are dropped so the polyline has no zero-length segments; nothing is smoothed, invented or borrowed from another session. Live geometry has `pitLane: null`.
 
+## Completed lap timing
+
+When `GET /system` advertises `capabilities.lapTiming`, request `GET /views/{id}/lap-timing?driver=16&lap=29` with the usual bearer header. Supply exactly one positive integer for each parameter. A historical view of the 2024 Italian Grand Prix returns this result once its clock reaches the end of Leclerc’s lap 29.
+
+```json
+{
+  "sessionKey": 9590,
+  "driverNumber": 16,
+  "lap": 29,
+  "start": 1725198206515,
+  "durationMs": 83229,
+  "sectorsMs": [27336, 28301, 27592]
+}
+```
+
+`start` is UTC milliseconds. Each element of `sectorsMs` measures one sector. The three durations must add up to `durationMs`. The endpoint reads only this view’s current timeline and does not change playback, selection or stream epoch. It returns `404 LAP_UNAVAILABLE` if that lap has not finished in the view, the driver or lap is absent or the split times are incomplete or inconsistent. A live or still-loading view returns `409 REPLAY_NOT_READY`. Invalid query fields return 400.
+
+The Monza time trial uses a private view for the completed-lap comparison. It seeks back to the lap start to show the original movement via the authenticated WebSocket. Player input, local timing and saved bests remain in Godot.
+
 ## WebSocket stream and buffered presentation
 
 See [STREAMING.md](STREAMING.md) for the complete wire protocol. OpenAPI's `x-websocket` section references the machine-readable message schemas alongside the REST contract.

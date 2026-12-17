@@ -11,6 +11,7 @@ var capture_dir := OS.get_environment("F1_GP_CAPTURE")
 var images := {}
 var laps := maxi(1, int(OS.get_environment("F1_GP_LAPS")))
 var push := OS.get_environment("F1_GP_PUSH") == "1"
+var guided := OS.get_environment("F1_GP_GUIDED") == "1"
 var stops := 0
 var was_in_pit := false
 var retired := false
@@ -115,6 +116,13 @@ func run():
 	viewer.set_quality(3)
 	drive = viewer.drive
 	drive.controls.select(-1)
+	if not guided:
+		drive.action("steering_help/0")
+		drive.action("braking_help/0")
+	if push:
+		check(not guided, "Choose one driver")
+		drive.controls.pressure = 0
+		drive.action("power_return/2")
 	replay = viewer.race
 	api = replay.api
 	check(not api.active, "Entered the network from solo mode")
@@ -176,7 +184,9 @@ func run():
 					api.motion.buffering
 				)
 				worst = lead
-		drive.advance(minf(delta, .125), pilot.command(drive.car, push), false)
+		var input: Vector3 = Vector3(0, 1, 0) if guided else pilot.command(drive.car, push)
+		drive.controls.lever_demand = input.y
+		drive.advance(minf(delta, .125), input, false)
 		if drive.car.running_time > 4. and not ghost:
 			check(gp.signals.lit == 0, "Red lights remained on after the start")
 			ghost = true
@@ -220,7 +230,8 @@ func run():
 		check(gp.board.player.laps == laps and gp.board.position == 1, "Wrong lead finish")
 		check(not gp.board.field[81].done, "Missed the flag while the field was still running")
 	elif laps == 53:
-		check(gp.board.player.laps == 46 and gp.board.position == 19, "Wrong lapped finish")
+		var expected := 45 if guided else 46
+		check(gp.board.player.laps == expected and gp.board.position == 19, "Wrong lapped finish")
 	else:
 		check(gp.board.player.laps == laps, "Incorrect challenge distance")
 	check(

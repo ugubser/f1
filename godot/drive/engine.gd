@@ -6,6 +6,7 @@ extends Node
 const RATE := 24000
 var motor := AudioStreamPlayer.new()
 var air := AudioStreamPlayer.new()
+var road := preload("res://drive/road_sound.gd").new()
 var muted := false
 var rivals := {}
 
@@ -13,6 +14,7 @@ var rivals := {}
 func _ready():
 	add_child(motor)
 	add_child(air)
+	add_child(road)
 	var samples := PackedByteArray()
 	var wind := PackedByteArray()
 	samples.resize(RATE * 2)
@@ -34,23 +36,14 @@ func _ready():
 		var rush := (high - low) * fade
 		samples.encode_s16(i * 2, roundi(14600. * (pulse * (exhaust + intake) + .18 * rush)))
 		wind.encode_s16(i * 2, roundi(19000. * rush))
-	motor.stream = stream(samples)
-	air.stream = stream(wind)
-
-
-func stream(data: PackedByteArray) -> AudioStreamWAV:
-	var sound := AudioStreamWAV.new()
-	sound.format = AudioStreamWAV.FORMAT_16_BITS
-	sound.mix_rate = RATE
-	sound.data = data
-	sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	sound.loop_end = RATE
-	return sound
+	motor.stream = road.sample(samples)
+	air.stream = road.sample(wind)
 
 
 func silence():
 	motor.stop()
 	air.stop()
+	road.stop()
 	for voice in rivals.values():
 		voice.stop()
 
@@ -91,6 +84,7 @@ func mix_field(field, delta: float):
 func mix_state(car, delta: float):
 	if muted:
 		return
+	road.mix_contact(car, delta)
 	var target: float = car.rpm / 7200.
 	var level: float = -19. + 8. * car.throttle - (4. if car.shift_time > 0. else 0.)
 	var speed := clampf(car.speed / 90., 0., 1.)

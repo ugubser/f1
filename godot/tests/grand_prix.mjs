@@ -64,13 +64,40 @@ if (process.argv.includes('--field')) {
   const apiToken = randomBytes(32).toString('base64url');
   const {live, tokens} = fakeLive();
   const server = createReplayServer({apiToken, uiConfig: {apiToken}, live, tokens});
+  const trial = process.argv.includes('--trial');
+  const legacy = trial && process.argv.includes('--legacy');
+  const reject = trial && process.argv.includes('--mismatch');
+  let timingRequests = 0;
+  if (trial) {
+    const [route] = server.listeners('request');
+    server.removeListener('request', route);
+    server.on('request', (req, res) => {
+      if (req.url.includes('/lap-timing?')) timingRequests++;
+      if (legacy && req.url === '/api/v1/system') {
+        assert.equal(req.headers.authorization, 'Bearer ' + apiToken);
+        res.writeHead(200, {'Content-Type': 'application/json'});
+        return res.end(JSON.stringify({apiVersion: '1', capabilities: {stream: 'websocket'}}));
+      }
+      route(req, res);
+    });
+    if (reject) {
+      // When a server advertises split times, discrepancies must block the run.
+      const views = server.services.views;
+      const timing = views.lapTiming.bind(views);
+      views.lapTiming = (...args) => ({...timing(...args), durationMs: 83228});
+    }
+  }
   try {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const env = {...process.env, F1_API_URL: 'http://127.0.0.1:' + server.address().port};
     delete env.F1_API_TOKEN;
-    const suite = process.argv.includes('--transitions') ? 'grand_prix_transitions.gd' : 'grand_prix.gd';
+    const suite = trial ? 'time_trial.gd' : process.argv.includes('--transitions') ? 'grand_prix_transitions.gd' : 'grand_prix.gd';
+    if (trial) env.F1_TRIAL_REFERENCE = reject ? 'mismatch' : legacy ? 'legacy' : 'recording';
     await run(suite, env);
+    // One timing check per new recording. A reconnect or rewind reuses the
+    // same private view, a fresh challenge after the finish opens another.
+    if (trial) assert.equal(timingRequests, legacy ? 0 : reject ? 1 : 2, 'Unexpected timing request count');
     assert.equal(server.services.views.views.size, 0, 'A historical view was left open');
   } finally {
     server.shutdown();

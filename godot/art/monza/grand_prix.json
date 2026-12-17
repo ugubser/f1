@@ -162,5 +162,17 @@
       "score": 4483391,
       "place": 2
     }
+  },
+  "reference": {
+    "sessionKey": 9590,
+    "driverNumber": 16,
+    "lap": 29,
+    "start": 1725198206515,
+    "durationMs": 83229,
+    "sectorsMs": [
+      27336,
+      28301,
+      27592
+    ]
   }
 }

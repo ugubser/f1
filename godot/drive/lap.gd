@@ -13,6 +13,8 @@ var completed := 0
 var last_time := 0.0
 var last_valid := false
 var standing := false
+var splits := PackedInt32Array()
+var last_splits := PackedInt32Array()
 
 
 func start_grid():
@@ -48,14 +50,19 @@ func advance(previous: float, current: float, length: int, dt: float, forward: b
 		if number:
 			last_valid = valid and next == GATES.size()
 			last_time = elapsed - remainder
+			last_splits = splits.duplicate()
+			last_splits.append(roundi(last_time * 1000.))
 			if last_valid:
 				completed += 1
 		number += 1
+		splits.clear()
 		elapsed = remainder
 		valid = true
 		sector = 1
 		next = 0
 	elif number and next < GATES.size() and previous < GATES[next] and current >= GATES[next]:
 		if GATES[next] in SECTORS:
+			var crossing: float = elapsed - dt * (current - GATES[next]) / step
+			splits.append(roundi(crossing * 1000.))
 			sector += 1
 		next += 1

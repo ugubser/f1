@@ -1,6 +1,6 @@
 extends SceneTree
-## A test-only driver uses the same three inputs as a human. Only the test
-## driver can read future turns. No pose, speed or lap is injected on the run.
+## A test-only driver uses the same three inputs as a human with the
+## steering and brake aids off. No pose, speed or lap is injected on the run.
 const Venues = preload("res://venues.gd")
 const Road = preload("res://replay/road.gd")
 const Monza = preload("res://drive/monza.gd")
@@ -49,6 +49,8 @@ func film():
 	var d = viewer.drive
 	track = d.track
 	d.controls.select(-1)
+	d.action("steering_help/0")
+	d.action("braking_help/0")
 	d.panel.draw.connect(
 		func():
 			var rect := Rect2(d.panel.size.x / 2. - 104., d.panel.size.y - 64., 208., 36.)
@@ -61,7 +63,9 @@ func film():
 	check(not d.paused, "Cannot start the filmed lap")
 	var car: Car = d.car
 	for frame in 6000:
-		car.advance(1. / 30., command(car))
+		var input := command(car)
+		d.controls.lever_demand = input.y
+		car.advance(1. / 30., input)
 		var s := car.station
 		d.onboard = (s > 350 and s < 1150) or (s > 2210 and s < 3120) or (s > 4550 and s < 5390)
 		d.present()
@@ -73,6 +77,14 @@ func film():
 			break
 	check(car.lap.completed == 1 and car.lap.last_valid, "Failed filmed lap")
 	print("Filmed Monza test lap in %.3f s" % car.lap.last_time)
+	# A fixed-fps headless run can finish before the next audio buffer.
+	var motor: WeakRef = weakref(d.sound.motor.get_stream_playback())
+	var wind: WeakRef = weakref(d.sound.air.get_stream_playback())
+	d.sound.silence()
+	var deadline := Time.get_ticks_msec() + 500
+	while (motor.get_ref() or wind.get_ref()) and Time.get_ticks_msec() < deadline:
+		await process_frame
+	check(not motor.get_ref() and not wind.get_ref(), "Audio still active after stopping")
 	viewer.queue_free()
 	quit(int(failures > 0))
 

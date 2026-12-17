@@ -124,6 +124,9 @@ func test_settings():
 	input.pressure = 3
 	input.dead = 2
 	input.response = 0
+	input.steering_help = 1
+	input.braking_help = 0
+	input.power_return = 2
 	input.save()
 	input.mode = Bindings.LEVER
 	input.binding = wizard.result
@@ -134,6 +137,10 @@ func test_settings():
 	restored.mode = Bindings.LEVER
 	restored.load_binding()
 	check(restored.binding and restored.binding.throttle == 7, "Saved lever profile")
+	check(restored.steering_help == 1 and restored.braking_help == 0, "Saved aids")
+	check(restored.saved_index("power_return", 3) == 2, "Saved power return")
+	restored.config.set_value("driver", "braking_help", -1)
+	check(restored.help_setting("braking_help") == 2, "Unsafe saved aid")
 	check(
 		restored.saved_index("pressure", 4) == 3 and restored.saved_index("dead", 5) == 2,
 		"Saved tuning"
@@ -146,9 +153,14 @@ func test_settings():
 	restored.axes[1] = 0.
 	check(restored.neutral(), "Idle should allow resume")
 	restored.value = Vector3(0, 1, 0)
+	restored.lever_demand = 1.
 	check(not restored.connection_changed(2, false), "Paused on unrelated unplug")
 	check(
-		restored.connection_changed(9, false) and restored.value == Vector3.ZERO,
+		(
+			restored.connection_changed(9, false)
+			and restored.value == Vector3.ZERO
+			and restored.lever_demand == 0.
+		),
 		"Unplug clears inputs"
 	)
 	check(
@@ -203,12 +215,18 @@ func test_copilot():
 				check(c.value == Vector3(twist, 1, 0), "Power with twist")
 				c.apply_buttons(true, false)
 				check(c.value == Vector3(twist, 0, 1), "Power under brake")
+				check(c.lever_demand == 1., "Brake lost lever demand")
+				c.apply_buttons(false, false)
+				check(c.value == Vector3(twist, 1, 0), "Brake release lost throttle")
 		c.axes[2] = .0039
 		c.axes[3] = -.035102
 		c.apply_buttons(false, false)
 		check(c.value.y > .40 and c.value.y < .45 and not c.neutral(), "Lever midpoint")
 		c.apply_buttons(false, true)
-		check(c.value == Vector3.ZERO and not c.neutral(), "Reverse switch during travel")
+		check(
+			c.value == Vector3.ZERO and not c.neutral() and c.lever_demand == 0.,
+			"Reverse switch during travel"
+		)
 		c.axes[3] = 1.
 		c.apply_buttons(false, false)
 		check(c.value == Vector3.ZERO and not c.neutral(), "Bottom without reverse switch")
@@ -238,6 +256,43 @@ func test_copilot():
 	c.config.set_value(c.identity, c.mode, wizard.result.save())
 	c.load_binding()
 	check(c.binding.brake == 4 and c.binding.uses_copilot_stops(), "Saved lever binding lost")
+	c.sideways = true
+	c.load_binding()
+	check(c.binding.steering == 0 and c.binding.throttle == 3, "Side preset")
+	c.axes[0] = -.98
+	c.axes[2] = 1.
+	c.axes[3] = -1.
+	c.apply_buttons(false, false)
+	check(c.value.x < -.95 and c.value.y == 1., "Twist leaked into horizontal steering")
+	c.axes[0] = 0.
+	c.axes[2] = 0.
+	c.axes[3] = .67
+	c.calibrate()
+	wizard = c.wizard
+	neutral = c.axes.duplicate()
+	hold(neutral, 55)
+	check(wizard.prompt().contains("stick left"), "Wrong calibration prompt")
+	move(4, -.98)
+	move(4, .91)
+	move(3, -1.67)
+	hold(neutral, 5, [7])
+	hold(neutral)
+	check(wizard.step == Calibration.Step.DONE and wizard.result.steering == 4, "Remap side axis")
+	c.binding = wizard.result
+	c.wizard = null
+	c.save()
+	c.sideways = false
+	c.load_binding()
+	check(
+		c.binding.steering == 2 and c.binding.brake == 4, "Side remap overwrote twist calibration"
+	)
+	c.sideways = true
+	c.load_binding()
+	check(c.binding.steering == 4 and c.binding.brake == 7, "Did not restore side calibration")
+	c.mode = Bindings.STICK
+	c.load_binding()
+	check(c.binding.steering == 0 and c.binding.throttle == 1, "Side / forward combination")
+	c.sideways = false
 	c.mode = Bindings.STICK
 	c.load_binding()
 	check(c.binding.throttle == 1 and c.binding.brake == 6, "Missing push-forward preset")

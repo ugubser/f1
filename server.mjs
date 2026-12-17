@@ -65,7 +65,7 @@ export function createReplayServer({apiToken, uiConfig = null, allowedOrigins = 
         const route = url.pathname.slice('/api/v1'.length);
         if (!url.pathname.startsWith('/api/v1/')) throw new ApiError(404,'NOT_FOUND','Use the documented /api/v1 API.');
         const method = req.method;
-        if (route === '/system' && method === 'GET') return json(req,res,{apiVersion:'1',instanceId,serverTime:Date.now(),sources:['history','live'],independentViews:true,autoConnect:false,capabilities:{stream:'websocket',f1PasswordLogin:true,liveTurns:false}});
+        if (route === '/system' && method === 'GET') return json(req,res,{apiVersion:'1',instanceId,serverTime:Date.now(),sources:['history','live'],independentViews:true,autoConnect:false,capabilities:{stream:'websocket',f1PasswordLogin:true,liveTurns:false,lapTiming:true}});
         if (route === '/openapi.json' && method === 'GET') return json(req,res,openapi);
         if (route === '/races' && method === 'GET') {
           if ([...url.searchParams.keys()].some(k=>!['year','month','circuit'].includes(k))) throw invalid('Unknown race filter.');
@@ -84,13 +84,18 @@ export function createReplayServer({apiToken, uiConfig = null, allowedOrigins = 
           const s=await live.snapshot(); return json(req,res,{connection:s.connection,auth:s.auth},route.endsWith('/connect')?202:200);
         }
         if (route === '/views' && method === 'POST') { const v=views.create(await bodyJSON(req)); res.setHeader('Location','/api/v1/views/'+v.id); return json(req,res,await views.snapshot(v.id),201); }
-        const match = /^\/views\/([a-f\d-]{36})(?:\/(playback|events|radio|stream-ticket))?$/.exec(route);
+        const match = /^\/views\/([a-f\d-]{36})(?:\/(playback|events|radio|stream-ticket|lap-timing))?$/.exec(route);
         if (match) {
           const [,id,action] = match;
           if (!action && method === 'GET') return json(req,res,await views.snapshot(id));
           if (!action && method === 'PATCH') { views.patch(id,await bodyJSON(req)); return json(req,res,await views.snapshot(id)); }
           if (!action && method === 'DELETE') { views.get(id); views.remove(id); res.writeHead(204); return res.end(); }
           if (action === 'playback' && method === 'POST') { views.playback(id,await bodyJSON(req)); return json(req,res,await views.snapshot(id)); }
+          if (action === 'lap-timing' && method === 'GET') {
+            const query = url.searchParams;
+            if (query.size !== 2 || !query.has('driver') || !query.has('lap')) throw invalid('Supply one driver and one lap.');
+            return json(req,res,views.lapTiming(id,query.get('driver'),query.get('lap')));
+          }
           if (action === 'radio' && method === 'POST') { await views.radio(id,await bodyJSON(req)); return json(req,res,await views.snapshot(id)); }
           if (action === 'events' && method === 'GET') {
             if ([...url.searchParams.keys()].some(k=>!['offset','limit'].includes(k))) throw invalid('Unknown event filter. Set view notification filters first.');

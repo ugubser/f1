@@ -94,8 +94,10 @@ func save() -> Dictionary:
 	}
 
 
-func use_copilot_preset():
-	steering = 2
+func use_copilot_preset(sideways := false):
+	# SDL's usual X axis is a starting point. The setup screen shows the
+	# actual signal and allows a separate calibration for each gesture.
+	steering = 0 if sideways else 2
 	throttle = COPILOT_AXIS if copilot_lever else 1
 	brake = 6
 	centre = 0.
@@ -106,9 +108,9 @@ func use_copilot_preset():
 
 
 func read(axes: PackedFloat32Array, braking: bool, dead_zone: float, response: float) -> Vector3:
-	var twist := axes[steering] - centre
-	var end := right if twist * (right - centre) >= 0. else left
-	var amount := absf(twist / (end - centre))
+	var travel := axes[steering] - centre
+	var end := right if travel * (right - centre) >= 0. else left
+	var amount := absf(travel / (end - centre))
 	var angle := pow(clampf((amount - dead_zone) / (1. - dead_zone), 0., 1.), response)
 	var gas := (
 		inverse_lerp(COPILOT_IDLE_LOW, COPILOT_FULL, axes[throttle])

@@ -3,6 +3,7 @@ extends RefCounted
 ## It never sets the driver's heading, speed or lateral position.
 const Road = preload("res://replay/road.gd")
 const Vehicle = preload("res://replay/vehicle.gd")
+const Surface = preload("res://drive/surface.gd")
 const DIRECTORY := "res://art/monza/"
 const APPROACH := 5625
 # Recovery points on clear stretches before each corner complex.
@@ -26,8 +27,7 @@ var road: Road
 var vehicle: Vehicle
 var points := PackedVector2Array()
 var widths := PackedFloat32Array()
-var bounds := PackedVector2Array()
-var stride: int
+var surface: Surface
 var length: int
 
 
@@ -38,10 +38,6 @@ func _init(survey: Road):
 	var limits: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(DIRECTORY + "drive.json")
 	)
-	stride = int(limits.step)
-	assert(limits.stations == length and limits.bounds.size() == ceili(float(length) / stride))
-	for pair in limits.bounds:
-		bounds.append(Vector2(pair[0], pair[1]) * .1)
 	# In this unbanked bake the first two triangles per station span the
 	# primary road. The pit and merge triangles follow the complete lap.
 	for i in length:
@@ -53,6 +49,7 @@ func _init(survey: Road):
 		assert(center.distance_to((left + right) * .5) < .01)
 		points.append(center)
 		widths.append(left.distance_to(right) * .5)
+	surface = Surface.new(widths, limits)
 	vehicle = Vehicle.new(road, "", faces)
 
 
@@ -88,12 +85,44 @@ func project(pos: Vector2, previous: float) -> float:
 
 
 func limit(i: int, offset: float, axis: Vector2) -> float:
-	var wall := bounds[i / stride]
+	var wall := surface.nearest[i]
 	var forward := direction(i)
 	var extent := absf(forward.dot(axis)) * 1.04 + absf(forward.cross(axis)) * 3.05
-	# Stop short of scenery on an excursion. The full contact solver and
-	# the pit route belong to later stages.
-	return minf(widths[i] + 3.5, (wall.y if offset > 0. else wall.x) - extent - .24)
+	return (wall.y if offset > 0. else wall.x) - extent - .24
+
+
+## Test the leading and trailing outside corners against the local wall.
+## XY is the outward normal, Z is the depth that needs resolving.
+func contact(pos: Vector2, axis: Vector2, station: float, offset: float) -> Vector3:
+	if absf(offset) < limit(int(station), offset, axis):
+		return Vector3.ZERO
+	var side := signf(offset)
+	var edge := Vector2(-axis.y, axis.x)
+	if axis.dot(direction(int(station))) < 0.:
+		edge = -edge
+	var hit := Vector3.ZERO
+	for span in [-2.86, 2.96]:
+		var tip: Vector2 = pos + axis * span + edge * side * 1.02
+		var s := project(tip, station)
+		var i := int(s)
+		var a := surface.barrier(i, side > 0.)
+		var b := surface.barrier((i + 1) % length, side > 0.)
+		if not is_finite(a + b):
+			continue
+		var fwd := direction(i)
+		var delta := side * fwd.cross(tip - point(s)) + .05 - lerpf(a, b, s - i)
+		if delta > hit.z:
+			var normal := (Vector2(-fwd.y, fwd.x) * side - fwd * (b - a)).normalized()
+			hit = Vector3(normal.x, normal.y, delta)
+	return hit
+
+
+func out_of_bounds(i: int, offset: float) -> bool:
+	# The pit route and deep escape roads have no continuous course
+	# projection. Recover before reaching their isolated scenery.
+	if offset > 0. and ((i >= 5480 and i < 5632) or (i >= 379 and i < 661)):
+		return offset > widths[i] + 3.
+	return absf(offset) > widths[i] + 10.
 
 
 func recovery(station: float) -> int:
@@ -121,10 +150,10 @@ func pose(pos: Vector2, axis: Vector2, station: float) -> Transform3D:
 	var right := Vector2(-axis.y, axis.x)
 	var slopes := flat(tangent) * tangent.y / maxf(.5, flat(tangent).length_squared())
 	var y := at.y + slopes.dot(pos - flat(at))
-	var fl := wheel_height(pos, axis * 1.74 - right * .832, y, slopes)
-	var fr := wheel_height(pos, axis * 1.74 + right * .832, y, slopes)
-	var rl := wheel_height(pos, axis * -1.83 - right * .791, y, slopes)
-	var rr := wheel_height(pos, axis * -1.83 + right * .791, y, slopes)
+	var fl := wheel_height(pos, axis * 1.74 - right * .832, y, slopes, station)
+	var fr := wheel_height(pos, axis * 1.74 + right * .832, y, slopes, station)
+	var rl := wheel_height(pos, axis * -1.83 - right * .791, y, slopes, station)
+	var rr := wheel_height(pos, axis * -1.83 + right * .791, y, slopes, station)
 	var grade := ((fl + fr) - (rl + rr)) * .5 / 3.57
 	var roll := ((fr - fl) / 1.664 + (rr - rl) / 1.582) * .5
 	var x := Vector3(axis.x, grade, axis.y).normalized()
@@ -134,8 +163,13 @@ func pose(pos: Vector2, axis: Vector2, station: float) -> Transform3D:
 	return Transform3D(Basis(x, up, x.cross(up)), Vector3(pos.x, floor_y + .032, pos.y))
 
 
-func wheel_height(pos: Vector2, offset: Vector2, height: float, slopes: Vector2) -> float:
+func wheel_height(
+	pos: Vector2, offset: Vector2, height: float, slopes: Vector2, station: float
+) -> float:
 	var p := pos + offset
 	var y := height + offset.dot(slopes)
 	var gap := vehicle.surface_distance(Vector3(p.x, y + .5, p.y), Vector3.DOWN)
-	return y + .5 - gap if absf(gap - .5) < .25 else y
+	if absf(gap - .5) < .25:
+		y += .5 - gap
+	var s := project(p, station)
+	return y + surface.rise(int(s), direction(int(s)).cross(p - point(s)))

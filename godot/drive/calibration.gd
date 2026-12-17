@@ -11,10 +11,12 @@ var quiet := 0.
 var held := -1
 var message := ""
 var lever: bool
+var sideways: bool
 
 
-func _init(axes: PackedFloat32Array, use_lever: bool, copilot := false):
+func _init(axes: PackedFloat32Array, use_lever: bool, copilot := false, use_sideways := false):
 	lever = use_lever
+	sideways = use_sideways
 	result = Bindings.new(lever and copilot)
 	neutral = axes.duplicate()
 	peak.resize(axes.size())
@@ -29,9 +31,17 @@ func prompt() -> String:
 				else "Release the stick and all buttons."
 			)
 		Step.LEFT:
-			return "Twist fully left, then let go."
+			return (
+				"Move the stick left, then let go."
+				if sideways
+				else "Twist fully left, then let go."
+			)
 		Step.RIGHT:
-			return "Twist fully right, then let go."
+			return (
+				"Move the stick right, then let go."
+				if sideways
+				else "Twist fully right, then let go."
+			)
 		Step.THROTTLE:
 			return (
 				"Move the lever to full, then back to idle."
@@ -149,7 +159,7 @@ func _settle(axis: int, runner_up: float, best: float, dt: float):
 			step = Step.THROTTLE
 		Step.THROTTLE:
 			if axis == result.steering:
-				_reset("Move the throttle without twisting.")
+				_reset("Move the throttle without steering.")
 				return
 			if (
 				result.copilot_lever

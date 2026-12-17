@@ -62,6 +62,40 @@ func click(panel: Control, key: String):
 	Input.flush_buffered_events()
 
 
+func check_contact_audio(d):
+	var car = d.car
+	var road = d.sound.road
+	# Keep the player on the road and use the real contact model on a
+	# separate car to check the change from kerb to gravel at Lesmo.
+	var probe = preload("res://drive/car.gd").new(d.track)
+	probe.spawn(2510)
+	var axis: Vector2 = d.track.direction(2510)
+	probe.speed = 31.
+	for offset in [d.track.widths[2510], -d.track.widths[2510] - 4.8]:
+		var spot: Vector2 = probe.position + Vector2(-axis.y, axis.x) * offset
+		probe.tyres.sample(d.track, probe.station, spot, axis, offset)
+		d.sound.mix_state(probe, .05)
+		check(
+			road.playing and road.stream == (road.kerb if offset > 0. else road.stones),
+			"Surface audio"
+		)
+	probe.spawn(2510)
+	probe.speed = 50.
+	probe.tyres.forces(50., .02, 0., 1., .05)
+	d.sound.mix_state(probe, .05)
+	check(road.playing and road.stream == road.scrub, "Understeer feedback")
+	d.sound.silence()
+	check(not road.playing and not d.sound.motor.playing, "Road sound after pause")
+	road.hit_wall()
+	check(
+		road.playing and road.stream == road.impact and road.stream.loop_mode == 0, "Impact sound"
+	)
+	d.action("mute")
+	d.sound.mix_state(probe, .05)
+	check(not road.playing and not d.sound.air.playing and car.speed == 0., "Muting contact")
+	d.action("mute")
+
+
 func run():
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
@@ -100,6 +134,16 @@ func run():
 	check(d.controls.keyboard and d.controls.ready(), "A hotplug took over Keyboard")
 	d.panel.queue_redraw()
 	await capture("setup")
+	check_contact_audio(d)
+	check(d.controls.steering_help == 2 and d.controls.braking_help == 2, "Default driver aids")
+	# Deliberately overshoot Rettifilo later to exercise manual recovery.
+	if captures:
+		click(d.panel, "steering_help/0")
+		click(d.panel, "braking_help/0")
+	else:
+		d.action("steering_help/0")
+		d.action("braking_help/0")
+	check(not d.controls.steering_help and not d.controls.braking_help, "Manual settings")
 	var player: MeshInstance3D = d.model
 	var initial := player.transform
 	var wheel: MeshInstance3D = player.get_node("FrontL/FrontL")

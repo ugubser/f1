@@ -68,6 +68,60 @@ test('the complete historical workflow works through API calls without the web U
   assert.equal((await request('/views/'+v.id,{method:'DELETE'})).status,204);assert.equal((await request('/views/'+v.id)).status,404);
  });
 });
+test('lap timing requires authentication and a complete historical lap on that view',async()=>{
+ await withServer(async({server,base,request})=>{
+  const v=server.services.views.create({source:'history',raceId:9590});
+  const other=server.services.views.create({source:'history',raceId:9590});
+  await ready(server.services.views,v.id);
+  const path='/views/'+v.id+'/lap-timing', query='?driver=1&lap=2';
+  assert.equal((await fetch(base+'/api/v1'+path+query)).status,401);
+  for (const invalid of ['', '?driver=1','?lap=2&lap=3','?driver=0&lap=1','?driver=1&lap=1.5',query+'&lap=2',query+'&foo=1']) {
+   assert.equal((await request(path+invalid)).status,400);
+  }
+  const seek=time=>server.services.views.playback(v.id,{action:'seek',time});
+  seek(start+159999);
+  assert.equal((await request(path+query)).status,404);
+  seek(start+160000);
+  const clock=()=>[v.time,v.playing,v.anchor,v.revision,v.motionRevision];
+  const before=clock();
+  assert.deepEqual(await(await request(path+query)).json(),{
+    sessionKey:9590,driverNumber:1,lap:2,start:start+80000,durationMs:80000,sectorsMs:[20000,30000,30000]
+  });
+  assert.deepEqual(clock(),before);
+  assert.equal((await request('/views/'+other.id+'/lap-timing'+query)).status,404);
+  assert.equal((await request(path+'?driver=1&lap=1')).status,404);
+  assert.equal((await request(path+'?driver=91&lap=2')).status,404);
+  assert.equal((await request(path+query,{method:'POST',body:{}})).status,405);
+  seek(start);
+  assert.equal((await request(path+query)).status,404);
+  server.services.views.patch(v.id,{source:'live'});
+  assert.equal((await request(path+query)).status,409);
+ });
+});
+test('lap timing rejects incomplete and inconsistent splits without affecting a valid lap',async()=>{
+ const source=fixtureLoad();
+ const load=async(endpoint,params)=>{
+  const rows=await source(endpoint,params);
+  if(endpoint==='laps')for(const row of rows){
+   if(row.lap_number!==2)continue;
+   if(row.driver_number===1)row.duration_sector_3=null;
+   if(row.driver_number===2)row.duration_sector_3=29.999;
+  }
+  return rows;
+ };
+ await withServer(async({server,request})=>{
+  const views=server.services.views, v=views.create({source:'history',raceId:9590});
+  await ready(views,v.id);
+  views.playback(v.id,{action:'seek',time:start+160000});
+  const path='/views/'+v.id+'/lap-timing?lap=2&driver=';
+  for(const driver of [1,2]){
+   const response=await request(path+driver);
+   assert.equal(response.status,404);
+   assert.equal((await response.json()).error.code,'LAP_UNAVAILABLE');
+  }
+  assert.equal((await request(path+3)).status,200);
+ },{load});
+});
 test('F1 login, status, explicit connect and logout are API supported and never return secrets',async()=>{
  let received;
  await withServer(async({request,connects})=>{

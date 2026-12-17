@@ -30,6 +30,8 @@ test('real HTTP response bodies conform to the OpenAPI schemas used by native cl
  try{
   await request('/system','System');await request('/races?year=2024','Races');await request('/f1/auth','Auth');await request('/live','Live');
   const v=await request('/views','View',{source:'history',raceId:9590});await ready(server.services.views,v.id);await request('/views/'+v.id,'View');
+  await request('/views/'+v.id+'/playback','View',{action:'seek',time:start+160000});
+  await request('/views/'+v.id+'/lap-timing?driver=1&lap=2','LapTiming');
   const s=await request('/views/'+v.id+'/playback','View',{action:'seek',time:start+100000});await request('/views/'+v.id+'/events','Events');
   await request('/views/'+v.id+'/radio','View',{action:'play',clipId:s.events.items.find(e=>e.kind==='radio').clipId});
   const cams=await request('/views/'+v.id,'View',{cameras:[{id:'tv-1',mode:'trackside',position:{x:1,y:2,z:3},fov:40},{id:'chase',mode:'chase',driver:2,hud:false}]},'PATCH');assert.equal(cams.settings.cameras[1].fov,55);assert.ok(cams.geometry.pitLane);

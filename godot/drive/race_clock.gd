@@ -17,18 +17,24 @@ var epoch := ""
 var generation := 0
 var deadline := 0
 var origin: float
+var reference := {}
+var checking := false
+var verified := false
 
 
-func _init(client, standings: Standings):
+func _init(client, standings: Standings, trial := false):
 	api = client
 	board = standings
-	origin = board.course.start
+	if trial:
+		reference = board.course.reference
+	origin = board.course.start if reference.is_empty() else reference.start
 
 
 func open():
 	if api.active:
 		api.stop()
 	error = ""
+	verified = false
 	deadline = 0
 	interruption = ""
 	status = "Connecting…"
@@ -69,13 +75,21 @@ func synchronize(seconds: float) -> bool:
 	if not board.matches(m.state, m.cars):
 		error = "The 2024 Monza recording is incomplete."
 		return false
+	if not reference.is_empty() and not verified:
+		status = "Checking Leclerc’s lap…"
+		if not checking:
+			verify_reference()
+		return false
 	if not deadline:
 		deadline = Time.get_ticks_msec() + REFILL_MS
 	if Time.get_ticks_msec() > deadline:
 		error = "No matching recording window. Check the connection."
 		return false
 	var target := origin + roundi(seconds * 1000.)
-	status = "Preparing the grid…" if not seconds else "Restoring the field…"
+	if reference.is_empty():
+		status = "Preparing the grid…" if not seconds else "Restoring the field…"
+	else:
+		status = "Preparing the recorded lap…" if not seconds else "Restoring the recorded lap…"
 	if align(m, target):
 		generation = api.generation
 		epoch = m.state.motionEpoch
@@ -85,16 +99,39 @@ func synchronize(seconds: float) -> bool:
 	return phase == Phase.READY
 
 
+## Only request splits once the private historical view has reached the
+## recorded crossing. This has no effect on another viewer's timeline.
+func verify_reference():
+	checking = true
+	var run: int = api.generation
+	var system: Dictionary = await api.request(HTTPClient.METHOD_GET, "/api/v1/system")
+	var ok: bool = system.get("apiVersion") == "1" and system.get("capabilities") is Dictionary
+	if ok and api.generation == run and system.capabilities.get("lapTiming", false):
+		await api.command({"action": "seek", "time": reference.start + reference.durationMs})
+		if api.generation == run:
+			var query := "/lap-timing?driver=%d&lap=%d" % [reference.driverNumber, reference.lap]
+			var timing: Dictionary = await api.request(HTTPClient.METHOD_GET, api.view_path + query)
+			ok = timing == reference
+	# Older servers supply the same authenticated coordinates. For this
+	# one verified lap the build also carries its original timing targets.
+	checking = false
+	if api.generation == run:
+		verified = ok
+		if not ok:
+			error = "Cannot verify Leclerc’s recorded lap."
+
+
 func align(motion, target: float) -> bool:
 	var playback: Dictionary = motion.state.playback
+	var estimates := reference.is_empty()
 	# Seek also pauses. Align to the last simulated tick, never the time at
 	# which a pause request happened to arrive over the network.
 	if playback.playing or playback.time != target:
 		api.command({"action": "seek", "time": target})
 	elif playback.speed != 1:
 		api.command({"action": "speed", "speed": 1})
-	elif motion.state.settings.overlays.get("estimatedLines") == false:
-		api.command({"overlays": {"estimatedLines": true}}, true)
+	elif motion.state.settings.overlays.get("estimatedLines", estimates) != estimates:
+		api.command({"overlays": {"estimatedLines": estimates}}, true)
 	else:
 		return motion.coverage >= minf(target + 250., playback.end)
 	return false
@@ -125,9 +162,9 @@ func allowance(seconds: float, remainder: float, delta: float) -> float:
 	var at := origin + seconds * 1000.
 	if (
 		state.source != "history"
-		or p.start != origin
+		or p.start != board.course.start
 		or p.speed != 1
-		or p.end < origin + board.last_recorded_ms
+		or p.end < board.course.start + board.last_recorded_ms
 	):
 		return interrupt("Replay settings changed. Run timing unverified.")
 	if phase == Phase.STARTING and not started(motion, at, now):

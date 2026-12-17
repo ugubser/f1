@@ -3,11 +3,24 @@ extends RefCounted
 ## position. Inputs are signed steering, accelerator and brake in that order.
 const Monza = preload("res://drive/monza.gd")
 const Lap = preload("res://drive/lap.gd")
+const Trace = preload("res://drive/lap_trace.gd")
+const CornerPractice = preload("res://drive/corner_practice.gd")
+const Assistance = preload("res://drive/assistance.gd")
+const Tyres = preload("res://drive/tyres.gd")
 const STEP := 1.0 / 120.
 const GEARS := [0., 105., 143., 181., 217., 252., 284., 311., 348.]
 
 var track: Monza
 var lap := Lap.new()
+var trace: Trace
+var assist: Assistance
+var tyres := Tyres.new()
+var crashed := false
+var impact_time := 0.
+var manual_brake := false
+var pending_brake := 0.
+var returning_power := false
+var return_seconds := .65
 var position: Vector2
 var heading: float
 var station: float
@@ -32,6 +45,7 @@ var shift_time := 0.
 
 func _init(course: Monza):
 	track = course
+	assist = Assistance.new(track)
 	restart()
 
 
@@ -50,6 +64,21 @@ func grid_start(slot: Transform3D, index: int):
 	station = track.project(position, index)
 	lateral = track.direction(index).cross(position - track.point(station))
 	heading = Monza.flat(slot.basis.x).angle()
+	assist.reset(lateral)
+
+
+func flying_start():
+	rolling_start(Monza.APPROACH, 235.)
+
+
+func rolling_start(at: int, kmh: float):
+	lap = Lap.new()
+	running_time = 0.
+	spawn(at)
+	speed = kmh / 3.6
+	while gear < 8 and kmh > GEARS[gear]:
+		gear += 1
+	update_engine()
 
 
 func recover():
@@ -72,6 +101,11 @@ func spawn(index: int):
 	wrong_way = false
 	outside = false
 	stopped = false
+	crashed = false
+	impact_time = 0.
+	assist.reset(0.)
+	tyres.reset()
+	tyres.sample(track, station, position, Vector2.from_angle(heading), lateral)
 	distance = 0.
 	yaw = 0.
 	curvature = 0.
@@ -83,6 +117,9 @@ func spawn(index: int):
 
 
 func clear_inputs():
+	manual_brake = false
+	pending_brake = 0.
+	returning_power = false
 	steer = 0.
 	throttle = 0.
 	brake = 0.
@@ -93,76 +130,135 @@ func pose() -> Transform3D:
 	return track.pose(position, Vector2.from_angle(heading), station)
 
 
-func advance(delta: float, commands: Vector3, digital := false):
+func advance(delta: float, commands: Vector3, digital := false, practice: CornerPractice = null):
+	if practice and practice.finished:
+		return
 	# Ignore time spent loading or suspended. Normal frame rates consume
 	# exactly the same ticks, including a sequence of 30, 60 and 120 Hz frames.
 	remainder += clampf(delta, 0., .125)
+	# A display can run faster than 120 Hz. Cut the power on the input
+	# frame and keep even a one-frame tap until the next physics step.
+	if commands.z > 0. and remainder + 1.e-10 < STEP and not stopped and delta > 0.:
+		pending_brake = maxf(pending_brake, commands.z)
+		manual_brake = true
+		throttle = 0.
+		returning_power = true
 	while remainder + 1.e-10 >= STEP and not stopped:
 		remainder -= STEP
-		tick(commands, digital)
+		var before := station
+		var input := commands
+		input.z = maxf(input.z, pending_brake)
+		pending_brake = 0.
+		tick(input, digital)
+		if practice and practice.observe(self, before, STEP):
+			break
+
+
+func update_pedals(input: Vector3, command: Vector3):
+	manual_brake = input.z > 0.
+	var response := brake_seconds if manual_brake else minf(.14, brake_seconds)
+	var requested := move_toward(brake, clampf(command.z, 0., 1.), STEP / response)
+	# A slow button ramp must never weaken automatic corner braking.
+	brake = maxf(requested, minf(assist.brake_request, brake + STEP / .14))
+	if brake > 0. or command.z > 0.:
+		# The lever can stay advanced while button 6 controls the brakes.
+		# Never queue a fixed power level. Re-read the lever on release.
+		throttle = 0.
+		returning_power = true
+		return
+	var request := clampf(command.y, 0., 1.)
+	if returning_power:
+		# Ease torque in on the exit. A lift, even mid-ramp, takes effect
+		# immediately. Full power is only possible at full lever travel.
+		var load := absf(tyres.use_lat)
+		var rate := lerpf(1., .28, smoothstep(.5, 1., load)) / return_seconds
+		throttle = minf(request, throttle + rate * STEP)
+		if input.y <= 0. or (throttle >= request and not assist.limiting):
+			returning_power = false
+	else:
+		throttle = minf(request, throttle + 5.5 * STEP)
 
 
 func tick(commands: Vector3, digital: bool):
-	var target := clampf(commands.x, -1., 1.)
-	var rate := (3.15 if digital else 7.) if absf(target) > absf(steer) else 8.
-	steer = move_toward(steer, target, rate * STEP)
-	brake = move_toward(brake, clampf(commands.z, 0., 1.), STEP / brake_seconds)
-	if brake > 0. or commands.z > 0.:
-		throttle = 0.
-	else:
-		throttle = move_toward(throttle, clampf(commands.y, 0., 1.), 5.5 * STEP)
-
 	var v2 := speed * speed
-	var grip := 1.0 if not outside else .50
+	var max_curve := Tyres.steering_limit(v2)
+	var command := assist.adjust(self, commands, max_curve, STEP)
+	var target := clampf(command.x, -1., 1.)
+	var rate := 3.15 if digital and assist.steering != 2 else 7.
+	if absf(target) < absf(steer):
+		rate = 8.
+	steer = move_toward(steer, target, rate * STEP)
+	update_pedals(commands, command)
 	var drive := minf(12.8 + .0024 * v2, 815. / maxf(1., speed))
 	var drag := .33 + .00101 * v2 + (1. - throttle) * 1.15
-	if outside:
-		drag += 5. + .0028 * v2
-	var deceleration := (17.8 + .0037 * v2) * brake
 	var traction := drive * throttle * (.45 if shift_time > 0. else 1.)
-	var acceleration := (traction - deceleration) * grip - drag
+	var k := steer * max_curve
+	var acceleration := tyres.forces(speed, k, traction, brake, STEP) - drag
 	var old_speed := speed
 	speed = maxf(0., speed + acceleration * STEP)
 	update_engine()
-
-	# At speed the available lateral acceleration limits steering lock.
-	# A car arriving too quickly can still overshoot the corner on full lock.
-	var lateral_accel := (16.4 + .0053 * v2) * grip
-	var maximum := minf(.131, lateral_accel / maxf(1., v2))
-	var k := steer * maximum
 	var travel := .5 * (speed + old_speed) * STEP
-	var rotation := k * travel
-	var slip := atan(1.83 * k)
+	var rotation := tyres.yaw_rate * STEP if travel > 0. else 0.
+	var slip := atan(1.83 * k) - tyres.rear_slip
 	var velocity := Vector2.from_angle(heading + rotation * .5 + slip)
 	var next_position := position + velocity * travel
 	var next_station := track.project(next_position, station)
-	var i := floori(next_station)
-	var tangent := track.direction(i)
+	var tangent := track.direction(int(next_station))
 	var offset := tangent.cross(next_position - track.point(next_station))
 	var axis := Vector2.from_angle(heading + rotation)
-	if absf(offset) > track.limit(i, offset, axis):
-		stopped = true
-		speed = 0.
+	impact_time = maxf(0., impact_time - STEP)
+	var hit := track.contact(next_position, axis, next_station, offset)
+	if hit.z > 0.:
+		var normal := Vector2(hit.x, hit.y)
+		var inward := maxf(0., velocity.dot(normal))
 		lap.invalidate()
-		clear_inputs()
+		impact_time = .55
+		if speed * inward >= 8.5 or hit.z > 1.:
+			halt(true)
+			return
+		# Remove the component into the wall and lose speed to scraping.
+		# Separate the car slightly to prevent a second impulse at rest.
+		next_position -= normal * (hit.z + .035)
+		axis = (axis - normal * (maxf(0., axis.dot(normal)) + .025)).normalized()
+		if axis.is_zero_approx():
+			halt(true)
+			return
+		speed *= clampf(1. - .08 - inward * .42, .38, .92)
+		tyres.reset()
+		steer = 0.
+		next_station = track.project(next_position, station)
+		tangent = track.direction(int(next_station))
+		offset = tangent.cross(next_position - track.point(next_station))
+	if track.out_of_bounds(int(next_station), offset):
+		halt(false)
 		return
 	position = next_position
-	heading += rotation
-	# Godot rotates the model's +X forward axis about +Y, opposite the
-	# positive angle of our flat XZ coordinates.
+	heading = axis.angle()
 	curvature = -k
 	yaw -= rotation
 	distance += travel
 	running_time += STEP
 	lateral = offset
-	outside = absf(offset) > track.widths[i]
+	tyres.sample(track, next_station, position, axis, lateral)
+	outside = tyres.outside
 	wrong_way = tangent.dot(axis) < -.15
-	if outside or wrong_way:
+	var invalid := outside or wrong_way or hit.z > 0.
+	if invalid:
 		lap.invalidate()
 	lap.advance(station, next_station, track.length, STEP, tangent.dot(velocity) > 0.)
-	if outside:
+	if invalid:
 		lap.invalidate()
 	station = next_station
+	if trace:
+		trace.record(self)
+
+
+func halt(wall: bool):
+	stopped = true
+	crashed = wall
+	speed = 0.
+	lap.invalidate()
+	clear_inputs()
 
 
 func update_engine():
@@ -178,11 +274,14 @@ func update_engine():
 
 
 func braking_distance(target_kmh: float) -> float:
-	# Early, advisory brake marker. Include reaction and brake ramp time.
+	# Allow time for reaction and pressure rise. High-speed entries need
+	# more margin to share grip between braking and turning.
 	var target := target_kmh / 3.6
 	if speed <= target:
 		return 0.
 	var mean_decel := 18. + .002 * (speed * speed + target * target)
+	var reaction := lerpf(.34, .475, smoothstep(62., 82., target_kmh))
 	return (
-		(speed * speed - target * target) / (2. * mean_decel) + speed * (.45 + brake_seconds * .5)
+		(speed * speed - target * target) / (2. * mean_decel)
+		+ speed * (reaction + brake_seconds * .5)
 	)

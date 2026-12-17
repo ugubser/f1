@@ -1,10 +1,12 @@
 extends Node3D
-## One local driver. Only a deliberate Grand Prix selection opens a private
-## historical view. Leaving Drive disposes the player and the entire grid.
+## One local driver. Only a deliberate recorded challenge opens a private
+## historical view. Leaving Drive disposes the player, ghost and grid.
 const Monza = preload("res://drive/monza.gd")
 const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")
 const GrandPrix = preload("res://drive/grand_prix.gd")
+const Trial = preload("res://drive/trial.gd")
+const CornerPractice = preload("res://drive/corner_practice.gd")
 const Vehicle = preload("res://replay/vehicle.gd")
 const MEDIUM := Color("ffdc20")
 var track: Monza
@@ -13,6 +15,7 @@ var controls: Controls
 var model: MeshInstance3D
 var camera: Camera3D
 var panel := preload("res://drive/hud.gd").new()
+var cue := preload("res://drive/brake_cue.gd").new()
 var sound := preload("res://drive/engine.gd").new()
 var started := false
 var paused := true
@@ -22,6 +25,14 @@ var reason := ""
 var focused := true
 var parent_view
 var gp: GrandPrix
+var trial: Trial
+var practice: CornerPractice
+var corner_records := {}
+var choosing := false
+var selected_corner := 0
+var aids_locked: bool:
+	get:
+		return started and (trial != null or practice != null)
 
 
 func setup(viewer, road, cam: Camera3D, preferences: String):
@@ -44,23 +55,72 @@ func setup(viewer, road, cam: Camera3D, preferences: String):
 
 
 func close():
+	choosing = false
+	practice = null
+	cue.reset()
+	if trial:
+		trial.close()
+		trial.free()
+		trial = null
 	if gp:
 		sound.clear_field()
 		gp.close()
 		gp = null
 
 
-func change_mode(grand_prix: bool):
-	if not paused or controls.wizard or grand_prix == (gp != null):
+func change_mode(mode: String):
+	var current := "gp" if gp else ("trial" if trial else "solo")
+	if practice:
+		current = "corner"
+	if not paused or controls.wizard or (current == mode and mode != "corner"):
 		return
 	close()
 	started = false
 	reason = ""
 	car.restart()
-	if grand_prix:
+	if mode == "gp":
 		gp = GrandPrix.new(parent_view.race, track)
+	elif mode == "trial":
+		trial = Trial.new(car, parent_view.race.api, parent_view.preferences)
+		add_child(trial)
+		trial.configure(controls, false)
+	elif mode == "corner":
+		practice = CornerPractice.new(selected_corner, corner_records)
+		practice.reset(car)
 	present()
 	panel.queue_redraw()
+
+
+func choose_corner():
+	if trial and trial.fault_section >= 0 and not paused:
+		pause()
+	if (
+		not paused
+		or gp
+		or controls.wizard
+		or (trial and not trial.finished and trial.fault_section < 0)
+	):
+		return
+	if not choosing:
+		if trial:
+			selected_corner = (
+				trial.fault_section
+				if trial.fault_section >= 0
+				else CornerPractice.biggest_loss(trial.sections)
+			)
+		elif practice:
+			selected_corner = practice.index
+	choosing = not choosing
+	panel.hover = ""
+	panel.queue_redraw()
+
+
+func select_corner(which: int):
+	if not choosing or which < 0 or which >= CornerPractice.SECTIONS.size():
+		return
+	selected_corner = which
+	choosing = false
+	change_mode("corner")
 
 
 func _notification(what: int):
@@ -90,16 +150,23 @@ func pause(why := ""):
 	clean = false
 	reason = why
 	car.clear_inputs()
+	cue.reset()
 	sound.silence()
 	if gp:
 		gp.hold(car)
+	if trial:
+		trial.hold()
 	panel.queue_redraw()
 
 
 func resume():
-	if not focused or not controls.ready() or car.stopped:
+	if not focused or not controls.ready() or car.stopped or choosing:
 		return
 	if gp and (gp.finished or not gp.ready):
+		return
+	if trial and (trial.finished or not trial.available):
+		return
+	if practice and practice.finished:
 		return
 	controls.poll(0.)
 	if not controls.neutral():
@@ -107,9 +174,20 @@ func resume():
 		return
 	controls.save()
 	car.brake_seconds = Controls.PRESSURES[controls.pressure]
+	car.return_seconds = Controls.RETURNS[controls.power_return]
+	if controls.steering_help != car.assist.steering:
+		car.assist.reset(car.lateral)
+	car.assist.steering = controls.steering_help
+	car.assist.braking = controls.braking_help
+	if trial:
+		trial.configure(controls, started)
+		trial.start()
+	if practice:
+		practice.configure(controls)
 	paused = false
 	started = true
 	reason = ""
+	cue.update(car)
 	frame_camera()
 	if gp:
 		gp.opponents.refresh_fades(car, camera)
@@ -119,6 +197,22 @@ func resume():
 
 func reset(fresh: bool):
 	if controls.wizard:
+		return
+	choosing = false
+	if practice:
+		pause()
+		started = false
+		practice.reset(car)
+		present()
+		if not fresh:
+			resume()
+		return
+	if trial:
+		pause()
+		started = false
+		trial.restart()
+		trial.configure(controls, false)
+		present()
 		return
 	if gp:
 		if fresh:
@@ -142,15 +236,43 @@ func reset(fresh: bool):
 
 
 func action(key: String):
+	var aid := key.get_slice("/", 0)
+	if key == "choose" or (key == "results" and trial and trial.finished):
+		choose_corner()
+		return
+	if choosing:
+		if key == "practise":
+			select_corner(selected_corner)
+		elif aid == "corner" and key.get_slice("/", 1).is_valid_int():
+			select_corner(int(key.get_slice("/", 1)))
+		return
+	if (
+		aid in ["steering_help", "braking_help", "power_return"]
+		and key.get_slice("/", 1) in ["0", "1", "2"]
+	):
+		if paused and not aids_locked:
+			controls.set(aid, int(key.get_slice("/", 1)))
+			if trial:
+				trial.configure(controls, false)
+			panel.queue_redraw()
+		return
 	match key:
-		"solo", "gp":
-			change_mode(key == "gp")
+		"solo", "gp", "trial":
+			change_mode(key)
+		"best", "leclerc":
+			if trial and paused and not started:
+				trial.select_reference(key == "leclerc")
+				present()
 		"distance/1", "distance/3", "distance/53":
 			if gp and not started:
 				gp.configure(int(key.get_slice("/", 1)))
 				if gp.grid_loaded and gp.ready:
 					gp.prepare(car, camera)
 		"reference":
+			if trial:
+				trial.ghost_enabled = not trial.ghost_enabled
+				if not trial.ghost_enabled:
+					trial.ghost.visible = false
 			if gp and not gp.finished:
 				gp.opponents.reference = not gp.opponents.reference
 				if paused and gp.ready and gp.feed.api.loaded:
@@ -161,6 +283,8 @@ func action(key: String):
 		"retry":
 			if gp and gp.feed.error:
 				gp.feed.open()
+			elif trial and trial.online and trial.feed.error:
+				trial.feed.open()
 		"tour":
 			parent_view.open_session(-1)
 			return
@@ -168,7 +292,9 @@ func action(key: String):
 			parent_view.open_session(preload("res://venues.gd").MONZA)
 			return
 		"pause":
-			if gp and gp.finished:
+			if practice and practice.finished:
+				reset(false)
+			elif (gp and gp.finished) or (trial and trial.finished):
 				reset(true)
 			elif not paused:
 				pause()
@@ -177,6 +303,8 @@ func action(key: String):
 					controls.calibrate()
 			elif gp and gp.feed.error:
 				gp.feed.open()
+			elif trial and trial.online and trial.feed.error:
+				trial.feed.open()
 			elif car.stopped:
 				controls.poll(0.)
 				if controls.neutral():
@@ -188,6 +316,8 @@ func action(key: String):
 			frame_camera()
 			if gp:
 				gp.opponents.refresh_fades(car, camera)
+			if trial and trial.ghost.visible:
+				trial.apply_fade(camera)
 		"reset", "restart":
 			reset(key == "restart")
 		"clean":
@@ -206,6 +336,9 @@ func action(key: String):
 		"stick", "lever":
 			controls.mode = key
 			controls.load_binding()
+		"side", "twist":
+			controls.sideways = key == "side"
+			controls.load_binding()
 		"calibrate":
 			controls.calibrate()
 		"cancel":
@@ -216,15 +349,31 @@ func action(key: String):
 			controls.response = (controls.response + 1) % Controls.RESPONSES.size()
 		"pressure":
 			controls.pressure = (controls.pressure + 1) % Controls.PRESSURES.size()
+	if trial and not started:
+		trial.configure(controls, false)
 	panel.queue_redraw()
 
 
 func handle(event: InputEvent):
 	if event is InputEventKey and event.pressed and not event.echo:
+		if choosing:
+			match event.keycode:
+				KEY_ESCAPE, KEY_P, KEY_TAB:
+					choose_corner()
+				KEY_UP, KEY_DOWN:
+					var step := 1 if event.keycode == KEY_DOWN else -1
+					selected_corner = posmod(selected_corner + step, CornerPractice.SECTIONS.size())
+					panel.hover = ""
+					panel.queue_redraw()
+				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+					select_corner(selected_corner)
+			return
 		match event.keycode:
 			KEY_ESCAPE:
 				if controls.wizard:
 					action("cancel")
+				elif practice and practice.finished:
+					reset(true)
 				elif not paused:
 					pause()
 				else:
@@ -235,6 +384,8 @@ func handle(event: InputEvent):
 				action("camera")
 			KEY_L:
 				action("reference")
+			KEY_P:
+				choose_corner()
 			KEY_TAB:
 				action("results")
 			KEY_R:
@@ -252,6 +403,8 @@ func handle(event: InputEvent):
 		var hit := panel.hit_test(event.position)
 		if hit != panel.hover:
 			panel.hover = hit
+			if choosing and hit.begins_with("corner/"):
+				selected_corner = int(hit.get_slice("/", 1))
 			panel.queue_redraw()
 		if (
 			hit
@@ -266,6 +419,13 @@ func update(delta: float):
 	var previous := controls.value
 	if focused:
 		controls.poll(delta)
+	if trial and paused and not trial.finished:
+		var available := trial.available
+		var status := trial.feed.status
+		var error := trial.feed.error
+		trial.prepare()
+		if available != trial.available or status != trial.feed.status or error != trial.feed.error:
+			panel.queue_redraw()
 	if gp and paused:
 		var ready := gp.ready
 		var status := gp.feed.status
@@ -284,7 +444,16 @@ func update(delta: float):
 func advance(delta: float, input: Vector3, digital: bool):
 	if paused:
 		return
+	if practice and practice.waiting(delta):
+		return
 	var previous_lap := car.lap.number
+	if trial:
+		delta = trial.allowance(delta)
+		if trial.interruption:
+			pause(trial.interruption)
+			return
+		if delta <= 0.:
+			return
 	if gp:
 		var available := gp.allowance(delta, car)
 		if gp.feed.interruption:
@@ -297,14 +466,20 @@ func advance(delta: float, input: Vector3, digital: bool):
 				sound.mix_field(gp.opponents, delta)
 			return
 		delta = available
-	car.advance(delta, input, digital)
+	car.advance(delta, input, digital, practice)
 	present()
 	if gp:
 		gp.update(car, camera, previous_lap)
-	if gp and gp.finished:
+	if trial:
+		trial.update(camera, previous_lap)
+	if (gp and gp.finished) or (trial and trial.finished):
 		pause()
 	elif car.stopped:
-		pause("Outside track limits")
+		pause("Barrier impact" if car.crashed else "Outside track limits")
+		if car.crashed and not sound.muted:
+			sound.road.hit_wall()
+	elif practice and practice.finished:
+		pause()
 	else:
 		sound.mix_state(car, delta)
 		if gp:
@@ -312,6 +487,8 @@ func advance(delta: float, input: Vector3, digital: bool):
 
 
 func present():
+	if not paused:
+		cue.update(car)
 	model.transform = car.pose()
 	track.vehicle.animate_wheels(model, car.distance, car.yaw, car.curvature, MEDIUM, false)
 	frame_camera()

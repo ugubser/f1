@@ -7,6 +7,8 @@ const DEAD_ZONES := [.03, .06, .09, .12, .16]
 const RESPONSES := [1.95, 1.45, 1.0]
 const FEELS := ["Gentle", "Balanced", "Direct"]
 const PRESSURES := [.08, .14, .22, .32]
+const RETURNS := [1.05, .65, .20]
+const RETURN_NAMES := ["Gentle", "Smooth", "Quick"]
 var config := ConfigFile.new()
 var file := ""
 var device := -1
@@ -17,6 +19,11 @@ var waiting_for_device := false
 var copilot := false
 var reversing := false
 var mode := Bindings.LEVER
+var sideways := false
+var steering_help := 2
+var braking_help := 2
+var power_return := 1
+var lever_demand := 0.
 var binding: Bindings
 var wizard: Calibration
 var axes := PackedFloat32Array()
@@ -36,6 +43,8 @@ func _init(preferences: String):
 	if preferences:
 		file = preferences.get_basename() + "-drive.cfg"
 		config.load(file)
+	steering_help = help_setting("steering_help")
+	braking_help = help_setting("braking_help")
 	var devices := Input.get_connected_joypads()
 	var selected := -1 if devices.is_empty() else devices[0]
 	var previous: String = str(config.get_value("driver", "device", ""))
@@ -50,6 +59,11 @@ func _init(preferences: String):
 	# Only an implicit keyboard fallback may be replaced by a new device.
 	# Keep a deliberate or saved Keyboard choice while the grid loads.
 	waiting_for_device = devices.is_empty() and previous != "keyboard"
+
+
+func help_setting(key_name: String) -> int:
+	var level = config.get_value("driver", key_name, 2)
+	return level if level is int and level >= 0 and level <= 2 else 2
 
 
 func device_key(id: int) -> String:
@@ -75,6 +89,7 @@ func select(id: int):
 	name = "Keyboard" if id < 0 else Input.get_joy_name(id)
 	copilot = is_copilot(OS.get_name(), name)
 	identity = "keyboard" if id < 0 else device_key(id)
+	sideways = config.get_value(identity, "sideways", false) == true
 	axes.fill(0.)
 	buttons.clear()
 	var saved = config.get_value(identity, "mode", Bindings.LEVER)
@@ -82,6 +97,7 @@ func select(id: int):
 	dead = saved_index("dead", DEAD_ZONES.size())
 	response = saved_index("response", RESPONSES.size())
 	pressure = saved_index("pressure", PRESSURES.size())
+	power_return = saved_index("power_return", RETURNS.size())
 	load_binding()
 
 
@@ -104,6 +120,7 @@ func connection_changed(id: int, connected: bool) -> bool:
 		device = -1
 		disconnected = true
 		reversing = false
+		lever_demand = 0.
 		wizard = null
 		value = Vector3.ZERO
 		buttons.clear()
@@ -114,21 +131,31 @@ func connection_changed(id: int, connected: bool) -> bool:
 	return false
 
 
+func profile_key() -> String:
+	# Retain existing 0.38 twist profiles without migrating or rewriting them.
+	return "side_" + mode if sideways else mode
+
+
 func load_binding():
 	wizard = null
 	reversing = false
+	lever_demand = 0.
 	value = Vector3.ZERO
 	notice = ""
 	binding = null
 	if device < 0:
 		return
 	var candidate := Bindings.new(copilot and mode == Bindings.LEVER)
-	if candidate.restore(config.get_value(identity, mode, {})):
+	if candidate.restore(config.get_value(identity, profile_key(), {})):
 		binding = candidate
 	elif copilot:
-		candidate.use_copilot_preset()
+		candidate.use_copilot_preset(sideways)
 		binding = candidate
-		notice = "Using the Mac Studio profile. Check each control."
+		notice = (
+			"Move left and right to check A0. Calibrate if needed."
+			if sideways
+			else "Using the Mac Studio profile. Check each control."
+		)
 
 
 func save():
@@ -136,9 +163,13 @@ func save():
 		return
 	waiting_for_device = false
 	config.set_value("driver", "device", identity)
+	config.set_value("driver", "steering_help", steering_help)
+	config.set_value("driver", "braking_help", braking_help)
 	config.set_value(identity, "pressure", pressure)
+	config.set_value(identity, "power_return", power_return)
 	if not keyboard:
-		config.set_value(identity, mode, binding.save())
+		config.set_value(identity, "sideways", sideways)
+		config.set_value(identity, profile_key(), binding.save())
 		config.set_value(identity, "mode", mode)
 		config.set_value(identity, "dead", dead)
 		config.set_value(identity, "response", response)
@@ -154,7 +185,7 @@ func calibrate():
 	if device < 0:
 		return
 	notice = ""
-	wizard = Calibration.new(axes, mode == Bindings.LEVER, copilot)
+	wizard = Calibration.new(axes, mode == Bindings.LEVER, copilot, sideways)
 	value = Vector3.ZERO
 
 
@@ -181,7 +212,8 @@ func poll(delta: float):
 	if keyboard:
 		var brake := key(KEY_S, KEY_DOWN)
 		var turn := int(key(KEY_D, KEY_RIGHT)) - int(key(KEY_A, KEY_LEFT))
-		value = Vector3(turn, float(key(KEY_W, KEY_UP) and not brake), float(brake))
+		lever_demand = float(key(KEY_W, KEY_UP))
+		value = Vector3(turn, 0. if brake else lever_demand, float(brake))
 		return
 	for i in axes.size():
 		axes[i] = Input.get_joy_axis(device, i)
@@ -209,6 +241,8 @@ func apply_buttons(braking: bool, reverse_button: bool):
 	reversing = (
 		binding.copilot_lever and binding.throttle == Bindings.COPILOT_AXIS and reverse_button
 	)
-	value = binding.read(axes, braking, DEAD_ZONES[dead], RESPONSES[response])
-	if reversing:
+	value = binding.read(axes, false, DEAD_ZONES[dead], RESPONSES[response])
+	lever_demand = 0. if reversing else value.y
+	if braking or reversing:
 		value.y = 0.
+	value.z = float(braking)

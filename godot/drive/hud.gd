@@ -3,12 +3,18 @@ extends "res://panel.gd"
 const Controls = preload("res://drive/controls.gd")
 const Monza = preload("res://drive/monza.gd")
 const RaceHUD = preload("res://drive/race_hud.gd")
+const TrialHUD = preload("res://drive/trial_hud.gd")
+const PracticeHUD = preload("res://drive/practice_hud.gd")
+const CornerPractice = preload("res://drive/corner_practice.gd")
+const Aids = preload("res://drive/aids_hud.gd")
+const BrakeCue = preload("res://drive/brake_cue.gd")
 const AMBER := Color("ffc860")
 const SURFACE := Color("192333")
 const RAIL := Color("344156")
 const PAPER := Color("f1f5fc")
 const DARK := Color("0a101ae8")
 var route := PackedVector2Array()
+var segments: Array[PackedVector2Array] = []
 var center := Vector2.ZERO
 var scale_map := 1.
 
@@ -23,6 +29,12 @@ func setup(session):
 	for i in range(0, session.track.length, 9):
 		route.append(map_point(session.track.points[i]))
 	route.append(route[0])
+	for section in CornerPractice.SECTIONS:
+		var path := PackedVector2Array()
+		for i in range(section.start, section.finish, 6):
+			path.append(map_point(session.track.points[i]))
+		path.append(map_point(session.track.points[section.finish]))
+		segments.append(path)
 
 
 func map_point(p: Vector2) -> Vector2:
@@ -50,8 +62,14 @@ func clock(seconds: float) -> String:
 
 func _draw():
 	buttons.clear()
-	if view.gp and view.gp.finished:
+	if view.choosing:
+		PracticeHUD.picker(self, view.trial)
+	elif view.practice and view.practice.finished:
+		PracticeHUD.results(self, view.practice)
+	elif view.gp and view.gp.finished:
 		RaceHUD.results(self, view.gp)
+	elif view.trial and view.trial.finished:
+		TrialHUD.results(self, view.trial)
 	elif view.paused:
 		setup_screen()
 	elif not view.clean:
@@ -60,15 +78,28 @@ func _draw():
 		warning()
 	if view.gp and not view.paused:
 		RaceHUD.signal_lights(self, view.gp)
+	if view.trial and not view.paused:
+		TrialHUD.start(self, view.trial)
+	if view.practice and not view.paused and view.practice.countdown > 0.:
+		TrialHUD.countdown(self, view.practice.countdown, view.practice.section.kmh)
 
 
 func setup_screen():
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, .018, .05, .15))
 	if not view.controls.wizard:
-		chip("solo", Rect2(42, 30, 148, 40), "Solo practice", view.gp == null)
-		chip("gp", Rect2(199, 30, 187, 40), "Italian Grand Prix", view.gp != null)
+		if view.practice:
+			chip("solo", Rect2(42, 30, 135, 40), "Full circuit")
+		else:
+			chip("solo", Rect2(42, 30, 135, 40), "Solo practice", not view.gp and not view.trial)
+		chip("trial", Rect2(186, 30, 129, 40), "Time trial", view.trial != null)
+		chip("gp", Rect2(324, 30, 177, 40), "Italian Grand Prix", view.gp != null)
+		Aids.settings(self)
 		if view.gp:
 			RaceHUD.event_card(self, view.gp)
+		elif view.trial:
+			TrialHUD.setup(self, view.trial)
+		else:
+			Aids.lesson(self)
 	var x := size.x - 486.
 	chip("camera", Rect2(x - 264, 30, 114, 40), ("Onboard" if view.onboard else "Chase") + "   C")
 	chip(
@@ -100,11 +131,14 @@ func setup_screen():
 	var title := "Ferrari SF-24"
 	if view.started:
 		title = "Race paused" if view.gp else "Practice paused"
+		if view.trial:
+			title = "Trial paused"
 		if view.car.stopped:
-			title = "Off track"
+			title = "Barrier impact" if view.car.crashed else "Off track"
 	label(at + Vector2(26, 78), title, 32, PAPER, true)
 	if view.started:
-		label(at + Vector2(346, 73), clock(view.car.lap.elapsed), 19, MUTED, true)
+		var elapsed: float = view.car.running_time if view.practice else view.car.lap.elapsed
+		label(at + Vector2(346, 73), clock(elapsed), 19, MUTED, true)
 	else:
 		label(at + Vector2(398, 78), "16", 32, RED, true)
 	var select := Rect2(at + Vector2(28, 100), Vector2(424, 43))
@@ -131,6 +165,10 @@ func setup_screen():
 			controller(at, c)
 		primary(at, c)
 	var keys := "C   Camera         R   Recover         Space   Pause         Esc   Tour"
+	if view.trial:
+		keys = "C  Camera      L  Ghost      R  Restart      Space  Pause      Esc  Tour"
+	if view.practice:
+		keys = "C   Camera      P   Corners      R   Retry      Space   Pause      Esc   Tour"
 	if c.wizard:
 		keys = "Esc   Cancel calibration and keep the previous controls"
 	label(at + Vector2(28, 549), keys, 13, MUTED)
@@ -161,9 +199,11 @@ func keyboard(at: Vector2, c: Controls):
 
 func controller(at: Vector2, c: Controls):
 	var lever := c.mode == "lever"
-	chip("lever", Rect2(at + Vector2(28, 154), Vector2(142, 38)), "Throttle lever", lever)
-	chip("stick", Rect2(at + Vector2(178, 154), Vector2(142, 38)), "Push forward", not lever)
-	chip("calibrate", Rect2(at + Vector2(328, 154), Vector2(124, 38)), "Calibrate")
+	chip("twist", Rect2(at + Vector2(28, 152), Vector2(124, 35)), "Twist", not c.sideways)
+	chip("side", Rect2(at + Vector2(160, 152), Vector2(143, 35)), "Side to side", c.sideways)
+	chip("calibrate", Rect2(at + Vector2(311, 152), Vector2(141, 35)), "Calibrate")
+	chip("lever", Rect2(at + Vector2(28, 194), Vector2(208, 35)), "Throttle lever", lever)
+	chip("stick", Rect2(at + Vector2(244, 194), Vector2(208, 35)), "Push forward", not lever)
 	var hint := (
 		"Set the lever to idle and centre the grip."
 		if lever
@@ -171,13 +211,13 @@ func controller(at: Vector2, c: Controls):
 	)
 	if c.binding:
 		hint = (
-			"Twist  A%d      Throttle  A%d      Brake  B%d"
+			"Steer  A%d      Throttle  A%d      Brake  B%d"
 			% [c.binding.steering, c.binding.throttle, c.binding.brake]
 		)
-	label(at + Vector2(28, 220), hint, 15, PAPER, true)
-	axes(at + Vector2(28, 238), c)
-	pedals(at + Vector2(28, 303), c.value, 424)
-	label(at + Vector2(28, 354), c.notice, 14, GREEN)
+	label(at + Vector2(28, 251), hint, 15, PAPER, true)
+	axes(at + Vector2(28, 267), c)
+	pedals(at + Vector2(28, 321), c.value, 424)
+	label(at + Vector2(28, 359), c.notice, 14, GREEN)
 	chip(
 		"dead",
 		Rect2(at + Vector2(28, 372), Vector2(137, 39)),
@@ -203,6 +243,10 @@ func primary(at: Vector2, c: Controls):
 	var disabled := false
 	if view.gp and not view.started:
 		title = "Start race"
+	if view.trial and not view.started:
+		title = "Start flying lap"
+	if view.practice and not view.started:
+		title = "Start corner practice"
 	if not c.ready():
 		action = "calibrate"
 		title = "Calibrate controls"
@@ -211,15 +255,16 @@ func primary(at: Vector2, c: Controls):
 			if c.mode == "lever"
 			else "Move one control at a time when prompted."
 		)
-	elif view.gp and not view.gp.ready:
-		if view.gp.feed.error:
-			note = view.gp.feed.error
+	elif (view.gp and not view.gp.ready) or (view.trial and not view.trial.available):
+		var feed = view.gp.feed if view.gp else view.trial.feed
+		if feed.error:
+			note = feed.error
 			title = "Retry recording"
 			action = "retry"
 			tint = AMBER
 		else:
-			note = view.gp.feed.status
-			title = "Waiting for the field"
+			note = feed.status
+			title = "Waiting for the field" if view.gp else "Loading recorded lap"
 			disabled = true
 	elif not c.neutral():
 		note = "Centre steering, release the brake and return to idle."
@@ -234,9 +279,13 @@ func primary(at: Vector2, c: Controls):
 		tint = AMBER
 		disabled = true
 	elif view.car.stopped:
-		title = "Recover on track"
+		title = "Restart flying lap" if view.trial else "Recover on track"
 		action = "reset"
-		note = "This lap is invalid. Recover to retry the corner."
+		note = (
+			"This lap is invalid. Retry from the flying start."
+			if view.trial
+			else "This lap is invalid. Recover to retry the corner."
+		)
 		tint = AMBER
 	elif note.is_empty() and view.gp:
 		note = (
@@ -244,13 +293,24 @@ func primary(at: Vector2, c: Controls):
 			if not view.started
 			else "Race clock paused."
 		)
+	elif note.is_empty() and view.trial:
+		note = (
+			"Timing starts at the stripe after the countdown."
+			if not view.started
+			else "Trial paused."
+		)
+	elif note.is_empty() and view.practice:
+		note = "Accelerate during the countdown. Timing starts at zero."
+		if view.started:
+			note = "Resume this attempt or restart to change your aids."
 	elif note.is_empty():
 		note = "Dry track   ·   Automatic gears   ·   Offline practice"
 	draw_string(font, at + Vector2(28, 448), note, HORIZONTAL_ALIGNMENT_LEFT, 424., 14, tint)
 	var rect := Rect2(at + Vector2(28, 470), Vector2(424, 54))
-	if view.started and c.ready() and not view.gp:
+	if view.started and c.ready() and not view.gp and not view.trial:
 		rect.size.x = 268
-		chip("restart", Rect2(at + Vector2(306, 470), Vector2(146, 54)), "New run")
+		var restart := "Restart" if view.practice else "New run"
+		chip("restart", Rect2(at + Vector2(306, 470), Vector2(146, 54)), restart)
 	if disabled:
 		box(rect, SURFACE, 8)
 		caption(rect, title, 17, MUTED)
@@ -315,6 +375,10 @@ func driving():
 	var mid := size.x * .5
 	if view.gp:
 		RaceHUD.tower(self, view.gp)
+	elif view.trial:
+		TrialHUD.timing(self, view.trial)
+	elif view.practice:
+		PracticeHUD.timing(self, view.practice)
 	else:
 		practice_time()
 	chip(
@@ -325,9 +389,14 @@ func driving():
 	chip("pause", Rect2(size.x - 152, 26, 124, 40), "Pause   Esc")
 	if car.wrong_way or car.outside:
 		warning()
-	elif not view.gp or (not view.gp.waiting() and car.running_time >= 1.):
-		corner(Vector2(mid - 132., 26))
+	elif (
+		(not view.gp or (not view.gp.waiting() and car.running_time >= 1.))
+		and (not view.trial or view.trial.countdown <= 0.)
+		and (not view.practice or view.practice.countdown <= 0.)
+	):
+		corner(Vector2(mid - 164., 26))
 	minimap(Vector2(116, size.y - 122.))
+	Aids.feedback(self, Vector2(size.x - 364., size.y - 194.))
 	instruments(Vector2(size.x - 364., size.y - 194.))
 
 
@@ -358,24 +427,52 @@ func warning():
 	var rect := Rect2(size.x * .5 - 156., 28., 312., 54.)
 	box(rect, Color("ad2037"))
 	caption(
-		rect, ("Wrong way" if view.car.wrong_way else "Off track") + "     /     R to recover", 16
+		rect,
+		(
+			("Wrong way" if view.car.wrong_way else "Off track")
+			+ (
+				"     /     R to retry"
+				if view.trial or view.practice
+				else "     /     R to recover"
+			)
+		),
+		16
 	)
 
 
 func corner(at: Vector2):
-	var car = view.car
-	var turn: Array = view.track.next_turn(car.station)
-	var distance: float = turn[0] - car.station
-	if distance < -8.:
-		distance += view.track.length
-	var stopping: float = car.braking_distance(turn[3])
-	var braking := stopping > maxf(0., distance)
-	var prepare: bool = stopping > 0. and (distance - stopping) < car.speed * .8
-	var color := RED if braking else (AMBER if prepare else GREEN)
-	box(Rect2(at, Vector2(264, 74)), DARK)
-	var tile := Color("d6263e") if braking else (Color("93560d") if prepare else SURFACE)
+	var cue: BrakeCue = view.cue
+	if cue.turn.is_empty():
+		return
+	var c: Controls = view.controls
+	var key := "S" if c.keyboard else "B%d" % c.binding.brake
+	if view.practice and not view.practice.includes_turn(cue.turn):
+		var release := key if cue.stage == BrakeCue.Stage.RELEASE and view.car.manual_brake else ""
+		PracticeHUD.finish_card(self, view.practice, at, release)
+		return
+	var instruction := "AUTO ON" if cue.automatic else "MANUAL"
+	var color := MUTED
+	var tile := SURFACE
+	match cue.stage:
+		BrakeCue.Stage.PREPARE:
+			instruction = "AUTO READY" if cue.automatic else "READY   " + key
+			color = AMBER
+			tile = Color("93560d")
+		BrakeCue.Stage.BRAKE, BrakeCue.Stage.HOLD:
+			instruction = ("BRAKE   " if cue.stage == BrakeCue.Stage.BRAKE else "HOLD   ") + key
+			color = RED
+			tile = Color("d6263e")
+		BrakeCue.Stage.RELEASE:
+			instruction = "RELEASE   " + key
+			color = GREEN
+			tile = Color("137158")
+		BrakeCue.Stage.AUTO:
+			instruction = "AUTO BRAKE"
+			color = AMBER
+			tile = Color("93560d")
+	box(Rect2(at, Vector2(328, 74)), DARK)
 	box(Rect2(at + Vector2(10, 10), Vector2(54, 54)), tile, 8)
-	var s: float = turn[1]
+	var s: float = cue.turn[1]
 	var p := at + Vector2(37, 37)
 	draw_polyline(
 		[p + Vector2(-10 * s, 16), p + Vector2(-10 * s, -6), p + Vector2(13 * s, -6)],
@@ -386,19 +483,45 @@ func corner(at: Vector2):
 	draw_polyline(
 		[p + Vector2(4 * s, -15), p + Vector2(13 * s, -6), p + Vector2(4 * s, 3)], PAPER, 4, true
 	)
-	label(at + Vector2(78, 30), turn[2], 17, PAPER, true)
-	var cue := "BRAKE" if braking else "%d m" % (roundi(maxf(0., distance) / 5.) * 5)
-	label(at + Vector2(78, 55), cue, 15, color, true)
-	label(at + Vector2(157, 55), "%d km/h" % turn[3], 15, MUTED)
+	label(at + Vector2(78, 30), cue.turn[2], 17, PAPER, true)
+	label(at + Vector2(78, 55), instruction, 15, color, true)
+	draw_string(
+		bold,
+		at + Vector2(227, 30),
+		"%d m" % (roundi(maxf(0., cue.distance) / 5.) * 5),
+		HORIZONTAL_ALIGNMENT_RIGHT,
+		84,
+		16,
+		PAPER
+	)
+	draw_string(
+		font,
+		at + Vector2(227, 55),
+		"%d km/h" % cue.target,
+		HORIZONTAL_ALIGNMENT_RIGHT,
+		84,
+		15,
+		MUTED
+	)
+
+
+func draw_track(which: int):
+	draw_polyline(route, RAIL, 7., true)
+	draw_polyline(route, PAPER, 2.5, true)
+	if which >= 0:
+		var path := segments[which]
+		draw_polyline(path, GREEN, 5., true)
+		draw_circle(path[0], 4., GREEN, true, -1., true)
+		draw_rect(Rect2(path[-1] - Vector2(3, 3), Vector2(6, 6)), PAPER)
 
 
 func minimap(at: Vector2):
 	box(Rect2(at - Vector2(88, 94), Vector2(176, 188)), DARK, 15)
 	draw_set_transform(at)
-	draw_polyline(route, RAIL, 7., true)
-	draw_polyline(route, PAPER, 2.5, true)
+	draw_track(view.practice.index if view.practice else -1)
 	var turn: Array = view.track.next_turn(view.car.station)
-	draw_circle(map_point(view.track.points[turn[0]]), 4., AMBER, true, -1, true)
+	if not view.practice or view.practice.includes_turn(turn):
+		draw_circle(map_point(view.track.points[turn[0]]), 4., AMBER, true, -1, true)
 	if view.gp:
 		for n in view.gp.opponents.dots:
 			var point := map_point(view.gp.opponents.dots[n])
@@ -406,6 +529,10 @@ func minimap(at: Vector2):
 			var team: Color = RaceHUD.REF if n == 16 else view.gp.board.field[n].color
 			draw_circle(point, 3.1, team, true, -1, true)
 	var dot := map_point(view.car.position)
+	if view.trial and view.trial.ghost.visible:
+		draw_circle(
+			map_point(Monza.flat(view.trial.ghost.position)), 5., TrialHUD.BLUE, true, -1., true
+		)
 	draw_circle(dot, 8., DARK, true, -1, true)
 	draw_circle(dot, 6., RED, true, -1, true)
 	draw_circle(dot, 2.5, Color.WHITE, true, -1, true)

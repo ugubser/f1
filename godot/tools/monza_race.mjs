@@ -1,4 +1,4 @@
-// Produce only the three scoring targets for the Monza driving challenges.
+// Produce the scoring targets and the reference timing for older API releases.
 // Coordinates, tyre changes and the grid always come from the private view.
 import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
@@ -36,7 +36,15 @@ assert.equal(Object.keys(targets).length, 20);
 assert.equal(targets[16].score, 4480727);
 assert.equal(targets[81].score - targets[16].score, 2664);
 assert.equal(targets[22].laps, 7);
-const result = JSON.stringify({session: key, start, targets}, null, 2) + '\n';
+const source = laps.find(row => row.driver_number === 16 && row.lap_number === 29);
+const reference = {
+  sessionKey: key, driverNumber: 16, lap: 29, start: Date.parse(source.date_start),
+  durationMs: Math.round(source.lap_duration * 1000),
+  sectorsMs: [1, 2, 3].map(n => Math.round(source['duration_sector_' + n] * 1000)),
+};
+assert.deepEqual(reference.sectorsMs, [27336, 28301, 27592]);
+assert.equal(reference.durationMs, reference.sectorsMs.reduce((a, b) => a + b));
+const result = JSON.stringify({session: key, start, targets, reference}, null, 2) + '\n';
 if (process.argv.includes('--check')) assert.equal(await readFile(path, 'utf8'), result);
 else await writeFile(path, result);
 console.log('Verified 20 Monza entrants at 1, 3 and 53 laps.');

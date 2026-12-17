@@ -4,7 +4,9 @@ An API-first Formula 1 dashboard with historical OpenF1 replay and direct F1 sub
 
 The [native Godot client for Apple silicon](godot/README.md) opens the same race catalog, timing, live feed and team radio. It includes 26 offline circuit tours and 2023–2026 team artwork. Use **O** for sessions and **Z** to cycle tours. Open the [offline circuit review](blender/studies/reviews/index.html) from a checkout to compare the 93 recorded races by year. See the [implementation and verification plan](godot/PARITY.md) for coverage and limitations.
 
-Choose **Drive** in the native client to [practise offline](godot/DRIVE.md#first-lap) or [race the 2024 Italian Grand Prix field](godot/DRIVE.md#italian-grand-prix). Start fourth in Ferrari #16 with a joystick or keyboard. The other 19 cars follow the original recording at 1× through the replay API.
+Choose **Drive** in the native client to [practise offline](godot/DRIVE.md#first-lap), [chase your best lap or Leclerc’s lap 29](godot/DRIVE.md#time-trial), or [race the 2024 Italian Grand Prix field](godot/DRIVE.md#italian-grand-prix). Drive Ferrari #16 using a joystick or keyboard. Guided steering and Early braking are on by default. Hold the brake to cut power and release it to return smoothly to the current throttle setting. The recorded rivals follow their original trajectories at 1× without physical contact.
+
+For a quick start, press **P** in Solo practice and [try one corner](godot/DRIVE.md#corner-practice). Press **R** in neutral to repeat it. After a time trial, **Tab** shows where you gained or lost time and lets you practise that section.
 
 ## Start locally
 
@@ -55,6 +57,7 @@ Retrieve the machine-readable contract at **`GET /api/v1/openapi.json`** with yo
 | `POST /views` | Create an independent history/live view |
 | `GET`, `PATCH`, `DELETE /views/{id}` | Read, update or release a view |
 | `POST /views/{id}/playback` | Play, pause, seek, reset, speed |
+| `GET /views/{id}/lap-timing?driver=16&lap=29` | Retrieve the timing and three splits of a completed historical lap |
 | `GET /views/{id}/events` | Paginated notifications with the view's filters |
 | `POST /views/{id}/radio` | Select, play, pause, seek or stop audio |
 | `POST /views/{id}/stream-ticket` | Issue a single-use WebSocket connection ticket |

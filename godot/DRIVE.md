@@ -1,6 +1,83 @@
 # Drive at Monza
 
-**G47 · Godot 0.38.0 · 15 December 2026.** Take Ferrari #16 around dry Monza in offline [solo practice](#first-lap) or race the [2024 Italian Grand Prix field](#italian-grand-prix). Entering Drive closes this client’s previous replay view. It leaves any shared live connection running. Your inputs and results stay on this machine.
+**Godot 0.39.1 · 17 December 2026**
+
+Drive Ferrari #16 on dry Monza. Start with [Solo practice](#first-lap), chase a ghost in [Time trial](#time-trial) or take P4 on the [2024 Italian Grand Prix grid](#italian-grand-prix). All three use the same car, controls and driver aids. The player’s inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
+
+## First lap
+
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.39.1** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
+3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
+4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
+5. Cross the timing stripe to begin a lap. The corner card shows direction, distance and an approximate speed. Amber **AUTO** means corner braking is active. With corner braking off, red **BRAKE** is your cue to slow down. The car shifts through eight gears automatically. **C** changes the camera, **Space** pauses, and **R** recovers the car.
+
+### Driver aids
+
+| Setting | Start here | Next step | Further control |
+| --- | --- | --- | --- |
+| Steering | **Guided** follows the road and lets you choose a line | **Stability** damps small heading errors and helps near the verge | **Off** gives you steering control through every bend |
+| Corner braking | **Early** leaves room to adjust your line | **Light** slows later and carries more speed | **Off** leaves braking to you |
+| Power return | **Smooth** takes about 0.65 s at full demand | **Gentle** takes about 1.05 s | **Quick** takes about 0.20 s |
+
+The times are for a straight once brake pressure has cleared. Lifting reduces power immediately. When the car is using most of its grip to turn, power comes back more slowly. In a tight turn, Guided and corner braking can keep power down until the car is following the line you asked for. The aids never add throttle above your request. Brake priority and the reverse interlock are always active.
+
+**To practise braking**, leave steering on Guided and switch corner braking off. **To practise steering**, keep Early braking and try Stability. The three aid choices lock during a time trial or timed corner. Restart from setup to change them.
+
+### Controller setup
+
+**Side to side** gives the stick’s horizontal movement its own calibration. The Mac preset suggests A0. Move the stick left and right and check the on-screen bars before driving. That axis has not been measured on the physical Mac stick. **Push forward** is a separate throttle option. Pulling back supplies no power.
+
+Use **Calibrate** to measure the resting position, turn fully left then right with a return to centre each time, move the accelerator over its full forward range and back to idle, then press and release your brake button. Test all three together at full throttle. The dead zone, steering response, brake response (80–320 ms) and power return are saved per device. Each of the four steering and throttle combinations keeps its own bindings. Steering and braking help apply across devices. Settings live in `user://viewer-drive.cfg`.
+
+Losing focus or unplugging the selected device pauses the car and clears power. Reconnecting never starts the car on its own. Resume with the steering centred, the accelerator idle and the brake released. If the device row shows only Keyboard on the Mac, close the viewer and reopen it through the flight-stick launcher.
+
+| Control | Action |
+| --- | --- |
+| W / ↑, S / ↓, A / ←, D / → | Accelerate, brake, steer left or right. Hold W and use S like the brake button |
+| Enter or Space | Calibrate, start, pause, resume or recover according to the current screen |
+| C / H / M | Switch chase and onboard, hide instruments, mute driving sounds |
+| R / Shift+R | Recover or start a new run. In Time trial both restart from setup |
+| P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back |
+| Tab | Review the seven sections after a time trial or switch classifications after a Grand Prix |
+| L | Toggle the comparison ghost in Time trial or the Grand Prix |
+| G / F11 | Cycle graphics quality or toggle full screen |
+| Esc | Cancel calibration, pause while driving, or return from setup to the Monza tour |
+| Race replay in setup | Open a new 2024 Monza replay through the configured API |
+
+## Corner practice
+
+1. In **Solo practice** press **P** or click **Choose corner**. Select **Rettifilo** for the first chicane. The green line shows the timed section, from the green dot to the white square. All seven sections work offline.
+2. Try **Guided · Early · Smooth** first. Centre the stick, release B6 and return the lever to idle. Press **Enter**, then advance the lever during the countdown. Each attempt starts at the same speed and position. The upper left shows the time and remaining distance.
+3. At the result press **Esc** for setup. Keep Guided steering, switch **Corner braking** to **Off** and start again. Leave the lever forward. **READY** means get ready to brake. Press **B6** on **BRAKE**, keep it down on **HOLD** and let go on **RELEASE**. With a keyboard, hold **W** and use **S** to brake. The prompts follow your configured brake button. Watch your line and adjust your speed if needed.
+4. After the last bend a chequered marker shows how far you have to the finish. On a retry the upper left compares your time with your session best at the same point on the road. Minus is faster. At the finish, compare the brake point and speeds through the turn. A brake point of **124 m before** means 124 m before the first turn marker in the simulation, independent of the numbers on the roadside boards.
+5. Return to neutral and press **R** to repeat immediately. With the throttle still open, **R** takes you to setup and waits for neutral. **Shift+R** always takes you to setup. Use **P** to change corners or **Full circuit** in setup to return to continuous laps.
+
+The seven sections cover all eleven turns. Each session best belongs to one section and the current steering, corner braking and power return settings. Leaving Drive clears these practice records. Your saved lap and ghost are unaffected. Contact, track limits and wrong-way driving disqualify the attempt. A heavy impact ends it immediately.
+
+## Time trial
+
+Choose **Time trial → My best** for a completely offline challenge. Press **Enter** in neutral, then advance the lever during the three-second countdown. The car starts at 235 km/h. Timing begins at the stripe. Drive through all three sectors and cross the stripe again. Your first valid lap becomes your local ghost.
+
+On the next run, the blue car follows your saved lap. The live gap compares passage times at matching points on the circuit. Negative is faster. The sector rows show each completed split and the finish panel compares all three sectors and the lap. Press **L** to hide the car while keeping the clocks. **Enter** returns to setup. **R** discards an unfinished attempt.
+
+Choose **Leclerc · Lap 29** to compare with the real #16 from the 2024 race. This uses the [configured replay API](README.md#try-it-on-a-mac) at 1×. The reference is **1:23.229** with sectors of **27.336**, **28.301** and **27.592** seconds. Timing uses the recorded splits. The visible car and the running gap are approximate because the coordinates and the practice sector gates are approximate. When the reference finishes, you can finish your lap offline. A pause or interruption before then freezes both clocks until the recording is ready and you resume.
+
+Each layout, handling revision and combination of steering help, corner braking and power return has a separate record. A faster valid lap against either reference can replace that record. Changing the ghost, camera or controller does not switch records if the aids stay the same. Records are local `.lap` files alongside the viewer preferences. A saved lap contains times and poses sampled at about 30 Hz.
+
+### Review a lap
+
+Press **Tab** after the finish. The review compares the time between each pair of practice markers with your prior best or Leclerc’s lap. The largest time loss is selected. Use **Enter** to open that section in offline practice or **Esc** to return to the result. On the first local lap the reference column stays blank. A new personal best still compares with the lap it replaced.
+
+Leclerc’s corner times are estimates from his recorded track positions. A dash means either marker lacked timing coverage. These sections omit parts of the straights, so their times do not add up to the lap. The results screen uses the recorded lap and sector times. A rolling practice start can differ from the speed you carried into the same section on a full lap.
+
+If the lap becomes invalid, **P** pauses the attempt and suggests the section where the first mistake occurred. Accepting a section leaves the time trial. Backing out keeps it paused. An invalid lap never contributes a corner time.
+
+### What invalidates a lap
+
+Keep at least one tyre touching the track edge and pass each gate in order. Driving completely outside the edge, going the wrong way, touching a barrier or recovering invalidates the lap. A glancing hit costs speed. A heavy impact or a long excursion stops the car. In Solo practice use **R** to return before the corner or **Shift+R** to start over. In Time trial restart from the flying approach. An invalid lap cannot overwrite a best.
+
+Recorded cars and ghosts still pass through the player and fade when close. Only the barriers affect the car on contact. Responsive opponents are planned for G48.
 
 ## Italian Grand Prix
 
@@ -16,34 +93,13 @@
 
 **If the connection drops**, the game pauses and attempts to restore the same instant. Wait for the field, return the controls to neutral and press **Enter**. If an API error remains, choose **Retry recording**. You can always choose **Solo practice** offline. There is no save across application restarts.
 
-## First lap
-
-1. Plug the joystick into the Mac Studio. Open [Drive Monza.command](Drive%20Monza.command) from the checkout or next to the exported app. With a standard controller use the normal viewer and select **Drive** or press **F3**. You can also run `godot --path godot -- --drive` from the repository root. No server or sign-in is needed.
-2. Check the device name and use **Switch** if needed. On the Mac Studio with the T.A320 Copilot, **Throttle lever** uses the measured preset unless you have a saved calibration. Move the lever once, return to the idle stop just above reverse, centre the grip and release the buttons. You should see **Twist A2 · Throttle A3 · Brake B6**. To remap a control or set up another device choose **Calibrate**. Twist fully left and release, then fully right and release. Move the lever all the way forward and back to idle. Finally press and release your brake button.
-3. Test the bars before starting. With full throttle, twist both ways and press the brake. Steering should still work. Brake should cut throttle. If you prefer **Push forward**, select it and check or calibrate that profile separately. Pulling back gives no power. You can change the steering dead zone, steering response and brake ramp on this screen. Settings are saved locally per platform and controller in `user://viewer-drive.cfg`.
-4. Return to idle, centre the grip and release the brake. Choose **Start driving** or press **Enter**. A short run down the straight takes you across the timing stripe. Gears are automatic. Look for the directional arrow, distance and suggested entry speed. Amber prepares you to brake. Red **BRAKE** means apply the brake. For the first chicane, slow to roughly 60 km/h and turn right, then left. The prompts are estimates. No steering or braking is applied for you.
-5. Use **R** to return to the preceding safe point or **Shift+R** for another start. Recovering, leaving the road or going the wrong way invalidates the lap. A wider excursion pauses practice before the scenery. Return the controls to neutral to resume. Complete a full lap through the ordered gates to see your time.
-
-| Control | Action |
-| --- | --- |
-| W / ↑, S / ↓, A / ←, D / → | Accelerate, brake, steer left or right with Keyboard selected |
-| Enter or Space | Calibrate, start, pause, resume or recover according to the current screen |
-| C / H / M | Switch chase and onboard, hide instruments, mute engine and wind |
-| G / F11 | Cycle graphics quality or toggle full screen |
-| Esc | Cancel calibration, pause while driving, or return from setup to the Monza tour |
-| Race replay in setup | Open a new 2024 Monza replay through the configured API |
-
-Losing focus or unplugging the selected joystick pauses driving and clears the car inputs. A reconnect never starts the car by itself. If you selected **Keyboard**, connecting a stick leaves that choice in place. Use **Switch** to change devices. If the Mac shows only Keyboard, close the viewer and use the flight-stick launcher. If idle is incorrectly reported on startup, move the lever once and return it to idle.
-
-Both modes use the same automatic eight-speed gearbox, simplified grip, advisory corner speeds and recovery boundaries. The historical race was moved ahead of G44–G46. Detailed impacts, tyre strategy, weather, best times and interactive opponents remain future work. G42 remains reserved for native Apple silicon profiling.
-
 ## What to build and how to judge it
 
 | Stage | Deliverable | Review |
 | --- | --- | --- |
 | G43 · First drive | **Implemented.** One Ferrari on dry Monza with controller calibration, automatic gears, throttle, braking, steering, an existing chase or onboard view and a reset. | Drive through the first chicane, recover from an overshoot and complete a timed lap offline. Check that twisting while accelerating works. |
-| G44 · Time trial | Add a flying start, personal best, sector splits and a translucent, non-contact opponent from session 9590. | Cross the timing line to start the challenge. Compare each split with Ferrari #16 on lap 29. Store local records by layout, handling version and assist settings. |
-| G45 · Handling | Add grip limits under simultaneous braking and steering, speed-dependent downforce, kerbs, runoff, track limits and collision barriers. | Try late braking at Rettifilo, cornering at Lesmo and a cut through Ascari. Check a legal lap, an invalid lap and a glancing barrier contact. |
+| G44 · Time trial | **Implemented.** One flying lap with local bests, sectors, corner review and a choice of your ghost or Ferrari #16 from session 9590. | Cross the timing stripe. Compare your lap with Leclerc’s lap 29. Press Tab to find the section with the largest time loss. |
+| G45 · Handling | **Implemented.** Shared tyre grip, downforce, kerbs, runoff, track limits, barriers, independent aids and timed corner practice. | Retry Rettifilo, change your braking point and compare exit speeds. Test the track limits at Ascari. |
 | G46 · Driver views | Set the driver's eye position and field of view. Add rear look, mirrors and a stabilised chase camera. | Find braking boards, see a car in the mirrors and judge the kerbs. Save repeatable camera positions for the visual review. |
 | G47 · Historical Grand Prix | **Implemented.** Take the #16 seat on the 2024 Monza grid. Race the remaining recorded field at its original pace, with an optional reference trace for the replaced driver. | Start with one player and 19 recorded opponents. Check the opening lap, a pit cycle, a pause and the finish. Compare with the original classification in a separate results view. |
 | G48 · Interactive racing | Give simulated opponents a pace and pit strategy informed by the same event. They choose lines, yield, defend and respond to contact. | Run the start sequence, repeat a close pass in both modes and check the finish order. Recorded cars retain their trajectories. Simulated opponents can change theirs. Show which mode is active throughout. |
@@ -76,29 +132,42 @@ Godot's default launch detected no controllers on this Mac. The successful test 
 
 The flight-stick launcher applies these settings for a single launch. Its optional `--standard` flag skips them. Test the bars before driving. If **Start driving** remains disabled, release the buttons and move the lever forward out of reverse to the idle stop.
 
-## How G43 works
+## How the car and time trial work
 
 - [Input](drive/controls.gd) samples only the selected device. [Calibration](drive/calibration.gd) measures the neutral position, both steering limits, accelerator travel and a button press and release. It rejects ambiguous or overlapping bindings. [Profiles](drive/bindings.gd) support reversed axes and asymmetric ranges. The digital brake ramps over 80–320 ms and takes priority over throttle.
 - [The car](drive/car.gd) advances its world position and heading in fixed 1/120 s steps. Steering, speed, drag and the available lateral acceleration determine the path. [The Monza survey](drive/monza.gd) provides the four wheel heights and a continuous position along the main road. [The clock](drive/lap.gd) counts a forward crossing of the timing stripe and requires 14 ordered gates. Sector markers are approximate practice boundaries. The grid is a separate marking 269 stations later.
 - [Session](drive/session.gd) owns the car, input, HUD, cameras and synthesized audio. It reuses [the native car art and wheel contact](replay/vehicle.gd). The session ends when the player leaves Drive. The historical API receives no player data.
-- [Monza's Blender source](../blender/studies/monza.py) supplies the surveyed geometry. The native road has 5,761 main stations, 944 pit stations and 24,742 contact triangles. [The boundary baker](tools/drive_limits.py) checks that the landscape and native paths match, accounts for the pit divider and stores conservative wall clearance for each 10-station interval. After rebuilding the [Monza landscape](../blender/studies/MONZA.md), run `python3 godot/tools/drive_limits.py` with Python 3.10+ and inspect the diff to [drive.json](art/monza/drive.json).
+- [Monza's Blender source](../blender/studies/monza.py) supplies the surveyed geometry. The native road has 5,761 main stations, 944 pit stations and 24,742 contact triangles. [The boundary baker](tools/drive_limits.py) checks that the landscape and native paths match, accounts for the pit divider and stores two wall distances, paved runoff, gravel bands and kerb profiles along the full lap. After rebuilding the [Monza landscape](../blender/studies/MONZA.md), run `python3 godot/tools/drive_limits.py` with Python 3.10+ and inspect the diff to [drive.json](art/monza/drive.json).
+- [Driver aids](drive/assistance.gd) derive a speed profile from changes of direction in the survey and work backwards from the bends to plan braking. Guided steering aims at a point ahead on the chosen line. The aids send steering and pedal commands through the same simulation as manual driving. They cannot move the car directly.
+- [Tyre loads](drive/tyres.gd) share a simplified grip ellipse. Heavy braking opens the steering line, and hard acceleration under steering load can produce rear slip. Four wheel samples determine grip, rolling resistance and track limits. [Surface profiles](drive/surface.gd) and [road audio](drive/road_sound.gd) give kerbs, grass and gravel distinct responses. The contact test uses the outer corners of a body footprint against the two surveyed wall profiles. Pit entry and deep runoff still have recovery limits. The simulation models neither damage nor real tyre telemetry.
+- [Time trials](drive/trial.gd) store only valid [local traces](drive/lap_trace.gd) of up to 20 minutes. The reference option opens its own authenticated view of session 9590. It verifies a completed lap via [lap timing](../docs/API.md#completed-lap-timing), then seeks back and starts the original position stream at the timing line with estimated offsets disabled. A v1 server without the timing capability uses the checked splits bundled for this single lap. A server advertising timing must return a matching result. No positions are bundled. The running comparison uses only the path covered by both cars and goes blank across unsupported gaps.
+- [Brake cues](drive/brake_cue.gd) use the closing speed, brake response and distance to the turn. A turn change cannot cancel a fresh request before the driver reacts. A release cue includes time for the button response and pressure to fall. The prompts never change the car’s inputs. A sampled brake press that arrives between physics updates cuts power on that frame and reaches the next simulation step. Pause and reset clear it.
+- [Corner practice](drive/corner_practice.gd) measures each metre on the 120 Hz simulation clock, including the fraction of the tick at the finish. Only the first forward crossing counts. Lap review uses the same station pairs in the player and reference traces. The driver gets no comparison across a missing crossing, and no historical motion is needed to retry offline.
 
 ## Verification
 
-From the repository root, run the offline checks. The last two commands need a graphics driver. The optional movie records the automated test driver, which is excluded from the release build.
+Run these checks from the repository root with Godot 4.8. The capture and movie commands require graphics. All test drivers and movie controls stay outside the exported app.
 
 ```sh
 godot --headless --path godot --script tests/drive_inputs.gd
 godot --headless --path godot --script tests/drive.gd
 godot --headless --path godot --script tests/drive_session.gd
+godot --headless --path godot --script tests/drive_stick.gd -- --drive
+godot --headless --path godot --script tests/handling.gd -- --extended --stress
+godot --headless --path godot --script tests/corner_practice.gd -- --matrix --stress
+godot --headless --path godot --script tests/time_trial.gd -- --drive
 work=$(mktemp -d)
-godot --path godot --script tests/drive_session.gd -- "$work"
-godot --path godot --write-movie "$work/Monza.avi" --fixed-fps 30 --script tests/drive.gd -- --drive --film
+F1_GP_CAPTURE="$work" godot --path godot --script tests/time_trial.gd -- --drive
+F1_GP_CAPTURE="$work" godot --path godot --script tests/drive_stick.gd -- --drive
+godot --path godot --write-movie "$work/Corners.avi" --fixed-fps 60 --script tests/drive_stick.gd -- --drive --film-corners
+godot --path godot --write-movie "$work/Monza.avi" --fixed-fps 60 --script tests/drive_stick.gd -- --drive --film
 ```
 
-The test driver sends steering, throttle and brake commands. It drove a **1:39.820** lap on the development machine. Replaying the inputs at 30, 60 and 120 frames per second must keep the same sector order, timing within one physics tick and position within 10 cm. This is a repeatability check. It gives no estimate of competitive pace. The integration test in [the native README](README.md#test-replay-and-rebuild-the-cars) also checks entry from historical and fixture live views, disposal of the player and restoration of the recorded field.
+The [handling tests](tests/handling.gd) verify brake priority, power return on a straight and under cornering load, grip, wheel contact, track limits and both types of impact. `--extended` repeats laps across brake and power settings with varied frame rates. `--stress` adds 960 seeded laps with abrupt steering changes, irregular frame times, partial throttle and brake taps.
 
-The separate Linux virtual joystick check exercised the exported game data through the graphical client. A temporary USB input device provided independent twist, forward travel, lever and brake signals. After calibration the test driver completed the same lap in **1:39.820** through the controller input path. It tested steering under power, braking with the lever still open, half throttle, forward-stick isolation and unplug while moving. A separate automated lap passed with digital steering, throttle and brake commands only. The [Mac hardware check](#mac-studio-joystick-test) supplied the separate physical measurements used in the input regression tests.
+The manual test driver completed a lap in **1:39.950**. Replaying its inputs at 30, 60 and 120 frames per second must keep the same sector order, timing within one physics tick and position within 10 cm. The [input test](tests/drive_stick.gd) injects Godot joypad events using the measured Mac preset. It checks throttle, twist, braking, reverse, idle and disconnect through the running game. At Rettifilo it takes over from automatic braking, stops with the lever fully advanced, presses B6 again during power return and drives out of the chicane. It cannot test OS enumeration, the unmeasured side axis or how the controls feel on the Mac.
+
+A centred stick at full throttle with Guided steering and Smooth power return set **1:40.753** on Early and **1:28.810** on Light from a flying start. These are repeatability checks for the simulated car. The [native replay tests](README.md#test-replay-and-rebuild-the-cars) also check entry from historical and fixture live views, disposal of the player and restoration of the recorded field.
 
 ## How G47 works
 
@@ -107,38 +176,52 @@ The separate Linux virtual joystick check exercised the exported game data throu
 - [The scoreboard](drive/standings.gd) keeps two separate orders. During play, it estimates progress in road stations and maps pit progress onto the straight. Only the finish screen compares elapsed times. [The event table](art/monza/grand_prix.json) contains timing targets derived from OpenF1 laps and [session results](https://openf1.org/docs/#session-result) for session 9590. Run `node godot/tools/monza_race.mjs` to regenerate it. Positions, paints, tyres and driver details still come from the current recording and car art.
 - Short challenges use the first or third lap’s start timestamp plus its duration, relative to the common standing start. Full-distance scoring uses the classified duration including time penalties. For a lapped rival without a classified duration, the game uses the last timed crossing to break a lap-count tie with the player. A retirement ranks behind finishers. At equal elapsed milliseconds the recording wins the tie. Changing the player’s time never modifies the original results.
 
-### Test the Grand Prix
+### Test the recorded challenges
 
 Run the first command offline. The other commands require the historical data, either already cached on the development server or available through OpenF1. The integration checks start a disposable loopback server with a random application token. They use the real historical recording and leave the configured service and F1 account untouched. Set `GODOT` to the Godot 4.8 executable if needed.
 
 ```sh
 godot --headless --path godot --script tests/grand_prix_rules.gd
 node godot/tools/monza_race.mjs --check
+node godot/tests/grand_prix.mjs --trial
+node godot/tests/grand_prix.mjs --trial --legacy
+node godot/tests/grand_prix.mjs --trial --mismatch
 node godot/tests/grand_prix.mjs --field
 node godot/tests/grand_prix.mjs --transitions
 node godot/tests/grand_prix.mjs
 F1_GP_LAPS=3 node godot/tests/grand_prix.mjs
-F1_GP_LAPS=53 node godot/tests/grand_prix.mjs
+F1_GP_GUIDED=1 F1_GP_LAPS=53 node godot/tests/grand_prix.mjs
 F1_GP_PUSH=1 F1_GP_LAPS=53 node godot/tests/grand_prix.mjs
 ```
+
+The `--trial` check hides and restores the ghost, drops the socket with the accelerator held, rejoins the same view in neutral and rewinds a partial lap. It then runs a full lap against #16, pauses both clocks, tests the finish after the reference disappears and switches back to the saved best. `--legacy` runs the recorded lap without the timing capability. `--mismatch` checks refusal of a discrepant sector total.
 
 The fast `--field` check steps an isolated copy of the replay service through the entire race. It sends two-second windows directly to the Godot test over standard input. Every 100 ms the test projects all active cars, including the original #16. Every two seconds it checks the estimated running order and lap counts against recorded timing. It also checks the final crossing of each car. This test exercises the field without driving a player car.
 
 The `--transitions` test drives the keyboard, pauses the lights, closes the socket and also stops reading an open socket until the buffer empties. It checks recovery after an unexpected seek and speed change, then verifies retirement, pit service, pit exit and the end of the recording.
 
-The race test drives with steering, throttle and brake commands at 1×. Allow about 76 minutes for each full event. The conservative test driver exercises a lapped finish. `F1_GP_PUSH=1` exercises a leading finish with the same car physics. Both test drivers are excluded from the release. Use `F1_GP_CAPTURE="$(mktemp -d)"` on a machine with graphics to exercise the buttons and capture the grid, race and result screens. Set `F1_GP_PACK` to an exported PCK file to exercise the packaged game data.
+The race test drives with steering, throttle and brake commands at 1×. Allow about 76 minutes for each full event. `F1_GP_GUIDED=1` exercises a lapped finish using the default assistance and a held accelerator. `F1_GP_PUSH=1` exercises a leading finish with the same car physics. Both test drivers are excluded from the release. Use `F1_GP_CAPTURE="$(mktemp -d)"` on a machine with graphics to exercise the buttons and capture the grid, race and result screens. Set `F1_GP_PACK` to an exported PCK file to exercise the packaged game data.
 
-### What we measured in 0.38.0
+### What we measured in 0.39.1
+
+The [corner tests](tests/corner_practice.gd) ran against the data from the Apple silicon export in Godot 4.8 on Linux. All seven sections finished at 30, 60, 120 and 144 frames per second with both Early and Light braking. Matching inputs gave identical times to the millisecond. With Guided steering, corner braking off and Smooth power return, an automated driver responding to the cues completed 240 valid laps across four frame rates, four button response settings and fifteen fixed reaction delays from 80 to 500 ms. This tests a repeatable driver on the centre line. A human driver can still miss a corner.
+
+The corner stress test varied steering, lever position, manual brake presses and frame intervals over 1,008 rolling starts with Guided steering and Early or Light braking. Each run checked track limits, brake priority and the final comparison when a best was available.
+
+Injected T.A320 inputs kept the lever fully forward and used B6 twice through Rettifilo. The retry moved the first brake point from 124 m to 119 m before the marker, changed exit speed from 185 to 182 km/h and reduced the time from 12.669 s to 12.530 s. A separate recorded trial provided both crossings for all seven sections on Leclerc’s lap 29. A physical Mac Studio play test of this version is still outstanding.
+
+### What we measured in 0.39.0
 
 The packaged game data ran in Godot 4.8 on Linux. The field check found a pose for every active car at all 45,626 instants. Of 864,862 poses, 770 held the previous position across a discontinuity. A car can jump when the recording resumes, particularly at pit exit. Across 43,250 comparisons the estimated order matched the timing position exactly 98.3% of the time and came within one place 99.8% of the time. All twenty last crossings were within 37 m of the modelled stripe. Use the recorded times for close finishes.
 
-The one-lap and three-lap challenges passed at 1×. In the full event the slower test driver took the flag in P19 after 46 valid laps. The faster driver finished first with 53 valid laps in a separate test using a stepped clock. The real-time repeat of that leading run stopped after lap 46, so its final seven laps remain unverified at 1×. Both real-time runs saw the two McLaren services and the retirement. The 92 transition checks passed locally and with 39–120 ms of added delay in each direction.
+The packaged one-lap and three-lap challenges passed at 1×. The 92 transition checks passed locally and with 39–120 ms of added delay in each direction. The time trial against Leclerc ran with both the new API and a local copy of the previous release’s API (`f9b6e85`). Both worked with the same added delay. Changing a single millisecond in the server’s timing response blocked the challenge and left offline play available.
 
-The Linux virtual joystick test used the Mac lever readings and checked twist under power, brake priority, reverse lockout, disconnect while moving and neutral resume. The Mac Studio hardware measurements above were taken before the Grand Prix build. The exported Mac app still needs a native play test.
+Two automated runs from source completed the full event at 1×. The test driver using manual steering and braking finished first after 53 valid laps. With Guided steering, Early braking and a held accelerator, the other driver took the flag in P19 after 45 valid laps. Both picked up Tsunoda’s retirement and both of Piastri’s pit stops. These runs check race scoring and synchronisation. The player still has no tyre wear or pit-stop requirement.
+
+The packaged handling tests passed all 960 randomised laps, including repeated changes of steering direction at the chicanes. Injected joystick events using the Mac lever readings completed a lap in **1:41.617** with a manual brake press and line changes. The test covered the reverse interlock and unplugging the controller as power returned. These runs used Godot 4.8 on Linux. The exported Apple silicon app still needs a native play test with the physical stick.
 
 ## Follow-up work
 
-- The current [API contract](../openapi.mjs) supplies positions, current laps and sector geometry. G44 needs a history-only way to request the selected lap's timing boundaries and splits. Use the server's lap records and the existing authenticated position stream. Expose comparisons as the player completes sectors. Preserve gaps, holds, retirements and original results. Never access the server cache directly from the game.
 - Extend the [wet surface renderer](replay/wet_surface.gd) through a separate weather input for Drive. Historical surface estimates stay tied to their own session. Tour and Drive can share time-of-day and weather controls without changing a recorded event.
 
 ## Historical feasibility check

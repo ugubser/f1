@@ -1,0 +1,77 @@
+extends RefCounted
+## A simplified combined-slip model for the two axles. Wheel contact sets
+## grip and drag. Requested braking and cornering compete for one ellipse.
+const Monza = preload("res://drive/monza.gd")
+const Surface = preload("res://drive/surface.gd")
+var grip := 1.
+var resistance := 0.
+var kind := Surface.Kind.ROAD
+var outside := false
+var on_kerb := false
+var yaw_rate := 0.
+var rear_slip := 0.
+var understeer := 0.
+var use_long := 0.
+var use_lat := 0.
+
+
+func sample(track: Monza, station: float, position: Vector2, axis: Vector2, lateral: float):
+	kind = Surface.Kind.ROAD
+	outside = false
+	on_kerb = false
+	grip = 1.
+	resistance = 0.
+	# Most ticks are entirely on asphalt, well clear of the verge.
+	if absf(lateral) < track.widths[int(station)] - 2.6:
+		return
+	var side := Vector2(-axis.y, axis.x)
+	var touching := 0
+	for hub in Surface.WHEELS:
+		var point: Vector2 = position + axis * hub.x + side * hub.y
+		var s := track.project(point, station)
+		var offset := track.direction(int(s)).cross(point - track.point(s))
+		var ground := track.surface.kind(int(s), offset)
+		kind = maxi(kind, ground)
+		grip -= (1. - Surface.GRIP[ground]) * .25
+		resistance += Surface.RESISTANCE[ground] * .25
+		on_kerb = on_kerb or ground == Surface.Kind.KERB
+		# A tyre touching the painted edge keeps the lap legal.
+		touching += int(absf(offset) <= track.widths[int(s)] + .15)
+	outside = touching == 0
+
+
+func reset():
+	yaw_rate = 0.
+	rear_slip = 0.
+	understeer = 0.
+	use_long = 0.
+	use_lat = 0.
+
+
+static func steering_limit(speed_squared: float) -> float:
+	return minf(.131, 16.4 / maxf(1., speed_squared) + .0053)
+
+
+func forces(speed: float, curve: float, drive: float, brake: float, dt: float) -> float:
+	var v2 := speed * speed
+	# Quadratic downforce increases both budgets. Normalised tyre loads
+	# are clamped even on grass and gravel. Braking gets first priority.
+	var lateral := (16.4 + .0053 * v2) * grip
+	var longitudinal := (18.4 + .0037 * v2) * grip
+	var demand := drive - (17.8 + .0037 * v2) * brake
+	var lat := curve * v2 / lateral
+	var long_request := demand / longitudinal
+	var total := sqrt(long_request * long_request + lat * lat)
+	var reserve := .24 if brake > 0. else .74
+	use_long = clampf(long_request / lerpf(1., maxf(1., total), reserve), -.985, .985)
+	var room := sqrt(maxf(0., 1. - use_long * use_long))
+	use_lat = clampf(lat, -room, room)
+	understeer = maxf(0., absf(lat) - room) if brake > 0. else 0.
+	# Front saturation opens the line. Excess demand at the driven rear
+	# axle adds a small, damped yaw moment and tyre slip on exit.
+	var overload := maxf(0., total - 1.) if demand > 0. else 0.
+	var slip := signf(curve) * clampf(overload * .22, 0., .105) * smoothstep(0., .4, absf(lat))
+	rear_slip = lerpf(rear_slip, slip, 1. - exp(-dt * 9.))
+	var rate := (use_lat * lateral / speed if speed > .1 else curve * speed) + 2.4 * rear_slip
+	yaw_rate = lerpf(yaw_rate, rate, 1. - exp(-dt * 28.))
+	return use_long * longitudinal - resistance * (1. + .00035 * v2)
