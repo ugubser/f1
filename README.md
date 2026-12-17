@@ -6,6 +6,8 @@ The [native Godot client for Apple silicon](godot/README.md) opens the same race
 
 Choose **Drive** in the native client to [practise offline](godot/DRIVE.md#first-lap), [chase your best lap or Leclerc’s lap 29](godot/DRIVE.md#time-trial), or [race the 2024 Italian Grand Prix field](godot/DRIVE.md#italian-grand-prix). Drive Ferrari #16 using a joystick or keyboard. Guided steering and Early braking are on by default. Hold the brake to cut power and release it to return smoothly to the current throttle setting. The recorded rivals follow their original trajectories at 1× without physical contact.
 
+Press **V** to [adjust the driving camera](godot/DRIVE.md#driver-views) and save views. **I** changes mirrors. Hold **Q** to look behind.
+
 For a quick start, press **P** in Solo practice and [try one corner](godot/DRIVE.md#corner-practice). Press **R** in neutral to repeat it. After a time trial, **Tab** shows where you gained or lost time and lets you practise that section.
 
 ## Start locally

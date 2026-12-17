@@ -1,12 +1,12 @@
 # Drive at Monza
 
-**Godot 0.39.1 · 17 December 2026**
+**Godot 0.40.0 · 17 December 2026**
 
 Drive Ferrari #16 on dry Monza. Start with [Solo practice](#first-lap), chase a ghost in [Time trial](#time-trial) or take P4 on the [2024 Italian Grand Prix grid](#italian-grand-prix). All three use the same car, controls and driver aids. The player’s inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.39.1** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.40.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -36,6 +36,8 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | --- | --- |
 | W / ↑, S / ↓, A / ←, D / → | Accelerate, brake, steer left or right. Hold W and use S like the brake button |
 | Enter or Space | Calibrate, start, pause, resume or recover according to the current screen |
+| V | Pause to adjust and save [driver views](#driver-views). Press V again to return to setup |
+| Q / I | Hold Q for a rear look. Press I to cycle wide, split and off for the mirrors |
 | C / H / M | Switch chase and onboard, hide instruments, mute driving sounds |
 | R / Shift+R | Recover or start a new run. In Time trial both restart from setup |
 | P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back |
@@ -44,6 +46,14 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | G / F11 | Cycle graphics quality or toggle full screen |
 | Esc | Cancel calibration, pause while driving, or return from setup to the Monza tour |
 | Race replay in setup | Open a new 2024 Monza replay through the configured API |
+
+## Driver views
+
+Press **V** in setup or while driving. The lap pauses. Choose **Onboard** to adjust eye height, forward position, tilt and vertical field of view. Choose **Chase** to adjust the lens, height, distance and stabilisation. Zero stabilisation locks the camera to the car. Use the plus and minus buttons or select a row with ↑ and ↓ and adjust with ← and →. **Reset camera** resets just that mount. **C** switches mounts during a run.
+
+Choose **Boards** to check the 150 m sign, **T1–2** to see the chicane or **Ascari** to judge the kerbs. **Your car** returns to your paused position. **H** hides the interface for a still and brings it back. Save the position, heading, both camera settings and mirror choice in **A**, **B** or **C**. Use **Shift+1–3** to save and **1–3** to recall. A saved shot freezes only the framing. Traffic and time stay with your current run. Press **Done** or **V**, return to neutral and press **Enter** to drive from where you paused.
+
+The wide mirror and split mirrors both reflect the rear view so a car to your left appears on your left. The split view leaves the start gantry visible at lights out. Press **I** to switch layout or turn mirrors off. Hold **Q** to turn the main camera around. With a calibrated stick, **Assign rear look** accepts an unused button on that device. The current brake and the Copilot reverse detent stay reserved. Camera settings live alongside the driving preferences and do not affect your lap records.
 
 ## Corner practice
 
@@ -100,7 +110,7 @@ Recorded cars and ghosts still pass through the player and fade when close. Only
 | G43 · First drive | **Implemented.** One Ferrari on dry Monza with controller calibration, automatic gears, throttle, braking, steering, an existing chase or onboard view and a reset. | Drive through the first chicane, recover from an overshoot and complete a timed lap offline. Check that twisting while accelerating works. |
 | G44 · Time trial | **Implemented.** One flying lap with local bests, sectors, corner review and a choice of your ghost or Ferrari #16 from session 9590. | Cross the timing stripe. Compare your lap with Leclerc’s lap 29. Press Tab to find the section with the largest time loss. |
 | G45 · Handling | **Implemented.** Shared tyre grip, downforce, kerbs, runoff, track limits, barriers, independent aids and timed corner practice. | Retry Rettifilo, change your braking point and compare exit speeds. Test the track limits at Ascari. |
-| G46 · Driver views | Set the driver's eye position and field of view. Add rear look, mirrors and a stabilised chase camera. | Find braking boards, see a car in the mirrors and judge the kerbs. Save repeatable camera positions for the visual review. |
+| G46 · Driver views | **Implemented.** Adjust the onboard lens and eye position, look back, use wide or split mirrors and tune the stabilised chase camera. | Find braking boards, see a car in the mirrors and judge the kerbs. Save repeatable camera positions for the visual review. |
 | G47 · Historical Grand Prix | **Implemented.** Take the #16 seat on the 2024 Monza grid. Race the remaining recorded field at its original pace, with an optional reference trace for the replaced driver. | Start with one player and 19 recorded opponents. Check the opening lap, a pit cycle, a pause and the finish. Compare with the original classification in a separate results view. |
 | G48 · Interactive racing | Give simulated opponents a pace and pit strategy informed by the same event. They choose lines, yield, defend and respond to contact. | Run the start sequence, repeat a close pass in both modes and check the finish order. Recorded cars retain their trajectories. Simulated opponents can change theirs. Show which mode is active throughout. |
 | G49 · Pit strategy and rules | Add wear, temperature, compound selection, pit entry, a speed limiter, service, race distance and penalties. Follow with flags, safety cars and restarts. | Finish races with legal and illegal compound histories. Check pit-speed violations, a wet race and a suspended finish. Label shortened races and accelerated wear as game settings. |
@@ -152,11 +162,13 @@ Run these checks from the repository root with Godot 4.8. The capture and movie 
 godot --headless --path godot --script tests/drive_inputs.gd
 godot --headless --path godot --script tests/drive.gd
 godot --headless --path godot --script tests/drive_session.gd
+godot --headless --path godot --script tests/driver_views.gd -- --drive
 godot --headless --path godot --script tests/drive_stick.gd -- --drive
 godot --headless --path godot --script tests/handling.gd -- --extended --stress
 godot --headless --path godot --script tests/corner_practice.gd -- --matrix --stress
 godot --headless --path godot --script tests/time_trial.gd -- --drive
 work=$(mktemp -d)
+F1_GP_CAPTURE="$work" godot --path godot --script tests/driver_views.gd -- --drive
 F1_GP_CAPTURE="$work" godot --path godot --script tests/time_trial.gd -- --drive
 F1_GP_CAPTURE="$work" godot --path godot --script tests/drive_stick.gd -- --drive
 godot --path godot --write-movie "$work/Corners.avi" --fixed-fps 60 --script tests/drive_stick.gd -- --drive --film-corners
@@ -201,6 +213,10 @@ The fast `--field` check steps an isolated copy of the replay service through th
 The `--transitions` test drives the keyboard, pauses the lights, closes the socket and also stops reading an open socket until the buffer empties. It checks recovery after an unexpected seek and speed change, then verifies retirement, pit service, pit exit and the end of the recording.
 
 The race test drives with steering, throttle and brake commands at 1×. Allow about 76 minutes for each full event. `F1_GP_GUIDED=1` exercises a lapped finish using the default assistance and a held accelerator. `F1_GP_PUSH=1` exercises a leading finish with the same car physics. Both test drivers are excluded from the release. Use `F1_GP_CAPTURE="$(mktemp -d)"` on a machine with graphics to exercise the buttons and capture the grid, race and result screens. Set `F1_GP_PACK` to an exported PCK file to exercise the packaged game data.
+
+### Driver views in 0.40.0
+
+The Vulkan run on the Linux workstation passed 304 checks on the camera sheet, input routing, framing and saved views. It compared the reflected pixels with the rear viewport and checked that a paused mirror stopped rendering. The Monza 2024 recording put 16 cars behind the P4 start in the mirror frustum. One complete Guided lap, a mid-lap pause, the results, restart and exit all passed. Joystick button routing here uses injected events. Physical rear look and Metal rendering on the Mac are unverified.
 
 ### What we measured in 0.39.1
 

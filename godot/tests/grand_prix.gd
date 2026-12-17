@@ -90,6 +90,44 @@ func check_pause():
 	print("Pause/play at %.3f s • both clocks held" % elapsed)
 
 
+func grid_views():
+	var grid: Transform3D = drive.model.transform
+	var following: Transform3D = replay.models[55].transform
+	drive.action("views")
+	drive.action("onboard")
+	await capture("grid-views")
+	if capture_dir:
+		var mirror = drive.views.mirror
+		check(mirror.find_world_3d() == root.find_world_3d(), "Isolated mirror world")
+		var inside := 0
+		for n in replay.models:
+			var rival = replay.models[n]
+			if rival.visible and mirror.eye.is_position_in_frustum(rival.position):
+				inside += 1
+		check(inside >= 8, "Missing recorded cars behind P4")
+		print("Grid mirror • ", inside, " recorded cars behind")
+	drive.action("mirror/2")
+	await capture("grid-split")
+	var look := InputEventKey.new()
+	look.keycode = KEY_Q
+	look.pressed = true
+	drive.handle(look)
+	check(drive.camera.basis.z.dot(grid.basis.x) > .99, "Rear grid camera")
+	await capture("grid-rear")
+	look.pressed = false
+	drive.handle(look)
+	drive.action("mark/2")
+	check(drive.model.transform != grid and drive.car.pose() == grid, "Preview moved the player")
+	drive.action("chase")
+	drive.action("mirror/1")
+	drive.action("views")
+	check(drive.paused and drive.model.transform == grid, "Grid preview did not restore P4")
+	check(
+		replay.models[55].transform == following and not api.motion.state.playback.playing,
+		"Viewfinder advanced the recording"
+	)
+
+
 func monitor_race():
 	var row = gp.board.field[81]
 	var bay: int = replay.projections[replay.models[81]].station - drive.track.length
@@ -144,6 +182,7 @@ func run():
 		api.motion.state.playback.speed == 1 and not api.motion.state.playback.playing, "Grid clock"
 	)
 	await capture("grid")
+	await grid_views()
 	print(
 		"Standing grid • ", gp.board.position, " / 20 • ", gp.opponents.visible_count, " opponents"
 	)

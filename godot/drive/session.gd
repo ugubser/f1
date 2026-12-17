@@ -7,7 +7,7 @@ const Controls = preload("res://drive/controls.gd")
 const GrandPrix = preload("res://drive/grand_prix.gd")
 const Trial = preload("res://drive/trial.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
-const Vehicle = preload("res://replay/vehicle.gd")
+const DriverViews = preload("res://drive/driver_views.gd")
 const MEDIUM := Color("ffdc20")
 var track: Monza
 var car: Car
@@ -19,7 +19,12 @@ var cue := preload("res://drive/brake_cue.gd").new()
 var sound := preload("res://drive/engine.gd").new()
 var started := false
 var paused := true
-var onboard := false
+var views := DriverViews.new()
+var onboard: bool:
+	get:
+		return views.rig.onboard
+	set(value):
+		views.rig.onboard = value
 var clean := false
 var reason := ""
 var focused := true
@@ -39,6 +44,7 @@ func setup(viewer, road, cam: Camera3D, preferences: String):
 	parent_view = viewer
 	camera = cam
 	controls = Controls.new(preferences)
+	views.setup(self)
 	sound.muted = controls.config.get_value("driver", "muted", false) == true
 	add_child(sound)
 	track = Monza.new(road)
@@ -55,6 +61,9 @@ func setup(viewer, road, cam: Camera3D, preferences: String):
 
 
 func close():
+	if views.editing:
+		views.close()
+	views.release()
 	choosing = false
 	practice = null
 	cue.reset()
@@ -147,6 +156,11 @@ func _connection_changed(id: int, connected: bool):
 
 func pause(why := ""):
 	paused = true
+	views.release()
+	if views.editing:
+		views.close()
+	elif started:
+		views.recut()
 	clean = false
 	reason = why
 	car.clear_inputs()
@@ -160,7 +174,7 @@ func pause(why := ""):
 
 
 func resume():
-	if not focused or not controls.ready() or car.stopped or choosing:
+	if not focused or not controls.ready() or car.stopped or choosing or views.editing:
 		return
 	if gp and (gp.finished or not gp.ready):
 		return
@@ -236,6 +250,9 @@ func reset(fresh: bool):
 
 
 func action(key: String):
+	if views.editing or key in ["views", "camera", "mirrors", "mirror_left"]:
+		views.action(key)
+		return
 	var aid := key.get_slice("/", 0)
 	if key == "choose" or (key == "results" and trial and trial.finished):
 		choose_corner()
@@ -311,18 +328,12 @@ func action(key: String):
 					reset(false)
 			else:
 				resume()
-		"camera":
-			onboard = not onboard
-			frame_camera()
-			if gp:
-				gp.opponents.refresh_fades(car, camera)
-			if trial and trial.ghost.visible:
-				trial.apply_fade(camera)
 		"reset", "restart":
 			reset(key == "restart")
 		"clean":
 			if not paused:
 				clean = not clean
+				frame_camera()
 		"quality", "fullscreen":
 			parent_view.act(key)
 		"mute":
@@ -355,6 +366,8 @@ func action(key: String):
 
 
 func handle(event: InputEvent):
+	if views.handle(event):
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if choosing:
 			match event.keycode:
@@ -382,6 +395,10 @@ func handle(event: InputEvent):
 				action("pause")
 			KEY_C:
 				action("camera")
+			KEY_V:
+				action("views")
+			KEY_I:
+				action("mirrors")
 			KEY_L:
 				action("reference")
 			KEY_P:
@@ -496,7 +513,7 @@ func present():
 
 func frame_camera():
 	camera.near = .07
-	if not started:
+	if not started and not views.editing:
 		# Offset the stationary three-quarter view to leave the setup sheet clear.
 		var aim := model.transform * Vector3(0., .58, 0.)
 		camera.position = model.transform * Vector3(6.2, 1.66, -5.3)
@@ -504,7 +521,4 @@ func frame_camera():
 		camera.fov = 68.
 		camera.look_at(aim - side * 2.58)
 		return
-	var aspect := get_viewport().get_visible_rect().size.aspect()
-	var vertical := 65. if onboard else 49.
-	camera.fov = rad_to_deg(2. * atan(tan(deg_to_rad(vertical) * .5) * aspect))
-	Vehicle.follow(camera, model.transform, onboard)
+	views.frame()

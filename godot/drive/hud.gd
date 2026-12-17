@@ -8,6 +8,7 @@ const PracticeHUD = preload("res://drive/practice_hud.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
 const Aids = preload("res://drive/aids_hud.gd")
 const BrakeCue = preload("res://drive/brake_cue.gd")
+const ViewsHUD = preload("res://drive/views_hud.gd")
 const AMBER := Color("ffc860")
 const SURFACE := Color("192333")
 const RAIL := Color("344156")
@@ -62,6 +63,9 @@ func clock(seconds: float) -> String:
 
 func _draw():
 	buttons.clear()
+	if view.views.editing:
+		ViewsHUD.editor(self, view.views)
+		return
 	if view.choosing:
 		PracticeHUD.picker(self, view.trial)
 	elif view.practice and view.practice.finished:
@@ -164,6 +168,13 @@ func setup_screen():
 		else:
 			controller(at, c)
 		primary(at, c)
+	if not c.wizard and not view.car.stopped:
+		var row := at + Vector2(0, 586)
+		box(Rect2(row, Vector2(480, 54)), PANEL, 11)
+		chip("views", Rect2(row + Vector2(8, 8), Vector2(169, 38)), "Driver views    V")
+		label(row + Vector2(192, 32), "Hold Q    Rear look", 14, PAPER, true)
+		var mode: String = view.views.MODES[view.views.rig.mirrors]
+		chip("mirrors", Rect2(row + Vector2(337, 8), Vector2(135, 38)), "Mirror  " + mode + "   I")
 	var keys := "C   Camera         R   Recover         Space   Pause         Esc   Tour"
 	if view.trial:
 		keys = "C  Camera      L  Ghost      R  Restart      Space  Pause      Esc  Tour"
@@ -373,6 +384,7 @@ func pedals(at: Vector2, input: Vector3, width: float):
 func driving():
 	var car = view.car
 	var mid := size.x * .5
+	ViewsHUD.mirror(self, view.views)
 	if view.gp:
 		RaceHUD.tower(self, view.gp)
 	elif view.trial:
@@ -384,7 +396,7 @@ func driving():
 	chip(
 		"camera",
 		Rect2(size.x - 290, 26, 128, 40),
-		("Onboard" if view.onboard else "Chase") + "   C"
+		"Rear   Q" if view.views.rear else ("Onboard" if view.onboard else "Chase") + "   C"
 	)
 	chip("pause", Rect2(size.x - 152, 26, 124, 40), "Pause   Esc")
 	if car.wrong_way or car.outside:
