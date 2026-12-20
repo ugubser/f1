@@ -34,8 +34,32 @@ func plan(cars: Array[Entry], time: float):
 				pairs.append(other)
 		if driver.row.pit:
 			lane_plan(driver, cars)
-		elif not driver.human:
+			continue
+		if driver.human:
+			driver.limit = 100.
+		else:
 			choose(driver, cars, time)
+		if driver.pit_start - driver.row.progress < 195.:
+			queue_for_entry(driver, cars)
+
+
+func queue_for_entry(driver: Entry, cars: Array[Entry]):
+	# Two cars can be safely alongside on the straight but have to merge
+	# into one pit lane. Establish their order before the turn, while
+	# there's still room to brake. Include a car already past the fork.
+	var left := driver.pit_start - driver.row.progress
+	var buffer := LENGTH + .11 * driver.speed
+	for other in cars:
+		if other == driver or not other.on_track:
+			continue
+		var delta := left - (other.pit_start - other.row.progress)
+		if delta < 0. or delta > 100. or (delta == 0. and driver.number < other.number):
+			continue
+		var free := delta - buffer
+		var cap := maxf(0., other.speed + 1.8 * free)
+		if free > 0.:
+			cap = sqrt(other.speed * other.speed + 18. * free)
+		driver.limit = minf(driver.limit, cap)
 
 
 func lane_plan(driver: Entry, cars: Array[Entry]):
@@ -62,18 +86,27 @@ func lane_plan(driver: Entry, cars: Array[Entry]):
 			# Protect the path out of the bay. A car queuing for this same
 			# box must wait behind us, so it cannot also block our release.
 			var offset := course.pit_offset(driver, j + d)
-			if driver.stopped and not other.stopped and d < 8.:
+			# Adjacent service paths diverge then cross again. Keep their
+			# order through the two turns, even during a momentary gap.
+			var shared := absf(other.box - driver.box) < 22.
+			# A just-serviced teammate can be stationary *behind* the
+			# box, waiting for us to pull out. Only approaching traffic
+			# gets release priority. Forward separation still applies.
+			if driver.stopped and not shared and not other.stopped and other.speed > .5 and d < 8.:
 				var through := other.visits > other.stop_index or other.box > driver.box + 20.
 				if through and d > -maxf(8., other.speed * 2.2):
 					driver.held = true
-			# Pass parked cars in the fast lane, queue for an occupied bay.
-			if absf(other.offset - offset) > CLEAR:
+			# A moving car leaving the bay will return to the fast lane.
+			# Reserve its corridor before its nose swings into our path.
+			var leaving := other.visits > other.stop_index and not other.stopped
+			if not shared and not leaving and absf(other.offset - offset) > CLEAR + .85:
 				continue
 		if d <= 0.:
 			continue
-		var free := d - LENGTH - minf(4., .065 * driver.speed)
+		var free := d - LENGTH - minf(4., .10 * driver.speed)
 		var ahead := maxf(0., other.speed)
-		var safe := sqrt(ahead * ahead + 20. * maxf(0., free))
+		var decel := minf(10., 12. * driver.stint.grip)
+		var safe := sqrt(ahead * ahead + 2. * decel * maxf(0., free))
 		if free < 0.:
 			safe = maxf(0., ahead + 2.4 * free)
 		driver.limit = minf(driver.limit, safe)

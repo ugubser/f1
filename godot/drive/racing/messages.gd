@@ -12,7 +12,9 @@ static func record(ui, event: Event, at: Vector2):
 	var rule := event.board.player.ruling
 	var left: String = Ruling.LEVELS[rule.level]
 	var ok := not rule.need_change
-	if rule.compulsory:
+	if rule.used_rain_tyres:
+		left = "Rain tyres used"
+	elif rule.compulsory:
 		left = "Compounds  %d / 2" % mini(2, rule.compounds.size())
 	var text := "Clear"
 	var notices := rule.warnings + rule.cautions
@@ -61,7 +63,9 @@ static func flag(ui, event: Event):
 	var instruction := "No passing    ·    Automatic speed limit"
 	match d.phase:
 		PHASE.YELLOW:
-			if not d.local(driver.station):
+			if d.water_caution:
+				instruction = "Standing water    ·    Safety car expected"
+			elif not d.local(driver.station):
 				if sim.time < d.local_clear:
 					tint = ui.GREEN
 					title = "CLEAR OF YELLOW"
@@ -77,13 +81,19 @@ static func flag(ui, event: Event):
 			instruction = "Hold position    ·    Green in %d s" % left
 		PHASE.SAFETY:
 			instruction = "Follow the queue    ·    No passing"
+			if d.water_caution:
+				instruction = "Standing water    ·    Follow the queue"
 		PHASE.IN_LAP:
 			instruction = "Lights out    ·    Hold position until the line"
 		PHASE.STOPPING:
 			tint = ui.RED
 			instruction = "Automatic stop    ·    Hold position"
+			if d.storm_hold:
+				instruction = "Poor visibility    ·    Automatic stop"
 		PHASE.RED:
 			tint = ui.RED
+			if d.storm_hold:
+				title = "SUSPENDED   /   HEAVY RAIN"
 			instruction = "Clock stopped    ·    Rolling start in %d s" % ceili(d.hold_ticks / 120.)
 		PHASE.RESTART, PHASE.GREEN:
 			if d.phase == PHASE.RESTART or driver.release_line > 0.:

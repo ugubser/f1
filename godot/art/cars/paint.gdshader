@@ -18,6 +18,9 @@ varying vec3 world;
 uniform vec3 hub = vec3(0.0);
 uniform bool rolling = false;
 uniform float spin = 0.0;
+uniform float tread = 0.0;
+uniform float body_water = 0.0;
+uniform float rain_light = 0.0;
 varying vec3 local;
 
 void vertex() {
@@ -73,6 +76,20 @@ void fragment() {
 			ALBEDO *= 0.8 + wear * (0.54 + 0.26 * fibres * near_detail);
 			ROUGHNESS = 0.73 - wear * 0.19;
 			SPECULAR = 0.23;
+			if (tread > 0. && rolling && wheel > .339) {
+				// Keep drainage channels on the rotating rubber, with a
+				// denser chevron and wider grooves on the full wet.
+				float arc = atan(local.y - .36, local.x - axle) - spin;
+				float track = (width - abs(hub.z)) / (axle > 0. ? .15 : .19);
+				float depth = abs(track);
+				float cut = abs(sin(arc * (tread > 1.5 ? 32. : 24.) + 4.6 * depth));
+				float ribs = min(abs(depth - .53), abs(depth - .18));
+				float groove = 1. - smoothstep(.16, .48, min(cut, ribs * 7.) / (.72 + tread * .23));
+				groove *= 1. - smoothstep(.012, .044, length(fwidth(local)));
+				ALBEDO *= 1. - .82 * groove;
+				ROUGHNESS = .35 + .53 * groove;
+				SPECULAR = .48 - .33 * groove;
+			}
 		} else if (visor) {
 			ALBEDO = vec3(0.024, 0.051, 0.096);
 			METALLIC = 0.74;
@@ -99,6 +116,19 @@ void fragment() {
 			SPECULAR = 0.42;
 			CLEARCOAT = 0.54;
 			CLEARCOAT_ROUGHNESS = 0.19;
+		}
+		if (body_water > 0. && !tyre && !rolling) {
+			ROUGHNESS *= 1. - .32 * body_water;
+			CLEARCOAT = max(CLEARCOAT, .78 * body_water);
+		}
+		if (rain_light > 0. && local.x < -2.66 && !rolling) {
+			// The 2024 chassis already carry seven LEDs on each wing tip
+			// and a small bank of lights on the rear crash structure.
+			bool centre = width < .041 && local.y > .298 && local.y < .424;
+			bool tip = abs(width - .505) < .010 && local.y > .795 && local.y < .939 && local.x < -2.717;
+			if ((centre || tip) && COLOR.r > 2. * COLOR.g) {
+				EMISSION = vec3(8., .08, .018) * rain_light;
+			}
 		}
 		if (night && !tyre && !rolling) {
 			// Reflected truss streaks and coloured rooftop light on the lacquer.

@@ -10,7 +10,10 @@ const PRESSURES := [.08, .14, .22, .32]
 const RETURNS := [1.05, .65, .20]
 const RETURN_NAMES := ["Gentle", "Smooth", "Quick"]
 const BUTTONS := {
-	"rear_button": "Rear look", "pit_button": "Pit request", "tyre_button": "Next set"
+	"rear_button": "Rear look",
+	"pit_button": "Pit request",
+	"tyre_button": "Next set",
+	"advice_button": "Engineer"
 }
 var config := ConfigFile.new()
 var file := ""

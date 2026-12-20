@@ -94,6 +94,9 @@ func recover():
 func spawn(index: int):
 	speed_cap = INF
 	tyres.condition = 1.
+	tyres.water_drag = 0.
+	tyres.aquaplaning = 0.
+	tyres.drainage = 0.
 	position = track.points[index]
 	station = index
 	lateral = 0.
@@ -196,7 +199,7 @@ func update_pedals(input: Vector3, command: Vector3):
 func acceleration(k: float) -> float:
 	var v2 := speed * speed
 	var drive := minf(12.8 + .0024 * v2, 815. / maxf(1., speed))
-	var drag := .33 + .00101 * v2 + (1. - throttle) * 1.15
+	var drag := Tyres.drag(v2, throttle)
 	var traction := drive * throttle * (.45 if shift_time > 0. else 1.)
 	return tyres.forces(speed, k, traction, brake, STEP) - drag
 
@@ -306,7 +309,7 @@ func braking_distance(target_kmh: float) -> float:
 		return 0.
 	var mean_decel := (18. + .002 * (speed * speed + target * target)) * tyres.condition
 	var reaction := lerpf(.34, .475, smoothstep(62., 82., target_kmh))
-	return (
-		(speed * speed - target * target) / (2. * mean_decel)
-		+ speed * (reaction + brake_seconds * .5)
-	)
+	var metres := (speed * speed - target * target) / (2. * mean_decel)
+	if tyres.water_drag > 0.:
+		metres = tyres.wet_stopping(speed, target)
+	return metres + speed * (reaction + brake_seconds * .5)

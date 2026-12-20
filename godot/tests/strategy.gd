@@ -40,6 +40,7 @@ func _initialize():
 	requests()
 	lane()
 	pedals()
+	entry_queue()
 	release()
 	if "--plans" in OS.get_cmdline_user_args():
 		strategies()
@@ -314,6 +315,26 @@ func alongside(entry: Entry, j: float, speed: float):
 	sim.course.sample(entry)
 
 
+func entry_queue():
+	# A rival five metres ahead on a different line has space on the
+	# straight, but both lines feed the same narrow guided entry.
+	approach()
+	var player := sim.player
+	var other := sim.rivals[0]
+	player.row.progress = Course.PIT_IN - 100.
+	other.row.progress = player.row.progress + 5.
+	other.lane = 3.3
+	other.speed = 55.
+	other.pit_start = Course.PIT_IN
+	sim.course.sample(player)
+	sim.course.sample(other)
+	sim.traffic.plan(sim.cars, sim.time)
+	check(player.limit < other.speed and other.limit > player.limit, "Merged side by side")
+	other.pit_start = INF
+	sim.traffic.plan(sim.cars, sim.time)
+	check(player.limit == 100., "Queued behind a car staying out")
+
+
 func release():
 	approach()
 	sim.choose_next("MEDIUM")
@@ -347,6 +368,13 @@ func release():
 	sim.course.sample(rival)
 	sim.traffic.plan(sim.cars, sim.time)
 	check(not sim.player.held and rival.limit < 4., "Queue deadlock")
+	# Both Ferraris can service on the same lap when rain starts. The
+	# teammate from the neighbouring mark is waiting to rejoin behind us.
+	rival.box = sim.player.box - 8.
+	rival.visits = rival.stop_index + 1
+	sim.course.sample(rival)
+	sim.traffic.plan(sim.cars, sim.time)
+	check(not sim.player.held and rival.limit < 4., "Blocked by a serviced teammate")
 	# A fast right-side pass must get priority before the blend line.
 	alongside(sim.player, 816., 56.)
 	rival.row.pit = false

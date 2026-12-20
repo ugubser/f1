@@ -81,5 +81,9 @@ func release_now(car: Car, goal: float) -> bool:
 	var speed: float = car.speed
 	var delay := reaction + .5 * minf(.14, car.brake_seconds)
 	var decel := 19.28 + .00471 * speed * speed
+	if car.tyres.water_drag > 0.:
+		# Slicks on a wet surface shed less speed during the driver's
+		# reaction. Use the same grip and water resistance as the car.
+		decel = decel * car.tyres.condition + car.tyres.water_drag
 	var margin := clampf((distance - speed * delay) * .42, 0., goal * .22)
 	return speed <= goal + decel * delay - margin

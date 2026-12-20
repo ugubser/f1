@@ -27,6 +27,8 @@ var course: Course
 var driver: Entry
 var distance: int
 var next_tyre: String
+var compounds := Stint.SLICKS
+var forecast_stop := 0
 var service_seconds: float
 var visits: Array[Visit] = []
 var visit: Visit
@@ -89,6 +91,8 @@ func toggle() -> bool:
 
 
 func suggested_lap() -> int:
+	if forecast_stop:
+		return forecast_stop
 	return (
 		clampi(roundi(.72 * driver.stint.estimate_laps()), 1, distance - 1) if distance > 1 else 0
 	)
@@ -104,7 +108,7 @@ func book(lap: int):
 
 
 func select(rubber: String):
-	if not locked and rubber in Stint.COMPOUNDS:
+	if not locked and rubber in compounds:
 		next_tyre = rubber
 
 

@@ -1,9 +1,8 @@
 extends RefCounted
-## An optional pair of buttons for the local race. All strategy actions
+## Optional buttons for the local race. All strategy actions
 ## also work with the keyboard and clickable controls.
-const Stint = preload("res://drive/racing/stint.gd")
 const Controls = preload("res://drive/controls.gd")
-const KEYS := {"pit_button": "pit", "tyre_button": "tyre"}
+const KEYS := {"pit_button": "pit", "tyre_button": "tyre", "advice_button": "advice"}
 var binding := ""
 var note := ""
 
@@ -50,7 +49,7 @@ func action(drive, key: String) -> bool:
 		return true
 	release()
 	var option := key.get_slice("/", 0)
-	if option not in ["start_set", "next_set", "pit", "tyre", "plan"]:
+	if option not in ["start_set", "next_set", "pit", "tyre", "plan", "advice"]:
 		return false
 	if c.wizard or drive.interactive.finished or drive.car.stopped:
 		return true
@@ -67,8 +66,11 @@ func action(drive, key: String) -> bool:
 				sim.pit.book(int(rubber))
 		"pit":
 			sim.pit.toggle()
+		"advice":
+			sim.accept_advice()
 		"tyre":
-			var i := Stint.COMPOUNDS.find(sim.pit.next_tyre)
-			sim.choose_next(Stint.COMPOUNDS[(i + 1) % Stint.COMPOUNDS.size()])
+			var sets: Array = sim.pit.compounds
+			var i := sets.find(sim.pit.next_tyre)
+			sim.choose_next(sets[(i + 1) % sets.size()])
 	drive.panel.queue_redraw()
 	return true

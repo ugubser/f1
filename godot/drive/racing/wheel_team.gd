@@ -44,10 +44,12 @@ func copy_wheel() -> MeshInstance3D:
 
 func prepare(arrival: String, departure: String):
 	old.material_override.set_shader_parameter("compound", Stint.COLORS[arrival])
+	old.material_override.set_shader_parameter("tread", Stint.pattern(arrival))
 	old.material_override.set_shader_parameter(
 		"spin", wheel.material_override.get_shader_parameter("spin")
 	)
 	fresh.material_override.set_shader_parameter("compound", Stint.COLORS[departure])
+	fresh.material_override.set_shader_parameter("tread", Stint.pattern(departure))
 
 
 func pose(t: float, lift: float, fitted: bool):

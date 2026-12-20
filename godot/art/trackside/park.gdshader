@@ -6,6 +6,9 @@ uniform sampler2D sky_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 sun_direction = vec3(-.73, .54, -.42);
 
 uniform float overcast : hint_range(0., 1.) = 0.;
+uniform sampler2D rain_sky : source_color, filter_linear_mipmap, repeat_enable;
+uniform float cloud_cover = 0.;
+uniform float storm = 0.;
 
 void sky() {
 	vec2 sun = normalize(sun_direction.xz);
@@ -35,5 +38,17 @@ void sky() {
 		float tone = dot(COLOR, vec3(.21, .72, .07));
 		vec3 cloud = vec3(.78, .81, .86) * (.75 + tone * .64);
 		COLOR = mix(COLOR, cloud, overcast);
+	}
+	if (cloud_cover > 0.) {
+		// Blend the overcast panorama into both the visible sky and the
+		// radiance map, so a wet road does not reflect a blue sky.
+		vec3 ray = normalize(EYEDIR + vec3(0., .20, 0.));
+		vec2 uv = vec2(.5 + atan(ray.z, ray.x + .000001) / TAU,
+			.5 - asin(clamp(ray.y, -1., 1.)) / PI);
+		vec3 bank = textureLod(rain_sky, uv, AT_CUBEMAP_PASS ? 1.5 : 0.).rgb;
+		bank = min(bank, vec3(4.)) * vec3(.83, .94, 1.08);
+		vec3 low = mix(vec3(.64, .70, .77), bank * .63, smoothstep(-.04, .19, EYEDIR.y));
+		vec3 grey = AT_CUBEMAP_PASS ? bank * .48 : low;
+		COLOR = mix(COLOR, grey * (1. - .47 * storm), cloud_cover);
 	}
 }

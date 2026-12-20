@@ -23,9 +23,12 @@ var clear_since := -1.
 var off_since := -1.
 var excused_until := -1.
 var counted := false
+var used_rain_tyres: bool:
+	get:
+		return compounds.has("INTERMEDIATE") or compounds.has("WET")
 var need_change: bool:
 	get:
-		return compulsory and compounds.size() < 2
+		return compulsory and compounds.size() < 2 and not used_rain_tyres
 
 
 func configure(setting: int, laps: int, start: String):

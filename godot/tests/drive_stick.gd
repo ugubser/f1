@@ -117,6 +117,7 @@ func run():
 		await check_interactive()
 		await _check_pit_controls()
 		await _check_race_control()
+		await _check_weather()
 		await check_unplug()
 	check(not viewer.race.api.active and viewer.race.api.generation == 0, "Network used")
 	print(
@@ -707,6 +708,51 @@ func _check_race_control():
 		race.sim.pit.requested == 4 and profile == controls.binding.save(), "Lost plan or binding"
 	)
 	tap(KEY_SPACE)
+
+
+func _check_weather():
+	var race = drive.interactive
+	var profile: Dictionary = controls.binding.save()
+	lever(IDLE)
+	step()
+	await click("restart")
+	await click("drill/0")
+	await click("weather/2")
+	await click("start_set/MEDIUM")
+	await click("advice_button")
+	for reserved in [JOY_BUTTON_START, JOY_BUTTON_PADDLE1, JOY_BUTTON_Y, JOY_BUTTON_B]:
+		button(reserved, true)
+		button(reserved, false)
+		check(race.buttons.binding == "advice_button", "Engineer took a reserved button")
+	button(JOY_BUTTON_X, true)
+	button(JOY_BUTTON_X, false)
+	check(controls.auxiliary("advice_button") == JOY_BUTTON_X, "Engineer binding")
+	await snapshot("stick-weather")
+	tap(KEY_ENTER)
+	step(326)
+	lever(FULL)
+	step(170)
+	var pit = race.sim.pit
+	check(race.sim.advice() == "INTERMEDIATE" and not pit.requested, "Engineer booked a stop")
+	for expected in ["WET", "SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"]:
+		button(JOY_BUTTON_B, true)
+		button(JOY_BUTTON_B, false)
+		check(pit.next_tyre == expected, "Rain tyre cycle " + expected)
+	brake(true)
+	button(JOY_BUTTON_X, true)
+	step(9)
+	check(pit.requested == 1 and pit.next_tyre == "INTERMEDIATE", "Engineer button")
+	check(drive.car.manual_brake and not drive.car.throttle, "Booking overrode the brake")
+	button(JOY_BUTTON_X, false)
+	await snapshot("stick-call")
+	brake(false)
+	step(45)
+	check(drive.car.throttle > 0., "Power did not return in the rain")
+	tap(KEY_SPACE)
+	await click("advice_button")
+	tap(KEY_DELETE)
+	check(controls.auxiliary("advice_button") == -1, "Could not clear engineer")
+	check(profile == controls.binding.save(), "Engineer changed throttle calibration")
 
 
 func check_unplug():

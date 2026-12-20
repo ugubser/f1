@@ -55,6 +55,8 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 
 - **D25 Race rules and race control (20 December 2026).** Commit and push the reviewed pit and tyre build on `godot-ui`, then deliver G49.3 and G49.4 together for Monza.
 
+- **D26 Monza weather (20 December 2026).** Deliver G50.1 through G50.4 together. Use the 2024 Monza Interactive race to try changing conditions, water and grip, wet tyres, forecasts and weather interventions.
+
 ## Engineering decisions (made autonomously)
 
 - **G14 Inspection.** Pair a filmed lap with survey stations using an independently timed qualifying lap. Use the scene geometry to check placement, swept sightlines and wheel contact. Inspect Godot images separately and keep the timed race recording distinct from the constant-distance tour. Use one source of position samples in both the recorder and the viewer.
@@ -104,6 +106,8 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 
 - **G49.4 Race control.** Respond to simulated incidents by default. Offer optional lap-one [flag drills](godot/DRIVE.md#flags-and-restarts) for repeatable playtests. Use the same speed restrictions and no-passing rules with every aid setting. Track physical clearance through the pit fork and release each queued driver at the timing line. For a red flag, stop in place, freeze the race for seven seconds and resume behind the safety car. These are local game procedures. The recorded GP and live and historical viewers retain their original event feeds.
 
+
+- **G50.1–G50.4 Weather.** Keep Dry as the default. Add four [local weather scenarios](godot/DRIVE.md#weather-at-monza) at all Interactive distances. Tie weather fronts to leader progress and surface water to elapsed time and traffic. Sample the same grid for grip and rendering. Let rival strategies adapt. Require explicit acceptance of the engineer’s tyre call with B, a click or an assigned button. Keep the normal brake interlock. Treat fitted rain tyres as satisfying the dry compound requirement. Allow a weather safety car or a compressed red flag with a rolling restart. Keep simulations separate from the replay API, recorded weather and time-trial records.
 
 - **G9–G13.** Retain the five detailed Blender environments. Bake the remaining 21 from the existing web terrain and landmark generators, using recorded laps and valid pit traces where available. Use a separate survey fit for other years, keep the map in the session frame and use a plain road if a survey cannot be matched. Select the model and number by season and team. The server supplies radio offsets in seconds and race time in UTC milliseconds. Apply the viewer’s TV delay before opening the socket. A shared disconnect clears the active live view immediately. [Implementation and checks](godot/PARITY.md).
 

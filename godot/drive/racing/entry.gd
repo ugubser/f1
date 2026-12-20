@@ -172,6 +172,8 @@ func accelerate(dt: float, power: float):
 	var drive := minf(12.5 + .0021 * v2, 842. / maxf(speed, 1.)) * power - .34 - .00090 * v2
 	var decel := (15.8 + .0028 * v2) * stint.grip
 	var goal := minf(race_limit, minf(limit, requested))
+	if stint.water > 0. or stint.treaded:
+		drive = minf(drive, Stint.Tyres.traction(v2) * stint.grip) - stint.drag
 	var change := clampf(goal - speed, -decel * dt, maxf(.3, drive) * dt)
 	speed = maxf(0., speed + change)
 

@@ -1,6 +1,11 @@
 shader_type spatial;
 uniform bool tunnel = true;
 uniform float damp : hint_range(0., 1.) = 0.;
+// Interactive only. One row per surveyed section, one column per lane band.
+uniform sampler2D track_water : filter_linear, repeat_enable;
+uniform vec4 water_uv = vec4(0.);
+uniform float rainfall = 0.;
+uniform float water_time = 0.;
 uniform vec3 asphalt_gain = vec3(1.0);
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
@@ -20,6 +25,21 @@ varying vec3 axis;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	axis = MODEL_NORMAL_MATRIX * NORMAL;
+}
+
+// A raindrop excites a short outward wave at a fixed point on the road.
+// Stagger the impacts and filter out the ripples beyond a few metres.
+vec2 ripple(vec2 position, float t) {
+	vec2 id = floor(position);
+	vec3 seed = fract(vec3(id.xyx) * vec3(.1031,.1030,.0973));
+	seed += dot(seed, seed.yzx + 33.33);
+	seed = fract((seed.xxy + seed.yxx) * seed.zyx);
+	float age = fract(t + seed.z);
+	vec2 r = fract(position) - .5 + .32 * (seed.xy - .5);
+	float d = length(r);
+	float wave = (d - .33 * age) * 55.;
+	float fade = (1. - smoothstep(0., 3.14, abs(wave))) * (1. - age);
+	return r / max(.03, d) * sin(wave) * fade;
 }
 
 void fragment() {
@@ -45,7 +65,26 @@ void fragment() {
 		ALBEDO = asphalt_gain * (stone * 0.45 + mottling * 0.16 + tint * 0.35) * (1.0 - 0.23 * wear);
 		ROUGHNESS = clamp(texture(asphalt_rough, uv).r * 0.65 + 0.3 - wear * 0.17, 0.46, 0.98);
 		bump = (texture(asphalt_normal, uv).rg * 2.0 - 1.0) * vec2(-0.46, 0.46);
-		if (damp > 0.0) {
+		if (water_uv.x > 0.) {
+			vec2 sample_uv = UV * water_uv.xz + water_uv.yw;
+			float depth = texture(track_water, sample_uv).r;
+			// Drainage varies over metres, stone texture over centimetres.
+			// The actual lines cleared by cars take priority over both.
+			float grain = texture(asphalt_rough, uv * .29).r;
+			float puddle = smoothstep(.23, .68, depth + .76 * (grain - .65) - .07 * wear);
+			float coat = smoothstep(.008, .47, depth);
+			float gloss = coat * (.8 + .2 * puddle);
+			ALBEDO *= 1. - .58 * gloss;
+			ROUGHNESS = mix(ROUGHNESS, .25 - .16 * puddle, gloss);
+			SPECULAR = .5 + .13 * gloss;
+			bump *= 1. - .963 * gloss;
+			float detail = 1. - smoothstep(.018, .11, length(fwidth(world.xz)));
+			if (detail * rainfall > .001) {
+				vec2 rings = ripple(world.xz * 3.53, water_time * 2.91);
+				rings += ripple(world.zx * 4.89 + .65, water_time * 3.19).yx;
+				bump += rings * (.09 * detail * gloss * rainfall);
+			}
+		} else if (damp > 0.0) {
 			// A broken water film dries faster on the tyre paths.
 			float film = damp * (0.78 + 0.22 * texture(asphalt_rough, uv * 0.112).r - 0.31 * wear);
 			ALBEDO *= 1.0 - film * 0.51;

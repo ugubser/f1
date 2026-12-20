@@ -341,6 +341,11 @@ func action(key: String):
 		"drill/0", "drill/1", "drill/2", "drill/3":
 			if interactive and not started:
 				interactive.sim.control.drill = int(key.get_slice("/", 1))
+		"weather/0", "weather/1", "weather/2", "weather/3", "weather/4":
+			if interactive and not started:
+				interactive.sim.select_weather(int(key.get_slice("/", 1)))
+				interactive.present()
+				present()
 		"earlier", "later":
 			if interactive and interactive.finished and interactive.decisions:
 				interactive.page = maxi(0, interactive.page + (-1 if key == "earlier" else 1))
@@ -472,6 +477,9 @@ func handle(event: InputEvent):
 			KEY_T:
 				if interactive:
 					action("tyre")
+			KEY_B:
+				if interactive:
+					action("advice")
 			KEY_TAB:
 				action("results")
 			KEY_R:
@@ -599,11 +607,15 @@ func present():
 	track.vehicle.animate_wheels(model, car.distance, car.yaw, car.curvature, rubber, false)
 	if interactive and interactive.crew.lift > 0.:
 		model.position.y += interactive.crew.lift
+	if interactive:
+		interactive.show_weather(self)
 	frame_camera()
 
 
 func frame_camera():
 	camera.near = .07
+	if interactive and interactive.weather_view:
+		interactive.weather_view.optics(self)
 	if not started and not views.editing:
 		# Offset the stationary three-quarter view to leave the setup sheet clear.
 		var aim := model.transform * Vector3(0., .58, 0.)

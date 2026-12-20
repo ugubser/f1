@@ -1,12 +1,12 @@
 # Drive at Monza
 
-**Godot 0.43.0 · 20 December 2026**
+**Godot 0.44.0 · 20 December 2026**
 
-Drive Ferrari #16 on dry Monza. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
+Drive Ferrari #16 at Monza. Try [a ten-lap race in changing weather](#weather-at-monza) in Interactive. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.43.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.44.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -42,6 +42,7 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | R / Shift+R | Recover or start a new run. In Time trial both restart from setup |
 | P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back. In Interactive, request or cancel a stop |
 | T | Cycle the next set of tyres in Interactive |
+| B | Accept a green engineer call in Interactive. Sets both the tyre and the stop lap |
 | Tab | Review stewards’ decisions in Interactive, the seven sections after a time trial or the classifications after a Recorded GP |
 | L | Toggle the comparison ghost in Time trial or Recorded GP |
 | G / F11 | Cycle graphics quality or toggle full screen |
@@ -101,7 +102,7 @@ Recorded cars and ghosts fade when close and pass through the player. Car contac
 
 **Rival pace** changes the opponents only. Club gives you room to learn. Sport carries more speed through the corners. GP targets the field’s 2024 pace. The cars react to gaps on both sides, attempt passes, defend and yield when being lapped. The game has no catch-up boost.
 
-**Distance** changes the strategy. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
+**Distance** changes the strategy. The table describes Dry and Fog. When rain is possible, all 19 opponents can reassess their stops. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
 
 | Laps | Wear | What to try |
 | --- | --- | --- |
@@ -110,9 +111,38 @@ Recorded cars and ghosts fade when close and pass through the player. Car contac
 | **10** | **5.3×** | Race a full tyre strategy against opponents with varied pit plans. |
 | 53 | 1× | Run the full distance against 30 scheduled rival stops on Standard or Strict, 29 on Relaxed. |
 
+### Weather at Monza
+
+For a first run, choose **Interactive → 10 laps → Club → Showers**. Keep **Standard** rules, **Flag drill Off** and **Guided · Early · Smooth**. Start on Medium and leave the stop unbooked. The forecast follows the leader, so the timing on your own lap can differ.
+
+| Leader’s lap | What to look for | What to try |
+| --- | --- | --- |
+| 1–3 | Dry track and a rain band on the forecast | Compare the timing of the first brake prompt with a later wet lap. |
+| 4–5 | A radio chime, a call for intermediates and a darkening surface | Press **B** when the green pit suggestion appears. Keep driving to the pit entry. |
+| 6–7 | Standing water, spray, yellow panels and the safety car | Accept the call for full wets. Watch for the queue in the mirrors on pit exit. |
+| 8–10 | The shower passes and the racing line dries first | Wait for the slick recommendation before switching to Soft. Expect less grip off the line. |
+
+The forecast below the standings shows rain intensity across the whole race. The white cursor marks the leader. **Water** is a local scale from 0% dry to 100% flooded. It measures the road under your car, so it can change when you move sideways. In Fog the graph shows mist density. The weather panel also appears in the pause menu.
+
+**B** or a click on the green suggestion sets both the tyre and pit lap. Accepting a call replaces your previous booking. The engineer never books a stop by itself. **P** cancels the booking before entry locks. **T** cycles the next set. On the Mac, assign a spare joystick button with **Advice +** on the grid or while paused. **B6** remains your brake. **C** switches between the chase view and the onboard lens. **Q** looks back into the spray. **M** mutes rain, tyre hiss and the engineer chime together with the engine.
+
+| Weather | Start | How it plays |
+| --- | --- | --- |
+| Dry | Medium | Default. Clear skies and the existing dry strategy. |
+| Showers | Medium | Dry start, two rain intensities and a drying finish. |
+| Rain | Intermediate | Persistent rain with small variations. Try the same approach on slicks. |
+| Storm | Full wet | A cloudburst cuts visibility. Watch for the red flag and the rolling restart as conditions improve. |
+| Fog | Medium | Visibility changes over a dry surface. Use the braking boards and rain-free tyre choices. |
+
+Choose the weather before starting. Changing it resets the grid, suggested sets and booking. **Shift+R** restarts the same scenario. All four distances work. One lap has no pit stop, so your starting set matters. The one- and three-lap exercises compress the weather changes. The ten-lap race gives you longer to react.
+
+In sustained rain, brake earlier and allow a gap before entering spray. A wet line can still be slippery on treaded tyres. If the car starts to aquaplane, reduce the lever and avoid sharp steering. When the rain stops, wait for the road to clear. On dry asphalt the treaded sets can overheat and wear quickly.
+
+Only Interactive uses this simulated weather. Solo, corner practice, time trials and the recorded Monza challenge retain their original conditions. The weather presets describe fictional scenarios on the 2024 layout.
+
 ### Ten-lap strategy race
 
-1. Select **Interactive → 10 laps → Club**. Leave **Guided · Early · Smooth** and **Standard** rules on. Choose **Medium** to start and **Hard** for the next set, then click **Plan lap 4**. The **−** and **+** buttons move the planned stop. You can also call the stop while driving. Starting a new run clears the booking.
+1. Select **Interactive → 10 laps → Club → Dry**. Leave **Guided · Early · Smooth** and **Standard** rules on. Choose **Medium** to start and **Hard** for the next set, then click **Plan lap 4**. The **−** and **+** buttons move the planned stop. You can also call the stop while driving. Starting a new run clears the booking.
 2. Press **Enter** in neutral and accelerate at lights out. Watch the tyre card in the upper right. **P** cancels an existing request or calls for a stop on the next available lap. **T** cycles the next set. You can click the same controls on the card or pause to choose the next set.
 3. The call locks on the approach after the last corner. Late calls move to the next lap if one is available. Keep the stick centred and follow the road until the pit branch. The car slows for the **80 km/h** limiter, steers along the lane and stops at the Ferrari bay. You control the lever and **B6**, or **W** and **S**. You can leave the accelerator advanced.
 4. The pit lane crosses the stripe **before** the box. Seeing lap 5 during a lap-4 stop is expected. The crew raises the car, changes four wheels and lowers it. Chase view cuts to the box. Onboard keeps the cockpit and shows the release light. **C** still switches views and **Q** looks back.
@@ -130,20 +160,22 @@ The percentage shows **rubber remaining**, starting at 100%. The estimate adapts
 | Soft | Red | 18 laps | 3.4 laps |
 | Medium | Yellow | 29 laps | 5.5 laps |
 | Hard | White | 43 laps | 8.1 laps |
+| Intermediate | Green | 32 laps | 6.0 laps |
+| Full wet | Blue | 38 laps | 7.2 laps |
 
 These figures are game tuning for a set worn to zero. The useful window is shorter. For a second run, try **Hard → Medium on lap 6**. To try two stops, start on Soft, select Medium for lap 2 and call for Hards on lap 6.
 
 ### Race rules and penalties
 
-**Standard** is the default. Choose **Race rules** on the grid independently of the rival pace and driving aids. The same rules apply to you and the other 19 cars. All distances are dry. The weather, bodywork and debris systems are outside this build.
+**Standard** is the default. Choose **Race rules** on the grid independently of the rival pace and driving aids. The same rules apply to you and the other 19 cars. On Standard and Strict, fitting an intermediate or a full wet satisfies the tyre rule for that driver. Rain alone leaves the two-slick requirement in place. Bodywork damage and debris are outside this build.
 
 | Race rules | 1 or 3 laps | 10 or 53 laps | Track limits | Clear rear impact |
 | --- | --- | --- | --- | --- |
 | Relaxed | Any compound | Any compound | Warnings | Warning |
-| Standard | Any compound | Two different compounds | Three warnings, then 5 s, then 10 s for each repeat | 5 s or 10 s |
-| Strict | Any compound | Two different compounds | One warning, then 5 s, then 10 s for each repeat | 10 s |
+| Standard | Any compound | Two slick types or a rain tyre | Three warnings, then 5 s, then 10 s for each repeat | 5 s or 10 s |
+| Strict | Any compound | Two slick types or a rain tyre | One warning, then 5 s, then 10 s for each repeat | 10 s |
 
-- **Watch the tyre card.** If it shows **Compounds 1 / 2**, you still need to change. Fresh Mediums after Mediums count as one compound. A booking alone does not count. Check for **2 / 2** after service. Finishing on a single compound when two are required means **DSQ**. The engineer warns about a repeated set and the last planned opportunity to pit. If the leader takes the flag while you are a lap down, you can run out of laps earlier.
+- **Watch the tyre card.** If it shows **Compounds 1 / 2**, you still need to change. Fresh Mediums after Mediums count as one compound. A booking alone does not count. Check for **2 / 2** or **Rain tyres used** after service. Finishing on a single compound when two are required means **DSQ**. The engineer warns about a repeated set and the last planned opportunity to pit. If the leader takes the flag while you are a lap down, you can run out of laps earlier.
 - **Keep a tyre on the white line.** A sustained excursion by all four tyres counts once until you have returned. Contact can invalidate a lap without earning a penalty. Side-by-side touches, ambiguous collisions and secondary hits are excluded from rear-impact decisions. Passing under caution can cost five seconds. Relaxed gives warnings instead.
 - **Serve time once.** At your next stop the penalty counts down before the crew can raise the car or change a wheel. Keep the brake held to wait longer. Any unserved time is added at the finish. For example, crossing in 1:43.887 with five seconds outstanding gives a classified time of 1:48.887.
 - **Check the result.** While cars are finishing, the order is provisional. The final result shows your crossing place and time under the classified result. Cars with more completed laps rank ahead. Adjusted time decides the order on equal laps. Excluded cars are listed last. Press **Tab** or click **Stewards** for your decisions, flag history and rival penalties.
@@ -152,7 +184,7 @@ These figures are game tuning for a set worn to zero. The useful window is short
 
 **For a quick test**, choose **Interactive → 3 laps → Club → Standard** and select **Red flag** under **Flag drill**. Start in neutral, then advance the lever. The first yellow comes about 16 seconds after lights out. Keep steering while the field slows. Try the same sequence in the [ten-lap race](#ten-lap-strategy-race) to combine a restart with a compulsory tyre change.
 
-**Off** leaves normal incident response active. The other settings add a repeatable first-lap exercise. Watch the banner above the mirror, the trackside panels and the map. **H** keeps the essential flag and service instructions visible. **M** silences the two-note cue while leaving the text in place.
+**Off** leaves normal incident and weather response active. The other settings add a repeatable first-lap exercise. Watch the banner above the mirror, the trackside panels and the map. **H** keeps the essential flag and service instructions visible. **M** silences the two-note cue while leaving the text in place.
 
 | Signal | What to do |
 | --- | --- |
@@ -162,7 +194,7 @@ These figures are game tuning for a set worn to zero. The useful window is short
 | Safety car | Join the queue behind the flashing amber lights. Keep steering and give the car ahead room. An amber square marks the safety car on the map. |
 | Safety car in this lap | The roof lights go out. The safety car turns into the pits and parks before the first garages. If you are also pitting, follow the guided lane. |
 | Rolling restart | Wait for your car to cross the timing stripe before passing. Cars ahead may already be racing. |
-| Red | The field slows to a stop in place. The race clock, tyres, penalties and service freeze for seven seconds. A rolling restart follows behind the safety car. **Space** also pauses the countdown. |
+| Red | The field slows to a stop in place. The race clock, tyre wear, tyre temperatures, penalties and service freeze for seven seconds. During a storm the rain eases and the road drains. A rolling restart follows behind the safety car. **Space** freezes the countdown and weather together. |
 | Green | Race again. If a rolling restart notice is still on your screen, hold position to your own timing line. |
 
 You always own the accelerator and brake. The automatic limits can reduce speed, including with corner braking off. They never add power above your lever setting. Hold **B6** to stay stopped at a restart. Release it to reapply power, or move the lever to idle. **Under green, brake for traffic yourself.** Early braking anticipates bends. A car ahead may brake sooner or be on worn tyres.
@@ -197,7 +229,10 @@ If an impact has paused the race, use **R** and resume in neutral. **Shift+R** r
 | G49.2 · Tyre strategy | **Implemented.** Choose Soft, Medium or Hard. Monitor tyre life, temperature and grip. Try ten laps with 5.3× wear. | Compare staying out, one stop and two stops. Check that changing modes restores the reference car. |
 | G49.3 · Race rules | **Implemented.** [Choose enforcement](#race-rules-and-penalties), use two compounds and review penalties. | Try a legal change, a repeated compound, a served penalty and a time adjustment at the flag. |
 | G49.4 · Race control | **Implemented.** [Try a flag drill](#flags-and-restarts) or respond to incidents. | Check the seven-second freeze, safety car turnoff, individual restart and finish order. |
-| G50 · Weather | Extend wet surfaces and spray to changing rain, fog, standing water, grip and a drying line. | Drive the same corner on slicks and intermediates as water accumulates and recedes. Check visibility from the cockpit and from behind another car. |
+| G50.1 · Weather and visibility | **Implemented.** [Select a scenario](#weather-at-monza) on the grid. | Compare chase, onboard, rear and mirrors in showers, fog and a storm. |
+| G50.2 · Grip and drainage | **Implemented.** Water builds, pools and clears along driven lines. Wet grip changes the braking cues and corner speeds. | Drive Rettifilo on slicks, intermediates and wets. |
+| G50.3 · Wet strategy | **Implemented.** Two treaded sets, heat, wear, crew changes and rival decisions. | Compare taking the engineer’s stops with staying out. |
+| G50.4 · Forecast and race control | **Implemented.** Rain and fog forecasts, tyre calls, safety car and red flag. | Accept a call with **B**, then try the Storm restart. |
 | G51a · Visual benchmark | Match a supplied reference from the finished driving cameras. Compare Monza in daylight, Monaco in dense streets and Singapore at night. | Show matched stills and short moving clips at the same speed, lens, exposure and weather. Review readability under braking as well as likeness. |
 | G51b · Visual refresh | Apply approved shared materials, light, foliage and car changes across all 26 circuits and the car catalogue, then address local landmarks separately. | Re-run the [G41 inspections](../blender/INSPECTION.md#compare-all-seasons) and check driving views in every season-specific edition. |
 
@@ -250,6 +285,13 @@ godot --headless --path godot --script tests/racing.gd
 godot --headless --path godot --script tests/strategy.gd -- --plans
 godot --headless --path godot --script tests/stewards.gd
 godot --headless --path godot --script tests/race_control.gd
+godot --headless --path godot --script tests/weather.gd
+# Weather IDs 1 Showers, 2 Rain, 3 Storm, 4 Fog. Pace IDs 0 Club, 1 Sport, 2 GP.
+godot --headless --path godot --script tests/weather.gd -- --weather 1 0 10
+godot --headless --path godot --script tests/weather.gd -- --weather 1 0 10 stay
+godot --headless --path godot --script tests/weather.gd -- --weather 3 0 10
+# Check a first-lap red flag and a separate storm suspension in the same race.
+godot --headless --path godot --script tests/weather.gd -- --weather 3 0 10 --drill 3
 godot --headless --path godot --script tests/racing.gd -- --traffic
 godot --headless --path godot --script tests/interactive.gd -- --drive --pit
 for pace in 0 1 2; do
@@ -270,6 +312,8 @@ F1_GP_CAPTURE="$work" godot --path godot --script tests/driver_views.gd -- --dri
 F1_GP_CAPTURE="$work" godot --path godot --script tests/interactive.gd -- --drive --pit
 F1_GP_CAPTURE="$work" godot --path godot --script tests/pit_session.gd -- --drive
 F1_GP_CAPTURE="$work" godot --path godot --script tests/control_session.gd -- --drive
+F1_GP_CAPTURE="$work" godot --path godot --script tests/weather_session.gd -- --drive
+godot --path godot --write-movie "$work/Weather.avi" --fixed-fps 60 --script tests/weather_session.gd -- --drive --film
 godot --path godot --write-movie "$work/Flags.avi" --fixed-fps 60 --script tests/control_session.gd -- --drive --film
 godot --path godot --write-movie "$work/Strategy.avi" --fixed-fps 60 --script tests/pit_session.gd -- --drive --film
 godot --path godot --write-movie "$work/Interactive.avi" --fixed-fps 60 --script tests/interactive.gd -- --drive --film
@@ -345,7 +389,37 @@ The race test drives with steering, throttle and brake commands at 1×. Allow ab
 
 The design draws on the [2024 Italian GP event notes, section on track limits](https://www.fia.com/sites/default/files/decision-document/2024%20Italian%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20V2.pdf#page=5) and [2024 FIA sporting regulations, Articles 54–58](https://api.fia.com/sites/default/files/fia_2024_formula_1_sporting_regulations_-_issue_7_-_2024-07-31.pdf#page=60). The [tyre reference](#rules-and-expansion) covers Monza’s dry compounds. The warning counts, contact thresholds, assistance, deployment locations and shortened drills are game choices. A red flag always restarts. This build omits the real pit-lane assembly, unlapping and administrative procedures. None of these choices changes a recorded or live session.
 
+## How G50 works
+
+- [Weather](drive/racing/weather.gd) places each front at a fraction of the leader’s race distance. This makes a ten-lap exercise repeatable across rival speeds. The forecast uses these same curves. It does not fetch weather data.
+- [Surface water](drive/racing/water_grid.gd) covers the lap in 256 strips of 15 bands. Rainfall and drainage update twice a second. At 20 Hz, passing cars displace water along their own paths. The car samples the film bilinearly. A half-float texture sends that grid to the [asphalt shader](art/fairmont/stone.gdshader), with the first and last strips joined at the timing stripe. The pit lane uses the circuit mean for grip.
+- [Stints](drive/racing/stint.gd) combine water, tread, speed, wear and temperature. High speed in deep water unloads both axles. A lift lets the tyres regain contact. The [manual braking estimate](drive/tyres.gd) integrates ten speed intervals over the current surface. Guided steering and Early braking still use the regular car physics.
+- [Rival strategy](drive/racing/weather_strategy.gd) considers the short forecast, current water, wear and laps left. Small differences in each driver’s threshold spread out calls. The rivals can change their minds until 390 m before entry. The player keeps manual control of the booking until the normal 140 m lock. Cars entering the same narrow lane establish their order on approach. Cars waiting behind a serviced teammate leave a path out.
+- [Race control](drive/racing/director.gd) considers standing water and visibility. In Showers the safety car can stay out an extra lap while the downpour continues. Storm compresses the break in the weather into the seven-second red flag. The driver still controls the brake at the restart. Each scenario can cause one weather intervention. Incidents and optional drills are separate.
+- [The scene](drive/racing/weather_view.gd) owns private lighting and road materials. The panorama blends into the existing overcast sky. High quality adds screen-space reflections. World-space rain, tyre spray, tread, rear lights and lens droplets follow the driving views. The [recorded surface](replay/wet_surface.gd) and the game share [spray rendering](art/trackside/tyre_spray.gd). Replay still supplies its own water profile and time when seeking.
+- The tyre choices follow [Pirelli’s guide to intermediates and full wets](https://www.pirelli.com/tyres/en-gb/motorsport/car/formula-1). The fit-based exemption follows [2024 FIA sporting regulations, Article 30.5(m)](https://api.fia.com/sites/default/files/fia_2024_formula_1_sporting_regulations_-_issue_7_-_2024-07-31.pdf#page=37). The grip curves, drainage, crossover points, intervention thresholds and compressed restart are game estimates. This exercise omits the specific wet-tyre mandates for official wet safety-car starts and restarts.
+
 ## Verification results
+
+### Weather in 0.44.0
+
+These automated runs used the game data from the Apple silicon ZIP in Godot 4.8 on Linux. The graphics checks used an RTX 4090. For the ten-lap examples the test driver used Club pace, Standard rules, Guided steering and Early braking. It accepted each tyre call as soon as the engineer offered it, except in the stay-out test. Times are simulated race times.
+
+| Scenario | What happened |
+| --- | --- |
+| Showers | P13 in 20:16.717, with no player contact or penalty. From Medium to intermediates on lap 4, full wets on lap 6 and Soft on lap 8. The 19 opponents made 55 stops. |
+| Showers, staying on Medium | Crossed the line in 20:24.162. Disqualified for using a single slick compound. Rain alone does not waive the rule. |
+| Rain | P3 in 18:16.129. Changed to fresh intermediates on lap 6. |
+| Storm | P2 in 19:28.415. The field stopped for seven seconds, restarted behind the safety car and returned to green. From full wets to intermediates on lap 4 and Soft on lap 8. |
+| Fog | P2 in 17:20.253 with the planned dry stop on lap 4. Reduced visibility left the road grip unchanged. |
+
+The [weather tests](tests/weather.gd) cover all four weather choices, three paces and four distances, plus three runs staying out. Each race classified 20 cars. All 36 ten-lap combinations with the additional flag drills also finished. The combined red flag and Storm test measures the two suspensions separately. In the full 53-lap Club race with Showers, the driver switched on laps 18, 28 and 37.
+
+In a braking test from 252 km/h the car stopped in 87.3 m on dry Mediums. At 45% surface water it took 140.2 m on Mediums and 94.2 m on intermediates. At 88% water it took 105.4 m on full wets. The Early aid started braking for Rettifilo 171 m before the turn on dry Mediums, 179 m on intermediates in rain and 203 m on wets in the storm.
+
+A queue fix keeps cars in order as they enter a busy pit lane and lets a serviced teammate clear the box. It changed the dry Soft–Medium–Hard test from P9 in 17:44.672 to P10 in 17:43.958. Both dry one-stop tests kept their previous times and P2 finishes.
+
+The [rendered session](tests/weather_session.gd) covers camera changes, pause, rain audio, tyre calls, a complete Showers race and a switch back to dry driving. The São Paulo and Sepang replay checks still followed their recorded session clocks. An isolated 0.43.0 profile retained its A3 calibration, B6 brake, auxiliary buttons and 1:40.753 ghost in 0.44.0. Joystick tests used injected input. The physical stick and Metal rendering on the Mac Studio still need a hands-on check.
 
 ### Race rules and flags in 0.43.0
 
@@ -414,7 +488,7 @@ The packaged handling tests passed all 960 randomised laps, including repeated c
 
 ## Follow-up work
 
-- Extend the [wet surface renderer](replay/wet_surface.gd) through a separate weather input for Drive. Historical surface estimates stay tied to their own session. Tour and Drive can share time-of-day and weather controls without changing a recorded event.
+- For G51a, compare a reference image with matched viewpoints at Monza, Monaco and Singapore. Keep a dry frame and a wet frame from the same Monza camera for material and lighting checks.
 
 ## Historical feasibility check
 

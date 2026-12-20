@@ -15,19 +15,22 @@ static func ring(ui, at: Vector2, compound: String, radius := 11.):
 
 
 static func sets(ui, at: Vector2, key: String, selected: String, enabled := true):
-	for i in 3:
-		var rubber: String = Stint.COMPOUNDS[i]
+	var choices: Array = ui.view.interactive.sim.pit.compounds
+	var wide := choices.size() == 3
+	var step := 151 if wide else 90
+	for i in choices.size():
+		var rubber: String = choices[i]
 		var active := selected == rubber
 		var tint: Color = Stint.COLORS[rubber]
-		var rect := Rect2(at + Vector2(i * 151., 0), Vector2(143, 36))
+		var rect := Rect2(at + Vector2(i * step, 0), Vector2(step - (8 if wide else 5), 36))
 		ui.box(rect, ui.INK.lerp(tint, .17) if active else ui.SURFACE, 7)
 		if active:
-			ui.draw_rect(Rect2(rect.position + Vector2(14, 33), Vector2(115, 2)), tint)
-		ring(ui, rect.position + Vector2(27, 18), rubber, 10.)
+			ui.draw_rect(Rect2(rect.position + Vector2(10, 33), Vector2(rect.size.x - 20, 2)), tint)
+		ring(ui, rect.position + Vector2(27 if wide else 17, 18), rubber, 10.)
 		ui.label(
-			rect.position + Vector2(51, 23),
-			rubber.capitalize(),
-			15,
+			rect.position + Vector2(51 if wide else 34, 23),
+			rubber.capitalize() if wide else ["Soft", "Med", "Hard", "Inter", "Wet"][i],
+			15 if wide else 14,
 			ui.PAPER if active else ui.MUTED,
 			true
 		)
@@ -57,9 +60,14 @@ static func planner(ui, at: Vector2, pit: Pit):
 	)
 	var info := "Optional   ·   P to call in" if not lap else "P to cancel on track"
 	var tint: Color = ui.MUTED
-	if pit.driver.row.ruling.compulsory:
+	if pit.driver.row.ruling.used_rain_tyres:
+		info = "Rain tyres   ·   Free choice"
+		tint = ui.GREEN
+	elif pit.driver.row.ruling.compulsory:
 		var same := pit.driver.compound == pit.next_tyre
 		info = "Change the next set" if same else "2 compounds required"
+		if pit.next_tyre in Stint.RAIN:
+			info = "2 slick types or rain tyres"
 		tint = ui.AMBER if same or not lap else ui.GREEN
 	ui.label(at + Vector2(411, 23), info, 14, tint, true)
 
@@ -70,14 +78,18 @@ static func assignments(ui, at: Vector2, event: Event):
 	if bindings.binding:
 		info = bindings.note if bindings.note else "Press a button or Delete to clear"
 	ui.label(at + Vector2(0, 23), info, 14, ui.AMBER if bindings.binding else ui.MUTED)
-	for i in 2:
-		var key: String = ["pit_button", "tyre_button"][i]
+	var wet := event.sim.weather.wet
+	var step := 106 if wet else 151
+	for i in 3 if wet else 2:
+		var key: String = ["pit_button", "tyre_button", "advice_button"][i]
 		var button: int = ui.view.controls.auxiliary(key)
-		var title: String = ["Pit", "Tyres"][i]
+		var title: String = ["Pit", "Tyres", "Advice"][i]
 		title += "   ·   B%d" % button if button >= 0 else "   +"
 		ui.chip(
 			key,
-			Rect2(at + Vector2(322 + i * 151, 0), Vector2(143, 36)),
+			Rect2(
+				at + Vector2(624 - (3 if wet else 2) * step + i * step, 0), Vector2(step - 8, 36)
+			),
 			title,
 			bindings.binding == key
 		)
@@ -114,7 +126,7 @@ static func running(ui, event: Event):
 	var height := 180 if controls else 138
 	ui.box(Rect2(at, Vector2(262, height)), ui.DARK, 12)
 	ring(ui, at + Vector2(27, 26), rubber.compound, 13.)
-	ui.label(at + Vector2(51, 32), rubber.compound, 16, color, true)
+	ui.label(at + Vector2(51, 32), Stint.label(rubber.compound), 16, color, true)
 	ui.draw_string(
 		ui.bold,
 		at + Vector2(140, 32),
@@ -184,14 +196,16 @@ static func guidance(ui, pit: Pit):
 				title = "PENALTY    %.1f s" % pit.penalty_left
 				info = "Hold    ·    Crew waiting"
 			elif pit.clear_to_go:
-				title = "GO    /    %s" % pit.visit.departure
+				title = "GO    /    %s" % Stint.label(pit.visit.departure)
 				info = "Release brake and apply throttle"
 				tint = ui.GREEN
 			elif pit.visit.fitted:
 				title = "HOLD    /    TRAFFIC"
 				info = "Waiting for a gap in the pit lane"
 			else:
-				title = "FITTING %s     %.1f s" % [pit.visit.departure, pit.service_left]
+				title = (
+					"FITTING %s     %.1f s" % [Stint.label(pit.visit.departure), pit.service_left]
+				)
 				info = "Car held    ·    Release on green"
 		elif not pit.visit.fitted:
 			title = "BOX IN  %d m" % ceili(pit.driver.box - j)
@@ -202,7 +216,7 @@ static func guidance(ui, pit: Pit):
 			)
 		elif pit.limited:
 			tint = ui.GREEN
-			title = "GO    /    %s" % pit.visit.departure
+			title = "GO    /    %s" % Stint.label(pit.visit.departure)
 			info = "80 km/h limiter    ·    %d m to exit line" % ceili(Course.LIMIT_END - j)
 		else:
 			title = "PIT EXIT   /   %d m" % ceili(pit.course.pit.size() - 1 - j)
@@ -222,19 +236,22 @@ static func guidance(ui, pit: Pit):
 
 static func history(event: Event) -> String:
 	var sim := event.sim
-	var text := sim.start_tyre.capitalize()
+	var stops := sim.player.visits
+	var compact := stops > 2
+	var text := sim.start_tyre.left(1) if compact else Stint.label(sim.start_tyre).capitalize()
 	var total := 0.
 	var service := 0.
 	for visit in sim.pit.visits:
 		if not visit.fitted:
 			continue
-		if text.length() < 42:
-			text += "   →   L%d %s" % [visit.lap, visit.departure.capitalize()]
+		if compact:
+			text += " → L%d %s" % [visit.lap, visit.departure.left(1)]
+		else:
+			text += "   →   L%d %s" % [visit.lap, Stint.label(visit.departure).capitalize()]
 		if visit.out_time > 0.:
 			total += visit.out_time - visit.in_time
 		if visit.release_time > 0.:
 			service += visit.release_time - visit.box_time
-	var stops := sim.player.visits
 	if not stops:
 		return "No stops    ·    %s    ·    %d%% left" % [text, sim.player.stint.remaining]
 	if text.length() >= 42:

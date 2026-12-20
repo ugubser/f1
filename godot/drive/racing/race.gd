@@ -12,6 +12,8 @@ const Stint = preload("res://drive/racing/stint.gd")
 const PlayerPit = preload("res://drive/racing/player_pit.gd")
 const Ruling = preload("res://drive/racing/ruling.gd")
 const Director = preload("res://drive/racing/director.gd")
+const Weather = preload("res://drive/racing/weather.gd")
+const WeatherStrategy = preload("res://drive/racing/weather_strategy.gd")
 
 
 class Table:
@@ -80,6 +82,9 @@ var start_tyre := "MEDIUM"
 var first_change := "HARD"
 var rules := Ruling.Level.STANDARD
 var control: Director
+var preset := Weather.Mode.DRY
+var weather: Weather
+var strategy: WeatherStrategy
 var footprint := preload("res://drive/tyres.gd").new()
 var board: Table
 var tick := 0
@@ -100,7 +105,9 @@ func restart(laps: int):
 	board = Table.new()
 	board.distance = laps
 	var drill := control.drill if control else Director.Drill.OFF
-	control = Director.new(course, car.assist.pace, drill)
+	weather = Weather.new(preset, laps, course.track.widths)
+	strategy = WeatherStrategy.new(course, weather) if weather.wet else null
+	control = Director.new(course, car.assist.pace, drill, weather)
 	traffic = Traffic.new(course)
 	contact = Contact.new(course)
 	tick = 0
@@ -119,6 +126,11 @@ func restart(laps: int):
 			player.read_player(car)
 			board.player = player.row
 			pit = PlayerPit.new(course, car, player, laps, first_change)
+			if weather.wet:
+				pit.compounds = Stint.COMPOUNDS
+				if preset == Weather.Mode.SHOWERS and laps > 1:
+					pit.forecast_stop = mini(laps - 1, floori(.30 * laps) + 1)
+				player.stint.contact_patch(weather.surface.sample(player.station, player.lane), 0.)
 			choose_start(start_tyre)
 		else:
 			rivals.append(entry)
@@ -131,17 +143,49 @@ func select_rules(level: int):
 		return
 	rules = level
 	for entry in cars:
+		if strategy and not entry.human:
+			strategy.prepare(entry)
+			entry.row.ruling.configure(level, board.distance, entry.compound)
+			continue
 		entry.set_rules(level, board.distance, course.grid)
 		if not entry.human:
 			course.schedule(entry, board.distance)
 
 
+func select_weather(choice: int):
+	if tick or choice < 0 or choice >= Weather.NAMES.size() or preset == choice:
+		return
+	preset = choice as Weather.Mode
+	start_tyre = Weather.START[choice]
+	first_change = Weather.CHANGE[choice]
+	restart(board.distance)
+
+
+func advice() -> String:
+	if not strategy or control.suspended or control.phase == Director.Phase.STOPPING:
+		return ""
+	if pit.available_lap() != player.row.laps + 1:
+		return ""
+	if strategy.advice and strategy.advice != strategy.recommend(player):
+		return ""
+	return strategy.advice
+
+
+func accept_advice() -> bool:
+	var choice := advice()
+	if not choice:
+		return false
+	choose_next(choice)
+	pit.book(pit.available_lap())
+	return true
+
+
 func choose_start(rubber: String):
-	if tick == 0 and rubber in Stint.COMPOUNDS:
+	if tick == 0 and rubber in pit.compounds:
 		start_tyre = rubber
 		player.stint.fit(rubber, true)
 		player.row.ruling.configure(rules, board.distance, rubber)
-		car.tyres.condition = player.stint.grip
+		player.stint.apply_patch(car.tyres)
 
 
 func choose_next(rubber: String):
@@ -173,6 +217,8 @@ func advance(delta: float, input: Vector3, digital: bool):
 		else:
 			var cap := car.speed_cap
 			car.speed_cap = minf(cap, player.race_limit)
+			if pit.locked:
+				car.speed_cap = minf(car.speed_cap, player.limit)
 			car.advance(step, input, digital)
 			car.speed_cap = cap
 			if car.stopped and car.crashed:
@@ -194,6 +240,20 @@ func update_field():
 		player.read_player(car)
 		pit.approach()
 	if tick % 6 == 0:
+		if weather.enabled:
+			var leader := control.leader(cars)
+			# The flag closes strategy, but a lapped car still encounters the
+			# water on its own route to the stripe.
+			var progress := (
+				float(board.distance * course.length) if board.chequered_ms else leader.row.progress
+			)
+			weather.update(tick, progress, cars)
+			if strategy:
+				player.stint.apply_patch(car.tyres)
+				if not board.chequered_ms:
+					if tick % 60 == 0:
+						strategy.plan(player, rivals, pit.available_lap())
+					control.visibility(leader.station, time)
 		control.plan(cars, time, board.chequered_ms > 0)
 		control.blue = control.lapping(player, rivals)
 		traffic.plan(cars, time)
@@ -279,7 +339,9 @@ func recover() -> bool:
 		if free:
 			car.lap.invalidate()
 			car.spawn(s)
-			car.tyres.condition = player.stint.grip
+			var amount := weather.surface.sample(car.station, car.lateral) if weather.wet else 0.
+			player.stint.contact_patch(amount, 0.)
+			player.stint.apply_patch(car.tyres)
 			pit.cancel()
 			contact.crash = false
 			contact.last_time = -10.

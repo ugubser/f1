@@ -10,6 +10,8 @@ const Ruling = preload("res://drive/racing/ruling.gd")
 const Director = preload("res://drive/racing/director.gd")
 const RaceMessages = preload("res://drive/racing/messages.gd")
 const Classification = preload("res://drive/racing/classification.gd")
+const Weather = preload("res://drive/racing/weather.gd")
+const Forecast = preload("res://drive/racing/weather_hud.gd")
 const PACE := [
 	"Club suits Guided steering and Early braking.",
 	"Sport carries more speed through the corners.",
@@ -41,9 +43,9 @@ static func setup(ui, event: Event):
 	var pit := sim.pit
 	var settings: bool = not ui.view.started
 	var options: bool = not ui.view.controls.keyboard and ui.view.controls.ready()
-	var height := 290 if b.distance == 1 else 372
+	var height := 331 if b.distance == 1 else 413
 	if not settings:
-		height = 252
+		height = 350 if sim.weather.enabled else 252
 	var buttons := options and b.distance > 1
 	if buttons:
 		height += 46
@@ -67,13 +69,14 @@ static func setup(ui, event: Event):
 	choices(ui, at + Vector2(22, 84), "Rival pace", "pace", Course.LEVELS, level)
 	choices(ui, at + Vector2(22, 125), "Race rules", "rules", Ruling.LEVELS, sim.rules)
 	choices(ui, at + Vector2(22, 166), "Flag drill", "drill", Director.DRILLS, sim.control.drill)
-	ui.label(at + Vector2(22, 230), "Starting tyres", 15, ui.PAPER, true)
-	Strategy.sets(ui, at + Vector2(193, 207), "start_set", rubber.compound)
+	choices(ui, at + Vector2(22, 207), "Weather", "weather", Weather.NAMES, sim.preset)
+	ui.label(at + Vector2(22, 271), "Starting tyres", 15, ui.PAPER, true)
+	Strategy.sets(ui, at + Vector2(193, 248), "start_set", rubber.compound)
 	var note: String = PACE[level]
 	if b.distance > 1:
-		ui.label(at + Vector2(22, 271), "Next set     T", 15, ui.PAPER, true)
-		Strategy.sets(ui, at + Vector2(193, 248), "next_set", pit.next_tyre)
-		Strategy.planner(ui, at + Vector2(22, 289), pit)
+		ui.label(at + Vector2(22, 312), "Next set     T", 15, ui.PAPER, true)
+		Strategy.sets(ui, at + Vector2(193, 289), "next_set", pit.next_tyre)
+		Strategy.planner(ui, at + Vector2(22, 330), pit)
 		var rate := "5.3× wear" if b.distance == Stint.SHORT else "1× wear"
 		note = (
 			"%s    ·    %s ≈ %.1f laps    ·    Guided pit lane"
@@ -87,28 +90,33 @@ static func setup(ui, event: Event):
 				"%s    ·    %s ≈ %.1f laps to wear out at typical pace"
 				% [rate, choice.capitalize(), Stint.LIFE[choice] / rubber.wear_rate]
 			)
-	if ui.hover.begins_with("rules/"):
+	if ui.hover.begins_with("weather/") or (sim.weather.enabled and not ui.hover):
+		var choice := int(ui.hover.right(1)) if ui.hover else sim.preset
+		note = Weather.HINTS[choice]
+		if choice == Weather.Mode.SHOWERS and b.distance == Stint.SHORT:
+			note = "Dry start    ·    L4 rain    ·    L6 heavy rain    ·    L8 drying"
+	elif ui.hover.begins_with("rules/"):
 		note = [
 			"Warnings only. Tyre changes are optional at all distances.",
-			"Three track warnings. Use two compounds at 10 or 53 laps.",
+			"Three track warnings. Use two slick types or rain tyres at 10+ laps.",
 			"One track warning. Clear rear impacts cost 10 seconds."
 		][int(ui.hover.right(1))]
 	elif ui.hover.begins_with("drill/") or (sim.control.drill and not ui.hover):
 		var mode := int(ui.hover.right(1)) if ui.hover else sim.control.drill
 		note = [
-			"Race control responds to incidents only.",
+			"Race control responds to incidents and weather.",
 			"Lap 1 drill    ·    Yellow, virtual safety car, then green.",
 			"Lap 1 drill    ·    Form up and restart at the line.",
 			"Lap 1 drill    ·    Stop, hold, then follow the safety car."
 		][mode]
-	var bottom := 352 if b.distance > 1 else 270
+	var bottom := 393 if b.distance > 1 else 311
 	ui.label(at + Vector2(22, bottom), note, 14, ui.MUTED)
 	ui.label(at + Vector2(500, bottom), "P4    ·    19 rivals", 14, ui.PAPER, true)
 
 
 static func choices(ui, at: Vector2, title: String, key: String, labels: Array, selection: int):
 	ui.label(at + Vector2(0, 23), title, 15, ui.PAPER, true)
-	var step := 113 if labels.size() == 4 else 151
+	var step := roundi(452. / labels.size())
 	for i in labels.size():
 		var value: int = Stint.DISTANCES[i] if key == "distance" else i
 		var rect := Rect2(at + Vector2(171 + i * step, 0), Vector2(step - 8, 35))
@@ -160,9 +168,13 @@ static func paused(ui, at: Vector2, event: Event):
 	var status: String = Ruling.LEVELS[sim.rules] + "    ·    " + rule.summary()
 	if rule.need_change:
 		status += "    ·    Change compound"
+	elif rule.used_rain_tyres:
+		status += "    ·    Rain tyres used"
 	if sim.control.phase != Director.Phase.GREEN:
 		status += "    ·    " + Director.TITLES[sim.control.phase]
 	ui.label(at + Vector2(22, 225), status, 14, ui.MUTED)
+	if sim.weather.enabled:
+		Forecast.paused(ui, at + Vector2(22, 242), event)
 
 
 static func timing(ui, event: Event):
@@ -174,6 +186,8 @@ static func timing(ui, event: Event):
 	info += "1 contact" if count == 1 else "%d contacts" % count
 	ui.label(at + Vector2(16, 295), info, 13, ui.MUTED)
 	Strategy.running(ui, event)
+	if event.sim.weather.enabled:
+		Forecast.running(ui, event)
 
 
 static func proximity(ui, event: Event):
@@ -194,6 +208,8 @@ static func proximity(ui, event: Event):
 		# side even if the player is between the two virtual mirror crops.
 		var side: int = -direction if ui.view.views.rear else direction
 		var pos := Vector2(43. if side < 0 else ui.size.x - 43., ui.size.y * .545)
+		if side < 0 and event.sim.weather.enabled and not ui.view.clean:
+			pos.x = 298.
 		ui.box(Rect2(pos - Vector2(23, 35), Vector2(46, 70)), ui.DARK, 11)
 		ui.draw_polyline(
 			[
@@ -231,6 +247,8 @@ static func results(ui, event: Event):
 	)
 	Classification.draw(ui, at, event)
 	var note := incidents(event, true)
+	if event.sim.weather.enabled:
+		note = Weather.NAMES[event.sim.preset] + "    ·    " + note
 	if b.distance in [Stint.SHORT, Stint.FULL]:
 		var visits := 0
 		for rival in event.sim.rivals:

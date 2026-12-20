@@ -132,7 +132,8 @@ func plan_stop(driver: Entry, time: float):
 	elif j < LIMIT_START:
 		driver.requested = sqrt(LIMIT * LIMIT + 24. * (LIMIT_START - j))
 	elif driver.visits == driver.stop_index:
-		driver.requested = minf(LIMIT, sqrt(maxf(.2, 21. * (driver.box - j))))
+		var decel := minf(10.5, 13. * driver.stint.grip)
+		driver.requested = minf(LIMIT, sqrt(maxf(.2, 2. * decel * (driver.box - j))))
 	elif j < LIMIT_END:
 		driver.requested = LIMIT
 	else:

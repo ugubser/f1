@@ -7,6 +7,7 @@ const Car = preload("res://drive/car.gd")
 const Course = preload("res://drive/racing/course.gd")
 const Entry = preload("res://drive/racing/entry.gd")
 const Escort = preload("res://drive/racing/escort.gd")
+const Weather = preload("res://drive/racing/weather.gd")
 const DRILLS := ["Off", "VSC", "Safety car", "Red flag"]
 const TITLES := [
 	"GREEN FLAG",
@@ -40,6 +41,9 @@ var local_clear := -1.
 var neutralised := false
 var restart_at := 0.
 var blue := ""
+var weather: Weather
+var storm_hold := false
+var water_caution := false
 var vsc: bool:
 	get:
 		return phase == Phase.VSC or phase == Phase.ENDING
@@ -51,7 +55,8 @@ var suspended: bool:
 		return phase == Phase.RED
 
 
-func _init(route: Course, pace: PackedFloat32Array, practice: int):
+func _init(route: Course, pace: PackedFloat32Array, practice: int, sky: Weather = null):
+	weather = sky
 	course = route
 	escort = Escort.new(route)
 	drill = practice
@@ -67,6 +72,7 @@ func transition(next: Phase, time: float):
 	history.append("%02d:%02d   %s" % [int(time) / 60, int(time) % 60, TITLES[phase]])
 	if phase == Phase.GREEN:
 		green_until = time + 4.
+		water_caution = false
 	if phase == Phase.RED:
 		hold_ticks = HOLD_TICKS
 
@@ -107,6 +113,24 @@ func warn(station: float, next: Phase, time: float):
 	transition(Phase.YELLOW, time)
 
 
+func visibility(station: float, time: float):
+	var severity := weather.danger()
+	if not severity or phase in [Phase.RED, Phase.STOPPING]:
+		return
+	if severity == 1 and phase != Phase.GREEN:
+		return
+	weather.interrupted = true
+	var cause := "VISIBILITY" if severity == 2 else "STANDING WATER"
+	history.append("%02d:%02d   %s" % [int(time) / 60, int(time) % 60, cause])
+	if severity == 2:
+		storm_hold = true
+		escort.visible = false
+		transition(Phase.STOPPING, time)
+	else:
+		water_caution = true
+		warn(station + 260., Phase.SAFETY, time)
+
+
 func leader(field: Array[Entry]) -> Entry:
 	var first: Entry
 	for driver in field:
@@ -127,7 +151,10 @@ func deploy(field: Array[Entry], time: float):
 func wait_tick(field: Array[Entry], time: float):
 	# Suspension is simulation time outside the race and service clocks.
 	hold_ticks -= 1
+	if storm_hold and hold_ticks % 20 == 0:
+		weather.suspension(1. - float(hold_ticks) / HOLD_TICKS, field)
 	if not hold_ticks:
+		storm_hold = false
 		deploy(field, time)
 		plan(field, time, false)
 
@@ -161,7 +188,12 @@ func tick(field: Array[Entry], time: float, flag: bool):
 			transition(Phase.RED, time)
 		Phase.SAFETY:
 			if not escort.flash:
-				transition(Phase.IN_LAP, time)
+				# Decide before extinguishing the amber lights. Stay out
+				# another lap while the downpour is still feeding pools.
+				if weather and weather.rain > .74 and weather.surface.mean > .63 and not flag:
+					escort.to_pits += course.length
+				else:
+					transition(Phase.IN_LAP, time)
 		Phase.IN_LAP:
 			if escort.in_lane:
 				transition(Phase.RESTART, time)
@@ -230,7 +262,14 @@ func queue(driver: Entry, field: Array[Entry], time: float):
 		if gap < -7. or gap > nearest:
 			continue
 		var disabled := other.speed < 3. and time - since > 3.
-		if disabled or other.pit_start - other.row.progress < 160.:
+		if disabled:
+			continue
+		if other.pit_start - other.row.progress < 160.:
+			# A car peeling off is legal to pass. While it still occupies
+			# our lane, keep braking room up to the physical fork.
+			if gap > 0. and absf(driver.lane - other.lane) < 2.65:
+				var cap := following(maxf(0., other.speed), gap, 10. + .13 * driver.speed)
+				driver.race_limit = minf(driver.race_limit, cap)
 			continue
 		if gap < -1. and other.number == watched and time - since > 3.:
 			var record := driver.row.ruling

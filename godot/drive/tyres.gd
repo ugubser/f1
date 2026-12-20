@@ -3,10 +3,15 @@ extends RefCounted
 ## grip and drag. Requested braking and cornering compete for one ellipse.
 const Monza = preload("res://drive/monza.gd")
 const Surface = preload("res://drive/surface.gd")
+const WEDGE_LOSS := .53
+const BRAKE_SLICES := 10
 var grip := 1.
 # Only Interactive varies set condition. Practice, recorded races and time
 # trials keep a neutral multiplier and the same reference physics.
 var condition := 1.
+var water_drag := 0.
+var aquaplaning := 0.
+var drainage := 0.
 var resistance := 0.
 var kind := Surface.Kind.ROAD
 var outside := false
@@ -64,13 +69,47 @@ static func steering_limit(speed_squared: float) -> float:
 	return minf(.131, 16.4 / maxf(1., speed_squared) + .0053)
 
 
+static func wedge(speed: float, tread: float) -> float:
+	return smoothstep(40. + tread * 18., 87. + 9. * tread, absf(speed))
+
+
+static func brake_force(v2: float) -> float:
+	return 17.8 + .0037 * v2
+
+
+static func traction(v2: float) -> float:
+	return 18.4 + .0037 * v2
+
+
+static func drag(v2: float, throttle: float) -> float:
+	return .33 + .00101 * v2 + (1. - throttle) * 1.15
+
+
+func wet_stopping(speed: float, target: float) -> float:
+	# Predict a straight-line stop on this patch. Integrate equal kinetic
+	# energy steps. Grip recovers as the water wedge collapses, and less
+	# energy is lost to water and air drag at lower speeds.
+	var v2 := speed * speed
+	var step := (v2 - target * target) / BRAKE_SLICES
+	var loaded := condition / (1. - WEDGE_LOSS * aquaplaning)
+	var loss := WEDGE_LOSS * aquaplaning / maxf(.0001, wedge(speed, drainage))
+	var metres := 0.
+	for i in BRAKE_SLICES:
+		var q := v2 - (i + .5) * step
+		var mu := loaded * (1. - loss * wedge(sqrt(q), drainage))
+		var decel := minf(brake_force(q), .985 * traction(q) * mu)
+		decel += drag(q, 0.) + water_drag * q / v2
+		metres += step / (2. * decel)
+	return metres
+
+
 func forces(speed: float, curve: float, drive: float, brake: float, dt: float) -> float:
 	var v2 := speed * speed
 	# Quadratic downforce increases both budgets. Normalised tyre loads
 	# are clamped even on grass and gravel. Braking gets first priority.
 	var lateral := (16.4 + .0053 * v2) * grip * condition
-	var longitudinal := (18.4 + .0037 * v2) * grip * condition
-	var demand := drive - (17.8 + .0037 * v2) * brake
+	var longitudinal := traction(v2) * grip * condition
+	var demand := drive - brake_force(v2) * brake
 	var lat := curve * v2 / lateral
 	var long_request := demand / longitudinal
 	var total := sqrt(long_request * long_request + lat * lat)
@@ -86,4 +125,4 @@ func forces(speed: float, curve: float, drive: float, brake: float, dt: float) -
 	rear_slip = lerpf(rear_slip, slip, 1. - exp(-dt * 9.))
 	var rate := (use_lat * lateral / speed if speed > .1 else curve * speed) + 2.4 * rear_slip
 	yaw_rate = lerpf(yaw_rate, rate, 1. - exp(-dt * 28.))
-	return use_long * longitudinal - resistance * (1. + .00035 * v2)
+	return use_long * longitudinal - resistance * (1. + .00035 * v2) - water_drag

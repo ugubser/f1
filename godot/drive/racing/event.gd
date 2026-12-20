@@ -9,6 +9,7 @@ const Monza = preload("res://drive/monza.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const Crew = preload("res://drive/racing/pit_crew.gd")
 const Panels = preload("res://drive/racing/marshal_panels.gd")
+const WeatherView = preload("res://drive/racing/weather_view.gd")
 const LIGHTS := 5.4
 const TYRES := Stint.COLORS
 var crew: Crew
@@ -28,6 +29,7 @@ var tools := preload("res://drive/racing/pit_sound.gd").new()
 var engineer := preload("res://drive/racing/engineer.gd").new()
 var escort := preload("res://drive/racing/safety_model.gd").new()
 var lights: Panels
+var weather_view: WeatherView
 var decisions := false
 var page := 0
 var board: Simulation.Table:
@@ -67,6 +69,7 @@ func setup(drive):
 
 
 func close():
+	clear_weather()
 	crew.clear()
 	paint.clear()
 	var vehicle := sim.course.track.vehicle
@@ -77,6 +80,24 @@ func close():
 	compounds.clear()
 	nearby.clear()
 	dots.clear()
+
+
+func clear_weather():
+	if weather_view:
+		weather_view.close()
+		weather_view.free()
+		weather_view = null
+
+
+func show_weather(drive):
+	if weather_view and weather_view.weather != sim.weather:
+		clear_weather()
+	if sim.weather.enabled:
+		if not weather_view:
+			weather_view = WeatherView.new()
+			add_child(weather_view)
+			weather_view.setup(drive, sim.weather, models)
+		weather_view.present(drive, sim)
 
 
 func restart(laps: int):
@@ -99,9 +120,13 @@ func silence():
 	hit.stop()
 	tools.stop()
 	engineer.stop()
+	if weather_view and weather_view.sound:
+		weather_view.sound.silence()
 
 
 func advance(delta: float, input: Vector3, digital: bool, muted: bool):
+	if weather_view:
+		weather_view.advance(clampf(delta, 0., .125), sim, muted)
 	if waiting():
 		countdown = maxf(0., countdown - clampf(delta, 0., .125))
 		var lit := clampi(1 + floori((LIGHTS - countdown - .35) / .89), 0, 5)
