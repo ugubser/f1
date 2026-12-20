@@ -115,6 +115,7 @@ func run():
 	if not movie:
 		check_corner_stop()
 		await check_interactive()
+		await _check_pit_controls()
 		await check_unplug()
 	check(not viewer.race.api.active and viewer.race.api.generation == 0, "Network used")
 	print(
@@ -605,6 +606,73 @@ func check_interactive():
 	check(controls.binding.save() == profile, "Camera binding modified calibration")
 	tap(KEY_SPACE)
 	check(drive.paused, "Pause after stick race")
+
+
+func _check_pit_controls():
+	var race = drive.interactive
+	var profile: Dictionary = controls.binding.save()
+	await click("restart")
+	await click("distance/10")
+	await click("pit_button")
+	for reserved in [JOY_BUTTON_START, JOY_BUTTON_PADDLE1, JOY_BUTTON_Y]:
+		button(reserved, true)
+		button(reserved, false)
+		check(
+			race.buttons.binding == "pit_button" and controls.auxiliary("pit_button") == -1,
+			"Bound reserved button"
+		)
+	await snapshot("stick-reserved")
+	button(JOY_BUTTON_A, true)
+	button(JOY_BUTTON_A, false)
+	check(controls.auxiliary("pit_button") == JOY_BUTTON_A, "Pit request not assigned")
+	await click("tyre_button")
+	button(JOY_BUTTON_A, true)
+	button(JOY_BUTTON_A, false)
+	check(race.buttons.binding == "tyre_button", "Duplicate binding")
+	button(JOY_BUTTON_B, true)
+	button(JOY_BUTTON_B, false)
+	await snapshot("stick-pits")
+	await click("views")
+	await click("bind")
+	button(JOY_BUTTON_B, true)
+	button(JOY_BUTTON_B, false)
+	check(
+		drive.views.binding and drive.views.rear_button() == JOY_BUTTON_Y,
+		"Rear overwrote strategy button"
+	)
+	tap(KEY_ESCAPE)
+	tap(KEY_V)
+	step()
+	tap(KEY_ENTER)
+	step(331)
+	lever(FULL)
+	twist(.5)
+	brake(true)
+	button(JOY_BUTTON_A, true)
+	button(JOY_BUTTON_B, true)
+	step(7)
+	var pit = race.sim.pit
+	check(pit.requested == 1 and pit.next_tyre == "SOFT", "Held pit buttons repeated or ignored")
+	check(
+		controls.value.x > 0. and drive.car.manual_brake and not drive.car.throttle,
+		"Pit actions interrupted B6"
+	)
+	brake(false)
+	button(JOY_BUTTON_A, false)
+	button(JOY_BUTTON_B, false)
+	button(JOY_BUTTON_A, true)
+	button(JOY_BUTTON_A, false)
+	check(not pit.requested, "Could not cancel with stick")
+	twist(0.)
+	step(60)
+	check(drive.car.throttle > 0. and not drive.views.rear, "Lever lost after request")
+	tap(KEY_SPACE)
+	await click("pit_button")
+	tap(KEY_DELETE)
+	check(
+		controls.auxiliary("pit_button") == -1 and controls.binding.save() == profile,
+		"Clearing pit button changed calibration"
+	)
 
 
 func check_unplug():

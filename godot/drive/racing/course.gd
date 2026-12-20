@@ -11,6 +11,8 @@ const PIT_IN := 5480
 const PIT_OUT := 661
 const MERGE_LANE := 3.45
 const LIMIT := 80. / 3.6
+const LIMIT_START := 141.
+const LIMIT_END := 624.
 var track: Monza
 var length: int
 var grid: Array
@@ -89,9 +91,9 @@ func set_level(car: Car, selection: int):
 
 func schedule(driver: Entry, distance: int):
 	driver.pit_start = INF
-	if driver.human or driver.stop_index >= driver.spec.strategy.size():
+	if driver.human or driver.stop_index >= driver.plan.size():
 		return
-	var visit: Dictionary = driver.spec.strategy[driver.stop_index]
+	var visit: Dictionary = driver.plan[driver.stop_index]
 	if visit.lap < distance:
 		driver.pit_start = (visit.lap - 1) * length + PIT_IN
 		driver.box = visit.bay
@@ -108,23 +110,23 @@ func plan_stop(driver: Entry, time: float):
 		driver.side_push = 0.
 	driver.row.pit = true
 	driver.move = Entry.Move.PIT
-	var visit: Dictionary = driver.spec.strategy[driver.stop_index]
+	var visit: Dictionary = driver.plan[driver.stop_index]
 	if driver.visits == driver.stop_index and j >= driver.box - .05:
 		driver.visits += 1
 		driver.speed = 0.
 		driver.stopped = true
 		driver.service_until = time + visit.stationary * .001
-	if driver.stopped and time >= driver.service_until:
-		driver.compound = visit.compound
+	if driver.stopped and time >= driver.service_until and not driver.held:
+		driver.stint.fit(visit.compound)
 		driver.stopped = false
 		driver.released_at = time
 	if driver.stopped:
 		driver.requested = 0.
-	elif j < 141.:
-		driver.requested = sqrt(LIMIT * LIMIT + 24. * (141. - j))
+	elif j < LIMIT_START:
+		driver.requested = sqrt(LIMIT * LIMIT + 24. * (LIMIT_START - j))
 	elif driver.visits == driver.stop_index:
 		driver.requested = minf(LIMIT, sqrt(maxf(.2, 21. * (driver.box - j))))
-	elif j < 624.:
+	elif j < LIMIT_END:
 		driver.requested = LIMIT
 	else:
 		driver.requested = minf(75., profile[int(driver.station)])
@@ -172,15 +174,17 @@ func move(driver: Entry, time: float, distance: int):
 	driver.previous = driver.row.progress
 	if not driver.on_track or time < driver.launch:
 		return
-	driver.requested = profile[int(driver.station)] * driver.pace
+	driver.requested = profile[int(driver.station)] * driver.pace * sqrt(driver.stint.grip)
 	if driver.row.progress >= driver.pit_start:
 		plan_stop(driver, time)
 	elif driver.pit_start - driver.row.progress < 275.:
 		# Slow enough to reach the lane speed before the garages.
-		var to_limit := driver.pit_start - driver.row.progress + 141.
+		var to_limit := driver.pit_start - driver.row.progress + LIMIT_START
 		driver.requested = minf(driver.requested, sqrt(LIMIT * LIMIT + 24. * to_limit))
 	var before := driver.speed
 	driver.accelerate(Car.STEP, [1., 1.08, 1.14][level] * driver.pace)
+	if driver.row.pit and pit_index(driver) >= LIMIT_START and pit_index(driver) < LIMIT_END:
+		driver.speed = minf(driver.speed, LIMIT)
 	if not driver.row.pit:
 		driver.steer(Car.STEP)
 	var old_axis := driver.axis
@@ -202,3 +206,7 @@ func move(driver: Entry, time: float, distance: int):
 	var angle := old_axis.angle_to(driver.axis)
 	driver.yaw -= angle
 	driver.bend = lerpf(driver.bend, clampf(-angle / maxf(.02, travel), -.16, .16), .12)
+	var v2 := driver.speed * driver.speed
+	var longitudinal := (driver.speed - before) / (Car.STEP * (18.4 + .0037 * v2))
+	var lateral := driver.bend * v2 / (16.4 + .0053 * v2)
+	driver.stint.advance(Car.STEP, travel, driver.speed, longitudinal, lateral, 0.)

@@ -1,0 +1,250 @@
+extends RefCounted
+## The optional player stop uses the same survey, timing stripe and service
+## apron as the rest of the field. The driver always owns the accelerator.
+const Car = preload("res://drive/car.gd")
+const Course = preload("res://drive/racing/course.gd")
+const Entry = preload("res://drive/racing/entry.gd")
+const Stint = preload("res://drive/racing/stint.gd")
+const COMMIT := Course.PIT_IN - 140.
+const STEP := Car.STEP
+
+
+class Visit:
+	var lap: int
+	var arrival: String
+	var departure: String
+	var remaining: int
+	var in_time: float
+	var box_time := 0.
+	var release_time := 0.
+	var out_time := 0.
+	var fitted := false
+
+
+var car: Car
+var course: Course
+var driver: Entry
+var distance: int
+var next_tyre: String
+var service_seconds: float
+var visits: Array[Visit] = []
+var visit: Visit
+var requested := 0
+var locked := false
+var entry_axis: Vector2
+var flag := false
+var in_lane: bool:
+	get:
+		return driver.row.pit
+var index: float:
+	get:
+		return course.pit_index(driver) if in_lane else 0.
+var limited: bool:
+	get:
+		return in_lane and index >= Course.LIMIT_START and index < Course.LIMIT_END
+var service_left: float:
+	get:
+		return maxf(0., driver.service_until - car.running_time) if driver.stopped else 0.
+var clear_to_go: bool:
+	get:
+		return visit != null and visit.fitted and (not driver.stopped or not driver.held)
+
+
+func _init(route: Course, vehicle: Car, human: Entry, laps: int, change: String):
+	course = route
+	car = vehicle
+	driver = human
+	distance = laps
+	next_tyre = change
+	var service: Dictionary = driver.spec.strategy[0]
+	driver.box = service.bay
+	service_seconds = service.stationary * .001
+
+
+func available_lap() -> int:
+	if locked or flag or driver.row.done:
+		return 0
+	# Once past the decision point the car needs another lap to approach
+	# the limiter safely. A crossing on the final lap ends the race.
+	var lap := (
+		car.lap.number + int(driver.row.progress >= (car.lap.number - 1) * course.length + COMMIT)
+	)
+	return lap if lap < distance else 0
+
+
+func toggle() -> bool:
+	if locked:
+		return false
+	book(0 if requested else available_lap())
+	return requested > 0
+
+
+func suggested_lap() -> int:
+	return (
+		clampi(roundi(.72 * driver.stint.estimate_laps()), 1, distance - 1) if distance > 1 else 0
+	)
+
+
+func book(lap: int):
+	if locked or lap < 0 or lap >= distance:
+		return
+	if lap and (not available_lap() or lap < available_lap()):
+		return
+	requested = lap
+	driver.pit_start = (requested - 1) * course.length + Course.PIT_IN if requested else INF
+
+
+func select(rubber: String):
+	if not locked and rubber in Stint.COMPOUNDS:
+		next_tyre = rubber
+
+
+func approach():
+	if in_lane or not requested:
+		return
+	var left := driver.pit_start - driver.row.progress
+	if flag or car.wrong_way or car.lap.number > requested or left < -1.:
+		cancel()
+		return
+	if left > Course.PIT_IN - COMMIT:
+		return
+	locked = true
+	car.speed_cap = sqrt(Course.LIMIT * Course.LIMIT + 22. * (left + Course.LIMIT_START))
+	if left > 0.:
+		return
+	# Don't award a gate or recover a car by projecting it into the pits.
+	if (
+		driver.previous >= driver.pit_start
+		or car.lap.next != car.lap.GATES.size()
+		or car.outside
+		or driver.axis.dot(driver.tangent) < .6
+	):
+		cancel()
+		return
+	entry_axis = driver.axis
+	driver.entry_lane = driver.lane
+	driver.row.pit = true
+	driver.side_push = 0.
+	driver.speed = car.speed
+	driver.limit = 100.
+	driver.held = false
+	driver.stopped = false
+	driver.move = Entry.Move.PIT
+	car.speed_cap = INF
+	car.assist.reset(0.)
+	car.tyres.pit_surface()
+	visit = Visit.new()
+	visit.lap = requested
+	visit.arrival = driver.compound
+	visit.departure = next_tyre
+	visit.in_time = car.running_time
+	visits.append(visit)
+	course.sample(driver)
+	driver.axis = entry_axis
+	car.position = driver.position
+	car.lateral = driver.lane
+
+
+func cancel():
+	locked = false
+	requested = 0
+	driver.pit_start = INF
+	car.speed_cap = INF
+
+
+func speed_limit(j: float) -> float:
+	if j < Course.LIMIT_START:
+		return sqrt(Course.LIMIT * Course.LIMIT + 22. * (Course.LIMIT_START - j))
+	if not visit.fitted:
+		return minf(Course.LIMIT, sqrt(maxf(.01, 18. * (driver.box - j))))
+	if j < Course.LIMIT_END:
+		return Course.LIMIT
+	return 66.
+
+
+func drive(input: Vector3, j: float) -> float:
+	# Anticipate the following tick so we cross the white line at 80 or
+	# below. Never add speed to keep up with a target or to reach the box.
+	var cap := minf(driver.limit, speed_limit(j + car.speed * STEP))
+	if not limited:
+		cap = maxf(cap, car.speed - 15. * STEP)
+	var margin := cap - car.speed
+	var command := input
+	car.assist.brake_request = smoothstep(.0, .22, -margin) * .48
+	car.assist.limiting = margin < 1.5
+	command.y *= lerpf(.23, 1., smoothstep(0., 1.5, margin))
+	command.z = maxf(command.z, car.assist.brake_request)
+	car.update_pedals(input, command)
+	var old := car.speed
+	car.speed = clampf(old + car.acceleration(0.) * STEP, 0., cap)
+	var travel := (old + car.speed) * .5 * STEP
+	if not visit.fitted:
+		var remaining := (driver.box - j) * course.span / (course.pit.size() - 1.)
+		if travel >= remaining - .0001:
+			travel = maxf(0., remaining)
+			visit.box_time = car.running_time + STEP
+			visit.remaining = driver.stint.remaining
+			driver.stopped = true
+			driver.service_until = visit.box_time + service_seconds
+			car.speed = 0.
+			car.throttle = 0.
+			car.brake = 1.
+			car.returning_power = true
+	return travel
+
+
+func service(input: Vector3):
+	car.assist.brake_request = 1.
+	car.assist.limiting = true
+	car.update_pedals(input, Vector3.BACK)
+	if service_left > .000001:
+		return
+	if not visit.fitted:
+		visit.fitted = true
+		driver.stint.fit(visit.departure)
+		driver.visits += 1
+		next_tyre = visit.arrival
+	# Keep checking for traffic while the driver holds the brake or idles.
+	# An earlier gap may have closed by the time power is requested.
+	if not driver.held and input.y > 0. and input.z <= 0.:
+		driver.stopped = false
+		visit.release_time = car.running_time
+
+
+func tick(input: Vector3):
+	driver.previous = driver.row.progress
+	var axis := driver.axis
+	if driver.stopped:
+		service(input)
+	var travel := 0. if driver.stopped else drive(input, index)
+	driver.row.progress += travel
+	driver.speed = car.speed
+	car.distance += travel
+	car.running_time += STEP
+	car.update_engine()
+	if driver.row.progress >= driver.pit_start + course.span:
+		driver.row.pit = false
+		driver.stop_index = driver.visits
+		driver.lane = Course.MERGE_LANE
+		driver.side_speed = 0.
+		driver.limit = 100.
+		driver.move = Entry.Move.LINE
+		car.assist.reset(driver.lane)
+		car.tyres.reset()
+		visit.out_time = car.running_time
+		cancel()
+	course.sample(driver)
+	if in_lane and index < 24.:
+		driver.axis = entry_axis.slerp(driver.axis, smoothstep(0., 24., index))
+	var turn := axis.angle_to(driver.axis)
+	car.yaw -= turn
+	car.curvature = lerpf(car.curvature, clampf(-turn / maxf(.02, travel), -.13, .13), .15)
+	car.steer = clampf(-car.curvature / car.tyres.steering_limit(car.speed * car.speed), -1., 1.)
+	car.heading = driver.axis.angle()
+	car.position = driver.position
+	car.lateral = driver.lane
+	car.lap.advance(car.station, driver.station, course.length, STEP, true)
+	car.station = driver.station
+	if not in_lane:
+		car.tyres.sample(course.track, car.station, car.position, driver.axis, car.lateral)
+	car.impact_time = maxf(0., car.impact_time - STEP)

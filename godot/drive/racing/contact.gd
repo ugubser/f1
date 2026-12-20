@@ -72,7 +72,7 @@ func displace(driver: Entry, push: Vector2) -> Vector2:
 
 
 func give_room(driver: Entry, push: Vector2, car: Car):
-	if push.is_zero_approx():
+	if push.is_zero_approx() or (driver.human and driver.row.pit):
 		return
 	if not driver.human:
 		displace(driver, push)
@@ -94,6 +94,8 @@ func give_room(driver: Entry, push: Vector2, car: Car):
 
 
 func impulse(driver: Entry, away: Vector2, magnitude: float, car: Car):
+	if driver.stopped or (driver.human and driver.row.pit):
+		return
 	var along := driver.axis.dot(away)
 	var side_speed := driver.axis.cross(away) * magnitude
 	if driver.human:
@@ -140,7 +142,7 @@ func resolve(a: Entry, b: Entry, hit: Vector3, car: Car, time: float):
 		var to_other := normal if a.human else -normal
 		side = Vector2.from_angle(car.heading).cross(to_other)
 	other.player_touch_until = time + .45
-	if closing > 18. and not crash:
+	if closing > 18. and not crash and not (a.human and a.row.pit or b.human and b.row.pit):
 		crash = true
 		car.halt(true)
 

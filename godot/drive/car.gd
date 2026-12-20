@@ -41,6 +41,7 @@ var outside := false
 var wrong_way := false
 var stopped := false
 var shift_time := 0.
+var speed_cap := INF
 
 
 func _init(course: Monza):
@@ -91,6 +92,8 @@ func recover():
 
 
 func spawn(index: int):
+	speed_cap = INF
+	tyres.condition = 1.
 	position = track.points[index]
 	station = index
 	lateral = 0.
@@ -130,7 +133,13 @@ func pose() -> Transform3D:
 	return track.pose(position, Vector2.from_angle(heading), station)
 
 
-func advance(delta: float, commands: Vector3, digital := false, practice: CornerPractice = null):
+func advance(
+	delta: float,
+	commands: Vector3,
+	digital := false,
+	practice: CornerPractice = null,
+	lane_tick := Callable()
+):
 	if practice and practice.finished:
 		return
 	# Ignore time spent loading or suspended. Normal frame rates consume
@@ -149,7 +158,12 @@ func advance(delta: float, commands: Vector3, digital := false, practice: Corner
 		var input := commands
 		input.z = maxf(input.z, pending_brake)
 		pending_brake = 0.
-		tick(input, digital)
+		if lane_tick.is_valid():
+			# The surveyed service lane shares the frame accumulator, brake
+			# latch and clock. It supplies a different path for this tick.
+			lane_tick.call(input)
+		else:
+			tick(input, digital)
 		if practice and practice.observe(self, before, STEP):
 			break
 
@@ -179,23 +193,34 @@ func update_pedals(input: Vector3, command: Vector3):
 		throttle = minf(request, throttle + 5.5 * STEP)
 
 
+func acceleration(k: float) -> float:
+	var v2 := speed * speed
+	var drive := minf(12.8 + .0024 * v2, 815. / maxf(1., speed))
+	var drag := .33 + .00101 * v2 + (1. - throttle) * 1.15
+	var traction := drive * throttle * (.45 if shift_time > 0. else 1.)
+	return tyres.forces(speed, k, traction, brake, STEP) - drag
+
+
 func tick(commands: Vector3, digital: bool):
 	var v2 := speed * speed
 	var max_curve := Tyres.steering_limit(v2)
 	var command := assist.adjust(self, commands, max_curve, STEP)
+	if speed_cap < INF:
+		var excess := speed - speed_cap
+		assist.brake_request = maxf(assist.brake_request, smoothstep(-.15, 1.8, excess))
+		command.z = maxf(command.z, assist.brake_request)
+		command.y *= 1. - smoothstep(-1.3, 0., excess)
+		assist.limiting = assist.limiting or command.y < commands.y
 	var target := clampf(command.x, -1., 1.)
 	var rate := 3.15 if digital and assist.steering != 2 else 7.
 	if absf(target) < absf(steer):
 		rate = 8.
 	steer = move_toward(steer, target, rate * STEP)
 	update_pedals(commands, command)
-	var drive := minf(12.8 + .0024 * v2, 815. / maxf(1., speed))
-	var drag := .33 + .00101 * v2 + (1. - throttle) * 1.15
-	var traction := drive * throttle * (.45 if shift_time > 0. else 1.)
 	var k := steer * max_curve
-	var acceleration := tyres.forces(speed, k, traction, brake, STEP) - drag
+	var accel := acceleration(k)
 	var old_speed := speed
-	speed = maxf(0., speed + acceleration * STEP)
+	speed = maxf(0., speed + accel * STEP)
 	update_engine()
 	var travel := .5 * (speed + old_speed) * STEP
 	var rotation := tyres.yaw_rate * STEP if travel > 0. else 0.
@@ -279,7 +304,7 @@ func braking_distance(target_kmh: float) -> float:
 	var target := target_kmh / 3.6
 	if speed <= target:
 		return 0.
-	var mean_decel := 18. + .002 * (speed * speed + target * target)
+	var mean_decel := (18. + .002 * (speed * speed + target * target)) * tyres.condition
 	var reaction := lerpf(.34, .475, smoothstep(62., 82., target_kmh))
 	return (
 		(speed * speed - target * target) / (2. * mean_decel)

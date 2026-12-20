@@ -428,6 +428,7 @@ func driving():
 		warning()
 	elif (
 		(not view.event_race or (not view.event_race.waiting() and car.running_time >= 1.))
+		and (not view.interactive or not view.interactive.sim.pit.locked)
 		and (not view.trial or view.trial.countdown <= 0.)
 		and (not view.practice or view.practice.countdown <= 0.)
 	):

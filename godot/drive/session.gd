@@ -32,6 +32,10 @@ var focused := true
 var parent_view
 var gp: GrandPrix
 var interactive: Interactive
+var rubber: Color:
+	get:
+		return Interactive.TYRES[interactive.sim.player.compound] if interactive else MEDIUM
+var shown_rubber := MEDIUM
 var event_race:
 	get:
 		return gp if gp else interactive
@@ -185,7 +189,8 @@ func pause(why := ""):
 	if gp:
 		gp.hold(car)
 	if interactive:
-		interactive.hit.stop()
+		interactive.buttons.release()
+		interactive.silence()
 	if trial:
 		trial.hold()
 	panel.queue_redraw()
@@ -236,7 +241,12 @@ func reset(fresh: bool):
 			started = false
 			pause()
 			interactive.restart(interactive.board.distance)
-		elif started and not interactive.finished and not interactive.waiting():
+		elif (
+			started
+			and not interactive.finished
+			and not interactive.waiting()
+			and not interactive.sim.pit.in_lane
+		):
 			var clear := interactive.sim.recover()
 			pause("Back on track" if clear else "Track blocked. Restart from the grid.")
 			interactive.present()
@@ -279,8 +289,10 @@ func reset(fresh: bool):
 
 
 func action(key: String):
-	if views.editing or key in ["views", "camera", "mirrors", "mirror_left"]:
+	if views.editing:
 		views.action(key)
+		return
+	if interactive and interactive.buttons.action(self, key):
 		return
 	var aid := key.get_slice("/", 0)
 	if key == "choose" or (key == "results" and trial and trial.finished):
@@ -303,14 +315,16 @@ func action(key: String):
 			panel.queue_redraw()
 		return
 	match key:
+		"views", "camera", "mirrors", "mirror_left":
+			views.action(key)
 		"solo", "gp", "trial", "interactive":
 			change_mode(key)
 		"best", "leclerc":
 			if trial and paused and not started:
 				trial.select_reference(key == "leclerc")
 				present()
-		"distance/1", "distance/3", "distance/53":
-			if gp and not started:
+		"distance/1", "distance/3", "distance/10", "distance/53":
+			if gp and not started and key != "distance/10":
 				gp.configure(int(key.get_slice("/", 1)))
 				if gp.grid_loaded and gp.ready:
 					gp.prepare(car, camera)
@@ -337,11 +351,8 @@ func action(key: String):
 				gp.feed.open()
 			elif trial and trial.online and trial.feed.error:
 				trial.feed.open()
-		"tour":
-			parent_view.open_session(-1)
-			return
-		"race":
-			parent_view.open_session(preload("res://venues.gd").MONZA)
+		"tour", "race":
+			parent_view.open_session(-1 if key == "tour" else preload("res://venues.gd").MONZA)
 			return
 		"pause":
 			if practice and practice.finished:
@@ -375,7 +386,7 @@ func action(key: String):
 			sound.muted = not sound.muted
 			sound.silence()
 			if interactive:
-				interactive.hit.stop()
+				interactive.silence()
 			controls.config.set_value("driver", "muted", sound.muted)
 			controls.flush()
 		"device":
@@ -404,6 +415,8 @@ func action(key: String):
 
 func handle(event: InputEvent):
 	if views.handle(event):
+		return
+	if interactive and interactive.buttons.handle(self, event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if choosing:
@@ -439,7 +452,13 @@ func handle(event: InputEvent):
 			KEY_L:
 				action("reference")
 			KEY_P:
-				choose_corner()
+				if interactive:
+					action("pit")
+				else:
+					choose_corner()
+			KEY_T:
+				if interactive:
+					action("tyre")
 			KEY_TAB:
 				action("results")
 			KEY_R:
@@ -553,9 +572,20 @@ func advance(delta: float, input: Vector3, digital: bool):
 
 func present():
 	if not paused:
-		cue.update(car)
-	model.transform = car.pose()
-	track.vehicle.animate_wheels(model, car.distance, car.yaw, car.curvature, MEDIUM, false)
+		if interactive and interactive.sim.pit.locked:
+			cue.reset()
+		else:
+			cue.update(car)
+	if interactive and interactive.sim.pit.in_lane:
+		model.transform = interactive.sim.player.pose(track)
+	else:
+		model.transform = car.pose()
+	if rubber != shown_rubber:
+		shown_rubber = rubber
+		model.material_override.set_shader_parameter("compound", rubber)
+	track.vehicle.animate_wheels(model, car.distance, car.yaw, car.curvature, rubber, false)
+	if interactive and interactive.crew.lift > 0.:
+		model.position.y += interactive.crew.lift
 	frame_camera()
 
 
@@ -565,8 +595,15 @@ func frame_camera():
 		# Offset the stationary three-quarter view to leave the setup sheet clear.
 		var aim := model.transform * Vector3(0., .58, 0.)
 		camera.position = model.transform * Vector3(6.2, 1.66, -5.3)
+		var planning := interactive != null and interactive.board.distance > 1
+		if planning:
+			camera.position = model.transform * Vector3(3.55, 1.09, -8.95)
 		var side := (aim - camera.position).cross(Vector3.UP).normalized()
 		camera.fov = 68.
-		camera.look_at(aim - side * 2.58)
+		if planning:
+			var drop := .51 if not controls.keyboard and controls.ready() else .27
+			camera.look_at(aim - side * 2.94 - Vector3.UP * drop)
+		else:
+			camera.look_at(aim - side * 2.58)
 		return
 	views.frame()

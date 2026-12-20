@@ -1,4 +1,4 @@
-# F1 Replay in Godot · 0.41.0
+# F1 Replay in Godot · 0.42.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
 
@@ -14,15 +14,17 @@ To [practise a corner](DRIVE.md#corner-practice), press **P** in Solo setup and 
 
 Choose [**Time trial**](DRIVE.md#time-trial) to set a local best in one flying lap, then chase your own ghost offline. Select **Leclerc · Lap 29** to compare with the original 2024 Ferrari through the replay API. **L** toggles the ghost and **R** restarts the trial. Each aid combination has its own record. At the finish, press **Tab** to compare seven sections and practise the one where you lost the most time.
 
-Choose [**Interactive**](DRIVE.md#interactive) for an offline race against 19 simulated rivals. Try **1 lap** and **Club** pace first. You start fourth on the 2024 Monza grid. Press **Enter** in neutral and accelerate when the five red lights go out. Watch for amber arrows when a car is alongside. Contact affects both cars. After a heavy impact press **R**, return to neutral and resume. **Shift+R** restarts the race. Three laps and the full 53 laps are also available.
+Choose [**Interactive**](DRIVE.md#interactive) for an offline race against 19 simulated rivals. Try **1 lap** and **Club** pace first. You start fourth on the 2024 Monza grid. Press **Enter** in neutral and accelerate when the five red lights go out. Watch for amber arrows when a car is alongside. Contact affects both cars. After a heavy impact press **R**, return to neutral and resume. **Shift+R** restarts the race. You can also race for 3, 10 or 53 laps.
 
-Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for the same grid and distances against the actual recording through the replay API. The other 19 cars follow their original paths without contact. **L** toggles Leclerc’s original run. **Tab** compares the two results after the finish.
+To try [pit stops and tyre strategy](DRIVE.md#ten-lap-strategy-race), select **10 laps**, **Medium** and **Hard**, then **Plan lap 4**. This race uses 5.3× wear. Press **P** to call or cancel a stop and **T** to select the next tyres. The pit lane guides you through the stop while you work the accelerator and brake.
+
+Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for 1, 3 or 53 laps against the actual recording through the replay API. The other 19 cars follow their original paths without contact. **L** toggles Leclerc’s original run. **Tab** compares the two results after the finish.
 
 ### Compare seasons on Mac
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.41.0** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.42.0** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -228,7 +230,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.41.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.42.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -388,10 +390,12 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G46 · Driver views | [Set your lens and camera position](DRIVE.md#driver-views), check the mirrors, look behind and save shots. |
 | G47 · Historical Grand Prix | [Take the fourth grid slot](DRIVE.md#italian-grand-prix) and race the 19 other drivers at their actual recorded pace. |
 | G48 · Interactive racing | [Race offline](DRIVE.md#interactive) with three pace settings, passing, contact, rival pit stops and a separate simulated result. |
+| G49.1 · Player pit stops | [Request a stop](DRIVE.md#ten-lap-strategy-race), enter the guided lane, watch the crew and merge back into traffic. |
+| G49.2 · Tyre strategy | [Choose compounds](DRIVE.md#tyres-and-grip), watch their condition and try a ten-lap strategy race. |
 
 The backend remains authoritative for recorded race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser. Interactive runs its own local simulation and never supplies positions or results to replay.
 
-The [Drive roadmap](DRIVE.md) covers the joystick checks, race tests and planned pit, weather and visual work.
+The [Drive roadmap](DRIVE.md) covers the joystick checks, race tests and planned race rules, weather and visual work.
 
 ## Rebuild the art
 

@@ -8,6 +8,8 @@ Choose **Drive** in the native client to [practise offline](godot/DRIVE.md#first
 
 Both Monza races start you fourth on the 2024 grid. [**Interactive**](godot/DRIVE.md#interactive) runs offline with 19 simulated opponents who pass, defend and respond to contact. [**Recorded GP**](godot/DRIVE.md#italian-grand-prix) follows the actual field at 1× through the replay API. Recorded cars have no physical contact.
 
+For a [**ten-lap strategy race**](godot/DRIVE.md#ten-lap-strategy-race), choose **Interactive → 10 laps → Club**. Start on Mediums, choose Hards for the next set and click **Plan lap 4**. Only this distance accelerates tyre wear. Press **P** to call or cancel a stop and **T** to change the next set.
+
 Press **V** to [adjust the driving camera](godot/DRIVE.md#driver-views) and save views. **I** changes mirrors. Hold **Q** to look behind.
 
 For a quick start, press **P** in Solo practice and [try one corner](godot/DRIVE.md#corner-practice). Press **R** in neutral to repeat it. After a time trial, **Tab** shows where you gained or lost time and lets you practise that section.

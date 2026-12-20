@@ -100,6 +100,8 @@ func setup():
 
 
 func lights(film: bool):
+	var distance := event.board.distance
+	var level := event.sim.course.level
 	await choose("pause")
 	check(not drive.paused and drive.started, "Lost neutral")
 	var original: Transform3D = event.models[4].transform
@@ -119,7 +121,10 @@ func lights(film: bool):
 	check(original == event.models[4].transform, "Rival moved before lights out")
 	drive.action("distance/3")
 	drive.action("pace/2")
-	check(event.board.distance == 1 and event.sim.course.level == 0, "Changed a running race")
+	check(
+		event.board.distance == distance and event.sim.course.level == level,
+		"Changed a running race"
+	)
 
 
 func pause_and_restore():
@@ -266,7 +271,7 @@ func impact_run():
 	drive.update(1. / 60.)  # Release the held accelerator from the previous run.
 	await lights(false)
 	for i in 60 * 15:
-		var lever := 1. if event.sim.time >= 1.5 else 0.
+		var lever := 1. if event.sim.time >= 2.6 else 0.
 		drive.advance(1. / 60., Vector3(0., lever, 0.), false)
 		if drive.paused:
 			break

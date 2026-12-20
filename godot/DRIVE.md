@@ -1,12 +1,12 @@
 # Drive at Monza
 
-**Godot 0.41.0 · 17 December 2026**
+**Godot 0.42.0 · 17 December 2026**
 
 Drive Ferrari #16 on dry Monza. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.41.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.42.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -40,7 +40,8 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | Q / I | Hold Q for a rear look. Press I to cycle wide, split and off for the mirrors |
 | C / H / M | Switch chase and onboard, hide instruments, mute driving sounds |
 | R / Shift+R | Recover or start a new run. In Time trial both restart from setup |
-| P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back |
+| P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back. In Interactive, request or cancel a stop |
+| T | Cycle the next set of tyres in Interactive |
 | Tab | Review the seven sections after a time trial or switch classifications after a Recorded GP |
 | L | Toggle the comparison ghost in Time trial or Recorded GP |
 | G / F11 | Cycle graphics quality or toggle full screen |
@@ -100,9 +101,39 @@ Recorded cars and ghosts fade when close and pass through the player. Car contac
 
 **Rival pace** changes the opponents only. Club gives you room to learn. Sport carries more speed through the corners. GP targets the field’s 2024 pace. The cars react to gaps on both sides, attempt passes, defend and yield when being lapped. The game has no catch-up boost.
 
-**Distance** offers one lap, three laps or the full 53. The short races run without pit stops. The full race uses 29 scheduled rival visits. Look for **PIT** in the tower. Each visiting car follows the surveyed lane to its bay, stops, changes tyres and merges on the right. The 2024 grid, pace differences and pit plans come from [session 9590](art/monza/opponents.json). Race positions and results are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement, so he continues on his starting tyres here.
+**Distance** changes the strategy. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement, so he continues on his starting tyres.
 
-**Current limits.** Contact uses oriented car footprints, speed changes and steering deflection. There is no body damage or debris. The player pit lane is closed. Player pit stops, tyre wear, mandatory compounds, penalties and race control are planned for G49. Full distance is a driving challenge with an advantage for the player who can stay out.
+| Laps | Wear | What to try |
+| --- | --- | --- |
+| 1 | 1× | Compare starting compounds. The finish closes the pit lane. |
+| 3 | 1× | Call for a stop on lap 1 or 2 to practise the sequence. Rivals stay out. |
+| **10** | **5.3×** | Race a full tyre strategy against opponents with varied pit plans. |
+| 53 | 1× | Run the full distance against 29 scheduled rival stops. |
+
+### Ten-lap strategy race
+
+1. Select **Interactive → 10 laps → Club**. Leave **Guided · Early · Smooth** on. Choose **Medium** to start and **Hard** for the next set, then click **Plan lap 4**. The **−** and **+** buttons move the planned stop. The plan is optional. Starting a new run clears the booking.
+2. Press **Enter** in neutral and accelerate at lights out. Watch the tyre card in the upper right. **P** cancels an existing request or calls for a stop on the next available lap. **T** cycles the next set. You can click the same controls on the card or pause to choose the next set.
+3. The call locks on the approach after the last corner. Late calls move to the next lap if one is available. Keep the stick centred and follow the road until the pit branch. The car slows for the **80 km/h** limiter, steers along the lane and stops at the Ferrari bay. You control the lever and **B6**, or **W** and **S**. You can leave the accelerator advanced.
+4. The pit lane crosses the stripe **before** the box. Seeing lap 5 during a lap-4 stop is expected. The crew raises the car, changes four wheels and lowers it. Chase view cuts to the box. Onboard keeps the cockpit and shows the release light. **C** still switches views and **Q** looks back.
+5. Wait for green. Passing traffic can hold the release. The brake always cuts power and idle keeps the car stationary. If you paused, resume in neutral and advance the lever again. **R** cannot skip the pit lane. **Shift+R** restarts the race.
+6. Check the mirrors on exit. The limiter ends first. Steering returns at the merge on the right, before Rettifilo. Leave room for traffic and allow for less grip on cold tyres. At the finish, compare your position, tyre sequence, time in the lane and stationary time. The lane total includes driving and waiting, so it is longer than the time lost relative to staying on track.
+
+For joystick shortcuts, choose **Pit +** or **Tyres +** on the setup or pause screen, then press a spare button on the selected device. **Esc** cancels binding. **Delete** or **Backspace** clears it. The brake, Copilot reverse switch and rear-view button stay reserved. The shortcuts are saved per controller, independently of calibration.
+
+### Tyres and grip
+
+The percentage shows **rubber remaining**, starting at 100%. The estimate adapts to your driving. Watch for **Cold** or **Hot** as well as **Fading** and **Worn**. Hard braking, sustained cornering and sliding use more rubber. A very worn set can still reach the pits. Steering, stopping distance and corner-speed advice respond to available grip.
+
+| Set | Sidewall | Nominal life at 1× | Nominal life at 5.3× |
+| --- | --- | --- | --- |
+| Soft | Red | 18 laps | 3.4 laps |
+| Medium | Yellow | 29 laps | 5.5 laps |
+| Hard | White | 43 laps | 8.1 laps |
+
+These figures are game tuning for a set worn to zero. The useful window is shorter. For a second run, try **Hard → Medium on lap 6**. To try two stops, start on Soft, select Medium for lap 2 and call for Hards on lap 6.
+
+Stops and compound changes are optional. There are no compulsory compound rules, time penalties, flags beyond the finish, weather changes, body damage or debris in this build. Tyre wear and pit strategy apply only to Interactive.
 
 ## Italian Grand Prix
 
@@ -114,7 +145,7 @@ Recorded cars and ghosts fade when close and pass through the player. Car contac
 
 **What the cars do.** The 19 opponents follow the historical recording, including pit visits and retirements. They cannot react to your line. Close overlaps fade and do not cause contact. The optional reference never takes a place, makes a sound or affects the flag. The tower shows approximate on-track progress and marks pit visits, finishers and retirements. The map uses the same projected road poses. A gap in the recording hides the affected car and suspends the estimated place.
 
-**What counts.** For one or three laps, drive the selected distance. For the full event, complete 53 laps or cross the finish line after the first remaining rival has taken the flag. A slower driver may finish a lap or more down. You must pass the gates in order. The result reports recoveries, invalid laps and interruptions. This is a local comparison. The player pit lane is closed, tyre wear and compulsory stops are still pending and the game does not enforce sporting regulations.
+**What counts.** For one or three laps, drive the selected distance. For the full event, complete 53 laps or cross the finish line after the first remaining rival has taken the flag. A slower driver may finish a lap or more down. You must pass the gates in order. The result reports recoveries, invalid laps and interruptions. This is a local comparison. Recorded GP has no player pit lane, tyre degradation or compulsory stops. Choose Interactive to manage your tyres.
 
 **If the connection drops**, the game pauses and attempts to restore the same instant. Wait for the field, return the controls to neutral and press **Enter**. If an API error remains, choose **Retry recording**. You can always choose **Solo practice** offline. There is no save across application restarts.
 
@@ -128,7 +159,10 @@ Recorded cars and ghosts fade when close and pass through the player. Car contac
 | G46 · Driver views | **Implemented.** Adjust the onboard lens and eye position, look back, use wide or split mirrors and tune the stabilised chase camera. | Find braking boards, see a car in the mirrors and judge the kerbs. Save repeatable camera positions for the visual review. |
 | G47 · Historical Grand Prix | **Implemented.** Take the #16 seat on the 2024 Monza grid. Race the remaining recorded field at its original pace, with an optional reference trace for the replaced driver. | Start with one player and 19 recorded opponents. Check the opening lap, a pit cycle, a pause and the finish. Compare with the original classification in a separate results view. |
 | G48 · Interactive racing | **Implemented.** Race 19 simulated opponents with event-based pace and pit plans. They choose lines, yield, defend and respond to contact. | Start a race, repeat a close pass in both modes and check the finish order. Verify the mode label, the pit exit and recovery after a crash. |
-| G49 · Pit strategy and rules | Add wear, temperature, compound selection, pit entry, a speed limiter, service, race distance and penalties. Follow with flags, safety cars and restarts. | Finish races with legal and illegal compound histories. Check pit-speed violations, a wet race and a suspended finish. Label shortened races and accelerated wear as game settings. |
+| G49.1 · Pit lane | **Implemented.** Call or plan a stop, follow the limiter, change tyres and merge safely. | Check the stripe, hold the brake after service, let traffic pass and resume. |
+| G49.2 · Tyre strategy | **Implemented.** Choose Soft, Medium or Hard. Monitor tyre life, temperature and grip. Try ten laps with 5.3× wear. | Compare staying out, one stop and two stops. Check that changing modes restores the reference car. |
+| G49.3 · Race rules | Add compound requirements and penalties for the selected race format. | Finish races with legal and illegal compound histories. Distinguish shortened formats from the full distance. |
+| G49.4 · Race control | Add flags, safety cars and restarts. | Check a suspended race and finish order after a restart. |
 | G50 · Weather | Extend wet surfaces and spray to changing rain, fog, standing water, grip and a drying line. | Drive the same corner on slicks and intermediates as water accumulates and recedes. Check visibility from the cockpit and from behind another car. |
 | G51a · Visual benchmark | Match a supplied reference from the finished driving cameras. Compare Monza in daylight, Monaco in dense streets and Singapore at night. | Show matched stills and short moving clips at the same speed, lens, exposure and weather. Review readability under braking as well as likeness. |
 | G51b · Visual refresh | Apply approved shared materials, light, foliage and car changes across all 26 circuits and the car catalogue, then address local landmarks separately. | Re-run the [G41 inspections](../blender/INSPECTION.md#compare-all-seasons) and check driving views in every season-specific edition. |
@@ -179,6 +213,7 @@ godot --headless --path godot --script tests/drive.gd
 godot --headless --path godot --script tests/drive_session.gd
 godot --headless --path godot --script tests/driver_views.gd -- --drive
 godot --headless --path godot --script tests/racing.gd
+godot --headless --path godot --script tests/strategy.gd -- --plans
 godot --headless --path godot --script tests/racing.gd -- --traffic
 godot --headless --path godot --script tests/interactive.gd -- --drive --pit
 for pace in 0 1 2; do
@@ -192,6 +227,8 @@ godot --headless --path godot --script tests/time_trial.gd -- --drive
 work=$(mktemp -d)
 F1_GP_CAPTURE="$work" godot --path godot --script tests/driver_views.gd -- --drive
 F1_GP_CAPTURE="$work" godot --path godot --script tests/interactive.gd -- --drive --pit
+F1_GP_CAPTURE="$work" godot --path godot --script tests/pit_session.gd -- --drive
+godot --path godot --write-movie "$work/Strategy.avi" --fixed-fps 60 --script tests/pit_session.gd -- --drive --film
 godot --path godot --write-movie "$work/Interactive.avi" --fixed-fps 60 --script tests/interactive.gd -- --drive --film
 F1_GP_CAPTURE="$work" godot --path godot --script tests/time_trial.gd -- --drive
 F1_GP_CAPTURE="$work" godot --path godot --script tests/drive_stick.gd -- --drive
@@ -247,7 +284,29 @@ The race test drives with steering, throttle and brake commands at 1×. Allow ab
 - [The race tests](tests/racing.gd) check the standings, steering decisions, short brake presses, cars pinned against either verge, pit entry, bay time and merging. Each `--matrix` tests 12 launch delays. Each `--full` follows the field for 53 laps and measures unresolved overlaps at every physics step. Pace indices 0, 1 and 2 select Club, Sport and GP respectively. Use `--traffic` to vary steering, throttle and braking through the opening 26 seconds. Append a batch number from 1 to 12 to repeat a particular group.
 - [The session test](tests/interactive.gd) operates the setup screen, starts the race, uses both cameras, finishes, restarts, makes contact and recovers. Add `--pit` for an inspection of Hülkenberg’s lap-five stop and all four tyre markings. The [recording transition test](tests/grand_prix_transitions.gd) repeats the same close approach to Piastri in both modes and checks that only the simulated car moves in response.
 
+## How G49.1 and G49.2 work
+
+- [Player pit control](drive/racing/player_pit.gd) locks the call 140 m before the fork. The [course](drive/racing/course.gd) maps the existing pit survey back to the unwrapped lap distance. At 120 Hz the player crosses the same gates as on track, including the stripe about 41 m before the bay. Ferrari #16’s first recorded stationary estimate supplies 2,720 ms. A free release occurs on the next eligible tick, at 2.725 s. A traffic hold or waiting for the driver can extend this.
+- [Traffic](drive/racing/traffic.gd) checks the path out of the box, distinguishes a car queuing behind from one passing in the fast lane, and gives right-side traffic priority near the merge. Recovery cannot skip service or supply free tyres.
+- [The stint model](drive/racing/stint.gd) tracks distance, load, slip, wear and temperature. [Tyre forces](drive/tyres.gd) apply condition alongside surface grip. Corner braking and [brake cues](drive/brake_cue.gd) allow more room as grip fades. The 10-lap option scales only wear per metre. Simulated rivals choose shortened plans based on their first stint, with normal lane speeds and service measured in seconds. The full race retains the original pit schedule.
+- [The crew](drive/racing/pit_crew.gd) poses 14 mechanics around the four hubs and two jacks. The four [wheel teams](drive/racing/wheel_team.gd) use the same wheels as the player car. A fixed simulation clock drives the lift, socket motion, tyre exchange, [synthesised audio](drive/racing/pit_sound.gd) and light. The [original Blender script](../blender/pit_crew.py) builds [the kit](art/monza/PitKit.glb). To regenerate it, run `blender --background --factory-startup --python-exit-code 1 --python blender/pit_crew.py` from the repository root with Blender 4.5, then `godot --headless --editor --path godot --import`.
+- [Strategy tests](tests/strategy.gd) cover heat, grip, tyre life, timing, queued pit visits, late requests, a blocked release and the exit. Add `--plans` for four complete ten-lap races. [The session test](tests/pit_session.gd) checks the actual setup controls, lap-4 visit, cameras, crew, pause, sound, finish and mode changes. The film skips quiet sections between the start, stop, exit and finish while simulating every intervening tick.
+
 ## Verification results
+
+### Pit strategy in 0.42.0
+
+The table shows four automated Club runs with Guided steering, Early braking and Smooth power return. The same inputs ran against the game data extracted from the Apple silicon package in Godot 4.8 on Linux. These times apply to this build and these inputs. Traffic and the line you drive can change the result.
+
+| Ten-lap plan | Time | Place |
+| --- | --- | --- |
+| Medium throughout | 18:09.508 | 19 |
+| Medium → Hard on lap 4 | 17:20.253 | 2 |
+| Hard → Medium on lap 6 | 17:20.184 | 2 |
+| Soft → Medium on lap 2 → Hard on lap 6 | 17:41.273 | 9 |
+
+The rendered lap-4 stop and the physics-only run gave the same finish time. Pit entry, timing stripe, service and exit matched across 24, 30, 60, 120 and 144 Hz. The simulated controller checks used the measured T.A320 profile, including B6 and reverse. A test upgrade from 0.41.0 kept the saved calibration, driving aids and time-trial ghost. Physical joystick input and Metal rendering for this version still need a Mac playtest.
+
 
 ### Interactive and driver views in 0.41.0
 
@@ -291,7 +350,7 @@ The [Monza survey](../blender/studies/MONZA.md) places the grid front about 269 
 
 The full-field check covered each driver's race start through their last available lap timing, including the early retirement. It used 333,520 in-race location records to sample 5,189,126 poses. No sample was missing, stale or outside the road lookup. The existing filter held 4,570 poses at discontinuities (0.088%), with a longest hold of 31 frames, about half a second. The opening 90 seconds accounted for 156 holds in 108,000 poses. These are offline checks of recorded movement. Opponents can follow the recording as non-contact ghosts. Reacting to the player requires a separate simulation.
 
-**First strategy challenge.** Ferrari #16 ran mediums for laps 1–15 and hards for laps 16–53. McLaren #81 stopped on laps 16 and 38. In G49, offer the player Ferrari's seat and a choice of running long or stopping twice. Compare the player's total time, pit loss and final gap to the recorded McLaren. Retain the one-stop Ferrari as a separate reference. The player should be able to change strategy without rewriting either driver's history.
+**Historical strategy reference.** Ferrari #16 ran Mediums for laps 1–15 and Hards for laps 16–53. McLaren #81 stopped on laps 16 and 38. You can try either stop pattern in the full Interactive race. The opposition and finishing gaps there are simulated. A direct strategy comparison against the recorded McLaren remains future work.
 
 **Scoring check.** The [FIA final classification](https://www.fia.com/sites/default/files/decision-document/2024%20Italian%20Grand%20Prix%20-%20Final%20Race%20Classification%20.pdf#page=2) gives #16 a time of 1:14:40.727 and #81 a gap of 2.664 s. The final recorded interval also shows 2.664 s. Adding the final lap durations to the feed's lap start timestamps gives a 2.582 s gap. Summing all the lap durations gives 2.778 s. Use the classified result for the post-race comparison. If the API lacks a verified result, label the comparison provisional. Keep the player's simulated finish order separate.
 

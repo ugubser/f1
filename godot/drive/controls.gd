@@ -9,6 +9,9 @@ const FEELS := ["Gentle", "Balanced", "Direct"]
 const PRESSURES := [.08, .14, .22, .32]
 const RETURNS := [1.05, .65, .20]
 const RETURN_NAMES := ["Gentle", "Smooth", "Quick"]
+const BUTTONS := {
+	"rear_button": "Rear look", "pit_button": "Pit request", "tyre_button": "Next set"
+}
 var config := ConfigFile.new()
 var file := ""
 var device := -1
@@ -191,6 +194,34 @@ func calibrate():
 
 func ready() -> bool:
 	return not disconnected and wizard == null and (keyboard or binding != null)
+
+
+func auxiliary(key_name: String) -> int:
+	if keyboard or disconnected or not binding:
+		return -1
+	var button = config.get_value(identity, key_name, -1)
+	if not button is int or button < 0 or button >= JOY_BUTTON_MAX or button == binding.brake:
+		return -1
+	if copilot and button == Bindings.COPILOT_REVERSE:
+		return -1
+	return button
+
+
+func assign(key_name: String, button: int) -> String:
+	# Store buttons separately from axis calibration, per physical device.
+	if not ready() or keyboard or not BUTTONS.has(key_name):
+		return "Choose a calibrated controller."
+	if button < -1 or button >= JOY_BUTTON_MAX:
+		return "Choose another button."
+	if button >= 0:
+		if button == binding.brake or (copilot and button == Bindings.COPILOT_REVERSE):
+			return "Brake and reverse are reserved."
+		for other in BUTTONS:
+			if other != key_name and button == auxiliary(other):
+				return "B%d is assigned to %s." % [button, BUTTONS[other]]
+	config.set_value(identity, key_name, button)
+	flush()
+	return ""
 
 
 func neutral() -> bool:

@@ -6,8 +6,12 @@ const Course = preload("res://drive/racing/course.gd")
 const Signals = preload("res://drive/start_lights.gd")
 const Grid = preload("res://replay/starting_grid.gd")
 const Monza = preload("res://drive/monza.gd")
+const Stint = preload("res://drive/racing/stint.gd")
+const Crew = preload("res://drive/racing/pit_crew.gd")
 const LIGHTS := 5.4
-const TYRES := {"MEDIUM": Color("ffdc20"), "HARD": Color.WHITE, "SOFT": Color("f82739")}
+const TYRES := Stint.COLORS
+var crew: Crew
+var buttons := preload("res://drive/racing/pit_controls.gd").new()
 var sim: Simulation
 var signals: Signals
 var paint := Grid.new()
@@ -19,6 +23,7 @@ var countdown := LIGHTS
 var alert_left := false
 var alert_right := false
 var hit := AudioStreamPlayer.new()
+var tools := preload("res://drive/racing/pit_sound.gd").new()
 var board: Simulation.Table:
 	get:
 		return sim.board
@@ -38,8 +43,11 @@ func setup(drive):
 	paint.apply(drive.parent_view.city, mask, track.road, track.vehicle, sim.course.boxes, false)
 	signals = Signals.new(track)
 	add_child(signals)
+	crew = Crew.new(sim.pit, drive.model)
+	add_child(crew)
 	hit.stream = drive.sound.road.impact
 	add_child(hit)
+	add_child(tools)
 	for rival in sim.rivals:
 		var car := track.vehicle.make_car(rival.number, rival.spec.chassis, str(rival.number))
 		car.name = "Rival_%s" % rival.row.code
@@ -49,6 +57,7 @@ func setup(drive):
 
 
 func close():
+	crew.clear()
 	paint.clear()
 	var vehicle := sim.course.track.vehicle
 	for model in models.values():
@@ -61,7 +70,8 @@ func close():
 
 
 func restart(laps: int):
-	hit.stop()
+	crew.clear()
+	silence()
 	countdown = LIGHTS
 	signals.display(0)
 	sim.restart(laps)
@@ -72,6 +82,11 @@ func waiting() -> bool:
 	return countdown > 0.
 
 
+func silence():
+	hit.stop()
+	tools.stop()
+
+
 func advance(delta: float, input: Vector3, digital: bool, muted: bool):
 	if waiting():
 		countdown = maxf(0., countdown - clampf(delta, 0., .125))
@@ -79,8 +94,11 @@ func advance(delta: float, input: Vector3, digital: bool, muted: bool):
 		signals.display(lit if waiting() else 0)
 		return
 	var before := sim.contact.count
+	var start := sim.car.running_time
 	sim.advance(delta, input, digital)
 	present()
+	if not muted:
+		tools.cue(sim.pit, start)
 	if not muted and sim.contact.count > before and not sim.car.stopped:
 		hit.pitch_scale = 1.32
 		hit.volume_db = lerpf(-18., -7., clampf(sim.contact.closing_speed / 12., 0., 1.))
@@ -92,6 +110,7 @@ func model_position(number: int) -> Vector3:
 
 
 func present():
+	crew.animate(sim.pit)
 	dots.clear()
 	nearby.clear()
 	alert_left = false

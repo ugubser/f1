@@ -34,6 +34,8 @@ func update(car: Car):
 		released_for = -1
 	turn = next
 	target = car.assist.advice(turn)
+	if car.tyres.condition != 1.:
+		target = 5 * roundi(target * sqrt(car.tyres.condition) / 5.)
 	automatic = car.assist.braking > 0
 	distance = turn[0] - car.station
 	if distance < -car.track.length * .5:

@@ -4,6 +4,9 @@ extends RefCounted
 const Monza = preload("res://drive/monza.gd")
 const Surface = preload("res://drive/surface.gd")
 var grip := 1.
+# Only Interactive varies set condition. Practice, recorded races and time
+# trials keep a neutral multiplier and the same reference physics.
+var condition := 1.
 var resistance := 0.
 var kind := Surface.Kind.ROAD
 var outside := false
@@ -48,6 +51,15 @@ func reset():
 	use_lat = 0.
 
 
+func pit_surface():
+	reset()
+	grip = 1.
+	kind = Surface.Kind.ROAD
+	resistance = 0.
+	outside = false
+	on_kerb = false
+
+
 static func steering_limit(speed_squared: float) -> float:
 	return minf(.131, 16.4 / maxf(1., speed_squared) + .0053)
 
@@ -56,8 +68,8 @@ func forces(speed: float, curve: float, drive: float, brake: float, dt: float) -
 	var v2 := speed * speed
 	# Quadratic downforce increases both budgets. Normalised tyre loads
 	# are clamped even on grass and gravel. Braking gets first priority.
-	var lateral := (16.4 + .0053 * v2) * grip
-	var longitudinal := (18.4 + .0037 * v2) * grip
+	var lateral := (16.4 + .0053 * v2) * grip * condition
+	var longitudinal := (18.4 + .0037 * v2) * grip * condition
 	var demand := drive - (17.8 + .0037 * v2) * brake
 	var lat := curve * v2 / lateral
 	var long_request := demand / longitudinal

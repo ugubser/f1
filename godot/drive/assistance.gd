@@ -80,6 +80,8 @@ func adjust(car, input: Vector3, max_curve: float, dt: float) -> Vector3:
 		var target := minf(speed_at(s), speed_at(s + ahead))
 		if braking == 1:
 			target *= LIGHT_SCALE
+		# A worn set requires a lower corner speed and an earlier brake.
+		target *= sqrt(car.tyres.condition)
 		var error := speed - target
 		var power := 1. - smoothstep(-2.6, 0., error)
 		# A rapid change of line in a chicane can demand all the grip

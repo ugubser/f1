@@ -51,6 +51,8 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 
 - **D23 Driver views and interactive racing (17 December 2026).** Keep the current auto mode while the owner tests it. Continue with G46 and G48. Add a separate interactive race with car contact alongside the historical Grand Prix.
 
+- **D24 Pit stops and tyre strategy (17 December 2026).** Deliver G49.1 and G49.2 together. Include a ten-lap race to try a full tyre strategy in a shorter session.
+
 ## Engineering decisions (made autonomously)
 
 - **G14 Inspection.** Pair a filmed lap with survey stations using an independently timed qualifying lap. Use the scene geometry to check placement, swept sightlines and wheel contact. Inspect Godot images separately and keep the timed race recording distinct from the constant-distance tour. Use one source of position samples in both the recorder and the viewer.
@@ -91,6 +93,10 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 - **G47 Scoring.** Show estimated progress during the run. Compare short challenges with the corresponding recorded crossings. For the whole race use classified laps, penalties and times from the [Monza event targets](godot/art/monza/grand_prix.json). A lapped player takes the next flag after the first remaining rival finishes. Reveal the original result separately at the finish. The [driving guide](godot/DRIVE.md#italian-grand-prix) covers the differences between the recording and the game.
 - **G48 Interactive racing.** Give [Interactive](godot/DRIVE.md#interactive) its own offline field and classification. Use the 2024 Monza grid, median race laps and pit visits to initialise the rivals. Simulate their motion locally, with no substitutions into the historical feed. Reuse the player’s existing steering, braking and throttle settings. Club, Sport and GP change the opponents only. Label each race in setup, on track and in the results.
 - **G48 Contact and timing.** Check each pair of nearby cars against oriented chassis footprints every 1/120 s. Allow speed exchange and deflection. A heavy impact stops the player for recovery. Keep the player’s progress and timing gates independent of positional corrections. Freeze each result at the interpolated finish instant and let the cars drive clear of the stripe. Pit visits use the survey and stationary-time estimates. Retirements, damage, tyre wear and player pit rules are outside this stage.
+
+- **G49.1 Player pit lane.** Keep the stop optional in [Interactive](godot/DRIVE.md#ten-lap-strategy-race). At Monza commit 140 m before the service branch, apply the 80 km/h game limiter and follow the existing survey to the Ferrari bay. The driver keeps the accelerator and brake. Cross the timing stripe once before the bay. Use #16’s stationary estimate and check for other cars before release. The animated crew, sounds and chase camera follow simulation time.
+
+- **G49.2 Tyres.** Apply a dry-tyre model to all 20 simulated cars. Scale wear per metre by 53/10 in the ten-lap option. Run the clock, temperature changes and service in real time. Use ordinary wear at the other distances. Preserve the original recording, ghost and trial physics. Keep compulsory compounds, penalties and race control for the following milestones.
 
 
 - **G9–G13.** Retain the five detailed Blender environments. Bake the remaining 21 from the existing web terrain and landmark generators, using recorded laps and valid pit traces where available. Use a separate survey fit for other years, keep the map in the session frame and use a plain road if a survey cannot be matched. Select the model and number by season and team. The server supplies radio offsets in seconds and race time in UTC milliseconds. Apply the viewer’s TV delay before opening the socket. A shared disconnect clears the active live view immediately. [Implementation and checks](godot/PARITY.md).

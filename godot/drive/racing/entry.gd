@@ -5,6 +5,7 @@ enum Move { LINE, GRID, PASS, DEFEND, YIELD, PIT }
 const Standings = preload("res://drive/standings.gd")
 const Monza = preload("res://drive/monza.gd")
 const Car = preload("res://drive/car.gd")
+const Stint = preload("res://drive/racing/stint.gd")
 const RUN_OUT := 700.
 var row: Standings.Entry
 var spec: Dictionary
@@ -16,7 +17,11 @@ var on_track: bool:
 		# Keep the actual cars in a photo finish. Their times are locked
 		# at the stripe, but they drive on until clear of the pit exit.
 		return not row.done or (not human and row.progress < row.laps * lap_length + RUN_OUT)
-var compound: String
+var stint: Stint
+var compound: String:
+	get:
+		return stint.compound
+var plan: Array = []
 var position := Vector2.ZERO
 var axis := Vector2.RIGHT
 var tangent := Vector2.RIGHT
@@ -42,6 +47,7 @@ var stop_index := 0
 var pit_start := INF
 var box := 0.
 var service_until := 0.
+var held := false
 var pit_y := 0.
 var offset := 0.
 var entry_lane := 0.
@@ -52,7 +58,7 @@ var line_bias := 0.
 var released_at := 0.
 
 
-func _init(source: Dictionary, track: Monza, start: Transform3D, index: int):
+func _init(source: Dictionary, track: Monza, start: Transform3D, index: int, laps := 1):
 	spec = source
 	number = int(spec.number)
 	human = number == Standings.SEAT
@@ -60,7 +66,9 @@ func _init(source: Dictionary, track: Monza, start: Transform3D, index: int):
 	row = Standings.Entry.new(
 		number, "YOU" if human else spec.code, Color("ff394b") if human else Color(spec.color)
 	)
-	compound = spec.compound
+	stint = Stint.new(lap_length, laps, spec.compound)
+	if not human:
+		plan = sprint_plan() if laps == Stint.SHORT else spec.strategy
 	position = Monza.flat(start.origin)
 	axis = Monza.flat(start.basis.x).normalized()
 	station = track.project(position, index)
@@ -74,6 +82,32 @@ func _init(source: Dictionary, track: Monza, start: Transform3D, index: int):
 	launch = .14 + .013 * (number % 11) + .006 * spec.slot
 	commit_until = 3.3 + .07 * spec.slot
 	line_bias = ((number * 7) % 9 - 4) * .105
+
+
+func sprint_plan() -> Array:
+	# Ten laps compress tyre use but never the clock, lane speed or
+	# service time. Vary the stop window by each driver's first stint.
+	if spec.strategy.is_empty():
+		return []
+	var original: Dictionary = spec.strategy[0]
+	var hard := compound == "HARD"
+	var window := clampi(roundi(original.lap / Stint.ACCELERATED), 3, 5)
+	if hard:
+		window = clampi(roundi(original.lap / Stint.ACCELERATED), 6, 7)
+	var first := sprint_visit(original, window, "MEDIUM" if hard else "HARD")
+	if not hard and spec.strategy.size() > 1 and original.lap <= 16:
+		return [first, sprint_visit(spec.strategy[1], 8, "SOFT")]
+	return [first]
+
+
+static func sprint_visit(visit: Dictionary, lap: int, rubber: String) -> Dictionary:
+	# Exclude unusually long stationary periods from this game format.
+	return {
+		"bay": visit.bay,
+		"lap": lap,
+		"stationary": clampi(visit.stationary, 2200, 3400),
+		"compound": rubber
+	}
 
 
 func read_player(car: Car):
@@ -94,7 +128,7 @@ func read_player(car: Car):
 func accelerate(dt: float, power: float):
 	var v2 := speed * speed
 	var drive := minf(12.5 + .0021 * v2, 842. / maxf(speed, 1.)) * power - .34 - .00090 * v2
-	var decel := 15.8 + .0028 * v2
+	var decel := (15.8 + .0028 * v2) * stint.grip
 	var goal := minf(limit, requested)
 	var change := clampf(goal - speed, -decel * dt, maxf(.3, drive) * dt)
 	speed = maxf(0., speed + change)

@@ -59,7 +59,7 @@ func show_mirror() -> bool:
 		return false
 	if editing:
 		return not hidden
-	if drive.paused or drive.clean:
+	if drive.paused or drive.clean or (drive.interactive and drive.interactive.crew.closeup):
 		return false
 	if drive.practice and drive.practice.countdown > 0.:
 		return false
@@ -68,21 +68,37 @@ func show_mirror() -> bool:
 	return true
 
 
+func service_view() -> bool:
+	return (
+		not editing
+		and not rear
+		and not rig.onboard
+		and drive.interactive
+		and drive.interactive.crew.closeup
+	)
+
+
 func frame():
 	var model: MeshInstance3D = drive.model
 	var camera: Camera3D = drive.camera
 	var time: float = drive.car.running_time
 	var aspect: float = drive.get_viewport().get_visible_rect().size.aspect()
+	if drive.interactive:
+		drive.interactive.crew.preview(editing and selected != 0)
 	if editing and selected != 0:
 		model.transform = drive.track.pose(
 			Vector2(marker.x, marker.y), Vector2.from_angle(marker.w), marker.z
 		)
-		drive.track.vehicle.animate_wheels(model, marker.z, 0., 0., drive.MEDIUM, false)
+		drive.track.vehicle.animate_wheels(model, marker.z, 0., 0., drive.rubber, false)
 	# A recovery or preview can move the car without advancing the clock.
 	# Discard the old road grade and heading before framing a stationary cut.
 	if drive.paused:
 		rig.cut()
-	rig.frame(camera, model.transform, time, aspect, rear)
+	if service_view():
+		rig.cut()
+		drive.interactive.crew.frame(camera, aspect)
+	else:
+		rig.frame(camera, model.transform, time, aspect, rear)
 	if show_mirror():
 		if not mirror:
 			mirror = Mirrors.new()
@@ -147,15 +163,7 @@ func close():
 
 
 func rear_button() -> int:
-	var c: Controls = drive.controls
-	if c.keyboard or c.disconnected or not c.binding:
-		return -1
-	var button = c.config.get_value(c.identity, "rear_button", -1)
-	if not button is int or button < 0 or button >= JOY_BUTTON_MAX or button == c.binding.brake:
-		return -1
-	if c.copilot and button == Controls.Bindings.COPILOT_REVERSE:
-		return -1
-	return button
+	return drive.controls.auxiliary("rear_button")
 
 
 func bind(button: int):
@@ -163,11 +171,9 @@ func bind(button: int):
 	if not c.binding or c.disconnected:
 		binding = false
 		return
-	if button == c.binding.brake or (c.copilot and button == Controls.Bindings.COPILOT_REVERSE):
-		note = "Brake and reverse are reserved."
+	note = c.assign("rear_button", button)
+	if note:
 		return
-	c.config.set_value(c.identity, "rear_button", button)
-	c.flush()
 	binding = false
 	note = "Hold B%d to look behind." % button if button >= 0 else "Rear look uses Q."
 

@@ -32,8 +32,51 @@ func plan(cars: Array[Entry], time: float):
 			if other.on_track and driver.position.distance_squared_to(other.position) < 22. * 22.:
 				pairs.append(driver)
 				pairs.append(other)
-		if not driver.human:
+		if driver.row.pit:
+			lane_plan(driver, cars)
+		elif not driver.human:
 			choose(driver, cars, time)
+
+
+func lane_plan(driver: Entry, cars: Array[Entry]):
+	var j := course.pit_index(driver)
+	driver.held = false
+	driver.limit = 100.
+	for other in cars:
+		if other == driver or not other.on_track:
+			continue
+		var d := gap(driver, other)
+		if d < -105. or d > 130.:
+			continue
+		if not other.row.pit:
+			if j < 745. and j > 100.:
+				continue
+			# Slow while we still have room on the exit road. Give cars
+			# approaching on the right time to clear the blend line.
+			if j > 745. and d <= 0. and other.lane > .6 and other.speed > driver.speed + 2.:
+				if -d < 12. + 2.1 * (other.speed - driver.speed):
+					driver.limit = minf(driver.limit, 38.)
+			if absf(other.lane - driver.lane) > CLEAR:
+				continue
+		else:
+			# Protect the path out of the bay. A car queuing for this same
+			# box must wait behind us, so it cannot also block our release.
+			var offset := course.pit_offset(driver, j + d)
+			if driver.stopped and not other.stopped and d < 8.:
+				var through := other.visits > other.stop_index or other.box > driver.box + 20.
+				if through and d > -maxf(8., other.speed * 2.2):
+					driver.held = true
+			# Pass parked cars in the fast lane, queue for an occupied bay.
+			if absf(other.offset - offset) > CLEAR:
+				continue
+		if d <= 0.:
+			continue
+		var free := d - LENGTH - minf(4., .065 * driver.speed)
+		var ahead := maxf(0., other.speed)
+		var safe := sqrt(ahead * ahead + 20. * maxf(0., free))
+		if free < 0.:
+			safe = maxf(0., ahead + 2.4 * free)
+		driver.limit = minf(driver.limit, safe)
 
 
 func available(driver: Entry, cars: Array[Entry], lane: float) -> bool:
@@ -57,6 +100,10 @@ func overtake(driver: Entry, cars: Array[Entry], front: Entry, room: float, time
 	if absf(driver.lane - front.lane) > .45:
 		sign_side = signf(driver.lane - front.lane)
 	for direction in [sign_side, -sign_side]:
+		# The pit branch sweeps right across the approach. Leave it clear
+		# when passing a car that has committed to a stop.
+		if direction > 0. and absf(front.pit_start - front.row.progress) < 210.:
+			continue
 		var desired: float = clampf(front.lane + direction * 3.25, -room, room)
 		if absf(desired - front.lane) < CLEAR or not available(driver, cars, desired):
 			continue
@@ -84,8 +131,13 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		if d < -54. or d > 135.:
 			continue
 		var lateral := other.lane - driver.lane
-		if absf(d) < 9.6:
-			# Leave a car's width until the other axle has cleared us.
+		if absf(other.pit_start - other.row.progress) < 170. and d > -15. and d < 100.:
+			if driver.pit_start - driver.row.progress > 230. and driver.lane < other.lane + CLEAR:
+				right = minf(right, maxf(-room, other.lane - CLEAR))
+		# Keep a clear corridor when a faster car will draw alongside
+		# during our lane change, including when giving up a defence.
+		var closing_fast := d < -9.6 and absf(lateral) > 1.5 and other.speed > driver.speed + 3.
+		if absf(d) < 9.6 or (closing_fast and -d < 9.6 + 1.55 * (other.speed - driver.speed)):
 			if lateral > .2:
 				right = minf(right, other.lane - CLEAR)
 			elif lateral < -.2:
@@ -104,11 +156,6 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 			behind = -d
 			rear = other
 	driver.limit = limit
-	if driver.row.pit:
-		# At the blend line wait for a car already on the racing surface.
-		if course.pit_index(driver) > 800. and rear and rear.speed > driver.speed + 4.:
-			driver.limit = minf(limit, 38.)
-		return
 	if driver.row.done:
 		driver.target = driver.lane
 		return

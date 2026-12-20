@@ -8,6 +8,8 @@ const Course = preload("res://drive/racing/course.gd")
 const Entry = preload("res://drive/racing/entry.gd")
 const Traffic = preload("res://drive/racing/traffic.gd")
 const Contact = preload("res://drive/racing/contact.gd")
+const Stint = preload("res://drive/racing/stint.gd")
+const PlayerPit = preload("res://drive/racing/player_pit.gd")
 
 
 class Table:
@@ -58,6 +60,9 @@ var cars: Array[Entry] = []
 var rivals: Array[Entry] = []
 var traffic: Traffic
 var contact: Contact
+var pit: PlayerPit
+var start_tyre := "MEDIUM"
+var first_change := "HARD"
 var board: Table
 var tick := 0
 var time := 0.
@@ -73,7 +78,7 @@ func _init(vehicle: Car):
 
 
 func restart(laps: int):
-	assert(laps in Standings.DISTANCES)
+	assert(laps in Stint.DISTANCES)
 	board = Table.new()
 	board.distance = laps
 	traffic = Traffic.new(course)
@@ -84,7 +89,7 @@ func restart(laps: int):
 	rivals.clear()
 	for i in course.grid.size():
 		var spec: Dictionary = course.grid[i]
-		var entry := Entry.new(spec, course.track, course.slots[i], course.indices[i])
+		var entry := Entry.new(spec, course.track, course.slots[i], course.indices[i], laps)
 		board.field[entry.number] = entry.row
 		board.order.append(entry.row)
 		cars.append(entry)
@@ -93,10 +98,25 @@ func restart(laps: int):
 			player = entry
 			player.read_player(car)
 			board.player = player.row
+			pit = PlayerPit.new(course, car, player, laps, first_change)
+			choose_start(start_tyre)
 		else:
 			course.schedule(entry, laps)
 			rivals.append(entry)
 	board.rank()
+
+
+func choose_start(rubber: String):
+	if tick == 0 and rubber in Stint.COMPOUNDS:
+		start_tyre = rubber
+		player.stint.fit(rubber, true)
+		car.tyres.condition = player.stint.grip
+
+
+func choose_next(rubber: String):
+	pit.select(rubber)
+	if tick == 0:
+		first_change = pit.next_tyre
 
 
 func advance(delta: float, input: Vector3, digital: bool):
@@ -109,16 +129,27 @@ func advance(delta: float, input: Vector3, digital: bool):
 		# consumed brake press as a new tap on non-integral refresh rates.
 		var step := Car.STEP if car.remainder + left + 1.e-10 >= 2. * Car.STEP else left
 		var before := car.running_time
-		car.advance(step, input, digital)
+		var previous := car.distance
+		if player.row.pit:
+			car.advance(step, input, digital, null, pit.tick)
+		else:
+			car.advance(step, input, digital)
 		if car.running_time > before:
+			var tyres := car.tyres
+			var slip := tyres.understeer + absf(tyres.rear_slip) * 4.
+			player.stint.advance(
+				Car.STEP, car.distance - previous, car.speed, tyres.use_long, tyres.use_lat, slip
+			)
+			tyres.condition = player.stint.grip
 			update_field()
 		left -= step
 	board.rank()
 
 
 func update_field():
-	if not player.row.done:
+	if not player.row.done and not player.row.pit:
 		player.read_player(car)
+		pit.approach()
 	if tick % 6 == 0:
 		traffic.plan(cars, time)
 	tick += 1
@@ -148,6 +179,7 @@ func update_field():
 			board.crossing(board.field[mark.x], mark.y, mark.z)
 	for mark in crossings:
 		board.crossing(board.field[mark.x], mark.y, mark.z)
+	pit.flag = board.chequered_ms > 0
 
 
 func complete(steps: int):
@@ -165,6 +197,8 @@ func complete(steps: int):
 func recover() -> bool:
 	# Return behind the missed corner, away from moving traffic. Do not
 	# advance the clock, hand out a gate or spawn on another car.
+	if player.row.pit or player.row.done:
+		return false
 	var first := car.track.recovery(car.station)
 	if first == car.track.APPROACH:
 		first = 0
@@ -179,6 +213,8 @@ func recover() -> bool:
 		if free:
 			car.lap.invalidate()
 			car.spawn(s)
+			car.tyres.condition = player.stint.grip
+			pit.cancel()
 			contact.crash = false
 			contact.last_time = -10.
 			board.recoveries += 1

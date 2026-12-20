@@ -109,6 +109,16 @@ static func feedback(ui, at: Vector2):
 	elif car.manual_brake:
 		message = "BRAKING    ·    POWER CUT"
 		tint = ui.RED
+	elif ui.view.interactive and ui.view.interactive.sim.pit.locked:
+		var pit = ui.view.interactive.sim.pit
+		message = "PIT ENTRY"
+		if pit.in_lane:
+			message = "GUIDED PIT LANE"
+		if pit.limited:
+			message = "LIMITER    ·    80 KM/H"
+		if pit.driver.stopped and not pit.clear_to_go:
+			message = "PIT STOP    ·    HOLD"
+		tint = ui.AMBER
 	elif aid.brake_request > .03:
 		message = "CORNER BRAKING"
 		tint = ui.AMBER
