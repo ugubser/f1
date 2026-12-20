@@ -220,8 +220,12 @@ func race():
 	)
 	check(event.board.order[event.board.position - 1].code == "YOU", "Results highlight")
 	check(not viewer.race.api.active and not viewer.race.models, "Classification reused API")
-	key(KEY_TAB)
 	await show("classified", 2.5)
+	key(KEY_TAB)
+	check(event.decisions, "Stewards page not available")
+	await show("decisions")
+	key(KEY_TAB)
+	check(not event.decisions, "Classification shortcut")
 	print("Interactive flag • P", event.board.position, " / 20 after ", start_finish, " ms")
 	await choose("restart")
 	check(not drive.started and drive.paused and event.board.position == 4, "Restart")
@@ -299,10 +303,15 @@ func impact_run():
 	await show("recovered")
 	await choose("braking_help/2")
 	await choose("pause")
-	for i in 8 * 140:
+	# This heavy impact deploys the safety car. Allow its slower in-lap,
+	# then verify that the player actually reaches the original stripe.
+	var controlled := false
+	for i in 8 * 195:
 		drive.advance(.125, Vector3.UP, false)
+		controlled = controlled or event.sim.control.convoy
 		if drive.paused:
 			break
+	check(controlled and not event.sim.control.convoy, "No release after crash")
 	check(event.finished and event.board.invalid_laps == 1, "Unclassified after recovery")
 	check(event.board.player.end_ms > 105000, "Recovery improved time")
 	print(

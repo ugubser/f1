@@ -246,6 +246,7 @@ func reset(fresh: bool):
 			and not interactive.finished
 			and not interactive.waiting()
 			and not interactive.sim.pit.in_lane
+			and not interactive.sim.control.suspended
 		):
 			var clear := interactive.sim.recover()
 			pause("Back on track" if clear else "Track blocked. Restart from the grid.")
@@ -334,6 +335,15 @@ func action(key: String):
 		"pace/0", "pace/1", "pace/2":
 			if interactive and not started:
 				interactive.sim.course.set_level(car, int(key.get_slice("/", 1)))
+		"rules/0", "rules/1", "rules/2":
+			if interactive and not started:
+				interactive.sim.select_rules(int(key.get_slice("/", 1)))
+		"drill/0", "drill/1", "drill/2", "drill/3":
+			if interactive and not started:
+				interactive.sim.control.drill = int(key.get_slice("/", 1))
+		"earlier", "later":
+			if interactive and interactive.finished and interactive.decisions:
+				interactive.page = maxi(0, interactive.page + (-1 if key == "earlier" else 1))
 		"reference":
 			if trial:
 				trial.ghost_enabled = not trial.ghost_enabled
@@ -346,6 +356,9 @@ func action(key: String):
 		"results", "personal", "recorded":
 			if gp and gp.finished:
 				gp.show_recorded = not gp.show_recorded if key == "results" else key == "recorded"
+			elif interactive and interactive.finished and key == "results":
+				interactive.decisions = not interactive.decisions
+				interactive.page = 0
 		"retry":
 			if gp and gp.feed.error:
 				gp.feed.open()

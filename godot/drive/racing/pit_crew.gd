@@ -129,8 +129,10 @@ func animate(pit: Pit):
 	green.visible = go
 	red.visible = not go
 	var t := -sqrt(maxf(0., -offset) / 4.5)
-	if visit.box_time > 0.:
-		t = pit.car.running_time - visit.box_time
+	if visit.work_time > 0.:
+		t = pit.car.running_time - visit.work_time
+	elif pit.driver.row.ruling.outstanding:
+		t = -1.
 	t = clampf(t, -1., 3.)
 	if t == age:
 		return

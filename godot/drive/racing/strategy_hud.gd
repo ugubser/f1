@@ -5,6 +5,7 @@ const Event = preload("res://drive/racing/event.gd")
 const Course = preload("res://drive/racing/course.gd")
 const Pit = preload("res://drive/racing/player_pit.gd")
 const Stint = preload("res://drive/racing/stint.gd")
+const RaceMessages = preload("res://drive/racing/messages.gd")
 
 
 static func ring(ui, at: Vector2, compound: String, radius := 11.):
@@ -55,7 +56,12 @@ static func planner(ui, at: Vector2, pit: Pit):
 		lap > 0
 	)
 	var info := "Optional   ·   P to call in" if not lap else "P to cancel on track"
-	ui.label(at + Vector2(415, 23), info, 14, ui.MUTED)
+	var tint: Color = ui.MUTED
+	if pit.driver.row.ruling.compulsory:
+		var same := pit.driver.compound == pit.next_tyre
+		info = "Change the next set" if same else "2 compounds required"
+		tint = ui.AMBER if same or not lap else ui.GREEN
+	ui.label(at + Vector2(411, 23), info, 14, tint, true)
 
 
 static func assignments(ui, at: Vector2, event: Event):
@@ -105,7 +111,7 @@ static func running(ui, event: Event):
 	var health: Color = ui.GREEN if rubber.state() == "READY" else ui.AMBER
 	if rubber.wear >= .9:
 		health = ui.RED
-	var height := 145 if controls else 103
+	var height := 180 if controls else 138
 	ui.box(Rect2(at, Vector2(262, height)), ui.DARK, 12)
 	ring(ui, at + Vector2(27, 26), rubber.compound, 13.)
 	ui.label(at + Vector2(51, 32), rubber.compound, 16, color, true)
@@ -155,6 +161,7 @@ static func running(ui, event: Event):
 		)
 		ui.button("tyre", rect)
 		call_in(ui, Rect2(at + Vector2(126, 102), Vector2(125, 33)), pit)
+	RaceMessages.record(ui, event, at + Vector2(0, height - 35))
 	var names := PackedStringArray()
 	for row in event.board.order:
 		if row.pit and not row.done and row != event.board.player:
@@ -173,7 +180,10 @@ static func guidance(ui, pit: Pit):
 	var j := pit.index
 	if pit.in_lane:
 		if pit.driver.stopped:
-			if pit.clear_to_go:
+			if pit.penalty_left > .000001:
+				title = "PENALTY    %.1f s" % pit.penalty_left
+				info = "Hold    ·    Crew waiting"
+			elif pit.clear_to_go:
 				title = "GO    /    %s" % pit.visit.departure
 				info = "Release brake and apply throttle"
 				tint = ui.GREEN

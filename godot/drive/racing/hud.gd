@@ -6,6 +6,10 @@ const Course = preload("res://drive/racing/course.gd")
 const Tower = preload("res://drive/race_hud.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const Strategy = preload("res://drive/racing/strategy_hud.gd")
+const Ruling = preload("res://drive/racing/ruling.gd")
+const Director = preload("res://drive/racing/director.gd")
+const RaceMessages = preload("res://drive/racing/messages.gd")
+const Classification = preload("res://drive/racing/classification.gd")
 const PACE := [
 	"Club suits Guided steering and Early braking.",
 	"Sport carries more speed through the corners.",
@@ -37,9 +41,9 @@ static func setup(ui, event: Event):
 	var pit := sim.pit
 	var settings: bool = not ui.view.started
 	var options: bool = not ui.view.controls.keyboard and ui.view.controls.ready()
-	var height := 221 if b.distance == 1 else 308
+	var height := 290 if b.distance == 1 else 372
 	if not settings:
-		height = 228
+		height = 252
 	var buttons := options and b.distance > 1
 	if buttons:
 		height += 46
@@ -52,30 +56,24 @@ static func setup(ui, event: Event):
 	if not settings:
 		paused(ui, at, event)
 		return
-	ui.label(at + Vector2(22, 70), "Race distance", 15, ui.PAPER, true)
-	for i in 4:
-		var laps: int = Stint.DISTANCES[i]
-		ui.chip(
-			"distance/%d" % laps,
-			Rect2(at + Vector2(193 + i * 113, 47), Vector2(104, 36)),
-			["1 lap", "3 laps", "10 laps", "Full · 53"][i],
-			b.distance == laps
-		)
-	ui.label(at + Vector2(22, 114), "Rival pace", 15, ui.PAPER, true)
-	for i in 3:
-		ui.chip(
-			"pace/%d" % i,
-			Rect2(at + Vector2(193 + i * 151, 91), Vector2(143, 36)),
-			Course.LEVELS[i],
-			level == i
-		)
-	ui.label(at + Vector2(22, 158), "Starting tyres", 15, ui.PAPER, true)
-	Strategy.sets(ui, at + Vector2(193, 135), "start_set", rubber.compound)
+	choices(
+		ui,
+		at + Vector2(22, 43),
+		"Race distance",
+		"distance",
+		["1 lap", "3 laps", "10 laps", "Full · 53"],
+		b.distance
+	)
+	choices(ui, at + Vector2(22, 84), "Rival pace", "pace", Course.LEVELS, level)
+	choices(ui, at + Vector2(22, 125), "Race rules", "rules", Ruling.LEVELS, sim.rules)
+	choices(ui, at + Vector2(22, 166), "Flag drill", "drill", Director.DRILLS, sim.control.drill)
+	ui.label(at + Vector2(22, 230), "Starting tyres", 15, ui.PAPER, true)
+	Strategy.sets(ui, at + Vector2(193, 207), "start_set", rubber.compound)
 	var note: String = PACE[level]
 	if b.distance > 1:
-		ui.label(at + Vector2(22, 202), "Next set     T", 15, ui.PAPER, true)
-		Strategy.sets(ui, at + Vector2(193, 179), "next_set", pit.next_tyre)
-		Strategy.planner(ui, at + Vector2(22, 223), pit)
+		ui.label(at + Vector2(22, 271), "Next set     T", 15, ui.PAPER, true)
+		Strategy.sets(ui, at + Vector2(193, 248), "next_set", pit.next_tyre)
+		Strategy.planner(ui, at + Vector2(22, 289), pit)
 		var rate := "5.3× wear" if b.distance == Stint.SHORT else "1× wear"
 		note = (
 			"%s    ·    %s ≈ %.1f laps    ·    Guided pit lane"
@@ -89,9 +87,32 @@ static func setup(ui, event: Event):
 				"%s    ·    %s ≈ %.1f laps to wear out at typical pace"
 				% [rate, choice.capitalize(), Stint.LIFE[choice] / rubber.wear_rate]
 			)
-	var bottom := 287 if b.distance > 1 else 199
+	if ui.hover.begins_with("rules/"):
+		note = [
+			"Warnings only. Tyre changes are optional at all distances.",
+			"Three track warnings. Use two compounds at 10 or 53 laps.",
+			"One track warning. Clear rear impacts cost 10 seconds."
+		][int(ui.hover.right(1))]
+	elif ui.hover.begins_with("drill/") or (sim.control.drill and not ui.hover):
+		var mode := int(ui.hover.right(1)) if ui.hover else sim.control.drill
+		note = [
+			"Race control responds to incidents only.",
+			"Lap 1 drill    ·    Yellow, virtual safety car, then green.",
+			"Lap 1 drill    ·    Form up and restart at the line.",
+			"Lap 1 drill    ·    Stop, hold, then follow the safety car."
+		][mode]
+	var bottom := 352 if b.distance > 1 else 270
 	ui.label(at + Vector2(22, bottom), note, 14, ui.MUTED)
 	ui.label(at + Vector2(500, bottom), "P4    ·    19 rivals", 14, ui.PAPER, true)
+
+
+static func choices(ui, at: Vector2, title: String, key: String, labels: Array, selection: int):
+	ui.label(at + Vector2(0, 23), title, 15, ui.PAPER, true)
+	var step := 113 if labels.size() == 4 else 151
+	for i in labels.size():
+		var value: int = Stint.DISTANCES[i] if key == "distance" else i
+		var rect := Rect2(at + Vector2(171 + i * step, 0), Vector2(step - 8, 35))
+		ui.chip("%s/%d" % [key, value], rect, labels[i], value == selection)
 
 
 static func paused(ui, at: Vector2, event: Event):
@@ -135,6 +156,13 @@ static func paused(ui, at: Vector2, event: Event):
 			else "    ·    Pit lane"
 		)
 	ui.label(at + Vector2(58, 194), info, 15, ui.PAPER, true)
+	var rule := b.player.ruling
+	var status: String = Ruling.LEVELS[sim.rules] + "    ·    " + rule.summary()
+	if rule.need_change:
+		status += "    ·    Change compound"
+	if sim.control.phase != Director.Phase.GREEN:
+		status += "    ·    " + Director.TITLES[sim.control.phase]
+	ui.label(at + Vector2(22, 225), status, 14, ui.MUTED)
 
 
 static func timing(ui, event: Event):
@@ -149,13 +177,16 @@ static func timing(ui, event: Event):
 
 
 static func proximity(ui, event: Event):
-	if event.sim.pit.locked:
+	if event.sim.pit.locked and not RaceMessages.stopping(event):
 		Strategy.guidance(ui, event.sim.pit)
+	RaceMessages.flag(ui, event)
 	var hit := event.sim.contact
 	if event.sim.time - hit.last_time < 1.45:
 		var rect := Rect2(ui.size.x * .5 - 116., ui.size.y - 96., 232., 45.)
 		ui.box(rect, Color("a33021"), 10)
 		ui.caption(rect, "CONTACT    /    " + hit.last_code, 16)
+	else:
+		RaceMessages.engineer(ui, event)
 	for direction in [-1, 1]:
 		if not (event.alert_left if direction < 0 else event.alert_right):
 			continue
@@ -198,22 +229,7 @@ static func results(ui, event: Event):
 		15,
 		ui.PAPER if event.sim.finished else ui.AMBER
 	)
-	ui.label(
-		at + Vector2(30, 100),
-		"P%d    ·    %s" % [b.position, ui.clock(b.player.end_ms * .001)],
-		34,
-		ui.PAPER,
-		true
-	)
-	var detail := (
-		"Ferrari #16    ·    Started P4    ·    %s pace    ·    "
-		% Course.LEVELS[event.sim.course.level]
-	)
-	detail += "1 lap" if b.distance == 1 else "%d of %d laps" % [b.player.laps, b.distance]
-	if b.distance == Stint.SHORT:
-		detail += "    ·    5.3× wear"
-	ui.label(at + Vector2(32, 134), detail, 16, ui.MUTED)
-	Tower.results_table(ui, at, b.order, not event.sim.finished)
+	Classification.draw(ui, at, event)
 	var note := incidents(event, true)
 	if b.distance in [Stint.SHORT, Stint.FULL]:
 		var visits := 0

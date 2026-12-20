@@ -116,6 +116,7 @@ func run():
 		check_corner_stop()
 		await check_interactive()
 		await _check_pit_controls()
+		await _check_race_control()
 		await check_unplug()
 	check(not viewer.race.api.active and viewer.race.api.generation == 0, "Network used")
 	print(
@@ -673,6 +674,39 @@ func _check_pit_controls():
 		controls.auxiliary("pit_button") == -1 and controls.binding.save() == profile,
 		"Clearing pit button changed calibration"
 	)
+
+
+func _check_race_control():
+	var race = drive.interactive
+	var profile: Dictionary = controls.binding.save()
+	lever(IDLE)
+	step()
+	await click("restart")
+	await click("rules/2")
+	await click("drill/3")
+	await click("plan/4")
+	await snapshot("stick-flags")
+	check(race.sim.rules == 2 and race.sim.pit.requested == 4, "Rules with a joystick")
+	tap(KEY_ENTER)
+	step(326)
+	lever(FULL)
+	step(60 * 25)
+	check(race.sim.control.suspended and drive.car.speed == 0., "Lever defeated suspension")
+	var frozen: int = race.sim.tick
+	brake(true)
+	step(145)
+	check(race.sim.tick == frozen, "Controller advanced the red clock")
+	step(240)
+	check(race.sim.control.convoy and drive.car.manual_brake, "B6 lost on restart")
+	check(drive.car.speed == 0. and not drive.car.throttle, "Powered through held brake")
+	await snapshot("stick-restart")
+	brake(false)
+	step(60)
+	check(drive.car.speed > 0. and race.sim.player.protected, "No controlled power return")
+	check(
+		race.sim.pit.requested == 4 and profile == controls.binding.save(), "Lost plan or binding"
+	)
+	tap(KEY_SPACE)
 
 
 func check_unplug():

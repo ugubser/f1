@@ -6,8 +6,17 @@ const Standings = preload("res://drive/standings.gd")
 const Monza = preload("res://drive/monza.gd")
 const Car = preload("res://drive/car.gd")
 const Stint = preload("res://drive/racing/stint.gd")
+const Ruling = preload("res://drive/racing/ruling.gd")
 const RUN_OUT := 700.
-var row: Standings.Entry
+
+
+class Result:
+	extends Standings.Entry
+	var ruling := Ruling.new()
+	var road_place := 0
+
+
+var row: Result
 var spec: Dictionary
 var number: int
 var human: bool
@@ -36,6 +45,12 @@ var bend := 0.
 var target := 0.
 var requested := 0.
 var limit := 100.
+var race_limit := INF
+var protected := false
+var release_line := 0.
+var guard_number := 0
+var delta_at := INF
+var delta := 0.
 var pace := 1.
 var launch := 0.
 var move := Move.GRID
@@ -63,7 +78,7 @@ func _init(source: Dictionary, track: Monza, start: Transform3D, index: int, lap
 	number = int(spec.number)
 	human = number == Standings.SEAT
 	lap_length = track.length
-	row = Standings.Entry.new(
+	row = Result.new(
 		number, "YOU" if human else spec.code, Color("ff394b") if human else Color(spec.color)
 	)
 	stint = Stint.new(lap_length, laps, spec.compound)
@@ -82,6 +97,33 @@ func _init(source: Dictionary, track: Monza, start: Transform3D, index: int, lap
 	launch = .14 + .013 * (number % 11) + .006 * spec.slot
 	commit_until = 3.3 + .07 * spec.slot
 	line_bias = ((number * 7) % 9 - 4) * .105
+
+
+func set_rules(level: int, laps: int, grid: Array):
+	row.ruling.configure(level, laps, compound)
+	if human or not spec.strategy.is_empty():
+		return
+	# #22 retired before a service was recorded. A simulated finisher
+	# needs a legal strategy. Use his team bay and a game-only visit.
+	plan = []
+	if row.ruling.compulsory:
+		for mate in grid:
+			if mate.chassis == spec.chassis and not mate.strategy.is_empty():
+				var lap := 6 if laps == Stint.SHORT else 30
+				plan = [
+					{
+						"lap": lap,
+						"bay": mate.strategy[0].bay,
+						"stationary": 2800,
+						"compound": "MEDIUM" if compound == "HARD" else "HARD"
+					}
+				]
+				break
+
+
+func fit(rubber: String):
+	stint.fit(rubber)
+	row.ruling.use(rubber)
 
 
 func sprint_plan() -> Array:
@@ -129,7 +171,7 @@ func accelerate(dt: float, power: float):
 	var v2 := speed * speed
 	var drive := minf(12.5 + .0021 * v2, 842. / maxf(speed, 1.)) * power - .34 - .00090 * v2
 	var decel := (15.8 + .0028 * v2) * stint.grip
-	var goal := minf(limit, requested)
+	var goal := minf(race_limit, minf(limit, requested))
 	var change := clampf(goal - speed, -decel * dt, maxf(.3, drive) * dt)
 	speed = maxf(0., speed + change)
 

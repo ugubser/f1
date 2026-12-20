@@ -17,6 +17,8 @@ var last_time := -10.
 var closing_speed := 0.
 var crash := false
 var side := 0.
+var severity := 0.
+var scene := 0.
 
 
 func _init(route: Course):
@@ -114,9 +116,35 @@ func impulse(driver: Entry, away: Vector2, magnitude: float, car: Car):
 		driver.side_speed = clampf(driver.side_speed + side_speed, -4., 4.)
 
 
+func review(a: Entry, b: Entry, normal: Vector2, closing: float, time: float):
+	# Decide from pre-impact velocities. Don't charge a squeeze, a shared
+	# corner, pit traffic, a sideways car or a secondary hit in a pile-up.
+	if a.row.pit or b.row.pit or a.row.done or b.row.done:
+		return
+	var fresh := time >= maxf(a.row.ruling.excused_until, b.row.ruling.excused_until)
+	a.row.ruling.excused_until = time + .85
+	b.row.ruling.excused_until = time + .85
+	if not fresh:
+		return
+	if closing > severity:
+		severity = closing
+		scene = a.station
+	var sign_a := a.tangent.dot(normal)
+	var front := b if sign_a > 0. else a
+	var rear := a if front == b else b
+	if closing < 8. or absf(sign_a) < .88 or time < 3.:
+		return
+	if front.axis.dot(rear.axis) < .94 or rear.axis.dot(rear.tangent) < .93:
+		return
+	if absf(front.lane - rear.lane) > 1.35 or front.speed < 4. or rear.speed < front.speed + 7.:
+		return
+	rear.row.ruling.contact(front.row.code, closing, rear.row.laps + 1, time)
+
+
 func resolve(a: Entry, b: Entry, hit: Vector3, car: Car, time: float):
 	var normal := Vector2(hit.x, hit.y)
 	var closing := (a.axis * absf(a.speed) - b.axis * absf(b.speed)).dot(normal)
+	review(a, b, normal, closing, time)
 	var player := a.human or b.human
 	var shift := (hit.z + .015) * (1. if player else .5)
 	if not a.human:
@@ -148,6 +176,7 @@ func resolve(a: Entry, b: Entry, hit: Vector3, car: Car, time: float):
 
 
 func solve(pairs: Array[Entry], car: Car, time: float):
+	severity = 0.
 	# A three-wide squeeze can transfer an overlap to an adjacent car.
 	for iteration in 5:
 		var changed := false

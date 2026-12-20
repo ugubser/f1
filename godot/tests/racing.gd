@@ -141,6 +141,16 @@ func decisions():
 		is_equal_approx(sim.traffic.gap(rival, sim.player), 10.) and rival.limit < 10.,
 		"Ignored stopped car across stripe"
 	)
+	# A faster rival to the left will have to cross our lane to pit.
+	# It used to pass here and push the player off on the straight.
+	place(sim.player, Course.PIT_IN - 180., .1, 54.)
+	place(rival, Course.PIT_IN - 185., -3., 59.)
+	rival.pit_start = Course.PIT_IN
+	sim.traffic.plan(pair, 24.)
+	check(rival.limit < sim.player.speed and rival.target < -2., "Cut across the pit entry")
+	place(rival, Course.PIT_IN - 185., 3., 59.)
+	sim.traffic.plan(pair, 24.05)
+	check(rival.limit > rival.speed, "Unnecessary hold on clear pit side")
 
 
 func collisions():
@@ -428,7 +438,7 @@ func full(level: int, laps := 53):
 				)
 	for rival in sim.rivals:
 		if laps == 53:
-			pit_count += rival.spec.strategy.size()
+			pit_count += rival.plan.size()
 		service_count += rival.visits
 		check(
 			rival.row.done and rival.row.end_ms >= sim.board.chequered_ms,
@@ -445,6 +455,8 @@ func full(level: int, laps := 53):
 	check(service_count == pit_count and (laps != 53 or max_service > 10.), "Missing pit strategy")
 	check(places.size() > 1 and sim.traffic.passes and sim.traffic.defences, "Uncontested race")
 	if laps == 53:
+		check(pit_count == 30, "Expected 29 historical visits and one simulated stop")
+		check(sim.board.player.ruling.disqualified, "No-stop player classified")
 		check(sim.traffic.yields > 0, "Never yielded")
 	for i in range(1, 20):
 		check(

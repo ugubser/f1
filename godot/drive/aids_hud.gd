@@ -119,6 +119,9 @@ static func feedback(ui, at: Vector2):
 		if pit.driver.stopped and not pit.clear_to_go:
 			message = "PIT STOP    ·    HOLD"
 		tint = ui.AMBER
+	elif ui.view.interactive and ui.view.interactive.sim.player.protected:
+		message = "RACE CONTROL    ·    AUTO PACE"
+		tint = ui.AMBER
 	elif aid.brake_request > .03:
 		message = "CORNER BRAKING"
 		tint = ui.AMBER

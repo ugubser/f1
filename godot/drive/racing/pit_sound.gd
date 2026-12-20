@@ -47,7 +47,7 @@ func cue(pit: Pit, before: float):
 		play()
 		return
 	for delay in [.12, 1.84]:
-		var start: float = pit.visit.box_time + delay
+		var start: float = pit.visit.work_time + delay
 		if before < start and start <= now:
 			stream = socket
 			pitch_scale = 1.14 if delay > 1. else .96

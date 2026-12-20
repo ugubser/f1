@@ -115,9 +115,16 @@ func plan_stop(driver: Entry, time: float):
 		driver.visits += 1
 		driver.speed = 0.
 		driver.stopped = true
-		driver.service_until = time + visit.stationary * .001
-	if driver.stopped and time >= driver.service_until and not driver.held:
-		driver.stint.fit(visit.compound)
+		driver.service_until = driver.row.ruling.arrive(time) + visit.stationary * .001
+	if driver.stopped:
+		driver.row.ruling.release_tools(time, driver.row.laps + 1)
+	if (
+		driver.stopped
+		and time >= driver.service_until
+		and not driver.held
+		and driver.race_limit > 0.
+	):
+		driver.fit(visit.compound)
 		driver.stopped = false
 		driver.released_at = time
 	if driver.stopped:

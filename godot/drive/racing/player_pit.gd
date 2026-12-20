@@ -16,6 +16,7 @@ class Visit:
 	var remaining: int
 	var in_time: float
 	var box_time := 0.
+	var work_time := 0.
 	var release_time := 0.
 	var out_time := 0.
 	var fitted := false
@@ -45,9 +46,17 @@ var limited: bool:
 var service_left: float:
 	get:
 		return maxf(0., driver.service_until - car.running_time) if driver.stopped else 0.
+var penalty_left: float:
+	get:
+		return maxf(0., visit.work_time - car.running_time) if driver.stopped else 0.
 var clear_to_go: bool:
 	get:
-		return visit != null and visit.fitted and (not driver.stopped or not driver.held)
+		return (
+			visit != null
+			and visit.fitted
+			and driver.race_limit > 0.
+			and (not driver.stopped or not driver.held)
+		)
 
 
 func _init(route: Course, vehicle: Car, human: Entry, laps: int, change: String):
@@ -168,6 +177,8 @@ func drive(input: Vector3, j: float) -> float:
 	var cap := minf(driver.limit, speed_limit(j + car.speed * STEP))
 	if not limited:
 		cap = maxf(cap, car.speed - 15. * STEP)
+	if driver.race_limit < cap:
+		cap = minf(cap, maxf(driver.race_limit, car.speed - 12. * STEP))
 	var margin := cap - car.speed
 	var command := input
 	car.assist.brake_request = smoothstep(.0, .22, -margin) * .48
@@ -183,9 +194,10 @@ func drive(input: Vector3, j: float) -> float:
 		if travel >= remaining - .0001:
 			travel = maxf(0., remaining)
 			visit.box_time = car.running_time + STEP
+			visit.work_time = driver.row.ruling.arrive(visit.box_time)
 			visit.remaining = driver.stint.remaining
 			driver.stopped = true
-			driver.service_until = visit.box_time + service_seconds
+			driver.service_until = visit.work_time + service_seconds
 			car.speed = 0.
 			car.throttle = 0.
 			car.brake = 1.
@@ -197,16 +209,17 @@ func service(input: Vector3):
 	car.assist.brake_request = 1.
 	car.assist.limiting = true
 	car.update_pedals(input, Vector3.BACK)
+	driver.row.ruling.release_tools(car.running_time, car.lap.number)
 	if service_left > .000001:
 		return
 	if not visit.fitted:
 		visit.fitted = true
-		driver.stint.fit(visit.departure)
+		driver.fit(visit.departure)
 		driver.visits += 1
 		next_tyre = visit.arrival
 	# Keep checking for traffic while the driver holds the brake or idles.
 	# An earlier gap may have closed by the time power is requested.
-	if not driver.held and input.y > 0. and input.z <= 0.:
+	if clear_to_go and input.y > 0. and input.z <= 0.:
 		driver.stopped = false
 		visit.release_time = car.running_time
 

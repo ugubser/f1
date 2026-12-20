@@ -83,7 +83,7 @@ func _draw():
 		driving()
 	elif view.car.wrong_way or view.car.outside:
 		warning()
-	if view.event_race and not view.paused:
+	if view.event_race and not view.paused and not view.event_race.finished:
 		RaceHUD.signal_lights(self, view.event_race)
 		if view.clean:
 			var tag := Rect2(28., 26., 228., 34.)
@@ -428,7 +428,13 @@ func driving():
 		warning()
 	elif (
 		(not view.event_race or (not view.event_race.waiting() and car.running_time >= 1.))
-		and (not view.interactive or not view.interactive.sim.pit.locked)
+		and (
+			not view.interactive
+			or (
+				not view.interactive.sim.pit.locked
+				and not GameHUD.RaceMessages.active(view.interactive)
+			)
+		)
 		and (not view.trial or view.trial.countdown <= 0.)
 		and (not view.practice or view.practice.countdown <= 0.)
 	):
@@ -463,6 +469,8 @@ func practice_time():
 
 func warning():
 	var rect := Rect2(size.x * .5 - 156., 28., 312., 54.)
+	if view.interactive and GameHUD.RaceMessages.active(view.interactive):
+		rect.position.y = size.y - 167.
 	box(rect, Color("ad2037"))
 	caption(
 		rect,
@@ -562,6 +570,8 @@ func minimap(at: Vector2):
 		draw_circle(map_point(view.track.points[turn[0]]), 4., AMBER, true, -1, true)
 	if view.event_race:
 		var field = view.gp.opponents if view.gp else view.interactive
+		if view.interactive:
+			GameHUD.RaceMessages.signals(self, view.interactive)
 		for n in field.dots:
 			var point := map_point(field.dots[n])
 			draw_circle(point, 4.2, DARK, true, -1, true)

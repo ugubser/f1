@@ -10,13 +10,15 @@ const Traffic = preload("res://drive/racing/traffic.gd")
 const Contact = preload("res://drive/racing/contact.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const PlayerPit = preload("res://drive/racing/player_pit.gd")
+const Ruling = preload("res://drive/racing/ruling.gd")
+const Director = preload("res://drive/racing/director.gd")
 
 
 class Table:
 	var distance := 1
 	var order: Array[Standings.Entry] = []
 	var field := {}
-	var player: Standings.Entry
+	var player: Entry.Result
 	var position := 4
 	var chequered_ms := 0
 	var recoveries := 0
@@ -24,7 +26,16 @@ class Table:
 	var missing := 0
 	var classified := 0
 
-	static func ahead(a: Standings.Entry, b: Standings.Entry) -> bool:
+	static func ahead(a: Entry.Result, b: Entry.Result) -> bool:
+		if a.ruling.disqualified != b.ruling.disqualified:
+			return not a.ruling.disqualified
+		if a.laps != b.laps:
+			return a.laps > b.laps
+		if a.score_ms != b.score_ms:
+			return a.score_ms < b.score_ms
+		return a.road_place < b.road_place
+
+	static func on_road(a: Standings.Entry, b: Standings.Entry) -> bool:
 		if a.done and b.done:
 			if a.laps != b.laps:
 				return a.laps > b.laps
@@ -36,10 +47,14 @@ class Table:
 		return a.progress > b.progress
 
 	func rank():
-		order.sort_custom(ahead)
+		order.sort_custom(on_road)
+		if classified == order.size():
+			for i in order.size():
+				order[i].road_place = i + 1
+			order.sort_custom(ahead)
 		position = order.find(player) + 1
 
-	func crossing(row: Standings.Entry, laps: int, ms: int):
+	func crossing(row: Entry.Result, laps: int, ms: int):
 		if row.done or laps <= row.laps:
 			return
 		row.laps = laps
@@ -49,7 +64,7 @@ class Table:
 			return
 		row.done = true
 		row.end_ms = ms
-		row.score_ms = ms
+		row.score_ms = row.ruling.classify(ms, laps)
 		classified += 1
 
 
@@ -63,6 +78,9 @@ var contact: Contact
 var pit: PlayerPit
 var start_tyre := "MEDIUM"
 var first_change := "HARD"
+var rules := Ruling.Level.STANDARD
+var control: Director
+var footprint := preload("res://drive/tyres.gd").new()
 var board: Table
 var tick := 0
 var time := 0.
@@ -81,6 +99,8 @@ func restart(laps: int):
 	assert(laps in Stint.DISTANCES)
 	board = Table.new()
 	board.distance = laps
+	var drill := control.drill if control else Director.Drill.OFF
+	control = Director.new(course, car.assist.pace, drill)
 	traffic = Traffic.new(course)
 	contact = Contact.new(course)
 	tick = 0
@@ -101,15 +121,26 @@ func restart(laps: int):
 			pit = PlayerPit.new(course, car, player, laps, first_change)
 			choose_start(start_tyre)
 		else:
-			course.schedule(entry, laps)
 			rivals.append(entry)
+	select_rules(rules)
 	board.rank()
+
+
+func select_rules(level: int):
+	if tick or level < 0 or level >= Ruling.LEVELS.size():
+		return
+	rules = level
+	for entry in cars:
+		entry.set_rules(level, board.distance, course.grid)
+		if not entry.human:
+			course.schedule(entry, board.distance)
 
 
 func choose_start(rubber: String):
 	if tick == 0 and rubber in Stint.COMPOUNDS:
 		start_tyre = rubber
 		player.stint.fit(rubber, true)
+		player.row.ruling.configure(rules, board.distance, rubber)
 		car.tyres.condition = player.stint.grip
 
 
@@ -130,10 +161,22 @@ func advance(delta: float, input: Vector3, digital: bool):
 		var step := Car.STEP if car.remainder + left + 1.e-10 >= 2. * Car.STEP else left
 		var before := car.running_time
 		var previous := car.distance
+		if control.suspended:
+			car.remainder += step
+			if car.remainder + 1.e-10 >= Car.STEP:
+				car.remainder -= Car.STEP
+				control.wait_tick(cars, time)
+			left -= step
+			continue
 		if player.row.pit:
 			car.advance(step, input, digital, null, pit.tick)
 		else:
+			var cap := car.speed_cap
+			car.speed_cap = minf(cap, player.race_limit)
 			car.advance(step, input, digital)
+			car.speed_cap = cap
+			if car.stopped and car.crashed:
+				control.incident(18., car.station, time)
 		if car.running_time > before:
 			var tyres := car.tyres
 			var slip := tyres.understeer + absf(tyres.rear_slip) * 4.
@@ -151,12 +194,18 @@ func update_field():
 		player.read_player(car)
 		pit.approach()
 	if tick % 6 == 0:
+		control.plan(cars, time, board.chequered_ms > 0)
+		control.blue = control.lapping(player, rivals)
 		traffic.plan(cars, time)
 	tick += 1
 	time = tick * Car.STEP
 	for rival in rivals:
 		course.move(rival, time, board.distance)
 	contact.solve(traffic.pairs, car, time)
+	if not board.chequered_ms and contact.severity > 0.:
+		control.incident(contact.severity, contact.scene, time)
+	if not player.row.done:
+		player.row.ruling.limits(car.outside and not pit.in_lane, player.row.laps + 1, time)
 	# The player must still complete the normal sequence of timing gates.
 	# First establish the flag for this tick so a lapped finisher either
 	# side of it is classified by interpolated time, independent of grid order.
@@ -169,6 +218,7 @@ func update_field():
 	for rival in rivals:
 		if rival.row.done:
 			continue
+		check_track_limits(rival)
 		var gate := (rival.row.laps + 1) * course.length
 		if rival.row.progress >= gate and rival.previous < gate:
 			var fraction := inverse_lerp(rival.previous, rival.row.progress, gate)
@@ -180,6 +230,19 @@ func update_field():
 	for mark in crossings:
 		board.crossing(board.field[mark.x], mark.y, mark.z)
 	pit.flag = board.chequered_ms > 0
+	control.tick(cars, time, pit.flag)
+
+
+func check_track_limits(rival: Entry):
+	# Use the player's four contact patches on the rare occasion that
+	# traffic takes a rival right to the edge. Share one scratch sampler.
+	var ruling := rival.row.ruling
+	if rival.row.pit or absf(rival.lane) < course.track.widths[int(rival.station)] - .5:
+		if ruling.off_since >= 0.:
+			ruling.limits(false, rival.row.laps + 1, time)
+		return
+	footprint.sample(course.track, rival.station, rival.position, rival.axis, rival.lane)
+	ruling.limits(footprint.outside, rival.row.laps + 1, time)
 
 
 func complete(steps: int):
@@ -190,14 +253,17 @@ func complete(steps: int):
 	for i in steps:
 		if finished:
 			break
-		update_field()
+		if control.suspended:
+			control.wait_tick(cars, time)
+		else:
+			update_field()
 	board.rank()
 
 
 func recover() -> bool:
 	# Return behind the missed corner, away from moving traffic. Do not
 	# advance the clock, hand out a gate or spawn on another car.
-	if player.row.pit or player.row.done:
+	if player.row.pit or player.row.done or control.suspended:
 		return false
 	var first := car.track.recovery(car.station)
 	if first == car.track.APPROACH:
@@ -219,6 +285,9 @@ func recover() -> bool:
 			contact.last_time = -10.
 			board.recoveries += 1
 			player.read_player(car)
+			player.guard_number = 0
+			player.delta_at = INF
+			control.plan(cars, time, board.chequered_ms > 0)
 			traffic.plan(cars, time)
 			board.rank()
 			return true

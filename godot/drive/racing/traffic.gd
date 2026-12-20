@@ -116,6 +116,7 @@ func overtake(driver: Entry, cars: Array[Entry], front: Entry, room: float, time
 
 func choose(driver: Entry, cars: Array[Entry], time: float):
 	var station := int(driver.station)
+	var entering := driver.pit_start - driver.row.progress < 195.
 	var room := minf(course.track.widths[station] - 1.42, 4.85)
 	var front: Entry
 	var rear: Entry
@@ -142,7 +143,11 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 				right = minf(right, other.lane - CLEAR)
 			elif lateral < -.2:
 				left = maxf(left, other.lane + CLEAR)
-		if d > 0. and absf(lateral) < CLEAR:
+		# A pass on the left would put the other car across our path
+		# when we branch right for the pits. Fall in behind it while
+		# both cars can still choose a line on the main straight.
+		var crossing := entering and not other.row.pit and lateral > 0. and other.speed > 3.
+		if d > 0. and (absf(lateral) < CLEAR or crossing):
 			var buffer := LENGTH + minf(6., .067 * driver.speed)
 			var free := maxf(0., d - buffer)
 			var safe := sqrt(pow(maxf(0., other.speed), 2) + 2. * 12. * free)
@@ -159,8 +164,18 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 	if driver.row.done:
 		driver.target = driver.lane
 		return
-	if driver.pit_start - driver.row.progress < 195.:
+	if entering:
 		driver.target = clampf(0., left, right) if left < right else driver.lane
+		return
+	if driver.protected:
+		driver.move = Entry.Move.LINE
+		driver.commit_until = time
+		driver.target = (
+			clampf(course.line[station] * .4, left, right) if left < right else driver.lane
+		)
+		# Only leave the queue to clear a visibly stranded car.
+		if front and front.speed < 1. and ahead < 24. and driver.race_limit > 3.:
+			overtake(driver, cars, front, room, time)
 		return
 	if time >= driver.commit_until:
 		driver.move = Entry.Move.LINE

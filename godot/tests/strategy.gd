@@ -93,6 +93,8 @@ func rubber():
 
 func grid():
 	var spec: Array = sim.course.grid.duplicate(true)
+	# Relaxed retains the exact G49.2 schedules, including the early retirement.
+	sim.select_rules(Race.Ruling.Level.RELAXED)
 	check(Standings.DISTANCES == [1, 3, 53], "Changed historical choices")
 	for distance in Stint.DISTANCES:
 		sim.restart(distance)
@@ -128,6 +130,7 @@ func grid():
 		"Grid reset"
 	)
 	check(sim.course.grid == spec, "Simulated visits changed source data")
+	sim.select_rules(Race.Ruling.Level.STANDARD)
 
 
 func approach(rubber_name := "MEDIUM"):

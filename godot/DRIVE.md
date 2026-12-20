@@ -1,12 +1,12 @@
 # Drive at Monza
 
-**Godot 0.42.0 · 17 December 2026**
+**Godot 0.43.0 · 20 December 2026**
 
 Drive Ferrari #16 on dry Monza. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.42.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.43.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -42,7 +42,7 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | R / Shift+R | Recover or start a new run. In Time trial both restart from setup |
 | P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back. In Interactive, request or cancel a stop |
 | T | Cycle the next set of tyres in Interactive |
-| Tab | Review the seven sections after a time trial or switch classifications after a Recorded GP |
+| Tab | Review stewards’ decisions in Interactive, the seven sections after a time trial or the classifications after a Recorded GP |
 | L | Toggle the comparison ghost in Time trial or Recorded GP |
 | G / F11 | Cycle graphics quality or toggle full screen |
 | Esc | Cancel calibration, pause while driving, or return from setup to the Monza tour |
@@ -97,22 +97,22 @@ Recorded cars and ghosts fade when close and pass through the player. Car contac
 3. Watch the mirrors before moving across. Amber arrows show a car alongside. **I** changes the mirrors, **Q** looks behind and **C** changes camera. You can use **V** to pause the entire field and adjust your view. The tower identifies the mode and counts contacts.
 4. Twist to choose a clear line. Guided steering follows the road and Early braking helps with bends. You still need to brake for traffic. Hold **B6** to cut power and slow down behind a car. Release it to ease back towards the current lever setting.
 5. A light touch can slow or deflect either car. A red notice identifies the rival. A heavy collision stops the race and invalidates the lap. Press **R** to recover behind the corner, return to neutral and resume. Recovery holds the clock, checks for traffic and keeps all the time you have spent. **Shift+R** takes you back to the grid.
-6. Take the flag to see the simulated order. Your time locks at the stripe while the remaining cars finish. A lapped car finishes at its first crossing after the winner. **Enter** returns to the grid. Leaving the mode ends the run.
+6. Take the flag to see the simulated order. Your crossing time locks at the stripe while the remaining cars finish. A lapped car finishes at its first crossing after the winner. Check the final position after penalties and press **Tab** for the stewards’ decisions. **Enter** returns to the grid. Leaving the mode ends the run.
 
 **Rival pace** changes the opponents only. Club gives you room to learn. Sport carries more speed through the corners. GP targets the field’s 2024 pace. The cars react to gaps on both sides, attempt passes, defend and yield when being lapped. The game has no catch-up boost.
 
-**Distance** changes the strategy. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement, so he continues on his starting tyres.
+**Distance** changes the strategy. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
 
 | Laps | Wear | What to try |
 | --- | --- | --- |
 | 1 | 1× | Compare starting compounds. The finish closes the pit lane. |
 | 3 | 1× | Call for a stop on lap 1 or 2 to practise the sequence. Rivals stay out. |
 | **10** | **5.3×** | Race a full tyre strategy against opponents with varied pit plans. |
-| 53 | 1× | Run the full distance against 29 scheduled rival stops. |
+| 53 | 1× | Run the full distance against 30 scheduled rival stops on Standard or Strict, 29 on Relaxed. |
 
 ### Ten-lap strategy race
 
-1. Select **Interactive → 10 laps → Club**. Leave **Guided · Early · Smooth** on. Choose **Medium** to start and **Hard** for the next set, then click **Plan lap 4**. The **−** and **+** buttons move the planned stop. The plan is optional. Starting a new run clears the booking.
+1. Select **Interactive → 10 laps → Club**. Leave **Guided · Early · Smooth** and **Standard** rules on. Choose **Medium** to start and **Hard** for the next set, then click **Plan lap 4**. The **−** and **+** buttons move the planned stop. You can also call the stop while driving. Starting a new run clears the booking.
 2. Press **Enter** in neutral and accelerate at lights out. Watch the tyre card in the upper right. **P** cancels an existing request or calls for a stop on the next available lap. **T** cycles the next set. You can click the same controls on the card or pause to choose the next set.
 3. The call locks on the approach after the last corner. Late calls move to the next lap if one is available. Keep the stick centred and follow the road until the pit branch. The car slows for the **80 km/h** limiter, steers along the lane and stops at the Ferrari bay. You control the lever and **B6**, or **W** and **S**. You can leave the accelerator advanced.
 4. The pit lane crosses the stripe **before** the box. Seeing lap 5 during a lap-4 stop is expected. The crew raises the car, changes four wheels and lowers it. Chase view cuts to the box. Onboard keeps the cockpit and shows the release light. **C** still switches views and **Q** looks back.
@@ -133,7 +133,41 @@ The percentage shows **rubber remaining**, starting at 100%. The estimate adapts
 
 These figures are game tuning for a set worn to zero. The useful window is shorter. For a second run, try **Hard → Medium on lap 6**. To try two stops, start on Soft, select Medium for lap 2 and call for Hards on lap 6.
 
-Stops and compound changes are optional. There are no compulsory compound rules, time penalties, flags beyond the finish, weather changes, body damage or debris in this build. Tyre wear and pit strategy apply only to Interactive.
+### Race rules and penalties
+
+**Standard** is the default. Choose **Race rules** on the grid independently of the rival pace and driving aids. The same rules apply to you and the other 19 cars. All distances are dry. The weather, bodywork and debris systems are outside this build.
+
+| Race rules | 1 or 3 laps | 10 or 53 laps | Track limits | Clear rear impact |
+| --- | --- | --- | --- | --- |
+| Relaxed | Any compound | Any compound | Warnings | Warning |
+| Standard | Any compound | Two different compounds | Three warnings, then 5 s, then 10 s for each repeat | 5 s or 10 s |
+| Strict | Any compound | Two different compounds | One warning, then 5 s, then 10 s for each repeat | 10 s |
+
+- **Watch the tyre card.** If it shows **Compounds 1 / 2**, you still need to change. Fresh Mediums after Mediums count as one compound. A booking alone does not count. Check for **2 / 2** after service. Finishing on a single compound when two are required means **DSQ**. The engineer warns about a repeated set and the last planned opportunity to pit. If the leader takes the flag while you are a lap down, you can run out of laps earlier.
+- **Keep a tyre on the white line.** A sustained excursion by all four tyres counts once until you have returned. Contact can invalidate a lap without earning a penalty. Side-by-side touches, ambiguous collisions and secondary hits are excluded from rear-impact decisions. Passing under caution can cost five seconds. Relaxed gives warnings instead.
+- **Serve time once.** At your next stop the penalty counts down before the crew can raise the car or change a wheel. Keep the brake held to wait longer. Any unserved time is added at the finish. For example, crossing in 1:43.887 with five seconds outstanding gives a classified time of 1:48.887.
+- **Check the result.** While cars are finishing, the order is provisional. The final result shows your crossing place and time under the classified result. Cars with more completed laps rank ahead. Adjusted time decides the order on equal laps. Excluded cars are listed last. Press **Tab** or click **Stewards** for your decisions, flag history and rival penalties.
+
+### Flags and restarts
+
+**For a quick test**, choose **Interactive → 3 laps → Club → Standard** and select **Red flag** under **Flag drill**. Start in neutral, then advance the lever. The first yellow comes about 16 seconds after lights out. Keep steering while the field slows. Try the same sequence in the [ten-lap race](#ten-lap-strategy-race) to combine a restart with a compulsory tyre change.
+
+**Off** leaves normal incident response active. The other settings add a repeatable first-lap exercise. Watch the banner above the mirror, the trackside panels and the map. **H** keeps the essential flag and service instructions visible. **M** silences the two-note cue while leaving the text in place.
+
+| Signal | What to do |
+| --- | --- |
+| Local yellow | Watch for the highlighted section. Hold position inside it. Automatic speed control eases the car down. Resume when clear. |
+| Blue | A faster car is about to lap you. Make room when safe. |
+| VSC | Follow the reduced pace. The delta shows time against a slower reference through the same turns. Positive means behind that reference. Wait for green through **VSC ending**. |
+| Safety car | Join the queue behind the flashing amber lights. Keep steering and give the car ahead room. An amber square marks the safety car on the map. |
+| Safety car in this lap | The roof lights go out. The safety car turns into the pits and parks before the first garages. If you are also pitting, follow the guided lane. |
+| Rolling restart | Wait for your car to cross the timing stripe before passing. Cars ahead may already be racing. |
+| Red | The field slows to a stop in place. The race clock, tyres, penalties and service freeze for seven seconds. A rolling restart follows behind the safety car. **Space** also pauses the countdown. |
+| Green | Race again. If a rolling restart notice is still on your screen, hold position to your own timing line. |
+
+You always own the accelerator and brake. The automatic limits can reduce speed, including with corner braking off. They never add power above your lever setting. Hold **B6** to stay stopped at a restart. Release it to reapply power, or move the lever to idle. **Under green, brake for traffic yourself.** Early braking anticipates bends. A car ahead may brake sooner or be on worn tyres.
+
+If an impact has paused the race, use **R** and resume in neutral. **Shift+R** resets the field, penalties, flags and tyre history.
 
 ## Italian Grand Prix
 
@@ -161,8 +195,8 @@ Stops and compound changes are optional. There are no compulsory compound rules,
 | G48 · Interactive racing | **Implemented.** Race 19 simulated opponents with event-based pace and pit plans. They choose lines, yield, defend and respond to contact. | Start a race, repeat a close pass in both modes and check the finish order. Verify the mode label, the pit exit and recovery after a crash. |
 | G49.1 · Pit lane | **Implemented.** Call or plan a stop, follow the limiter, change tyres and merge safely. | Check the stripe, hold the brake after service, let traffic pass and resume. |
 | G49.2 · Tyre strategy | **Implemented.** Choose Soft, Medium or Hard. Monitor tyre life, temperature and grip. Try ten laps with 5.3× wear. | Compare staying out, one stop and two stops. Check that changing modes restores the reference car. |
-| G49.3 · Race rules | Add compound requirements and penalties for the selected race format. | Finish races with legal and illegal compound histories. Distinguish shortened formats from the full distance. |
-| G49.4 · Race control | Add flags, safety cars and restarts. | Check a suspended race and finish order after a restart. |
+| G49.3 · Race rules | **Implemented.** [Choose enforcement](#race-rules-and-penalties), use two compounds and review penalties. | Try a legal change, a repeated compound, a served penalty and a time adjustment at the flag. |
+| G49.4 · Race control | **Implemented.** [Try a flag drill](#flags-and-restarts) or respond to incidents. | Check the seven-second freeze, safety car turnoff, individual restart and finish order. |
 | G50 · Weather | Extend wet surfaces and spray to changing rain, fog, standing water, grip and a drying line. | Drive the same corner on slicks and intermediates as water accumulates and recedes. Check visibility from the cockpit and from behind another car. |
 | G51a · Visual benchmark | Match a supplied reference from the finished driving cameras. Compare Monza in daylight, Monaco in dense streets and Singapore at night. | Show matched stills and short moving clips at the same speed, lens, exposure and weather. Review readability under braking as well as likeness. |
 | G51b · Visual refresh | Apply approved shared materials, light, foliage and car changes across all 26 circuits and the car catalogue, then address local landmarks separately. | Re-run the [G41 inspections](../blender/INSPECTION.md#compare-all-seasons) and check driving views in every season-specific edition. |
@@ -214,11 +248,18 @@ godot --headless --path godot --script tests/drive_session.gd
 godot --headless --path godot --script tests/driver_views.gd -- --drive
 godot --headless --path godot --script tests/racing.gd
 godot --headless --path godot --script tests/strategy.gd -- --plans
+godot --headless --path godot --script tests/stewards.gd
+godot --headless --path godot --script tests/race_control.gd
 godot --headless --path godot --script tests/racing.gd -- --traffic
 godot --headless --path godot --script tests/interactive.gd -- --drive --pit
 for pace in 0 1 2; do
     godot --headless --path godot --script tests/racing.gd -- --matrix "$pace"
     godot --headless --path godot --script tests/racing.gd -- --full "$pace"
+    for drill in 1 2 3; do
+        for laps in 10 53; do
+            godot --headless --path godot --script tests/race_control.gd -- --drill "$drill" "$pace" "$laps"
+        done
+    done
 done
 godot --headless --path godot --script tests/drive_stick.gd -- --drive
 godot --headless --path godot --script tests/handling.gd -- --extended --stress
@@ -228,6 +269,8 @@ work=$(mktemp -d)
 F1_GP_CAPTURE="$work" godot --path godot --script tests/driver_views.gd -- --drive
 F1_GP_CAPTURE="$work" godot --path godot --script tests/interactive.gd -- --drive --pit
 F1_GP_CAPTURE="$work" godot --path godot --script tests/pit_session.gd -- --drive
+F1_GP_CAPTURE="$work" godot --path godot --script tests/control_session.gd -- --drive
+godot --path godot --write-movie "$work/Flags.avi" --fixed-fps 60 --script tests/control_session.gd -- --drive --film
 godot --path godot --write-movie "$work/Strategy.avi" --fixed-fps 60 --script tests/pit_session.gd -- --drive --film
 godot --path godot --write-movie "$work/Interactive.avi" --fixed-fps 60 --script tests/interactive.gd -- --drive --film
 F1_GP_CAPTURE="$work" godot --path godot --script tests/time_trial.gd -- --drive
@@ -288,11 +331,42 @@ The race test drives with steering, throttle and brake commands at 1×. Allow ab
 
 - [Player pit control](drive/racing/player_pit.gd) locks the call 140 m before the fork. The [course](drive/racing/course.gd) maps the existing pit survey back to the unwrapped lap distance. At 120 Hz the player crosses the same gates as on track, including the stripe about 41 m before the bay. Ferrari #16’s first recorded stationary estimate supplies 2,720 ms. A free release occurs on the next eligible tick, at 2.725 s. A traffic hold or waiting for the driver can extend this.
 - [Traffic](drive/racing/traffic.gd) checks the path out of the box, distinguishes a car queuing behind from one passing in the fast lane, and gives right-side traffic priority near the merge. Recovery cannot skip service or supply free tyres.
-- [The stint model](drive/racing/stint.gd) tracks distance, load, slip, wear and temperature. [Tyre forces](drive/tyres.gd) apply condition alongside surface grip. Corner braking and [brake cues](drive/brake_cue.gd) allow more room as grip fades. The 10-lap option scales only wear per metre. Simulated rivals choose shortened plans based on their first stint, with normal lane speeds and service measured in seconds. The full race retains the original pit schedule.
+- [The stint model](drive/racing/stint.gd) tracks distance, load, slip, wear and temperature. [Tyre forces](drive/tyres.gd) apply condition alongside surface grip. Corner braking and [brake cues](drive/brake_cue.gd) allow more room as grip fades. The 10-lap option scales only wear per metre. Simulated rivals choose shortened plans based on their first stint, with normal lane speeds and service measured in seconds. The full race keeps the recorded stops and can add one game-only visit for #22.
 - [The crew](drive/racing/pit_crew.gd) poses 14 mechanics around the four hubs and two jacks. The four [wheel teams](drive/racing/wheel_team.gd) use the same wheels as the player car. A fixed simulation clock drives the lift, socket motion, tyre exchange, [synthesised audio](drive/racing/pit_sound.gd) and light. The [original Blender script](../blender/pit_crew.py) builds [the kit](art/monza/PitKit.glb). To regenerate it, run `blender --background --factory-startup --python-exit-code 1 --python blender/pit_crew.py` from the repository root with Blender 4.5, then `godot --headless --editor --path godot --import`.
 - [Strategy tests](tests/strategy.gd) cover heat, grip, tyre life, timing, queued pit visits, late requests, a blocked release and the exit. Add `--plans` for four complete ten-lap races. [The session test](tests/pit_session.gd) checks the actual setup controls, lap-4 visit, cameras, crew, pause, sound, finish and mode changes. The film skips quiet sections between the start, stop, exit and finish while simulating every intervening tick.
 
+## How G49.3 and G49.4 work
+
+- [Each entrant](drive/racing/entry.gd) has a [stewards’ record](drive/racing/ruling.gd). A tyre counts when fitted. In the two compulsory formats #22 uses the same bay as his teammate for a simulated 2.8-second service, on lap 6 of 10 or 30 of 53. The [race](drive/racing/race.gd) uses the same four wheel positions for track limits on all 20 cars. It allows 75 ms beyond the edge, then requires 450 ms back inside before a new excursion can count. [Contact review](drive/racing/contact.gd) evaluates closing speed and alignment before moving either car, with 850 ms of protection against secondary impacts.
+- The [pit crew](drive/racing/pit_crew.gd) and [tools](drive/racing/pit_sound.gd) use the first permitted work time. This leaves penalties separate from the existing tyre-change clock. [Classification](drive/racing/classification.gd) preserves measured crossing times for the chequered flag and applies outstanding penalties once. The actual lap distance takes precedence over adjusted time.
+- [Race control](drive/racing/director.gd) uses the 120 Hz simulation clock. An impact at 5, 12, 18 or 30 m/s of closing speed along the contact normal can trigger a local yellow, VSC, safety car or red flag respectively. A barrier crash can also bring out the safety car. A yellow covers 430 m before the incident and 120 m beyond it. The VSC uses 66% of a common corner-speed profile, with a 12-second ending phase. The queue checks spacing and passing at 20 Hz, accounting for pit visits and disabled cars.
+- The [safety car](drive/racing/escort.gd) is a separate road user. It picks up the field in a clear gap ahead of the leader, extinguishes its lights 980 m before the pit fork and follows the pit survey to the apron. The [3D model](drive/racing/safety_model.gd) has rotating wheels, brake lights and alternating amber lamps. The [marshal panels](drive/racing/marshal_panels.gd) use the same state as the [driving messages](drive/racing/messages.gd) and [engineer](drive/racing/engineer.gd).
+- The [original Blender model](../blender/safety_car.py) uses the same [mesh helpers](../blender/racing_mesh.py) as the pit crew. [Aston Martin’s 2024 photos](https://media.astonmartin.com/fastest-ever-aston-martin-vantage-turns-up-the-intensity-as-new-official-safety-car-of-formula-1/?lang=eng) informed the proportions and light bar. The asset uses original geometry and lettering. To regenerate it with Blender 4.5, run `blender --background --factory-startup --python-exit-code 1 --python blender/safety_car.py` and then `godot --headless --editor --path godot --import`.
+
+The design draws on the [2024 Italian GP event notes, section on track limits](https://www.fia.com/sites/default/files/decision-document/2024%20Italian%20Grand%20Prix%20-%20Race%20Director%27s%20Event%20Notes%20V2.pdf#page=5) and [2024 FIA sporting regulations, Articles 54–58](https://api.fia.com/sites/default/files/fia_2024_formula_1_sporting_regulations_-_issue_7_-_2024-07-31.pdf#page=60). The [tyre reference](#rules-and-expansion) covers Monza’s dry compounds. The warning counts, contact thresholds, assistance, deployment locations and shortened drills are game choices. A red flag always restarts. This build omits the real pit-lane assembly, unlapping and administrative procedures. None of these choices changes a recorded or live session.
+
 ## Verification results
+
+### Race rules and flags in 0.43.0
+
+These are automated game results using the game data extracted from the Apple silicon ZIP. The runs used Godot 4.8 on Linux with Club pace, Guided steering, Early braking, Standard rules and a Medium-to-Hard stop on lap 4 unless indicated.
+
+| Scenario | Expected and observed |
+| --- | --- |
+| 10 laps with no drill | P2 in 17:20.253. Both dry compounds counted. |
+| 10 laps with the VSC drill | P1 in 17:32.945. A local yellow, VSC, ending period and green. |
+| 10 laps with the safety car drill | P2 in 18:17.261. Stayed behind the escort until it entered the pits. |
+| 10 laps with the red flag drill | P2 in 18:22.120 of race time. The seven-second hold was excluded. |
+| 10 laps with a Medium-to-Medium stop | Crossed eighth. Disqualified for using only one compound. |
+| Light braking at the start, then Early | One lap, crossed third in 1:43.887 and classified eighth in 1:48.887. On a three-lap run a five-second hold before service cleared the penalty. |
+
+The [stewards’ tests](tests/stewards.gd) cover legal and illegal stints, impacts, excursions, time adjustments and a red flag during a penalty. The [flag tests](tests/race_control.gd) include all nine drill and pace combinations at both 10 and 53 laps, a finish under caution and a shared pit entry with the safety car. Suspension timing matched at 24, 30, 60, 120 and 144 Hz. Drill indices 1, 2 and 3 select VSC, safety car and red flag.
+
+Holding full throttle produced three five-second contact penalties under green across those 18 races. At Sport pace the driver hit Magnussen or Stroll on lap 3 and served the time at the next stop. At GP pace in the 53-lap VSC exercise the driver hit Ricciardo on lap 42, triggering another VSC. The stop on lap 21 was already over, so the five seconds counted at the finish. Each test compares the crossing time, time served and classified time for all 20 cars.
+
+The [rendered playthrough](tests/control_session.gd) exercises actual HUD buttons, warnings, release lights, pausing, results pages and cleanup. Its movie skips uneventful stretches while simulating every intervening tick. The tracking shot of the safety car is a test camera. The [controller test](tests/drive_stick.gd) injects the Mac readings and holds B6 through the restart with the lever fully advanced. Physical joystick input and Metal rendering in this build still require a Mac playtest.
+
+An upgrade check loaded an isolated 0.42.0 profile in 0.43.0. The custom throttle endpoints, brake, auxiliary buttons and driver aids all loaded, as did a 1:40.753 time trial with 3,024 recorded poses. Both the settings file and the ghost were byte-for-byte unchanged.
 
 ### Pit strategy in 0.42.0
 

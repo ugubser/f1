@@ -8,6 +8,7 @@ const Grid = preload("res://replay/starting_grid.gd")
 const Monza = preload("res://drive/monza.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const Crew = preload("res://drive/racing/pit_crew.gd")
+const Panels = preload("res://drive/racing/marshal_panels.gd")
 const LIGHTS := 5.4
 const TYRES := Stint.COLORS
 var crew: Crew
@@ -24,6 +25,11 @@ var alert_left := false
 var alert_right := false
 var hit := AudioStreamPlayer.new()
 var tools := preload("res://drive/racing/pit_sound.gd").new()
+var engineer := preload("res://drive/racing/engineer.gd").new()
+var escort := preload("res://drive/racing/safety_model.gd").new()
+var lights: Panels
+var decisions := false
+var page := 0
 var board: Simulation.Table:
 	get:
 		return sim.board
@@ -43,11 +49,15 @@ func setup(drive):
 	paint.apply(drive.parent_view.city, mask, track.road, track.vehicle, sim.course.boxes, false)
 	signals = Signals.new(track)
 	add_child(signals)
+	lights = Panels.new(track)
+	add_child(lights)
+	add_child(escort)
 	crew = Crew.new(sim.pit, drive.model)
 	add_child(crew)
 	hit.stream = drive.sound.road.impact
 	add_child(hit)
 	add_child(tools)
+	add_child(engineer)
 	for rival in sim.rivals:
 		var car := track.vehicle.make_car(rival.number, rival.spec.chassis, str(rival.number))
 		car.name = "Rival_%s" % rival.row.code
@@ -70,6 +80,9 @@ func close():
 
 
 func restart(laps: int):
+	decisions = false
+	page = 0
+	engineer.reset()
 	crew.clear()
 	silence()
 	countdown = LIGHTS
@@ -85,6 +98,7 @@ func waiting() -> bool:
 func silence():
 	hit.stop()
 	tools.stop()
+	engineer.stop()
 
 
 func advance(delta: float, input: Vector3, digital: bool, muted: bool):
@@ -97,6 +111,7 @@ func advance(delta: float, input: Vector3, digital: bool, muted: bool):
 	var start := sim.car.running_time
 	sim.advance(delta, input, digital)
 	present()
+	engineer.update(sim, muted)
 	if not muted:
 		tools.cue(sim.pit, start)
 	if not muted and sim.contact.count > before and not sim.car.stopped:
@@ -110,6 +125,8 @@ func model_position(number: int) -> Vector3:
 
 
 func present():
+	escort.show_car(sim.control.escort, sim.time)
+	lights.display(sim.control, sim.time)
 	crew.animate(sim.pit)
 	dots.clear()
 	nearby.clear()
