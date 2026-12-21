@@ -2,8 +2,16 @@ extends Node3D
 ## Offline tour and practice, server-timed multiview replay and live timing.
 const Venues = preload("res://venues.gd")
 const Drive = preload("res://drive/session.gd")
-var drive: Drive
 const Night = preload("res://night.gd")
+const Surface = preload("res://visuals/surface.gd")
+const Scenery = preload("res://scenery.gd")
+const Lighting = preload("res://visuals/lighting.gd")
+const Hud = preload("res://hud.gd")
+const SPEEDS := [0.5, 1.0, 2.0]
+const TOUR_RATE := 24.0
+const PROFILES := ["Auto", "Eco", "Balanced", "High"]
+var drive: Drive
+var review := false
 var world := WorldEnvironment.new()
 var city: Node3D
 var lights: Node3D
@@ -13,10 +21,6 @@ var architecture := ""
 var calendar := preload("res://calendar.gd").new()
 var map_only := false
 var placement := ""
-const Hud = preload("res://hud.gd")
-const SPEEDS := [0.5, 1.0, 2.0]
-const TOUR_RATE := 24.0
-const PROFILES := ["Auto", "Eco", "Balanced", "High"]
 var camera := Camera3D.new()
 var env := Environment.new()
 var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
@@ -26,7 +30,7 @@ var race := preload("res://replay/field.gd").new()
 var screens = race.screens
 var tour_camera := camera
 var preferences := "user://viewer.cfg"
-var scenery := preload("res://scenery.gd").new()
+var scenery := Scenery.new()
 var benchmark := preload("res://profile.gd").new()
 var presets: Array[Dictionary] = []
 var landmarks: Array
@@ -59,7 +63,7 @@ func _ready():
 	race.setup()
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
-	var review := "--visual-study" in args
+	review = "--visual-study" in args
 	if review:
 		preferences = ""
 	var tour: int = Venues.MONZA if review or "--drive" in args else calendar.tour_id(args)
@@ -93,7 +97,7 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 		path.clear()
 		presets.clear()
 		foliage.clear()
-		scenery = preload("res://scenery.gd").new()
+		scenery = Scenery.new()
 		camera = tour_camera
 		distance = 0
 	var study := id in Venues.RACES and fallback.is_empty()
@@ -166,6 +170,9 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 	stone.set_shader_parameter("tunnel", id == Venues.MONACO)
 	if venue.has("asphalt"):
 		stone.set_shader_parameter("asphalt_gain", venue.asphalt)
+	if study and not review and not venue.night:
+		Surface.apply(stone, id, path)
+	var grass: ShaderMaterial
 	for mesh in city.get_children():
 		if mesh.name.begins_with("Fence"):
 			mesh.material_override = fence
@@ -173,6 +180,10 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif mesh.name.begins_with("Surfaces"):
 			mesh.material_override = stone
+		elif mesh.name.begins_with("Turf") and study and not review:
+			if not grass:
+				grass = Surface.verge(mesh.get_active_material(0), id == Venues.MONZA)
+			mesh.material_override = grass
 		elif mesh.name.begins_with("Guest_"):
 			mesh.visibility_range_end = 110
 		elif mesh.name.begins_with("Leaf_") and not mesh.name.begins_with("Leaf_canopy"):
@@ -207,6 +218,9 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 		Night.setup(self, animate, data)
 	else:
 		if id == Venues.MONACO:
+			# This courtyard probe is static. Finish filtering all reflection
+			# levels together so a cut to the tunnel cannot show a partial sky.
+			env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 			scenery.gallery(self)
 		if venue.has("park_sun"):
 			var sky := ShaderMaterial.new()
@@ -268,6 +282,8 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 				city, vec(data.wheel[0]), vec(data.wheel[1]).normalized(), 166.
 			)
 		scenery.setup(city, animate, venue.has("park_sun"))
+	if study and not review:
+		Lighting.install(self)
 	apply_quality()
 
 
@@ -310,6 +326,9 @@ func apply_quality():
 	get_viewport().scaling_3d_scale = maxf(0.25, cap * (auto_scale if profile == 0 else 1.0))
 	if forward_plus:
 		env.ssao_enabled = profile >= 2 or (profile == 0 and auto_scale >= 0.9)
+		if race.circuit == Venues.MONACO and not review:
+			# Only the exit portal has nonzero density. All panes share it.
+			env.volumetric_fog_enabled = profile >= 2
 		env.ssil_enabled = profile == 3
 		env.ssr_enabled = profile == 3
 		if profile == 3:
@@ -354,7 +373,7 @@ func sample_performance(delta: float):
 func _notification(what):
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		store_camera()
-		if race.api.active:
+		if race.api.active or race.api.changing_view:
 			get_tree().create_timer(1.5).timeout.connect(get_tree().quit)
 			await race.stop()
 		get_tree().quit()
@@ -672,7 +691,7 @@ func act(action: String):
 		return
 	if (
 		race.api.active
-		and action in ["prev", "next", "camera", "play", "speed", "lines", "back", "ahead"]
+		and action in ["prev", "next", "camera", "pod", "play", "speed", "lines", "back", "ahead"]
 	):
 		race.act(action)
 		return
@@ -785,7 +804,7 @@ func _unhandled_input(event):
 			KEY_B: "race",
 			KEY_F3: "drive",
 			KEY_Z: "venue",
-			KEY_C: "camera",
+			KEY_C: "pod" if event.shift_pressed else "camera",
 			KEY_L: "lines",
 			KEY_J: "back",
 			KEY_K: "ahead",

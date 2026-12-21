@@ -1,5 +1,7 @@
 extends Node
 ## A private API view. Credentials live only in memory and never follow redirects.
+signal view_settled
+
 const VIEWS := "/api/v1/views"
 const DEFAULT_ORIGIN := "https://f1.tribecans.com"
 var motion := preload("res://replay/motion.gd").new()
@@ -7,6 +9,7 @@ var origin := ""
 var token := ""
 var view_path := ""
 var active := false
+var changing_view := false
 var busy := false
 var status := ""
 var error := ""
@@ -90,6 +93,23 @@ func authenticate() -> bool:
 	return true
 
 
+func create_view(run: int, options: Dictionary) -> bool:
+	var create_origin := origin
+	var create_token := token
+	changing_view = true
+	var view := await request(HTTPClient.METHOD_POST, VIEWS, options)
+	if run == generation:
+		if view.has("id"):
+			view_path = VIEWS + "/" + view.id
+		else:
+			fail("Cannot create a view. Check API access and available views.")
+	elif view.has("id") and create_origin == origin and create_token == token:
+		# The tour can reopen while the server is still creating the view.
+		await request(HTTPClient.METHOD_DELETE, VIEWS + "/" + view.id)
+	settle_view()
+	return run == generation and not view_path.is_empty()
+
+
 func start(id := 9523, delay_ms := 0):
 	if active:
 		return
@@ -100,23 +120,19 @@ func start(id := 9523, delay_ms := 0):
 	var run := generation
 	error = ""
 	status = "Connecting…"
+	# A quick restart can overlap the preceding POST or DELETE. Finish
+	# releasing the old view under its original credentials first.
+	if changing_view:
+		await view_settled
+		if run != generation:
+			return
 	if not await authenticate():
 		if run == generation:
 			fail(error)
 		return
 	var options := {"source": "live"} if live else {"source": "history", "raceId": id}
-	var create_origin := origin
-	var create_token := token
-	var view := await request(HTTPClient.METHOD_POST, VIEWS, options)
-	if run != generation:
-		# The user may have returned to the tour while the server created this view.
-		if view.has("id") and create_origin == origin and create_token == token:
-			await request(HTTPClient.METHOD_DELETE, VIEWS + "/" + view.id)
+	if not await create_view(run, options):
 		return
-	if not view.has("id"):
-		fail("Cannot create a view. Check API access and available views.")
-		return
-	view_path = VIEWS + "/" + view.id
 	var initial := {"cameras": [], "selectedDriver": null}
 	if live:
 		initial.liveDelayMs = delay_ms
@@ -197,6 +213,11 @@ func fail(reason: String):
 	error = reason
 
 
+func settle_view():
+	changing_view = false
+	view_settled.emit()
+
+
 func stop():
 	drop_stream()
 	active = false
@@ -206,7 +227,13 @@ func stop():
 	var previous := view_path
 	view_path = ""
 	if previous:
+		changing_view = true
 		await request(HTTPClient.METHOD_DELETE, previous)
+		settle_view()
+	elif changing_view:
+		# The first stop clears the UI immediately. A subsequent shutdown
+		# still owns the pending request until the server has replied.
+		await view_settled
 
 
 func matches_view(data: Dictionary) -> bool:

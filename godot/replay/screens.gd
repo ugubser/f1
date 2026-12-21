@@ -1,5 +1,6 @@
 extends Node
 ## The city and car meshes belong to a single World3D. Only the viewpoints and render targets vary.
+const Pod = preload("res://visuals/tv_pod.gd")
 const NAMES := ["Single", "Split", "Trio", "Grid", "Focus"]
 const COUNTS := [1, 2, 3, 4, 4]
 const MODES := ["chase", "onboard", "birdseye"]
@@ -9,6 +10,7 @@ const TITLES := {
 	"director": "Director",
 	"chase": "Chase",
 	"onboard": "Onboard",
+	"pod": "TV pod",
 	"birdseye": "Overhead"
 }
 var venue := 9523
@@ -68,7 +70,7 @@ func setup(tour: Camera3D, preferences: String, preset_count: int, id: int):
 		instruments[i] = config.get_value(key, "instruments", true)
 		lenses[i] = config.get_value(key, "lens", 0.)
 		var mode = config.get_value(key, "mode", modes[i])
-		if mode in MODES or mode == "orbit":
+		if mode in MODES or mode in ["orbit", "pod"]:
 			modes[i] = mode
 	switch_venue(id, tour, preset_count)
 
@@ -136,7 +138,8 @@ func settings() -> Array:
 		var mode: String = "director" if broadcast[i] else modes[i]
 		var item := {
 			"id": "cam-%d" % (i + 1),
-			"mode": mode,
+			# TV pod is the second local mount of the API's onboard camera.
+			"mode": "onboard" if mode == "pod" else mode,
 			"driver": drivers[i] if drivers[i] else null,
 			"hud": instruments[i],
 			"fov": fov(i)
@@ -150,7 +153,11 @@ func settings() -> Array:
 
 
 func fov(i: int) -> float:
-	return lenses[i] if lenses[i] else (68. if modes[i] == "onboard" else 55.)
+	if lenses[i]:
+		return lenses[i]
+	if modes[i] == "pod":
+		return Pod.mount(venue).w
+	return 68. if modes[i] == "onboard" else 55.
 
 
 func sync(api):

@@ -28,8 +28,14 @@ static func editor(ui, views: Views):
 		mode = "RECORDED GP"
 	ui.label(at + Vector2(22, 31), mode + "     /     PAUSED", 13, ui.GREEN, true)
 	ui.label(at + Vector2(21, 70), "Driver views", 29, ui.PAPER, true)
-	ui.chip("chase", Rect2(at + Vector2(22, 89), Vector2(134, 40)), "Chase", not rig.onboard)
-	ui.chip("onboard", Rect2(at + Vector2(164, 89), Vector2(134, 40)), "Onboard", rig.onboard)
+	for i in 3:
+		var title: String = ["Chase", "Onboard", "TV pod"][i]
+		ui.chip(
+			["chase", "onboard", "pod"][i],
+			Rect2(at + Vector2(22 + 94 * i, 89), Vector2(88, 40)),
+			title,
+			rig.title() == title
+		)
 	for i in 4:
 		adjustment(ui, views, at + Vector2(22., 149. + i * 53.), i)
 	ui.label(at + Vector2(22, 383), "REAR MIRRORS     /     I", 13, ui.MUTED, true)
@@ -76,7 +82,7 @@ static func editor(ui, views: Views):
 
 static func adjustment(ui, views: Views, at: Vector2, index: int):
 	var rig := views.rig
-	var key: String = (Rig.COCKPIT if rig.onboard else Rig.CHASE)[index]
+	var key: String = rig.controls()[index]
 	var r: Array = Rig.RANGE[key]
 	var value: int = rig.settings[key]
 	var amount := inverse_lerp(r[1], r[2], value)
@@ -99,6 +105,8 @@ static func bookmarks(ui, views: Views, at: Vector2):
 		var rect := Rect2(pos + Vector2(24, 0), Vector2(137, 39))
 		if shot:
 			var mode := "Eye" if shot.rig.get("onboard") == true else "Chase"
+			if shot.rig.get("pod") == true:
+				mode = "TV pod"
 			ui.chip(
 				"load/%d" % i, rect, "%s  ·  %d m" % [mode, shot.marker.z], views.selected == -i - 1
 			)

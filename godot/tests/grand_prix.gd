@@ -297,7 +297,10 @@ func run():
 		drive.car.lap.number == 0 and replay.starting_grid.count == 0, "Left GP paint in practice"
 	)
 	await choose("tour")
-	await create_timer(.25).timeout
+	# A long frame while switching to Solo can consume a timer before
+	# HTTPRequest even sends the DELETE. Wait for the actual completion.
+	if api.changing_view:
+		await api.view_settled
 	check(not api.active and not viewer.drive and not replay.models, "Leaked state")
 	viewer.queue_free()
 	await process_frame

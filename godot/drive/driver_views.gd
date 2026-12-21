@@ -73,6 +73,7 @@ func service_view() -> bool:
 		not editing
 		and not rear
 		and not rig.onboard
+		and not rig.pod
 		and drive.interactive
 		and drive.interactive.crew.closeup
 	)
@@ -214,7 +215,7 @@ func handle(event: InputEvent) -> bool:
 			else:
 				close()
 		KEY_C:
-			action("camera")
+			action("toggle_pod" if event.shift_pressed else "camera")
 		KEY_H:
 			action("preview")
 		KEY_I:
@@ -244,8 +245,11 @@ func action(key: String):
 			else:
 				open()
 			return
+		"toggle_pod", "pod":
+			rig.pod = not rig.pod if key == "toggle_pod" else true
 		"camera", "onboard", "chase":
-			rig.onboard = not rig.onboard if key == "camera" else key == "onboard"
+			rig.onboard = not (rig.onboard or rig.pod) if key == "camera" else key == "onboard"
+			rig.pod = false
 		"mirrors", "mirror_left":
 			rig.mirrors = (rig.mirrors + 1) % MODES.size()
 		"mirror":

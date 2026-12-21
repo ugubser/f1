@@ -2,33 +2,16 @@ extends RefCounted
 ## Shared rendering and tyre contact. Replays derive wheel motion from the
 ## surveyed position. Drive supplies the simulated travel and steering.
 const PAINT = preload("res://art/cars/paint.gdshader")
-const HELMETS := {
-	16: "ea102c",
-	55: "ffb817",
-	4: "e0fc24",
-	81: "ff9232",
-	44: "f4ea32",
-	63: "54b7ff",
-	1: "f7f3eb",
-	11: "e9ef40",
-	14: "1a90e6",
-	18: "26ad96",
-	2: "6187e5",
-	43: "80d8ff",
-	23: "ff6840",
-	10: "ee7ca3",
-	31: "e52238",
-	3: "ef9dcd",
-	30: "fa6884",
-	22: "eeeeff",
-	24: "8a52d3",
-	77: "82cdf8",
-	20: "e64238",
-	50: "ffda32",
-	27: "caed28"
-}
+const Cockpit = preload("res://visuals/cockpit.gd")
+const Venues = preload("res://venues.gd")
 const RADIUS := 0.348
 const TILE := 5.0
+static var helmets: Dictionary = JSON.parse_string(
+	FileAccess.get_file_as_string("res://art/cars/helmets.json")
+)
+static var catalog: Dictionary = JSON.parse_string(
+	FileAccess.get_file_as_string("res://art/cars/catalog.json")
+)
 var contact := PlaneMesh.new()
 var surface := {}
 var axles := {}
@@ -36,9 +19,17 @@ var projections := {}
 var stations := PackedFloat64Array()
 var headings := PackedFloat64Array()
 var lap_size := 0
+var circuit := Venues.MONZA
+var shared := {}
 
 
-func _init(road, directory: String, faces := []):
+class Body:
+	extends MeshInstance3D
+	var kit: Cockpit
+
+
+func _init(road, directory: String, faces := [], venue := Venues.MONZA):
+	circuit = venue
 	contact.size = Vector2(6.4, 2.8)
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://art/cars/contact.gdshader")
@@ -78,12 +69,14 @@ func _init(road, directory: String, faces := []):
 func make_car(
 	number: int, pair: String, art: String, tint := Color.WHITE, night := false, bay := false
 ) -> MeshInstance3D:
-	var car := MeshInstance3D.new()
+	var car := Body.new()
 	if pair != "16-55":
 		car.mesh = load("res://art/cars/" + pair + ".res")
 	var paint := ShaderMaterial.new()
 	paint.shader = PAINT
-	paint.set_shader_parameter("helmet", Color(HELMETS.get(number, "f4dc58")))
+	paint.set_shader_parameter(
+		"helmet", Color(helmets.get(pair + "/" + str(number), helmets.get(str(number), "f4dc58")))
+	)
 	paint.set_shader_parameter("night", night)
 	paint.set_shader_parameter("bay", bay)
 	paint.set_shader_parameter("decals", load("res://art/cars/" + art + ".png") if art else null)
@@ -98,6 +91,13 @@ func make_car(
 	shadow.visibility_range_end = 65
 	car.add_child(shadow)
 	attach(car)
+	if art and circuit != 0:
+		for entry in catalog.values():
+			if entry.chassis == pair:
+				var seat: int = entry.numbers.find(float(number))
+				if seat >= 0:
+					car.kit = Cockpit.new(car, circuit, false, pair, number, seat, shared)
+				break
 	return car
 
 
@@ -156,7 +156,7 @@ func clearance(center: Vector3, down: Vector3) -> float:
 	return gap if gap > 0.2 and gap < 0.55 else 0.392
 
 
-func present(car: MeshInstance3D, road, compound: Color, stale: bool):
+func present(car: MeshInstance3D, road, compound: Color, stale: bool, speed := 0.):
 	var location = projections[car]
 	var i: int = location.station
 	var j: int = location.neighbor
@@ -170,11 +170,19 @@ func present(car: MeshInstance3D, road, compound: Color, stale: bool):
 		s = stations[last] + wrap * (f if i == last else 1.0 - f)
 		yaw = headings[last]
 	var k := lerpf(curvature(road, i), curvature(road, j), f)
-	animate_wheels(car, s, yaw, k, compound, stale)
+	var station := lerpf(i, j, f) if absi(i - j) == 1 else float(i)
+	animate_wheels(car, s, yaw, k, compound, stale, station, speed)
 
 
 func animate_wheels(
-	car: MeshInstance3D, s: float, yaw: float, k: float, compound: Color, stale: bool
+	car: MeshInstance3D,
+	s: float,
+	yaw: float,
+	k: float,
+	compound: Color,
+	stale: bool,
+	station := -1.,
+	speed := 0.
 ):
 	for axle in axles[car]:
 		var hub: Vector3 = axle.hub
@@ -187,6 +195,14 @@ func animate_wheels(
 			part.material_override.set_shader_parameter("spin", phase)
 			part.material_override.set_shader_parameter("compound", compound)
 			part.material_override.set_shader_parameter("stale", stale)
+	if car is Body and car.kit:
+		car.kit.present(s if station < 0. else station, speed, stale)
+
+
+static func water(car: MeshInstance3D, value: float):
+	car.material_override.set_shader_parameter("body_water", value)
+	if car is Body and car.kit:
+		car.kit.water(value)
 
 
 func curvature(road, index: int) -> float:

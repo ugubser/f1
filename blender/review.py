@@ -9,6 +9,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+LAP_CAMERAS = {"onboard", "chase", "pod"}
+ALL_CAMERAS = LAP_CAMERAS | {"pit", "director", "corner", "preset"}
+
 
 def thumbnail(path, size=None):
     # Ask libjpeg for a reduced decode. Avoid holding an entire lap in memory.
@@ -40,11 +43,12 @@ def coverage_checks(report, full=False):
     groups = report["frames"]
     lap, pit = report["lap"], report["pit"]
     stride = report["stride"]
-    modes = {"onboard", "chase", "pit", "director", "corner", "preset"}
-    if not groups.keys() <= modes or stride < 1 or lap < 1:
+    if not groups.keys() <= ALL_CAMERAS or stride < 1 or lap < 1:
         raise ValueError("Invalid inspection manifest")
-    if full and (groups.keys() != modes or stride != 1):
-        raise ValueError("A complete inspection requires all six camera passes at stride 1")
+    if full and (groups.keys() != ALL_CAMERAS or stride != 1):
+        raise ValueError(
+            "A complete inspection requires all seven camera passes at stride 1"
+        )
     offsets = report.get("lap_offsets", [0])
     service = report.get("service_offsets", [0])
     a, b = report.get("service_bounds", [0, 0])
@@ -53,7 +57,7 @@ def coverage_checks(report, full=False):
     if report["wheel_checks"] != 4 * (len(offsets) * lap + pit + (b - a) * (len(service) - 1)):
         raise ValueError("Incomplete wheel coverage")
     for mode, stations in groups.items():
-        if mode in ("onboard", "chase"):
+        if mode in LAP_CAMERAS:
             required = list(range(0, lap, stride))
         elif mode == "pit":
             required = list(range(lap, lap + pit, stride))
@@ -116,7 +120,8 @@ def review(folder, baseline=None, *, full=False, reference=None):
         coverage[mode] = len(stations)
         previous = None
         changes = []
-        continuous = mode in ("onboard", "chase", "pit") and report["stride"] <= 3
+        moving = mode in LAP_CAMERAS or mode == "pit"
+        continuous = moving and report["stride"] <= 3
         cards.append(f"<h2>{escape(mode)} · {len(stations)}</h2>")
         for i, station in enumerate(stations):
             name = f"{mode}-{station:05}.jpg"
@@ -128,12 +133,16 @@ def review(folder, baseline=None, *, full=False, reference=None):
             if baseline is not None and station in baseline_frames.get(mode, ()):
                 delta = float(np.abs(frame - thumbnail(baseline / name)).mean())
                 changes.append((round(delta, 2), name))
-            ref = landmarks.get(station) if mode in ("onboard", "chase", "corner") else None
+            ref = (
+                landmarks.get(station)
+                if mode in LAP_CAMERAS or mode == "corner"
+                else None
+            )
             if (
                 issue
                 or ref
                 or i == len(stations) - 1
-                or mode not in ("onboard", "chase", "pit")
+                or not moving
                 or i % max(1, 40 // report["stride"]) == 0
             ):
                 caption = str(station)
@@ -184,7 +193,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--baseline", type=Path, help="Previous capture of the same survey and camera stations")
-    parser.add_argument("--full", action="store_true", help="Require six complete camera passes")
+    parser.add_argument("--full", action="store_true", help="Require seven complete camera passes")
     parser.add_argument("--reference", type=Path, help="Video and Blender frame schedule, reference.csv")
     args = parser.parse_args()
     if review(args.folder, args.baseline, full=args.full, reference=args.reference)["wheel_defects"]:

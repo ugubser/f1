@@ -23,9 +23,10 @@ var paused := true
 var views := DriverViews.new()
 var onboard: bool:
 	get:
-		return views.rig.onboard
+		return views.rig.onboard or views.rig.pod
 	set(value):
 		views.rig.onboard = value
+		views.rig.pod = false
 var clean := false
 var reason := ""
 var focused := true
@@ -316,7 +317,7 @@ func action(key: String):
 			panel.queue_redraw()
 		return
 	match key:
-		"views", "camera", "mirrors", "mirror_left":
+		"views", "camera", "toggle_pod", "mirrors", "mirror_left":
 			views.action(key)
 		"solo", "gp", "trial", "interactive":
 			change_mode(key)
@@ -462,7 +463,7 @@ func handle(event: InputEvent):
 			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 				action("pause")
 			KEY_C:
-				action("camera")
+				action("toggle_pod" if event.shift_pressed else "camera")
 			KEY_V:
 				action("views")
 			KEY_I:
@@ -604,7 +605,9 @@ func present():
 	if rubber != shown_rubber:
 		shown_rubber = rubber
 		model.material_override.set_shader_parameter("compound", rubber)
-	track.vehicle.animate_wheels(model, car.distance, car.yaw, car.curvature, rubber, false)
+	track.vehicle.animate_wheels(
+		model, car.distance, car.yaw, car.curvature, rubber, false, car.station, car.speed
+	)
 	if interactive and interactive.crew.lift > 0.:
 		model.position.y += interactive.crew.lift
 	if interactive:

@@ -62,6 +62,7 @@ func prepare(viewer, conditions: Weather):
 			asphalt[mesh] = mesh.material_override
 			if not road:
 				road = mesh.material_override.duplicate()
+				road.set_shader_parameter("overcast", sky.get_shader_parameter("rain_sky"))
 			mesh.material_override = road
 	rain = volume()
 	add_child(rain)

@@ -7,8 +7,11 @@ uniform float scene_seconds = 0.0;
 uniform bool moving = true;
 
 #include "res://art/monaco/wind.gdshaderinc"
+#include "res://visuals/foliage.gdshaderinc"
 
 void vertex() {
+	vec3 outwards = VERTEX - vec3(0.,canopy ? 4.2 : .36,0.);
+	branch = branch_light(MODEL_MATRIX[3].xyz, VERTEX, outwards / max(.02, length(outwards)));
 	if (moving) {
 		vec3 anchor = MODEL_MATRIX[3].xyz;
 		float gust = gust_at(anchor.xz, scene_seconds);
@@ -28,4 +31,9 @@ void fragment() {
 	ROUGHNESS = 0.83;
 	SPECULAR = 0.18;
 	BACKLIGHT = ALBEDO * 0.32;
+	if (detailed) {
+		ALBEDO = leaf_tint(ALBEDO,branch,dot(VIEW,NORMAL));
+		BACKLIGHT = ALBEDO * vec3(.41,.51,.31) * (.41+.79*branch.y);
+		AO = .7+.3*branch.y;
+	}
 }

@@ -17,29 +17,35 @@ On macOS the editor is usually `/Applications/Godot.app/Contents/MacOS/Godot`. A
 
 Open `index.html` in each output directory. Click an image for the original. Where a station index exists, choosing a matching local reference clip enables paired scrubbing. Click a timed card or use **Previous** and **Next**. The file stays on the machine. The offset belongs to the specific edit of the clip in the study notes. Automated checks find anomalies. Visual likeness still needs a person to compare the two images.
 
-- The default is 1280 × 720, High, one frame at every road and pit station. Allow roughly 4 GB for Melbourne. Use `--size`, `--quality 1|2|3` or `--stride` for a spot check.
-- The three passes are `--capture onboard`, `--capture chase` and `--capture views`. To retry one, use the same folder and settings, then `--capture assemble`. Reports include a hash of the scenes, surveys, director cuts, pit calibration, road mesh and selected event graphics. The assembler rejects mixed revisions, changed settings, mismatched contacts, duplicate modes and missing frames.
+- The default is 1280 × 720, High, one frame at every road and pit station. Allow about 6 GB of scratch space per full inspection. Use `--size`, `--quality 1|2|3` or `--stride` for a spot check.
+- The four passes are `--capture onboard`, `--capture chase`, `--capture pod` and `--capture views`. To retry one, use the same folder and settings, then `--capture assemble`. Reports include a hash of the scenes, surveys, director cuts, pit calibration, road mesh, camera and scene scripts, shared shaders, lighting, cockpit meshes and artwork, import settings and selected event graphics. The assembler rejects mixed revisions, changed settings, mismatched contacts, duplicate modes and missing frames.
 - [inspect.gd](../godot/tools/inspect.gd) uses an offline car as a scale reference. Each station tests four wheel centres against the exported asphalt. Optional survey metadata adds passing offsets and pit box or parking positions. The threshold is 35 mm after suspension travel. This pass measures physical contact independently of a live race or the camera stride.
-- The onboard and chase lenses cover a lap. The other pass visits both ends of the pit lane, every broadcast cut, each marked turn from above and all presets. A turn marker on an older study may represent a sector. Compare camera counts with that study's notes.
+- The onboard, chase and TV pod lenses each cover a lap. The other pass visits both ends of the pit lane, every broadcast cut, each marked turn from above and all presets. A turn marker on an older study may represent a sector. Compare camera counts with that study's notes.
 - [review.py](review.py) checks exposure, detail, frozen frames and abrupt changes using reduced images. Temporal comparisons only apply to continuous views with stride at most 3. It writes `review.json` and a local contact sheet. Flagged frames need visual review. A baseline compares common frames and lists the largest differences. It cannot establish geographic accuracy.
 
 ## Compare all seasons
 
 Open the [offline circuit review](studies/reviews/index.html) from the checkout. It uses a local script and images, so it works without a server or API credentials. The first two tabs use historical replay data. **Circuit** selects a fixed native preset. Some years share that preset and its inspection. The older paired comparisons and films remain records of the original circuit studies.
 
-Run the following from the repository root after importing Godot. The first two checks need only checked-in files. The season check reads the historical cache and requests missing OpenF1 data. It skips telemetry and never signs in to live timing. Its temporary sample files are deleted at the end. Keep the aggregate JSON outside the project.
+Run the following from the repository root after importing Godot. The first four checks need only checked-in files. The season check reads the historical cache and requests missing OpenF1 data. It skips telemetry and never signs in to live timing. Its temporary sample files are deleted at the end. Keep the aggregate JSON outside the project.
 
 ```sh
 work=$(mktemp -d)
 godot --headless --path godot --script tests/grid.gd
 godot --headless --path godot --script tests/boards.gd
+godot --headless --path godot --script tests/finishes.gd
+godot --headless --path godot --script tests/cockpits.gd
 node godot/tests/seasons.mjs "$work/results.json"
 python3 blender/season_review.py "$work/stills" --results "$work/results.json"
 ```
 
 [seasons.gd](../godot/tests/seasons.gd) opens each race through the normal scene selection and registration code. It checks each numbered livery, the painted grid, all in-window service estimates and each pair of consecutive fixes within the interpolation limit. Wheel checks in that run cover the accepted grid and service positions. They are separate from the offline wheel counts in the circuit reports.
 
-The [review generator](season_review.py) requires the same race IDs as [shots.json](studies/reviews/shots.json). It verifies the season, district, matching survey, image dimensions and current artwork hash before rebuilding the index. When a new race appears, review its fit and pick two shots before refreshing the catalogue. To replace a single pair, use a display and FFmpeg with libwebp. Omit `--session 9644` to record the calendar.
+The [review generator](season_review.py) requires the same race IDs as [shots.json](studies/reviews/shots.json). It verifies the season, district, matching survey, image dimensions and current artwork hash before rebuilding the index. All seven camera counts must be present. The onboard, chase and TV pod counts must each match the selected survey's lap length. Shanghai 2026 uses 5,448 stations and has no pit trace.
+
+When a new race appears, review its fit and pick two shots before refreshing the catalogue. To replace a single pair, use a display and FFmpeg with libwebp. Omit `--session 9644` to record the calendar.
+
+The gallery records at 2560 × 1440 and uses a Lanczos filter to reduce each still to 1440 × 810. This preserves the field of view while smoothing fences and lettering on distant panels. Older 1440 × 810 sources still work with `--encode`. At Yas Marina the recorder finishes the reflection map before capture, so the time spent loading the race cannot carry the tour lights into a sunset shot.
 
 ```sh
 python3 blender/season_review.py "$work/stills" --session 9644 --capture --encode

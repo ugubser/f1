@@ -1,7 +1,7 @@
 extends "res://dashboard.gd"
 const ROWS := [
 	["B   /   F3", "Race replay, drive at Monza"],
-	["C   /   U", "Cycle camera, broadcast"],
+	["C   /   Shift+C   /   U", "Camera, TV pod, broadcast"],
 	["1 – 9   /   I", "Viewpoints, cycle scenery"],
 	["0   /   F   /   Y", "Ferrari close-up, overview, hairpin pan"],
 	["J   /   K   /   L", "Seek ±5 s, toggle estimated lines"],

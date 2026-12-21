@@ -1,5 +1,7 @@
 """Check the edition and image selection used by the offline catalogue."""
 
+import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +36,41 @@ class SeasonReviewTests(unittest.TestCase):
                 "Shanghai", {"year": 2026, "survey": 9673, "architecture": ""}
             )
 
+    def test_gallery_requires_the_three_complete_laps_for_the_selected_survey(self):
+        survey = gallery.survey("shanghai")
+        variant = survey["variants"]["11245"]
+        frames = {
+            "corner": len(variant["landmarks"]),
+            "director": 72,
+            "preset": len(survey["cameras"]),
+        }
+        frames.update(dict.fromkeys(("chase", "onboard", "pod"), len(variant["path"])))
+        # The later survey deliberately has no separate pit trace.
+        frames["pit"] = 0
+        report = {"venue": 11245, "frames": frames}
+        self.assertTrue(gallery.complete_views(report, survey))
+        self.assertFalse(gallery.complete_views({**report, "venue": 9673}, survey))
+        for mode in ("pod", "onboard", "chase", "director", "corner", "preset", "pit"):
+            with self.subTest(mode=mode):
+                partial = frames.copy()
+                partial.pop(mode)
+                self.assertFalse(
+                    gallery.complete_views({**report, "frames": partial}, survey)
+                )
+                partial[mode] = 0 if mode == "director" else abs(frames[mode] - 1)
+                self.assertFalse(
+                    gallery.complete_views({**report, "frames": partial}, survey)
+                )
+
+    def test_stadium_captions_match_the_selected_era(self):
+        for slug, classic, modern in (
+            ("mexico", "Foro Sol", "Estadio GNP Seguros"),
+            ("hungaroring", "Super Gold", "Hungaroring grandstand"),
+        ):
+            survey = gallery.survey(slug)
+            self.assertEqual(gallery.landmark_title(slug, survey, "classic"), classic)
+            self.assertEqual(gallery.landmark_title(slug, survey, "modern"), modern)
+
     def test_images_must_decode_and_match_viewport(self):
         with (
             tempfile.TemporaryDirectory() as folder,
@@ -48,6 +85,29 @@ class SeasonReviewTests(unittest.TestCase):
             path.write_bytes(path.read_bytes()[:1024])
             with self.assertRaises(OSError):
                 gallery.check_photo(path.name, (1280, 720))
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "FFmpeg needed for WebP export")
+    def test_camera_pair_preserves_gallery_size_and_rejects_old_framing(self):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(gallery, "REVIEWS", Path(folder)),
+        ):
+            source = Path(folder)
+            (source / "sessions").mkdir()
+            shots = [[0, "chase", 16], [1000, "onboard", 16]]
+            (source / "record.json").write_text(
+                json.dumps({"session": 1, "stills": True, "shots": shots})
+            )
+            for i, size in enumerate((gallery.CAPTURE_SIZE, gallery.PHOTO_SIZE)):
+                Image.new("RGB", size).save(source / f"race-{i:05d}.jpg")
+            gallery.encode(source, 1, shots)
+            for i in range(2):
+                gallery.check_photo(f"1-{i}.webp", (1440, 810))
+            with self.assertRaisesRegex(ValueError, "Retake session"):
+                gallery.encode(source, 1, list(reversed(shots)))
+            Image.new("RGB", (1440, 900)).save(source / "race-00000.jpg")
+            with self.assertRaisesRegex(ValueError, "Wrong viewport"):
+                gallery.encode(source, 1, shots)
 
     def test_outline_uses_world_x_and_z_with_equal_scale(self):
         data = {"path": [(20, 10, -20), (20, 10, 0), (30, 5, 0), (30, 6, -20)]}

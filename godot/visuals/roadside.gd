@@ -1,7 +1,7 @@
 extends Node3D
 ## Geometry attached to surveyed road cross sections. All strips share one
 ## batch, as do all sign faces. Nothing is attached to the camera.
-const Takes = preload("res://benchmark/takes.gd")
+const Venues = preload("res://venues.gd")
 const WHITE := Color("f3f3e8")
 const BLACK := Color("191a21")
 const STEEL := Color("777f84")
@@ -15,19 +15,19 @@ var markers := {}
 func _init(host):
 	road = host.race.road
 	var directory := "res://art/%s/" % host.venue.slug
-	if host.race.circuit != Takes.MONACO:
+	if host.race.circuit != Venues.MONACO:
 		tiles = JSON.parse_string(FileAccess.get_file_as_string(directory + "boards.json"))
 	paint.begin(Mesh.PRIMITIVE_TRIANGLES)
 	graphics.begin(Mesh.PRIMITIVE_TRIANGLES)
 	match host.race.circuit:
-		Takes.MONZA:
+		Venues.MONZA:
 			monza()
-		Takes.MONACO:
+		Venues.MONACO:
 			monaco()
-		Takes.SINGAPORE:
+		Venues.SINGAPORE:
 			anderson()
 	bake(paint)
-	if host.race.circuit != Takes.MONACO:
+	if host.race.circuit != Venues.MONACO:
 		bake(graphics, load(directory + "boards.png"))
 
 
@@ -148,7 +148,7 @@ func flutes(i: int, side: int, a: float, b: float):
 
 
 func monaco():
-	add_child(preload("res://benchmark/loggias.gd").new())
+	add_child(preload("res://visuals/loggias.gd").new())
 	# Pedestrian crossing downhill from Mirabeau and the short green
 	# street markings to the right of the interrupted white line.
 	for k in range(-5, 6):

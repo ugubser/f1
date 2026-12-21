@@ -1,7 +1,8 @@
 extends RefCounted
-## Additional fixtures are children of the trial scenery. Keep metering,
-## tonemapping and the source environment intact for an instant cut back.
-const Takes = preload("res://benchmark/takes.gd")
+## Fixtures follow the circuit, never a selected driver. The isolated A/B
+## viewer can also cut between its two environments at identical exposure.
+const Venues = preload("res://venues.gd")
+const Roadside = preload("res://visuals/roadside.gd")
 var view
 var scene: Node3D
 var sun_basis: Basis
@@ -9,6 +10,38 @@ var energy: float
 var original: Environment
 var treatment: Environment
 var circuit: int
+
+
+static func install(host):
+	var venue: int = host.race.circuit
+	if venue in [Venues.MONZA, Venues.MONACO, Venues.SINGAPORE]:
+		var dressing := Roadside.new(host)
+		dressing.name = "Roadside"
+		host.city.add_child(dressing)
+		new(host, dressing).enable(true)
+	else:
+		balance(host.env, host.venue.night)
+		trees(host, true)
+
+
+static func balance(env: Environment, night: bool):
+	# Preserve each venue's sky, sun direction, weather and twilight clock.
+	# Soften distant lights and keep nearby geometry grounded in open shade.
+	env.fog_sun_scatter = .028 if night else .096
+	env.ssao_detail = .63
+	env.ssao_horizon = .075
+	if night:
+		env.glow_intensity = .74
+		env.glow_hdr_threshold = 1.
+	else:
+		env.ambient_light_color = env.ambient_light_color.lerp(Color("cfdef1"), .14)
+		env.ssao_light_affect = .48
+
+
+static func trees(host, enabled: bool):
+	for leaf in host.scenery.leaves:
+		leaf.set_shader_parameter("detailed", enabled)
+		leaf.set_shader_parameter("floodlit", host.venue.night)
 
 
 func _init(host, root: Node3D):
@@ -19,9 +52,10 @@ func _init(host, root: Node3D):
 	energy = view.sun.light_energy
 	original = host.env
 	treatment = original.duplicate()
-	if circuit == Takes.MONACO:
+	balance(treatment, view.venue.night)
+	if circuit == Venues.MONACO:
 		gallery()
-	elif circuit == Takes.SINGAPORE:
+	elif circuit == Venues.SINGAPORE:
 		lamps()
 
 
@@ -81,23 +115,20 @@ func gallery():
 
 
 func enable(active: bool):
+	trees(view, active)
 	view.env = treatment if active else original
 	view.world.environment = view.env
 	view.sun.basis = sun_basis
 	view.sun.light_energy = energy
-	if active and circuit == Takes.MONACO:
+	if active and circuit == Venues.MONACO:
 		view.sun.light_energy = 2.15
 		view.sun.look_at(Vector3(.839, -.545, 0.))
-	view.apply_quality()
+	if view.review:
+		view.apply_quality()
 
 
 func present(s: float):
-	if circuit == Takes.MONACO:
-		treatment.volumetric_fog_enabled = view.forward_plus and s > 1580. and s < 1880.
-	elif circuit == Takes.MONZA and s > 2900.:
-		# The deck occludes the sky probe while the lens passes underneath.
-		var cover := smoothstep(3508., 3530., s) * (1. - smoothstep(3543., 3553., s))
-		treatment.ambient_light_energy = original.ambient_light_energy * (1. - .82 * cover)
-		treatment.ambient_light_sky_contribution = (
-			original.ambient_light_sky_contribution * (1. - cover)
+	if circuit == Venues.MONACO:
+		treatment.volumetric_fog_enabled = (
+			view.forward_plus and view.profile >= 2 and s > 1580. and s < 1880.
 		)

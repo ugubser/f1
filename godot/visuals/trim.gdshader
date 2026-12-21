@@ -1,22 +1,47 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
+#include "res://art/cars/reference.gdshaderinc"
+
 uniform sampler2D enamel : source_color, filter_linear_mipmap_anisotropic;
 uniform int kind; // 0 = fairing, 1 = shell, 2 = steering wheel
 uniform bool night;
-uniform bool wet;
+uniform float body_water;
+uniform bool stale;
 uniform bool scarlet;
+uniform bool monza;
+uniform bool monaco;
+uniform int seat = -1;
 uniform float pace;
 uniform float station;
 varying vec3 local;
 varying vec3 world;
 
+// The three numbered panels in cockpit.mjs each have a 2x2 grid, in
+// catalogue order. Remap their vertices only. Other panels use the full UVs.
+vec2 plate(vec2 uv, vec4 rect) {
+	vec2 xy = uv * 2048. - rect.xy;
+	if (any(lessThan(xy, vec2(-.5))) || any(greaterThan(xy, rect.zw + .5))) return uv;
+	// The tapered nose panel is laid out facing the cockpit. Turn only
+	// its number towards an observer standing in front of the car.
+	if (kind == 0) xy = rect.zw - xy;
+	if (seat < 0) return (rect.xy + xy) / 2048.;
+	vec2 offset = vec2(float(seat % 2), float(seat / 2)) * rect.zw * .5;
+	return (rect.xy + offset + 4. + xy * (.5 - 8. / rect.zw)) / 2048.;
+}
+
 void vertex() {
+	if (kind == 0) UV = plate(UV, vec4(1532., 1220., 487., 762.));
+	if (seat >= 0) {
+		if (kind == 1) UV = plate(UV, vec4(12., 1014., 1016., 1016.));
+		if (kind == 2) UV = plate(UV, vec4(1426., 661., 610., 329.));
+	}
 	local = VERTEX;
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 }
 
 void fragment() {
+	if (hidden_sample(FRAGCOORD.xy)) discard;
 	vec3 base = texture(enamel, UV).rgb * COLOR.rgb;
 	// The two skins have opposite windings at the folded edge. Illuminate
 	// the side of each sheet facing the camera, including the cockpit well.
@@ -41,6 +66,7 @@ void fragment() {
 		if (abs(local.z) > .46 && local.x < .37 && local.y>.71) {
 			float edge = smoothstep(.625,.695,abs(local.z));
 			vec3 swatch = scarlet ? vec3(.44,.026,.01) : vec3(.58,.18,.028);
+			if (seat >= 0) swatch = textureLod(enamel, vec2(1576., 362.)/2048., 2.).rgb * .62;
 			ALBEDO = mix(vec3(.044,.062,.078),swatch,edge);
 			METALLIC = .78;
 			ROUGHNESS = .14;
@@ -63,10 +89,8 @@ void fragment() {
 			EMISSION = bulb * smoothstep(n-.04,n+.05,pace) * 1.5;
 		}
 	}
-	if (wet) {
-		ROUGHNESS *= .77;
-		CLEARCOAT += .18;
-	}
+	ROUGHNESS *= 1. - .23 * body_water;
+	CLEARCOAT = min(1., CLEARCOAT + .18 * body_water);
 	if (night) {
 		// Broken sweeps of the overhead light banks on curved lacquer.
 		float high = max(.12,refl.y);
@@ -78,8 +102,11 @@ void fragment() {
 		EMISSION += vec3(.88,.92,1.) * (lac+.54*rim) * (pool*aa+.34*bank*bank);
 	} else {
 		float sky = (.32+.68*overhead) * (.72+.28*sin(dot(refl.xz,vec2(4.,7.))));
-		float tunnel = smoothstep(1440.,1540.,station)*(1.-smoothstep(1796.,1836.,station));
+		float tunnel = monaco ? smoothstep(1440.,1540.,station)*(1.-smoothstep(1796.,1836.,station)) : 0.;
 		EMISSION += mix(vec3(.055,.085,.13),vec3(.13,.091,.028),tunnel) * rim*sky;
+	}
+	if (monza) {
+		float sky = (.32+.68*overhead) * (.72+.28*sin(dot(refl.xz,vec2(4.,7.))));
 		// A bright slit of sky ahead of the banking, then shade under the deck.
 		float opening = smoothstep(3280.,3440.,station)*(1.-smoothstep(3512.,3528.,station));
 		float line = 1. - smoothstep(.08,.61,abs(dot(refl.xz, vec2(.66,.75))));
@@ -88,4 +115,10 @@ void fragment() {
 		ALBEDO *= 1.-.44*shade;
 		EMISSION *= 1.-.8*shade;
 	}
+	if (stale) {
+		ALBEDO = mix(base, vec3(.28), .68);
+		EMISSION = vec3(0.);
+		CLEARCOAT = 0.;
+	}
+	reference_tint(ALBEDO, EMISSION);
 }

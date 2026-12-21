@@ -1,10 +1,12 @@
 # G51a · Visual review
 
-**Godot 0.45.0 · 21 December 2026**
+**G51a baseline · Godot 0.45.0 · 21 December 2026**
+
+The G51a study was approved. In [0.46.0 and later](REFRESH.md), **A** shows Classic and **B** shows the shared G51b finish. The measurements, performance and original G51a companion files below document the 0.45.0 trial.
 
 Open **[Review Visuals.command](Review%20Visuals.command)** beside the Mac app or in a checkout with Godot 4.8. Both views render locally. The normal [Drive launcher](Drive%20Monza.command) still starts the game with its joystick settings. No API, account or controller is needed for the review.
 
-1. Press **F** to freeze at the 100 m boards and **Tab** to compare the same frame. **A** shows the current graphics and **B** shows the trial.
+1. Press **F** to freeze at the 100 m boards and **Tab** to compare the same frame. **A** shows Classic and **B** shows G51b.
 2. Press **2** to see rain at the same point. Press **1** to return to daylight. Check the braking markers from the **Drive** camera with **C**.
 3. Try **4** in Drive for the Fairmont balconies, **5** for the tunnel exit and **6** for Anderson Bridge. Press **Space** for motion and **H** to hide the controls.
 4. Use **G** to compare High and Balanced if the GPU struggles. This choice and the review camera stay local to this window. Exit with **Esc**.
@@ -14,7 +16,7 @@ Open **[Review Visuals.command](Review%20Visuals.command)** beside the Mac app o
 | 1–7 or bracket keys | Select a run or move to its neighbour. Each loops at 1×. |
 | Space, F | Play or pause, jump to the marked reference frame |
 | Left, Right | Pause and step 20 ms. Hold Shift for 0.5 s. Drag the bar to scrub. |
-| Tab, A, B | Toggle, select current, select trial |
+| Tab, A, B | Toggle, select Classic, select G51b |
 | C | TV pod, Drive, chase |
 | H, F11, Esc | Hide or show the strip, toggle full screen, exit |
 
@@ -42,7 +44,7 @@ The [Fairmont photograph](https://www.senategrandprix.com/uploads/tickets/1/fair
 - The TV pod uses the halo centre, mirrors, helmet and horizon as landmarks in a 16:9 image. The mounts below are fitted to the local meshes. **Drive** and **Chase** use the actual [driving rig](drive/driver_camera.gd) at factory settings. Chase damping is zero so a seek always returns to the same pose.
 - [The viewer](benchmark/study.gd) plays one camera and clock. Each cut preserves car pose, perspective, near plane, exposure, time of day, weather and quality. The rain pass samples the [Interactive rain effects](drive/racing/weather_view.gd) at a fixed water state with one car. Speed, steering, helmet lean and LEDs illustrate movement. There is no simulated race, saved ghost or broadcast telemetry in these shots.
 - [The trial](benchmark/finish.gd) swaps private meshes and material overrides. The [close-up kit](tools/cockpit.mjs) draws its own atlases, letterforms using local fonts, helmet motifs, mirror housings, instrument panel and grips. The wheel deflectors follow the existing suspension. The shot uses the 2024 McLaren #4 in Italy and Singapore and Ferrari #16 in Monaco. The mirror inserts suggest reflected bodywork. The normal Drive mirror viewports are separate.
-- [Road paint and barriers](benchmark/roadside.gd), [terraces](benchmark/loggias.gd) and [lights](benchmark/lighting.gd) attach to the existing circuit geometry. The asphalt shader uses the road UVs for rubber and world metres for aggregate. The tunnel has local scattering on Forward+. Overhead highlights approximate the light banks. None of these changes replace the shared Blender exports.
+- [Road paint and barriers](visuals/roadside.gd), [terraces](visuals/loggias.gd) and [lights](visuals/lighting.gd) attach to the existing circuit geometry. The asphalt shader uses the road UVs for rubber and world metres for aggregate. The tunnel has local scattering on Forward+. Overhead highlights approximate the light banks. None of these changes replace the shared Blender exports.
 
 | TV pod | Local X, metres forward | Height in metres | Pitch down | Vertical FOV |
 |---|---:|---:|---:|---:|
@@ -64,7 +66,7 @@ The table gives median 8-bit **R/G/B** values in a central road patch of each TV
 | Anderson Bridge exit | 107/110/109 | 158/152/150 | 112/111/110 |
 | Singapore grid | 142/144/146 | 151/149/150 | 144/149/153 |
 
-The trial gets closer to the cooler Monza road and the much darker braking area in Singapore. Fairmont still looks a little dark and the Monaco tunnel runs a little bright. The real onboard also shows more fine variation, especially in the wet. Check the moving view before choosing a direction for G51b.
+The trial gets closer to the cooler Monza road and the much darker braking area in Singapore. Fairmont still looks a little dark and the Monaco tunnel runs a little bright. The real onboard also shows more fine variation, especially in the wet. The [G51b review](REFRESH.md) covers the shared finish and its limits.
 
 ## Validation
 
@@ -118,7 +120,7 @@ ffmpeg -framerate 50 -i "$work/bridge/take06-A/%05d.jpg" \
   -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart "$work/bridge.mp4"
 ```
 
-The game includes the finished artwork. Only regenerate it after changing the cockpit generator. Use the repository's pinned Three.js installation, the DejaVu fonts and an isolated drawing dependency. The output argument keeps these meshes out of the production car catalogue.
+The game includes the finished artwork. Only regenerate it after changing the cockpit generator. Use the repository's pinned Three.js installation, the DejaVu fonts and an isolated drawing dependency. The generator writes three reference sheets and all team sheets. Keep the mesh output in its own cockpit directory to preserve the car catalogue.
 
 ```sh
 npm ci
@@ -126,10 +128,10 @@ kit="$(mktemp -d)"
 mkdir "$kit/mesh"
 npm install --prefix "$kit" --no-audit --no-fund @napi-rs/canvas@0.1.80
 NODE_PATH="$kit/node_modules" node godot/tools/cockpit.mjs "$kit/mesh"
-godot --headless --path godot --script tools/cars.gd -- "$kit/mesh" res://benchmark/art
+godot --headless --path godot --script tools/cars.gd -- "$kit/mesh" res://art/cockpit
 godot --headless --editor --path godot --import
 ```
 
 ## Decision for G51b
 
-First judge the signs and wet-road reflections from Drive, the turning wheel from the TV pod and the city transitions in motion. The cockpit proportions and road materials are candidates for reuse. Keep sign placement, the Fairmont ledges, portal lighting and the bridge screen specific to the surveyed places. Adapting the look to other seasons and circuits is a separate step.
+[G51b](REFRESH.md) applies the approved cockpit and surface work to the catalogue. The detailed braking signs, Fairmont ledges, tunnel lights and bridge screen remain local to their surveyed positions.

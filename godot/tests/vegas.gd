@@ -28,8 +28,11 @@ func run():
 	viewer = load("res://main.tscn").instantiate()
 	viewer.preferences = ""
 	root.add_child(viewer)
+	var monaco_sky: Shader = viewer.env.sky.sky_material.shader
+	var monaco_glow: float = viewer.env.glow_hdr_threshold
 	viewer.act("venue")
 	viewer.set_quality(3)
+	var vegas: Environment = viewer.env
 	var race = viewer.race
 	var road = race.road
 	check(race.circuit == 9644 and viewer.path.size() == 6155, "Wrong venue")
@@ -99,7 +102,17 @@ func run():
 		check(absf(hit - .5) < .09, "Lost road at %d" % i)
 	viewer.load_city(race.MONACO)
 	check(race.circuit == 9523 and viewer.path.size() == 3277, "Return to Monaco")
-	check(race.models.is_empty() and not viewer.env.glow_enabled, "Vegas assets retained")
+	check(
+		(
+			race.models.is_empty()
+			and viewer.env != vegas
+			and viewer.env == viewer.world.environment
+			and viewer.env.sky.sky_material.shader == monaco_sky
+			and viewer.env.sky.sky_material != vegas.sky.sky_material
+			and is_equal_approx(viewer.env.glow_hdr_threshold, monaco_glow)
+		),
+		"Vegas assets retained"
+	)
 	check(
 		viewer.scenery.tunnel.size() > 300 and viewer.lights.get_child_count() < 50, "Lighting leak"
 	)

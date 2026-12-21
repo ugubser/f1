@@ -62,6 +62,11 @@ func record(config: Dictionary, folder: String) -> bool:
 	viewer.set_process(false)
 	viewer.hud.visible = false
 	race.screens.suspend()
+	if viewer.scenery.twilight:
+		# A seek can jump from the tour sky to a different time of day.
+		# Finish the reflection map in one frame so the first recorded
+		# exposure is independent of the time spent buffering the replay.
+		viewer.env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	root.disable_3d = false
 	var camera: Camera3D = viewer.tour_camera
 	camera.current = true

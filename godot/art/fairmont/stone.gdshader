@@ -1,17 +1,11 @@
 shader_type spatial;
 uniform bool tunnel = true;
 uniform float damp : hint_range(0., 1.) = 0.;
-// Interactive only. One row per surveyed section, one column per lane band.
-uniform sampler2D track_water : filter_linear, repeat_enable;
-uniform vec4 water_uv = vec4(0.);
-uniform float rainfall = 0.;
-uniform float water_time = 0.;
+#include "res://visuals/asphalt.gdshaderinc"
+#include "res://visuals/water.gdshaderinc"
 uniform vec3 asphalt_gain = vec3(1.0);
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
-uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D asphalt_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D asphalt_rough : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D plaster : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D plaster_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D plaster_rough : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -25,6 +19,7 @@ varying vec3 axis;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	axis = MODEL_NORMAL_MATRIX * NORMAL;
+	ribbon = surface_profile(UV, world, COLOR.a);
 }
 
 // A raindrop excites a short outward wave at a fixed point on the road.
@@ -51,7 +46,28 @@ void fragment() {
 	vec2 wall = vec2(abs(n.x) > abs(n.z) ? -world.z : world.x, world.y);
 	vec2 uv = (abs(n.y) > 0.88 ? world.xz : wall) * 0.33;
 	vec2 bump = vec2(0.);
-	if (COLOR.a < 0.15) {
+	bool refreshed = road_style != 0 && abs(COLOR.a-.1) < .01;
+	if (refreshed) {
+		Pavement road = road_finish(UV, world, asphalt_gain);
+		if (water_uv.x > 0.) {
+			wet_finish(road, UV, world, mat3(INV_VIEW_MATRIX)*(-VIEW));
+			if (rainfall * road.fine > .001) {
+				vec2 rings = ripple(world.xz * 3.53, water_time * 2.91);
+				rings += ripple(world.zx * 4.89 + .65, water_time * 3.19).yx;
+				road.bump += rings * (.09 * road.fine * rainfall * (1.-road.roughness));
+			}
+		} else if (damp > 0.) {
+			float film = damp * (.78 + .22*road.stain - .31*road.wear);
+			road.paint *= 1. - film*.51;
+			road.roughness = mix(road.roughness, .155 + .14*road.stain, film);
+			road.bump *= 1. - film*.84;
+		}
+		ALBEDO = road.paint;
+		EMISSION = road.glow;
+		ROUGHNESS = road.roughness;
+		SPECULAR = road.specular;
+		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(-road.bump.x,0.,road.bump.y));
+	} else if (COLOR.a < 0.15) {
 		uv = world.xz * 0.31;
 		vec2 turned = mat2(vec2(0.8, -0.6), vec2(0.6, 0.8)) * uv * 0.72;
 		vec3 stone = mix(texture(asphalt, uv).rgb, texture(asphalt, turned).rgb, 0.49);
@@ -136,7 +152,7 @@ void fragment() {
 		ROUGHNESS = 0.22 + 0.2 * scrub;
 	}
 	// Fade out indirect daylight under the concrete roof, more gently at the open bays.
-	if (tunnel && world.x > 62.0 && world.y > 5.9 && world.y < 12.5 && world.z > -120.0 && world.z < 188.0) {
+	if (!refreshed && tunnel && world.x > 62.0 && world.y > 5.9 && world.y < 12.5 && world.z > -120.0 && world.z < 188.0) {
 		float roof = smoothstep(-120.,-102.,world.z)*smoothstep(62.,84.,world.x);
 		AO = 1.0 - roof * (0.38 + 0.48 * smoothstep(28., 60., world.z));
 	}

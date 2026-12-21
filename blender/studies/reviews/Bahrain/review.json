@@ -3,6 +3,7 @@
   "frames": {
     "onboard": 5339,
     "chase": 5339,
+    "pod": 5339,
     "corner": 15,
     "director": 83,
     "pit": 840,
@@ -29,7 +30,7 @@
     338.0,
     649.0
   ],
-  "art_hash": "0092e467faf32ad2eab67185b5262e069670da642eee13da9715662656b91ad5",
+  "art_hash": "998697e7711a0c670351f85fc31743cb31874056cec180a405781fa8459677fc",
   "year": 2024,
   "architecture": "",
   "size": [

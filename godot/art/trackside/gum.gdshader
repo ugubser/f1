@@ -8,9 +8,11 @@ varying float tint;
 varying vec3 local_normal;
 
 #include "res://art/monaco/wind.gdshaderinc"
+#include "res://visuals/foliage.gdshaderinc"
 
 void vertex() {
 	vec3 trunk = MODEL_MATRIX[3].xyz;
+	branch = branch_light(trunk, VERTEX, normalize(VERTEX - vec3(0.,7.3,0.)));
 	tint = fract(sin(dot(trunk.xz, vec2(.75,2.4))) * 481.69);
 	if (moving) {
 		float sway = smoothstep(2.6,14.,VERTEX.y) * (.17 * gust_at(trunk.xz,scene_seconds)
@@ -31,8 +33,14 @@ void fragment() {
 		vec3 hue = mix(vec3(.84,1.06,.93),vec3(1.,1.12,1.35),tint);
 		ALBEDO = leaf.rgb * hue * 1.04;
 		BACKLIGHT = ALBEDO * .47;
+		if (detailed) {
+			ALBEDO = leaf_tint(ALBEDO,branch,dot(VIEW,NORMAL));
+			BACKLIGHT = ALBEDO * vec3(.57,.61,.36) * (.38+.79*branch.y);
+			AO = .65+.35*branch.y;
+		}
 	} else {
 		ALBEDO = (OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb,vec3(2.2))) * .91;
+		if (detailed) ALBEDO *= .65+.35*smoothstep(0.,1.7,branch.z);
 	}
 	ROUGHNESS = .93;
 	SPECULAR = .14;

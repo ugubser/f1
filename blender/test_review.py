@@ -171,7 +171,13 @@ class CoverageTests(unittest.TestCase):
             defects=[],
             art_hash="revision",
             frames=dict(
-                onboard=[0, 1, 2, 3], chase=[0, 1, 2, 3], pit=[4, 5], director=[1, 5], corner=[3], preset=[0, 1]
+                onboard=[0, 1, 2, 3],
+                chase=[0, 1, 2, 3],
+                pod=[0, 1, 2, 3],
+                pit=[4, 5],
+                director=[1, 5],
+                corner=[3],
+                preset=[0, 1],
             ),
         )
 

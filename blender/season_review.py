@@ -8,10 +8,15 @@ from pathlib import Path
 
 from PIL import Image
 from produce import ROOT, STUDY, art_hash
+from review import ALL_CAMERAS, LAP_CAMERAS
 from shapely.geometry import LineString
 
 REVIEWS = ROOT / "blender/studies/reviews"
 STUDIES = {name: slug for name, (slug, _) in STUDY.items() if name != "Shanghai2026"}
+# Resolve fences, lettering and distant grids before making the smaller
+# gallery image. Both sizes keep the same 16:9 framing and camera lens.
+CAPTURE_SIZE = (2560, 1440)
+PHOTO_SIZE = (1440, 810)
 
 
 # Zero-based native presets. Keep the stadium or the pit building in
@@ -67,7 +72,7 @@ def capture(folder, session, shots):
             "--shotlist",
             str(script),
             "--size",
-            "1440x810",
+            "%dx%d" % CAPTURE_SIZE,
             "--stills",
         ],
         cwd=ROOT,
@@ -87,7 +92,7 @@ def encode(folder, session, shots):
         name = f"{session}-{i}.webp"
         source = folder / f"race-{i:05d}.jpg"
         with Image.open(source) as image:
-            if image.size != (1440, 810):
+            if image.size not in (CAPTURE_SIZE, PHOTO_SIZE):
                 raise ValueError(f"Wrong viewport for {source}")
             image.load()
         dest = REVIEWS / "sessions" / name
@@ -100,12 +105,14 @@ def encode(folder, session, shots):
                 "-y",
                 "-i",
                 source,
+                "-vf",
+                "scale=%d:%d:flags=lanczos" % PHOTO_SIZE,
                 "-frames:v",
                 "1",
                 "-c:v",
                 "libwebp",
                 "-quality",
-                "87",
+                "90",
                 "-compression_level",
                 "5",
                 dest,
@@ -151,6 +158,34 @@ def edition(study, session):
     return "review.json"
 
 
+def complete_views(report, survey):
+    """A single pass can have the correct art hash and stride. Require the full lap."""
+    counts = report["frames"]
+    variant = survey.get("variants", {}).get(str(report["venue"]), {})
+    lap = len(variant.get("path", survey["path"]))
+    pit = len(variant.get("pit", survey["pit"]))
+    corners = len(variant.get("landmarks", survey["landmarks"]))
+    return (
+        counts.keys() == ALL_CAMERAS
+        and all(counts[mode] == lap for mode in LAP_CAMERAS)
+        and counts["pit"] == pit
+        and counts["corner"] == corners
+        and counts["director"] > 0
+        # The viewer adds detail cameras after the surveyed presets.
+        and counts["preset"] >= len(survey["cameras"])
+    )
+
+
+def landmark_title(slug, survey, era):
+    preset = LANDMARKS[slug]
+    if era == "modern":
+        if slug == "hungaroring" and preset == 0:
+            return "Hungaroring grandstand"
+        if slug == "mexico" and preset == 3:
+            return "Estadio GNP Seguros"
+    return survey["cameras"][preset][0][4:]
+
+
 def check_photo(name, size):
     path = REVIEWS / "sessions" / name
     with Image.open(path) as image:
@@ -189,13 +224,12 @@ def index(results, scripts, captures=None):
                     or report["size"] != [1280, 720]
                     or report["venue"] != race["survey"]
                     or report["architecture"] != race["architecture"]
+                    or not complete_views(report, data)
                 ):
                     raise ValueError(f"Check the native inspection in {folder / file}")
                 name = study if file == "review.json" else study + str(report["year"])
                 preset = LANDMARKS[slug]
-                title = data["cameras"][preset][0][4:]
-                if slug == "hungaroring" and report["architecture"] == "modern":
-                    title = "Hungaroring grandstand"
+                title = landmark_title(slug, data, report["architecture"])
                 if captures:
                     source = captures / ("full-" + name)
                     if read(source / "review.json") != report:
@@ -221,7 +255,7 @@ def index(results, scripts, captures=None):
                 raise ValueError(f"Expected a pair of replay views for {race['id']}")
             race["cuts"] = [shot[:3] for shot in shots]
             for i in range(len(shots)):
-                check_photo(f"{race['id']}-{i}.webp", (1440, 810))
+                check_photo(f"{race['id']}-{i}.webp", PHOTO_SIZE)
         sites.append(
             {
                 "study": study,

@@ -4,6 +4,7 @@ extends RefCounted
 const Spray = preload("res://art/trackside/tyre_spray.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const Race = preload("res://drive/racing/race.gd")
+const Vehicle = preload("res://replay/vehicle.gd")
 var models: Dictionary
 var spray := Spray.new(2024)
 var tyres := {}
@@ -58,14 +59,14 @@ func show_water(n: int, speed: float, bend: float, film: float, rain: float, ela
 	var flash := wet > .10 and fposmod(elapsed * 2. + n * .127, 1.) < .57
 	lights[n].visible = flash
 	model.material_override.set_shader_parameter("rain_light", 1. if flash else 0.)
-	model.material_override.set_shader_parameter("body_water", smoothstep(.0, .7, wet))
+	Vehicle.water(model, smoothstep(.0, .7, wet))
 
 
 func close():
 	for n in models:
 		var model: MeshInstance3D = models[n]
 		tread(model, 0.)
-		model.material_override.set_shader_parameter("body_water", 0.)
+		Vehicle.water(model, 0.)
 		model.material_override.set_shader_parameter("rain_light", 0.)
 		spray.emitters[n].free()
 		lights[n].free()

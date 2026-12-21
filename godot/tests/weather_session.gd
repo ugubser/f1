@@ -34,13 +34,23 @@ func clip(title: String, label: String, seconds: float):
 			await step(true)
 
 
+func check_coating(model, raining: bool):
+	var value: float = model.material_override.get_shader_parameter("body_water")
+	check(model.kit != null, "Missing cockpit in Interactive")
+	check(value > 0. if raining else is_zero_approx(value), "Unexpected water on body")
+	if model.kit:
+		for part in model.kit.parts:
+			var amount: float = part.material_override.get_shader_parameter("body_water")
+			check(is_equal_approx(amount, value), "Cockpit and body disagree about the rain")
+
+
 func check_dry():
 	check(viewer.env == original and viewer.world.environment == original, "Environment leaked")
 	check(is_equal_approx(viewer.sun.light_energy, energy), "Sunlight leaked")
 	check(road.material_override == dry, "Water texture remained on the road")
 	check(not drive.model.has_node("RainLight"), "Player lamp leaked")
 	check(not drive.model.has_node("WheelSpray"), "Player spray leaked")
-	check(not drive.model.material_override.get_shader_parameter("body_water"), "Body still wet")
+	check_coating(drive.model, false)
 	for axle in drive.track.vehicle.axles[drive.model]:
 		check(
 			not axle.pivot.get_child(0).material_override.get_shader_parameter("tread"),
@@ -53,19 +63,27 @@ func check_road():
 	var sky := event.sim.weather
 	check(fx.depth and fx.revision == sky.surface.revision, "Stale surface")
 	check(fx.road == road.material_override and dry != fx.road, "City material not isolated")
-	var image := fx.depth.get_image()
+	# The headless dummy texture retains its first upload after update().
+	# Always verify sampling and UVs. Compare the live pixels on a renderer.
+	var image: Image
+	if DisplayServer.get_name() != "headless":
+		image = fx.depth.get_image()
+		check(image != null and not image.is_empty(), "Missing road texture")
 	var uv: Vector4 = fx.road.get_shader_parameter("water_uv")
 	for row in [0, 15, 106, 240, 255]:
 		for column in [0, 7, 14]:
 			var station: float = row * sky.surface.length / sky.surface.ROWS
 			var lane: float = (column / 7. - 1.) * sky.surface.widths[int(station)]
-			var value := image.get_pixel(column, row).r
-			check(absf(value - sky.surface.sample(station, lane)) < .001, "Road physics mismatch")
+			var depth: float = sky.surface.sample(station, lane)
+			var cell: float = sky.surface.water[row * sky.surface.BANDS + column]
+			check(absf(cell - depth) < .001, "Road physics mismatch")
+			if image:
+				check(absf(image.get_pixel(column, row).r - depth) < .001, "Stale road texture")
 			check(
-				roundi((column / 14. * uv.x + uv.y) * image.get_width() - .5) == column,
+				roundi((column / 14. * uv.x + uv.y) * fx.depth.get_width() - .5) == column,
 				"Cross-track UV"
 			)
-			check(roundi((station * uv.z + uv.w) * image.get_height() - .5) == row, "Station UV")
+			check(roundi((station * uv.z + uv.w) * fx.depth.get_height() - .5) == row, "Station UV")
 
 
 func check_tread(rubber: String):
@@ -108,6 +126,8 @@ func controls_and_rain():
 	check(fx.sound.playing and fx.sound.rush.playing, "Silent rain or tyres")
 	check(fx.field.spray.emitters[16].visible, "Missing player spray")
 	check(fx.field.spray.emitters[4].visible, "Missing rival spray")
+	check_coating(drive.model, true)
+	check_coating(fx.field.models[4], true)
 	check(fx.lens.size == root.get_visible_rect().size, "Lens extent")
 	await show("rain-straight")
 	key(KEY_M)
@@ -121,6 +141,11 @@ func controls_and_rain():
 	key(KEY_C)
 	check(drive.onboard and fx.lens.visible, "No rain on the onboard lens")
 	await show("rain-onboard")
+	key(KEY_C, true, true)
+	check(drive.views.rig.pod and fx.lens.visible, "Missing TV pod rain")
+	await show("rain-pod")
+	key(KEY_C, true, true)
+	check(drive.onboard and not drive.views.rig.pod, "Lost wet onboard view")
 	key(KEY_Q)
 	check(drive.views.rear and not fx.lens.visible, "Front lens on rear view")
 	await show("rain-rear")

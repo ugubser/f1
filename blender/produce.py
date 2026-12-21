@@ -43,7 +43,12 @@ STUDY = {
     "Imola": ("imola", 9515),
     "Shanghai2026": ("shanghai", 11245),
 }
-PASSES = {"onboard": "onboard", "chase": "chase", "views": "pit,director,corner,preset"}
+PASSES = {
+    "onboard": "onboard",
+    "chase": "chase",
+    "pod": "pod",
+    "views": "pit,director,corner,preset",
+}
 
 
 def run(*command):
@@ -128,16 +133,52 @@ def art_hash(study):
     files.append(scene / "pit.json")
     # Same atlas selection as tools/bake.gd, including Melbourne's shared sheet.
     panels = scene / "boards.png"
-    files.append(panels if panels.exists() else art / "trackside/boards.png")
+    if not panels.exists():
+        panels = art / "trackside/boards.png"
+    files.append(panels)
+    # The close signs also use the pixel bounds stored next to the atlas.
+    if panels.with_suffix(".json").exists():
+        files.append(panels.with_suffix(".json"))
+    # A renderer-only change can alter every circuit without touching the
+    # baked districts. Prevent stitching views from two different finishes.
+    game = art.parent
+    for folder, patterns in [
+        (
+            game,
+            [
+                "main.tscn",
+                "main.gd",
+                "venues.gd",
+                "night.gd",
+                "scenery.gd",
+                "tools/inspect.gd",
+            ],
+        ),
+        (game / "visuals", ["*.gd", "*.gdshader", "*.gdshaderinc"]),
+        (game / "replay", ["field.gd", "road.gd", "vehicle.gd", "screens.gd"]),
+        (art, ["**/*.gdshader", "**/*.gdshaderinc", "**/*.tres"]),
+        (art / "cockpit", ["*.res", "*.png"]),
+        (art / "cars", ["*.res", "*.png", "*.json"]),
+        (game / "benchmark/art", ["*.png"]),
+        (art / "fairmont", ["*.jpg", "*.png", "*.hdr"]),
+        (art / "trackside", ["*.jpg", "*.hdr", "spruce.png"]),
+    ]:
+        for pattern in patterns:
+            files.extend(sorted(folder.glob(pattern)))
+    # Include source import settings (e.g. mipmaps and filtering), never a
+    # machine's generated .godot cache or the inspection output itself.
+    settings = [Path(str(source) + ".import") for source in files]
+    files.extend(path for path in settings if path.is_file())
     key = hashlib.sha256()
     for path in files:
+        key.update(path.relative_to(game).as_posix().encode() + b"\0")
         with path.open("rb") as source:
             key.update(hashlib.file_digest(source, "sha256").digest())
     return key.hexdigest()
 
 
 def capture(args):
-    # Isolate the three long passes. A failed pass can be repeated without
+    # Isolate the four passes. A failed pass can be repeated without
     # replacing another pass's images. A merged report requires matching inputs.
     folder = args.folder
     digest = art_hash(args.study)

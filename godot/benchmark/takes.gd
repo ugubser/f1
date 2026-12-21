@@ -7,12 +7,7 @@ const MONZA = Venues.MONZA
 const MONACO = Venues.MONACO
 const SINGAPORE = Venues.SINGAPORE
 const VIEWS := ["TV pod", "Drive", "Chase"]
-# Forward, height, pitch down, vertical lens. Fitted to the 16:9 onboards.
-const MOUNTS := {
-	MONZA: Vector4(-.404, 1.205, 20.95, 50.53),
-	MONACO: Vector4(-.536, 1.217, 18.8, 46.62),
-	SINGAPORE: Vector4(-.449, 1.219, 20.9, 49.49),
-}
+const Pod = preload("res://visuals/tv_pod.gd")
 # Short groups of [film seconds, station]. Use sparse survey anchors on
 # straights and time the near-field landmarks by eye at the turns. Adjacent
 # secants share a harmonic tangent, so scrubbing and looping are stateless.
@@ -202,9 +197,4 @@ func frame(cam: Camera3D, body: Transform3D, kind: int, time: float, aspect: flo
 		rig.onboard = kind == 1
 		rig.frame(cam, body, time, aspect, false)
 		return
-	var mount: Vector4 = MOUNTS[spec.venue]
-	cam.fov = Rig.lens(mount.w, aspect)
-	cam.near = .134
-	cam.position = body * Vector3(mount.x, mount.y, 0.)
-	var aim := body.basis.x - body.basis.y * tan(deg_to_rad(mount.z))
-	cam.look_at(cam.position + aim * 20., body.basis.y)
+	Pod.frame(cam, body, Pod.mount(spec.venue), aspect)

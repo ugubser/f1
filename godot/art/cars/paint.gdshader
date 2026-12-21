@@ -4,10 +4,7 @@ render_mode cull_disabled;
 uniform sampler2D decals : source_color, filter_linear_mipmap_anisotropic;
 uniform vec3 compound : source_color = vec3(0.08);
 uniform bool stale = false;
-// Drive only. Use a common screen-space mask on the chassis and wheels.
-// Sorting overlapping translucent panels separately exposes the undertray.
-instance uniform float ghost_fade = 0.0;
-instance uniform bool reference_car = false;
+#include "res://art/cars/reference.gdshaderinc"
 
 uniform vec3 helmet : source_color;
 uniform bool neutral = false;
@@ -38,12 +35,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (ghost_fade > 0.0) {
-		float grain = fract(52.982 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711, 0.005837))));
-		if (grain < ghost_fade) {
-			discard;
-		}
-	}
+	if (hidden_sample(FRAGCOORD.xy)) discard;
 	vec3 paint = neutral ? team_color : texture(decals, UV).rgb;
 	// Same sidewall annulus as public/livery.js, in atlas pixel coordinates.
 	float radius = length(UV * vec2(2048.0, 1024.0) - vec2(1576.0, 256.0));
@@ -144,8 +136,5 @@ void fragment() {
 		}
 		AO = mix(0.54, 1.0, smoothstep(0.03, 0.33, local.y));
 	}
-	if (reference_car) {
-		ALBEDO = mix(ALBEDO, vec3(0.15, 0.62, 1.0), 0.55);
-		EMISSION += vec3(0.03, 0.14, 0.24);
-	}
+	reference_tint(ALBEDO, EMISSION);
 }

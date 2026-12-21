@@ -30,7 +30,9 @@ func run():
 	var id := int(args[0])
 	folder = args[1]
 	stride = maxi(1, int(args[2])) if args.size() >= 3 else 1
-	modes = (args[3] if args.size() >= 4 else "onboard,chase,director,corner,pit,preset").split(",")
+	modes = (args[3] if args.size() >= 4 else "onboard,chase,pod,director,corner,pit,preset").split(
+		","
+	)
 	if args.size() >= 5:
 		quality = clampi(int(args[4]), 1, 3)
 	var manifest := args[5] if args.size() >= 6 else "inspection.json"
@@ -94,7 +96,7 @@ func run():
 	for mode in modes:
 		captures[mode] = []
 		car.visible = mode != "preset"
-		viewer.screens.modes[0] = "onboard" if mode == "onboard" else "chase"
+		viewer.screens.modes[0] = mode if mode in ["onboard", "pod"] else "chase"
 		if mode == "preset":
 			for i in viewer.presets.size():
 				viewer.select_view(i)
@@ -118,7 +120,7 @@ func run():
 				camera.near = cam.near
 				camera.fov = cam.fov
 				await snap(mode, i, 2)
-		elif mode in ["pit", "onboard", "chase"]:
+		elif mode in ["pit", "onboard", "pod", "chase"]:
 			var pit := mode == "pit"
 			var end := total if pit else lap
 			var samples := range(lap if pit else 0, end, stride)

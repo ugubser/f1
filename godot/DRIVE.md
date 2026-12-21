@@ -1,14 +1,14 @@
 # Drive at Monza
 
-**Godot 0.45.0 · 21 December 2026**
+**Godot 0.46.1 · 21 December 2026**
 
-For the [G51a graphics comparison](VISUALS.md), open **Review Visuals.command** beside the app. Use **Drive Monza.command** for normal driving.
+Open **Drive Monza.command** to try the [new graphics](REFRESH.md). Press **Shift+C** in the car to see the TV pod. Open **Review Visuals.command** for the [offline comparison](VISUALS.md).
 
 Drive Ferrari #16 at Monza. Try [a ten-lap race in changing weather](#weather-at-monza) in Interactive. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.45.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.46.1** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -40,6 +40,7 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | Enter or Space | Calibrate, start, pause, resume or recover according to the current screen |
 | V | Pause to adjust and save [driver views](#driver-views). Press V again to return to setup |
 | Q / I | Hold Q for a rear look. Press I to cycle wide, split and off for the mirrors |
+| Shift+C | Toggle TV pod and return to the previous mount |
 | C / H / M | Switch chase and onboard, hide instruments, mute driving sounds |
 | R / Shift+R | Recover or start a new run. In Time trial both restart from setup |
 | P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back. In Interactive, request or cancel a stop |
@@ -53,9 +54,9 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 
 ## Driver views
 
-Press **V** in setup or while driving. The lap pauses. Choose **Onboard** to adjust eye height, forward position, tilt and vertical field of view. Choose **Chase** to adjust the lens, height, distance and stabilisation. Zero stabilisation locks the camera to the car. Use the plus and minus buttons or select a row with ↑ and ↓ and adjust with ← and →. **Reset camera** resets just that mount. **C** switches mounts during a run.
+Press **V** in setup or while driving. The lap pauses. Choose **Onboard** to adjust eye height, forward position, tilt and vertical field of view. Choose **TV pod** for a view over the helmet. Its four offsets adjust the vertical field of view, height, forward position and downward tilt from the Monza reference mount. Choose **Chase** to adjust the lens, height, distance and stabilisation. Zero stabilisation locks the camera to the car. Use the plus and minus buttons or select a row with ↑ and ↓ and adjust with ← and →. **Reset camera** resets just that mount. **C** switches between chase and onboard. **Shift+C** toggles TV pod.
 
-Choose **Boards** to check the 150 m sign, **T1–2** to see the chicane or **Ascari** to judge the kerbs. **Your car** returns to your paused position. **H** hides the interface for a still and brings it back. Save the position, heading, both camera settings and mirror choice in **A**, **B** or **C**. Use **Shift+1–3** to save and **1–3** to recall. A saved shot freezes only the framing. Traffic and time stay with your current run. Press **Done** or **V**, return to neutral and press **Enter** to drive from where you paused.
+Choose **Boards** to check the 150 m sign, **T1–2** to see the chicane or **Ascari** to judge the kerbs. **Your car** returns to your paused position. **H** hides the interface for a still and brings it back. Save the position, heading, all three camera settings and mirror choice in **A**, **B** or **C**. Use **Shift+1–3** to save and **1–3** to recall. A saved shot freezes only the framing. Traffic and time stay with your current run. Press **Done** or **V**, return to neutral and press **Enter** to drive from where you paused.
 
 The wide mirror and split mirrors both reflect the rear view so a car to your left appears on your left. The split view leaves the start gantry visible at lights out. Press **I** to switch layout or turn mirrors off. Hold **Q** to turn the main camera around. With a calibrated stick, **Assign rear look** accepts an unused button on that device. The current brake and the Copilot reverse detent stay reserved. Camera settings live alongside the driving preferences and do not affect your lap records.
 
@@ -235,8 +236,8 @@ If an impact has paused the race, use **R** and resume in neutral. **Shift+R** r
 | G50.2 · Grip and drainage | **Implemented.** Water builds, pools and clears along driven lines. Wet grip changes the braking cues and corner speeds. | Drive Rettifilo on slicks, intermediates and wets. |
 | G50.3 · Wet strategy | **Implemented.** Two treaded sets, heat, wear, crew changes and rival decisions. | Compare taking the engineer’s stops with staying out. |
 | G50.4 · Forecast and race control | **Implemented.** Rain and fog forecasts, tyre calls, safety car and red flag. | Accept a call with **B**, then try the Storm restart. |
-| G51a · Visual benchmark | **Ready for review.** [Compare seven runs](VISUALS.md) against official onboard footage. Try Monza dry and wet, Monaco in shade and in the tunnel, and Singapore at night. | Switch between A and B at the same speed, lens, exposure and weather. Inspect the signs, corners, cockpit and transitions in motion. |
-| G51b · Visual refresh | Apply approved shared materials, light, foliage and car changes across all 26 circuits and the car catalogue, then address local landmarks separately. | Re-run the [G41 inspections](../blender/INSPECTION.md#compare-all-seasons) and check driving views in every season-specific edition. |
+| G51a · Visual benchmark | **Approved.** [Compare seven runs](VISUALS.md) against official onboard footage. Try Monza dry and wet, Monaco in shade and in the tunnel, and Singapore at night. | Switch between A and B at the same speed, lens, exposure and weather. Inspect the signs, corners, cockpit and transitions in motion. |
+| G51b · Visual refresh | **Implemented.** [Shared road finishes, lighting, foliage and close cars](REFRESH.md) across 26 circuits and 41 season-specific team designs. | Try the new TV pod in Drive or replay, then inspect the [circuit and season comparisons](../blender/studies/reviews/index.html). |
 
 The review uses the completed driving cameras so eye height, lens, speed and sightlines stay fixed across the two looks. Check a braking marker in motion as well as in a still.
 
@@ -490,7 +491,7 @@ The packaged handling tests passed all 960 randomised laps, including repeated c
 
 ## Follow-up work
 
-- Before G51b, [review the trial](VISUALS.md) and choose which cockpit details, road surfaces and lighting should carry over. Check the Monza signs in both weather conditions and the street circuits in **Drive**.
+- Review local landmarks separately. The [shared visual pass](REFRESH.md) keeps the specific Italian braking boards, Monaco terraces, tunnel fixtures and Anderson Bridge panels on their own circuits.
 
 ## Historical feasibility check
 

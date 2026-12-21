@@ -1,9 +1,11 @@
-// Local 2024 close-up parts. Positions follow car-model.js (+X forward, +Z right).
+// Shared close-up parts. Positions follow car-model.js (+X forward, +Z right).
 // All panels are drawn here. No image, sponsor font or vector is taken from the film.
 import {createRequire} from 'node:module';
-import {writeFile} from 'node:fs/promises';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {scheme, teamKey} from '../../public/teams.js';
+import {drawTeam} from './cockpit-art.mjs';
 import {MeshBatch} from '../../public/mesh-batch.js';
 
 const {createCanvas} = createRequire(import.meta.url)('@napi-rs/canvas');
@@ -279,11 +281,8 @@ function helmet() {
 
 await Promise.all([save('coaming', cockpit()), save('yoke', steering()), save('lid', helmet())]);
 
-function finish(number, night) {
-  const red = number === 16,
-    black = '#11151c',
-    chalk = '#f8f9f6';
-  const paint = red ? '#bc1728' : night ? '#16171d' : '#222a36';
+function painter() {
+  const chalk = '#f8f9f6';
   const canvas = createCanvas(2048, 2048),
     g = canvas.getContext('2d');
   function fill(x, y, w, h, c) {
@@ -303,11 +302,18 @@ function finish(number, night) {
     g.fillStyle = c;
     g.fill();
   }
-  function area(name, c, paintArea) {
+  function area(name, c, paintArea, slot) {
     const [x, y, w, h] = atlas[name];
     g.save();
     g.translate(x, y);
-    fill(-4, -4, w + 8, h + 8, c);
+    // Four seats can share one texture. Leave four pixels on each side
+    // for the colour to bleed into at coarse mip levels (see trim.gdshader).
+    if (slot !== undefined) {
+      g.translate(((slot % 2) * w) / 2 + 4, (Math.floor(slot / 2) * h) / 2 + 4);
+      g.scale(0.5 - 8 / w, 0.5 - 8 / h);
+    }
+    const pad = slot === undefined ? 4 : 9;
+    fill(-pad, -pad, w + pad * 2, h + pad * 2, c);
     g.beginPath();
     g.rect(0, 0, w, h);
     g.clip();
@@ -315,6 +321,15 @@ function finish(number, night) {
     g.restore();
   }
   fill(0, 0, 2048, 2048, chalk);
+  return {canvas, g, fill, text, disc, area};
+}
+
+function finish(number, night) {
+  const red = number === 16,
+    black = '#11151c',
+    chalk = '#f8f9f6';
+  const paint = red ? '#bc1728' : night ? '#16171d' : '#222a36';
+  const {canvas, g, fill, text, disc, area} = painter();
   area('crown', black, () => {
     if (red) {
       fill(858, 0, 308, 140, chalk);
@@ -418,3 +433,18 @@ function finish(number, night) {
 }
 
 await Promise.all([finish(4, false), finish(4, true), finish(16, false)]);
+
+const book = async (file) => JSON.parse(await readFile(new URL('../art/cars/' + file, import.meta.url), 'utf8'));
+const output = new URL('../art/cockpit/', import.meta.url);
+await mkdir(output, {recursive: true});
+const helmets = await book('helmets.json');
+for (const [entry, {chassis, numbers}] of Object.entries(await book('catalog.json'))) {
+  const [year, teamName] = entry.split('/');
+  const key = teamKey({teamName}, Number(year));
+  const palette = numbers.map((n) => helmets[chassis + '/' + n] ?? helmets[n]);
+  if (!key || !numbers.length || numbers.length > 4 || palette.some((c) => !c))
+    throw Error('Missing cockpit plate: ' + entry);
+  const p = painter();
+  drawTeam(p, scheme(key), numbers, palette);
+  await writeFile(new URL(chassis + '.png', output), p.canvas.toBuffer('image/png'));
+}

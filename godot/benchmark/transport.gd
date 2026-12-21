@@ -72,8 +72,8 @@ func _draw():
 		MUTED
 	)
 	x += 651.
-	keycap("before", Rect2(x, y + 16., 89., 30.), "A   Current", not view.proposed, accent)
-	keycap("after", Rect2(x + 96., y + 16., 89., 30.), "B   Trial", view.proposed, accent)
+	keycap("before", Rect2(x, y + 16., 89., 30.), "A   Classic", not view.proposed, accent)
+	keycap("after", Rect2(x + 96., y + 16., 89., 30.), "B   G51b", view.proposed, accent)
 	keycap("camera", Rect2(x, y + 53., 185., 26.), Takes.VIEWS[view.angle] + "   /   1×")
 	keycap(
 		"quality",

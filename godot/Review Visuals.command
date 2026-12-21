@@ -1,5 +1,5 @@
 #!/bin/sh
-# Offline G51a. No server, joystick or saved camera calibration required.
+# Offline G51b. No server, joystick or saved camera calibration required.
 set -eu
 cd "$(dirname "$0")"
 if [ -f "./Run Monaco.command" ]; then

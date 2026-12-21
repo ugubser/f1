@@ -1,17 +1,9 @@
 extends Node3D
 const Road = preload("res://replay/road.gd")
 const Vehicle = preload("res://replay/vehicle.gd")
+const Pod = preload("res://visuals/tv_pod.gd")
 const Venues = preload("res://venues.gd")
 const MONACO := Venues.MONACO
-var circuit := MONACO
-var catalog: Dictionary = JSON.parse_string(
-	FileAccess.get_file_as_string("res://art/cars/catalog.json")
-)
-var faces: Array = []
-var night := false
-var prepared := ""
-var wet_surface: RefCounted
-var directory := "res://art/"
 const TEAMS := [
 	"16-55", "4-81", "44-63", "1-11", "14-18", "2-23", "10-31", "3-22", "24-77", "20-27"
 ]
@@ -22,6 +14,13 @@ const RUBBER := {
 	"INTERMEDIATE": "2ada68",
 	"WET": "2582ff"
 }
+var circuit := MONACO
+var catalog := Vehicle.catalog
+var faces: Array = []
+var night := false
+var prepared := ""
+var wet_surface: RefCounted
+var directory := "res://art/"
 var screens := preload("res://replay/screens.gd").new()
 var native := false
 var stale := {}
@@ -90,11 +89,11 @@ func configure(path: PackedVector3Array, survey: Dictionary, id: int, scene: Nod
 	assert(shots.size() == road.line.size())
 
 
-func build_models(entries: Dictionary = {}, year := 2024):
+func build_models(entries: Dictionary = {}, year := 2024, closeups := true):
 	if wet_surface:
 		wet_surface.emitters.clear()
 	release_models()
-	vehicle = Vehicle.new(road, directory, faces)
+	vehicle = Vehicle.new(road, directory, faces, circuit if closeups else 0)
 	var lineup := {}
 	if entries.is_empty():
 		# Offline studies can have substitutions or a vacant seat (zero).
@@ -241,9 +240,12 @@ func act(action: String):
 			var i := order.find(target) + (1 if action == "next" else -1)
 			choose(order[posmod(i, order.size())])
 		return
-	if action == "camera" and native:
-		var index := (screens.MODES.find(mode()) + 1) % screens.MODES.size() if following else 0
-		screens.modes[screens.active] = screens.MODES[index]
+	if action in ["camera", "pod"] and native:
+		if action == "pod":
+			screens.modes[screens.active] = "onboard" if following and mode() == "pod" else "pod"
+		else:
+			var index := (screens.MODES.find(mode()) + 1) % screens.MODES.size() if following else 0
+			screens.modes[screens.active] = screens.MODES[index]
 		following = true
 		update_selection()
 		return
@@ -379,11 +381,6 @@ func update_models(samples: Dictionary):
 		if not place_car(n, sample):
 			continue
 		shown += 1
-		if wet_surface:
-			var speed := 0.
-			if not stale[n] and not projections[car].held and sample.segment_ms > 0.:
-				speed = 100. * sample.course.length() / (sample.segment_ms * road.fit.length())
-			wet_surface.present(n, speed, vehicle.curvature(road, projections[car].station))
 
 
 func place_car(n: int, sample: Dictionary) -> bool:
@@ -397,7 +394,15 @@ func place_car(n: int, sample: Dictionary) -> bool:
 	var rubber: String = RUBBER.get(tire.compound if tire != null else "", "111319")
 	car.material_override.set_shader_parameter("compound", Color(rubber))
 	car.material_override.set_shader_parameter("stale", sample.stale)
-	vehicle.present(car, road, Color(rubber), sample.stale)
+	var speed := 0.
+	if not sample.stale and not projections[car].held and sample.get("segment_ms", 0.) > 0.:
+		speed = 100. * sample.course.length() / (sample.segment_ms * road.fit.length())
+	vehicle.present(car, road, Color(rubber), sample.stale, speed)
+	if wet_surface:
+		# Reuse the displayed lap's authored water level. A seek or switch
+		# of season must clear the lacquer and cockpit together with the road.
+		Vehicle.water(car, wet_surface.amount)
+		wet_surface.present(n, speed, vehicle.curvature(road, projections[car].station))
 	return true
 
 
@@ -418,18 +423,15 @@ func direct(i: int, car: MeshInstance3D):
 
 func track(camera: Camera3D, car: MeshInstance3D, perspective: String, i: int):
 	var pos := car.position
+	var aspect := camera.get_viewport().get_visible_rect().size.aspect()
+	if perspective == "pod":
+		var mount := Pod.mount(circuit)
+		if screens.lenses[i]:
+			mount.w = screens.lenses[i]
+		Pod.frame(camera, car.transform, mount, aspect)
+		return
 	camera.near = 0.07
-	camera.fov = rad_to_deg(
-		(
-			2
-			* atan(
-				(
-					tan(deg_to_rad(screens.fov(i)) * 0.5)
-					* camera.get_viewport().get_visible_rect().size.aspect()
-				)
-			)
-		)
-	)
+	camera.fov = rad_to_deg(2. * atan(tan(deg_to_rad(screens.fov(i)) * .5) * aspect))
 	match perspective:
 		"orbit":
 			camera.position = (

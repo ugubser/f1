@@ -124,7 +124,7 @@ func setup_screen():
 		else:
 			Aids.lesson(self)
 	var x := size.x - 486.
-	chip("camera", Rect2(x - 264, 30, 114, 40), ("Onboard" if view.onboard else "Chase") + "   C")
+	chip("camera", Rect2(x - 264, 30, 114, 40), view.views.rig.title() + "   C")
 	chip(
 		"mute", Rect2(x - 140, 30, 130, 40), "Sound off   M" if view.sound.muted else "Sound on   M"
 	)
@@ -421,7 +421,7 @@ func driving():
 	chip(
 		"camera",
 		Rect2(size.x - 290, 26, 128, 40),
-		"Rear   Q" if view.views.rear else ("Onboard" if view.onboard else "Chase") + "   C"
+		"Rear   Q" if view.views.rear else view.views.rig.title() + "   C"
 	)
 	chip("pause", Rect2(size.x - 152, 26, 124, 40), "Pause   Esc")
 	if car.wrong_way or car.outside:

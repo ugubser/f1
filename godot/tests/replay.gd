@@ -40,6 +40,45 @@ func wait_for_state(timeout := 10000, require_car := true):
 		await process_frame
 
 
+func check_tv_pane():
+	var screens = viewer.screens
+	var first: Transform3D = screens.cameras[0].transform
+	var original: String = screens.modes[1]
+	viewer.activate(1)
+	await wait_for_state()
+	viewer.hud.menu.camera_action("mode/pod")
+	await wait_for_state()
+	var saved := ConfigFile.new()
+	check(
+		(
+			race.mode() == "pod"
+			and saved.load(preferences) == OK
+			and saved.get_value("1", "mode", "") == "pod"
+			and api.motion.state.settings.cameras[1].mode == "onboard"
+			and is_equal_approx(screens.cameras[1].near, .134)
+		),
+		"Second pane lost its local TV camera"
+	)
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_C
+	key.shift_pressed = true
+	viewer._unhandled_input(key)
+	await wait_for_state()
+	check(
+		(
+			race.mode() == "onboard"
+			and is_equal_approx(screens.cameras[1].near, .07)
+			and screens.cameras[0].transform.is_equal_approx(first)
+		),
+		"Shift+C affected the wrong pane"
+	)
+	viewer.hud.menu.camera_action("mode/" + original)
+	await wait_for_state()
+	viewer.activate(0)
+	await wait_for_state()
+
+
 func run():
 	if not OS.get_environment("F1_API_URL").begins_with("http://127.0.0.1:"):
 		quit(1)
@@ -195,6 +234,20 @@ func run():
 		viewer.act("camera")
 		await wait_for_state()
 		check(race.mode() == mode and viewer.camera.transform.is_finite(), "Wrong driver camera")
+	viewer.act("pod")
+	await wait_for_state()
+	check(
+		(
+			race.mode() == "pod"
+			and motion.state.settings.cameras[0].mode == "onboard"
+			and is_equal_approx(viewer.camera.near, .134)
+			and race.time == stamp
+		),
+		"TV camera changed the clock or used an unknown API mode"
+	)
+	viewer.act("camera")
+	await wait_for_state()
+	check(race.mode() == "chase" and is_equal_approx(viewer.camera.near, .07), "TV cut leaked")
 	viewer.act("next")
 	await wait_for_state()
 	check(
@@ -226,6 +279,7 @@ func run():
 			)
 			for other in range(i):
 				check(not screens.tiles[i].intersects(screens.tiles[other]), "Pane overlap")
+	await check_tv_pane()
 	check(motion.state.motionEpoch == clock_epoch and race.time == stamp, "Layout changed playback")
 	var limit := Time.get_ticks_msec() + 7000
 	while motion.telemetry.size() < 4 and Time.get_ticks_msec() < limit:
@@ -620,8 +674,12 @@ func run():
 			check(race.models[30].visible, "Lawson has not returned after the signal gap")
 			var wet = race.wet_surface
 			var mist = race.models[3].get_node("WheelSpray")
+			var shell = race.models[3].material_override
+			var trim = race.models[3].get_node("Cockpit/coaming").material_override
 			check(not mist.visible, "Sepang ignored motion preference")
 			check(wet.amount > .99, "Missing water on opening grid")
+			for finish in [shell, trim]:
+				check(finish.get_shader_parameter("body_water") > .99, "Missing wet paint")
 			viewer.act("scenery")
 			check(mist.visible, "No spray on moving car")
 			var spray_time: float = mist.material_override.get_shader_parameter("seconds")
@@ -629,12 +687,16 @@ func run():
 			await api.command({"action": "seek", "time": motion.state.playback.start + 1350000})
 			await wait_for_state()
 			check(not mist.visible and wet.amount == 0., "Wet effect did not clear")
+			for finish in [shell, trim]:
+				check(finish.get_shader_parameter("body_water") == 0., "Wet paint on a dry track")
 			await api.command({"action": "seek", "time": motion.state.playback.start + 395000})
 			await wait_for_state()
 			check(
 				mist.visible and mist.material_override.get_shader_parameter("seconds") == spray_time,
 				"Spray drifted on rewind"
 			)
+			for finish in [shell, trim]:
+				check(finish.get_shader_parameter("body_water") > .99, "Dry paint after rewind")
 			viewer.act("scenery")
 			check(not mist.visible, "Spray remained enabled")
 		var driver: int = {9598: 50, 9606: 43, 9617: 30, 9625: 30, 9636: 50, 11369: 22, 11731: 3}.get(key, 4)

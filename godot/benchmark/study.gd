@@ -51,7 +51,7 @@ func select(n: int):
 		viewer.load_city(venue, {}, 2024)
 	number = 16 if venue == Takes.MONACO else 4
 	var team := "Ferrari" if number == 16 else "McLaren"
-	viewer.race.build_models({number: {"teamName": team}}, 2024)
+	viewer.race.build_models({number: {"teamName": team}}, 2024, false)
 	car = viewer.race.models[number]
 	car.show()
 	if shot.spec.wet:

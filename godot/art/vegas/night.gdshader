@@ -1,9 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
-uniform sampler2D asphalt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D asphalt_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D asphalt_rough : filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://visuals/asphalt.gdshaderinc"
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float scene_seconds = 0.;
 uniform bool bay = false;
@@ -42,6 +40,7 @@ void vertex() {
 		VERTEX.y = 11.76 + (VERTEX.y-11.76)*height;
 	}
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	ribbon = surface_profile(UV, world, COLOR.a);
 }
 
 float hash(vec2 p) {
@@ -135,7 +134,13 @@ void fragment() {
 	ALBEDO = paint;
 	ROUGHNESS = .74;
 	SPECULAR = .24;
-	if (finish == 1) {
+	if (road_style != 0 && abs(COLOR.a-.1) < .01) {
+		Pavement road = road_finish(UV, world, vec3(1.));
+		ALBEDO = road.paint;
+		ROUGHNESS = road.roughness;
+		SPECULAR = road.specular;
+		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(-road.bump.x,0.,road.bump.y));
+	} else if (finish == 1) {
 		vec2 st = world.xz*.29;
 		vec3 sample_color = texture(asphalt,st).rgb;
 		vec2 bump = texture(asphalt_normal,st).xy*2.-1.;

@@ -181,6 +181,26 @@ func preview():
 	var parked: Transform3D = drive.model.transform
 	await choose("views")
 	check(views.editing and drive.paused, "Cannot open driver views")
+	await choose("pod")
+	var eye := Rig.Pod.MONZA
+	var expected := parked * Vector3(eye.x, eye.y, 0.)
+	check(views.rig.pod and drive.onboard, "Cockpit not active")
+	check(viewer.camera.position.is_equal_approx(expected), "Unmatched TV mount")
+	await choose("mark/1")
+	await choose("add/1")
+	await choose("store/0")
+	var pod: Transform3D = viewer.camera.transform
+	await shot("tv-pod")
+	await choose("chase")
+	key(KEY_1)
+	check(views.rig.pod and pod == viewer.camera.transform, "Lost TV mount")
+	key(KEY_Q)
+	check(views.rear and viewer.camera.basis.z.dot(drive.model.basis.x) > .99, "TV rear look")
+	key(KEY_Q, false)
+	check(pod == viewer.camera.transform, "Lost TV pose after rear look")
+	await choose("reset_view")
+	key(KEY_C, true, true)
+	check(not views.rig.pod, "Shift+C still in TV view")
 	await choose("onboard")
 	await choose("mark/1")
 	await choose("subtract/0")
@@ -228,6 +248,10 @@ func preview():
 
 func moving():
 	key(KEY_ENTER)
+	key(KEY_C, true, true)
+	check(views.rig.pod and not drive.paused, "No TV pod while driving")
+	key(KEY_C, true, true)
+	check(not views.rig.pod and drive.onboard, "Lost previous view")
 	for i in 760:
 		drive.advance(1. / 60., Vector3(0., 1., 0.), false)
 	var time: float = drive.car.running_time

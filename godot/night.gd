@@ -39,6 +39,8 @@ static func setup(view, animate: bool, data: Dictionary):
 	mat.shader = preload("res://art/vegas/night.gdshader")
 	mat.set_shader_parameter("bay", bay)
 	mat.set_shader_parameter("corniche", corniche)
+	if not view.review:
+		view.Surface.apply(mat, view.race.circuit, view.path)
 	if floodlit:
 		env.fog_light_color = Color("565870")
 		env.fog_density = 0.00016

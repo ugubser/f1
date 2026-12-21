@@ -254,7 +254,7 @@ func cameras(at: Vector2):
 		var name: String = s.TITLES.keys()[j]
 		chip(
 			"mode/" + name,
-			Rect2(at + Vector2(28 + 145 * j, 132), Vector2(135, 38)),
+			Rect2(at + Vector2(28 + 122 * j, 132), Vector2(114, 38)),
 			s.TITLES[name],
 			not s.fixed[i] and ("director" if s.broadcast[i] else s.modes[i]) == name
 		)

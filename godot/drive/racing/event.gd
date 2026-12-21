@@ -181,4 +181,13 @@ func present():
 		# Each tyre has its own material. Refresh the sidewalls at service
 		# even when the player is too far away to see the wheels spin.
 		if changed or distance < 240. * 240.:
-			track.vehicle.animate_wheels(model, rival.travel, rival.yaw, rival.bend, rubber, false)
+			track.vehicle.animate_wheels(
+				model,
+				rival.travel,
+				rival.yaw,
+				rival.bend,
+				rubber,
+				false,
+				rival.station,
+				rival.speed
+			)

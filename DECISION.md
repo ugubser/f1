@@ -59,6 +59,8 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 
 - **D27 Visual benchmark (21 December 2026).** Source public onboard clips and photographs for G51a. Compare Monza dry and wet, Monaco streets and Singapore at night in the finished driving cameras. Review the proposed look before applying it across the catalogue.
 
+- **D28 Visual refresh (21 December 2026).** The owner approved G51a and asked to move to G51b. Apply the shared look to the full native circuit and car catalogue. Keep each landmark tied to its own survey.
+
 ## Engineering decisions (made autonomously)
 
 - **G14 Inspection.** Pair a filmed lap with survey stations using an independently timed qualifying lap. Use the scene geometry to check placement, swept sightlines and wheel contact. Inspect Godot images separately and keep the timed race recording distinct from the constant-distance tour. Use one source of position samples in both the recorder and the viewer.
@@ -112,6 +114,8 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 - **G50.1–G50.4 Weather.** Keep Dry as the default. Add four [local weather scenarios](godot/DRIVE.md#weather-at-monza) at all Interactive distances. Tie weather fronts to leader progress and surface water to elapsed time and traffic. Sample the same grid for grip and rendering. Let rival strategies adapt. Require explicit acceptance of the engineer’s tyre call with B, a click or an assigned button. Keep the normal brake interlock. Treat fitted rain tyres as satisfying the dry compound requirement. Allow a weather safety car or a compressed red flag with a rolling restart. Keep simulations separate from the replay API, recorded weather and time-trial records.
 
 - **G51a Offline visual review.** [Seven short runs](godot/VISUALS.md) use the same car pose, camera, clock, exposure and weather in both looks. Add a film-matched TV pod alongside the Drive and chase cameras. Use original meshes, locally drawn lettering and existing materials. Link to the footage and photographs without packaging them. Keep the hand-aligned camera paths, synthetic rain and trial artwork isolated from live timing, historical replay, driving sessions and saved settings.
+
+- **G51b Shared graphics.** Use the same [surface shaders, cockpit meshes and lighting](godot/REFRESH.md) in normal viewing and the comparison. Keep the full car for distant views. Select close detail per camera, including mirrors. Keep **C** familiar and make **Shift+C** the TV pod shortcut. Replay sends the existing onboard mode to the API and chooses its mount locally. Rubber marks follow the physical road mesh independently of positioning, lap times and game physics. The [G41 checks](blender/INSPECTION.md) now include a complete TV pod lap.
 
 - **G9–G13.** Retain the five detailed Blender environments. Bake the remaining 21 from the existing web terrain and landmark generators, using recorded laps and valid pit traces where available. Use a separate survey fit for other years, keep the map in the session frame and use a plain road if a survey cannot be matched. Select the model and number by season and team. The server supplies radio offsets in seconds and race time in UTC milliseconds. Apply the viewer’s TV delay before opening the socket. A shared disconnect clears the active live view immediately. [Implementation and checks](godot/PARITY.md).
 

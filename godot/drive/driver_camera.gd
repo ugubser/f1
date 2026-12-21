@@ -1,7 +1,8 @@
 extends RefCounted
-## Camera geometry is local to Drive. Tour and the recorded replay cameras
-## keep their original mounts. A cut never borrows motion from the last shot.
+## Drive adjustments are local. A cut never borrows motion from the last shot.
+const Pod = preload("res://visuals/tv_pod.gd")
 const COCKPIT := ["lens", "height", "forward", "pitch"]
+const POD := ["pod_lens", "pod_height", "pod_forward", "pod_pitch"]
 const CHASE := ["chase_lens", "lift", "gap", "damping"]
 # Label, minimum, maximum, increment, factory value, suffix. Distances in cm.
 const RANGE := {
@@ -10,6 +11,11 @@ const RANGE := {
 	# The SF-24's halo pillar extends to x = .569 m at the lowest eye height.
 	"forward": ["Eye forward", 60, 108, 2, 88, " cm"],
 	"pitch": ["Look down", -2, 12, 1, 5, "°"],
+	# Offsets from the matched TV fit preserve its sub-degree precision.
+	"pod_lens": ["FOV offset", -7, 12, 1, 0, "°"],
+	"pod_height": ["Raise mount", -4, 12, 1, 0, " cm"],
+	"pod_forward": ["Move forward", -10, 7, 1, 0, " cm"],
+	"pod_pitch": ["Tilt down", -6, 4, 1, 0, "°"],
 	"chase_lens": ["Vertical FOV", 38, 70, 1, 49, "°"],
 	"lift": ["Height", 180, 480, 10, 300, " cm"],
 	"gap": ["Distance", 620, 1200, 10, 880, " cm"],
@@ -18,6 +24,7 @@ const RANGE := {
 const REAR_LENS := 102.
 var settings := {}
 var onboard := false
+var pod := false
 var mirrors := 1
 var last_time := -1.
 var heading := 0.
@@ -32,6 +39,7 @@ func _init():
 func restore(saved: Variant):
 	var values: Dictionary = saved if saved is Dictionary else {}
 	onboard = values.get("onboard") == true
+	pod = values.get("pod") == true
 	var mode = values.get("mirrors")
 	mirrors = mode if mode is int and mode >= 0 and mode <= 2 else 1
 	for key in RANGE:
@@ -46,18 +54,27 @@ func restore(saved: Variant):
 func snapshot() -> Dictionary:
 	var values := settings.duplicate()
 	values.onboard = onboard
+	values.pod = pod
 	values.mirrors = mirrors
 	return values
 
 
+func title() -> String:
+	return "TV pod" if pod else ("Onboard" if onboard else "Chase")
+
+
+func controls() -> Array:
+	return POD if pod else (COCKPIT if onboard else CHASE)
+
+
 func adjust(index: int, steps: int):
-	var key: String = (COCKPIT if onboard else CHASE)[index]
+	var key: String = controls()[index]
 	var limits: Array = RANGE[key]
 	settings[key] = clampi(settings[key] + limits[3] * steps, limits[1], limits[2])
 
 
 func defaults():
-	for key in COCKPIT if onboard else CHASE:
+	for key in controls():
 		settings[key] = RANGE[key][4]
 
 
@@ -82,6 +99,15 @@ func frame(camera: Camera3D, body: Transform3D, time: float, aspect: float, behi
 	if behind:
 		rear(camera, body)
 		camera.fov = lens(57., aspect)
+		cut()
+	elif pod:
+		var delta := Vector4(
+			settings.pod_forward * .01,
+			settings.pod_height * .01,
+			settings.pod_pitch,
+			settings.pod_lens
+		)
+		Pod.frame(camera, body, Pod.MONZA + delta, aspect)
 		cut()
 	elif onboard:
 		camera.fov = lens(settings.lens, aspect)

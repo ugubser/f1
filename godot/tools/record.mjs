@@ -74,7 +74,9 @@ try {
   for (const [i, [start, mode, n, eye, target, fov]] of shots.entries()) {
     assert.ok(Number.isFinite(start) && start < duration && (!i || start > shots[i - 1][0]));
     assert.ok(
-      ['grid', 'fixed', 'onboard', 'chase', 'broadcast', 'birdseye'].includes(mode) && Number.isSafeInteger(n) && n > 0,
+      ['grid', 'fixed', 'onboard', 'pod', 'chase', 'broadcast', 'birdseye'].includes(mode) &&
+        Number.isSafeInteger(n) &&
+        n > 0,
     );
     if (mode === 'fixed') {
       for (const point of [eye, target])
