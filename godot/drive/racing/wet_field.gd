@@ -11,10 +11,9 @@ var lights := {}
 var axles: Dictionary
 
 
-func _init(drive, rivals: Dictionary):
-	models = rivals.duplicate()
-	models[16] = drive.model
-	axles = drive.track.vehicle.axles
+func _init(wheels: Dictionary, cars: Dictionary):
+	models = cars
+	axles = wheels
 	for n in models:
 		var model: MeshInstance3D = models[n]
 		spray.attach(model, n)
@@ -48,14 +47,18 @@ func present(sim: Race, elapsed: float):
 			tyres[n] = driver.compound
 			tread(model, Stint.pattern(driver.compound))
 		var film := driver.stint.water
-		var strength := sqrt(film) * .87
 		var bend := sim.car.curvature if driver.human else driver.bend
-		spray.spray(n, driver.speed, bend, strength, elapsed)
-		var wet := maxf(film, sim.weather.rain)
-		var flash := wet > .10 and fposmod(elapsed * 2. + n * .127, 1.) < .57
-		lights[n].visible = flash
-		model.material_override.set_shader_parameter("rain_light", 1. if flash else 0.)
-		model.material_override.set_shader_parameter("body_water", smoothstep(.0, .7, wet))
+		show_water(n, driver.speed, bend, film, sim.weather.rain, elapsed)
+
+
+func show_water(n: int, speed: float, bend: float, film: float, rain: float, elapsed: float):
+	var model: MeshInstance3D = models[n]
+	spray.spray(n, speed, bend, sqrt(film) * .87, elapsed)
+	var wet := maxf(film, rain)
+	var flash := wet > .10 and fposmod(elapsed * 2. + n * .127, 1.) < .57
+	lights[n].visible = flash
+	model.material_override.set_shader_parameter("rain_light", 1. if flash else 0.)
+	model.material_override.set_shader_parameter("body_water", smoothstep(.0, .7, wet))
 
 
 func close():

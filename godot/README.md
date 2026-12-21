@@ -1,6 +1,10 @@
-# F1 Replay in Godot · 0.44.0
+# F1 Replay in Godot · 0.45.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Visual review
+
+Open [Review Visuals.command](Review%20Visuals.command) beside the Mac app or run `godot --path godot -- --visual-study`. Compare the current and trial graphics on seven short runs at Monza, Monaco and Singapore. Press **1–7** to choose a run, **F** for the reference frame, **Tab** to switch looks and **C** to change cameras. [Source footage, controls and measurements](VISUALS.md) explain the comparison. This offline review leaves the graphics in Tour, Race and Drive unchanged.
 
 ### Drive Monza
 
@@ -28,7 +32,7 @@ Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for 1, 3 or 53 laps agains
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.44.0** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.45.0** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -234,7 +238,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.44.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.45.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -497,7 +501,7 @@ With matching Godot 4.8 export templates installed, run the following from the r
 mkdir -p godot/build
 godot --headless --editor --path godot --import
 godot --headless --path godot --export-release macOS build/Monaco-macOS.zip
-zip -j godot/build/Monaco-macOS.zip 'godot/Drive Monza.command'
+zip -j godot/build/Monaco-macOS.zip 'godot/Drive Monza.command' 'godot/Review Visuals.command'
 ```
 
 The local arm64 test build uses ad hoc signing and has no Apple notarization. macOS may block downloaded copies. Running from the installed editor is the simplest review path. Keep exported applications out of Git. Engine and dependency notices are in [THIRD_PARTY.txt](THIRD_PARTY.txt).

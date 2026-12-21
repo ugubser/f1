@@ -6,7 +6,9 @@ func read(file: FileAccess) -> PackedByteArray:
 
 
 func _initialize():
-	var directory := OS.get_cmdline_user_args()[0]
+	var args := OS.get_cmdline_user_args()
+	var directory := args[0]
+	var output := args[1] if args.size() > 1 else "res://art/cars"
 	for name in DirAccess.get_files_at(directory):
 		if not name.ends_with(".bin"):
 			continue
@@ -20,8 +22,7 @@ func _initialize():
 		arrays[Mesh.ARRAY_INDEX] = read(file).to_int32_array()
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		# Reference the shared geometry directly using the two driver numbers.
-		var path := "res://art/cars/" + name.get_basename() + ".res"
+		var path := output.path_join(name.get_basename() + ".res")
 		var err := ResourceSaver.save(mesh, path, ResourceSaver.FLAG_COMPRESS)
 		if err != OK:
 			quit(err)

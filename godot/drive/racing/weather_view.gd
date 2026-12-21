@@ -30,9 +30,21 @@ var lens_time := 0.
 
 
 func setup(drive, conditions: Weather, models: Dictionary):
+	prepare(drive.parent_view, conditions)
+	if weather.wet:
+		var cars := models.duplicate()
+		cars[16] = drive.model
+		field = WetField.new(drive.track.vehicle.axles, cars)
+		sound = RainSound.new()
+		add_child(sound)
+
+
+## The offline visual review borrows the same rain volume, road and lens
+## without opening an Interactive event, creating opponents or playing audio.
+func prepare(viewer, conditions: Weather):
 	name = "Weather"
 	weather = conditions
-	host = drive.parent_view
+	host = viewer
 	saved = host.env
 	sun_energy = host.sun.light_energy
 	sun_color = host.sun.light_color
@@ -51,9 +63,6 @@ func setup(drive, conditions: Weather, models: Dictionary):
 			if not road:
 				road = mesh.material_override.duplicate()
 			mesh.material_override = road
-	field = WetField.new(drive, models)
-	sound = RainSound.new()
-	add_child(sound)
 	rain = volume()
 	add_child(rain)
 	lens = ColorRect.new()
@@ -142,24 +151,32 @@ func present(drive, sim: Race):
 		return
 	pavement()
 	field.present(sim, elapsed)
+	precipitation(drive.model.transform, drive.car.speed)
+
+
+func precipitation(body: Transform3D, speed: float):
 	var amount := weather.rain
 	rain.visible = amount > .01
 	if rain.visible:
-		rain.position = drive.model.position + Vector3.UP * 2.
-		var velocity: Vector3 = drive.model.basis.x * drive.car.speed
+		rain.position = body.origin + Vector3.UP * 2.
+		var velocity := body.basis.x * speed
 		rain.material_override.set_shader_parameter("velocity", velocity)
 		rain.material_override.set_shader_parameter("seconds", elapsed)
 		rain.material_override.set_shader_parameter("amount", amount)
 
 
 func optics(drive):
+	droplets(drive.started and drive.onboard and not drive.views.rear, drive.car.speed)
+
+
+func droplets(onboard: bool, speed: float):
 	if not lens:
 		return
-	lens.visible = rain.visible and drive.started and drive.onboard and not drive.views.rear
+	lens.visible = rain.visible and onboard
 	if lens.visible:
 		lens.material.set_shader_parameter("clock", lens_time)
 		lens.material.set_shader_parameter("amount", weather.rain)
-		lens.material.set_shader_parameter("wind", smoothstep(6., 70., drive.car.speed))
+		lens.material.set_shader_parameter("wind", smoothstep(6., 70., speed))
 
 
 func advance(delta: float, sim: Race, muted: bool):
@@ -176,6 +193,7 @@ func advance(delta: float, sim: Race, muted: bool):
 func close():
 	if field:
 		field.close()
+	if sound:
 		sound.silence()
 	for mesh in asphalt:
 		mesh.material_override = asphalt[mesh]

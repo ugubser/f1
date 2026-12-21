@@ -1,12 +1,14 @@
 # Drive at Monza
 
-**Godot 0.44.0 · 20 December 2026**
+**Godot 0.45.0 · 21 December 2026**
+
+For the [G51a graphics comparison](VISUALS.md), open **Review Visuals.command** beside the app. Use **Drive Monza.command** for normal driving.
 
 Drive Ferrari #16 at Monza. Try [a ten-lap race in changing weather](#weather-at-monza) in Interactive. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.44.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.45.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -233,10 +235,10 @@ If an impact has paused the race, use **R** and resume in neutral. **Shift+R** r
 | G50.2 · Grip and drainage | **Implemented.** Water builds, pools and clears along driven lines. Wet grip changes the braking cues and corner speeds. | Drive Rettifilo on slicks, intermediates and wets. |
 | G50.3 · Wet strategy | **Implemented.** Two treaded sets, heat, wear, crew changes and rival decisions. | Compare taking the engineer’s stops with staying out. |
 | G50.4 · Forecast and race control | **Implemented.** Rain and fog forecasts, tyre calls, safety car and red flag. | Accept a call with **B**, then try the Storm restart. |
-| G51a · Visual benchmark | Match a supplied reference from the finished driving cameras. Compare Monza in daylight, Monaco in dense streets and Singapore at night. | Show matched stills and short moving clips at the same speed, lens, exposure and weather. Review readability under braking as well as likeness. |
+| G51a · Visual benchmark | **Ready for review.** [Compare seven runs](VISUALS.md) against official onboard footage. Try Monza dry and wet, Monaco in shade and in the tunnel, and Singapore at night. | Switch between A and B at the same speed, lens, exposure and weather. Inspect the signs, corners, cockpit and transitions in motion. |
 | G51b · Visual refresh | Apply approved shared materials, light, foliage and car changes across all 26 circuits and the car catalogue, then address local landmarks separately. | Re-run the [G41 inspections](../blender/INSPECTION.md#compare-all-seasons) and check driving views in every season-specific edition. |
 
-The reference image can be collected at any time. Waiting for the driving view fixes the eye height, lens, speed and sightlines that determine whether a change helps the driver. A single still cannot establish the visibility of a braking marker at speed.
+The review uses the completed driving cameras so eye height, lens, speed and sightlines stay fixed across the two looks. Check a braking marker in motion as well as in a still.
 
 ## Mac Studio joystick test
 
@@ -488,7 +490,7 @@ The packaged handling tests passed all 960 randomised laps, including repeated c
 
 ## Follow-up work
 
-- For G51a, compare a reference image with matched viewpoints at Monza, Monaco and Singapore. Keep a dry frame and a wet frame from the same Monza camera for material and lighting checks.
+- Before G51b, [review the trial](VISUALS.md) and choose which cockpit details, road surfaces and lighting should carry over. Check the Monza signs in both weather conditions and the street circuits in **Drive**.
 
 ## Historical feasibility check
 

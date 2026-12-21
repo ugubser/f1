@@ -59,7 +59,10 @@ func _ready():
 	race.setup()
 	get_tree().auto_accept_quit = false
 	var args := OS.get_cmdline_user_args()
-	var tour: int = Venues.MONZA if "--drive" in args else calendar.tour_id(args)
+	var review := "--visual-study" in args
+	if review:
+		preferences = ""
+	var tour: int = Venues.MONZA if review or "--drive" in args else calendar.tour_id(args)
 	load_city(tour, {}, calendar.tour_year(args, tour))
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
@@ -70,7 +73,15 @@ func _ready():
 	get_viewport().size_changed.connect(apply_quality)
 	apply_quality()
 	Engine.max_fps = 60
-	if "--drive" in args:
+	if review:
+		set_process(false)
+		set_process_unhandled_input(false)
+		hud.hide()
+		hud.process_mode = Node.PROCESS_MODE_DISABLED
+		var study = load("res://benchmark/study.gd").new()
+		add_child(study)
+		study.setup(self)
+	elif "--drive" in args:
 		open_drive()
 
 
