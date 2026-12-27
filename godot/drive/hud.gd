@@ -9,6 +9,7 @@ const PracticeHUD = preload("res://drive/practice_hud.gd")
 const Aids = preload("res://drive/aids_hud.gd")
 const BrakeCue = preload("res://drive/brake_cue.gd")
 const ViewsHUD = preload("res://drive/views_hud.gd")
+const WheelHUD = preload("res://drive/wheel_hud.gd")
 const AMBER := Color("ffc860")
 const SURFACE := Color("192333")
 const RAIL := Color("344156")
@@ -63,6 +64,9 @@ func clock(seconds: float) -> String:
 
 func _draw():
 	buttons.clear()
+	if view.wheel_buttons.opened:
+		WheelHUD.buttons(self, view.wheel_buttons)
+		return
 	if view.views.editing:
 		ViewsHUD.editor(self, view.views)
 		return
@@ -184,12 +188,14 @@ func setup_screen():
 		button("device", select)
 		label(at + Vector2(364, 126), "Switch   ›", 14, GREEN, true)
 	elif c.keyboard:
-		label(at + Vector2(284, 126), "No joystick detected", 14, MUTED)
+		label(at + Vector2(284, 126), "No controller detected", 14, MUTED)
 	if c.disconnected:
 		label(at + Vector2(28, 203), "Controller disconnected", 20, AMBER, true)
-		label(at + Vector2(28, 241), "Reconnect your stick or switch to the keyboard.")
+		label(at + Vector2(28, 241), "Reconnect your controller or use the keyboard.")
 		label(at + Vector2(28, 273), "The car will wait until you resume.", 15, MUTED)
 		chip("device", Rect2(at + Vector2(28, 470), Vector2(424, 54)), "Use keyboard", true)
+	elif c.wizard and c.wheel:
+		WheelHUD.calibration(self, at, c)
 	elif c.wizard:
 		calibration(at, c)
 	else:
@@ -225,13 +231,22 @@ func keyboard(at: Vector2, c: Controls):
 		box(key, RAIL, 8)
 		caption(key, bindings[i][0], 17)
 		label(pos + Vector2(54, 24), bindings[i][1], 16, PAPER, true)
-	label(at + Vector2(28, 304), "You can also drive with the arrow keys.", 15, MUTED)
-	if OS.get_name() == "macOS" and Input.get_connected_joypads().is_empty():
-		label(at + Vector2(28, 332), "For a flight stick, use the Drive launcher.", 15, MUTED)
-	else:
+	if c.waiting_for_wheel:
 		label(
-			at + Vector2(28, 332), "Follow the corner prompts and brake before turn-in.", 15, MUTED
+			at + Vector2(28, 304), "Waiting for the TS-XW. Check Wheel.command can help.", 14, AMBER
 		)
+		label(
+			at + Vector2(28, 332),
+			"If listed under another name, switch to it and pick Wheel.",
+			14,
+			MUTED
+		)
+	else:
+		label(at + Vector2(28, 304), "You can also drive with the arrow keys.", 15, MUTED)
+		var hint := "Follow the corner prompts and brake before turn-in."
+		if OS.get_name() == "macOS" and Input.get_connected_joypads().is_empty():
+			hint = "For a wheel or flight stick, use the Drive launcher."
+		label(at + Vector2(28, 332), hint, 15, MUTED)
 	label(at + Vector2(28, 396), "Brake response", 16, PAPER, true)
 	chip(
 		"pressure",
@@ -241,12 +256,51 @@ func keyboard(at: Vector2, c: Controls):
 
 
 func controller(at: Vector2, c: Controls):
+	chip(
+		"twist",
+		Rect2(at + Vector2(28, 152), Vector2(102, 35)),
+		"Twist",
+		not c.wheel and not c.sideways
+	)
+	chip(
+		"side",
+		Rect2(at + Vector2(138, 152), Vector2(136, 35)),
+		"Side to side",
+		not c.wheel and c.sideways
+	)
+	chip("wheel", Rect2(at + Vector2(282, 152), Vector2(170, 35)), "Wheel + pedals", c.wheel)
+	if c.wheel:
+		WheelHUD.inputs(self, at, c)
+		if not c.binding:
+			return
+	else:
+		stick(at, c)
+	chip(
+		"dead",
+		Rect2(at + Vector2(28, 372), Vector2(137, 39)),
+		"Dead zone  %d%%" % roundi(c.dead_zones[c.dead] * 100)
+	)
+	chip(
+		"response",
+		Rect2(at + Vector2(173, 372), Vector2(120, 39)),
+		"Steer  " + Controls.FEELS[c.response]
+	)
+	chip(
+		"pressure",
+		Rect2(at + Vector2(301, 372), Vector2(151, 39)),
+		"Brake  %d ms" % roundi(Controls.PRESSURES[c.pressure] * 1000)
+	)
+
+
+func stick(at: Vector2, c: Controls):
 	var lever := c.mode == "lever"
-	chip("twist", Rect2(at + Vector2(28, 152), Vector2(124, 35)), "Twist", not c.sideways)
-	chip("side", Rect2(at + Vector2(160, 152), Vector2(143, 35)), "Side to side", c.sideways)
-	chip("calibrate", Rect2(at + Vector2(311, 152), Vector2(141, 35)), "Calibrate")
-	chip("lever", Rect2(at + Vector2(28, 194), Vector2(208, 35)), "Throttle lever", lever)
-	chip("stick", Rect2(at + Vector2(244, 194), Vector2(208, 35)), "Push forward", not lever)
+	var width := 144 if c.binding else 208
+	chip("lever", Rect2(at + Vector2(28, 194), Vector2(width, 35)), "Throttle lever", lever)
+	chip(
+		"stick", Rect2(at + Vector2(36 + width, 194), Vector2(width, 35)), "Push forward", not lever
+	)
+	if c.binding:
+		chip("calibrate", Rect2(at + Vector2(332, 194), Vector2(120, 35)), "Calibrate")
 	var hint := (
 		"Set the lever to idle and centre the grip."
 		if lever
@@ -261,21 +315,6 @@ func controller(at: Vector2, c: Controls):
 	axes(at + Vector2(28, 267), c)
 	pedals(at + Vector2(28, 321), c.value, 424)
 	label(at + Vector2(28, 359), c.notice, 14, GREEN)
-	chip(
-		"dead",
-		Rect2(at + Vector2(28, 372), Vector2(137, 39)),
-		"Dead zone  %d%%" % roundi(Controls.DEAD_ZONES[c.dead] * 100)
-	)
-	chip(
-		"response",
-		Rect2(at + Vector2(173, 372), Vector2(120, 39)),
-		"Steer  " + Controls.FEELS[c.response]
-	)
-	chip(
-		"pressure",
-		Rect2(at + Vector2(301, 372), Vector2(151, 39)),
-		"Brake  %d ms" % roundi(Controls.PRESSURES[c.pressure] * 1000)
-	)
 
 
 func primary(at: Vector2, c: Controls):
@@ -298,6 +337,9 @@ func primary(at: Vector2, c: Controls):
 			if c.mode == "lever"
 			else "Move one control at a time when prompted."
 		)
+		if c.wheel:
+			title = "Calibrate wheel and pedals"
+			note = "Wait for the base to finish its startup movement."
 	elif (view.gp and not view.gp.ready) or (view.trial and not view.trial.available):
 		var feed = view.gp.feed if view.gp else view.trial.feed
 		if feed.error:
@@ -311,7 +353,9 @@ func primary(at: Vector2, c: Controls):
 			disabled = true
 	elif not c.neutral():
 		note = "Centre steering, release the brake and return to idle."
-		if c.reversing:
+		if c.wheel:
+			note = "Centre the wheel. Cycle and release each pedal."
+		elif c.reversing:
 			note = "Move the lever out of reverse to the idle stop."
 		elif (
 			c.binding
@@ -502,7 +546,7 @@ func corner(at: Vector2):
 	if cue.turn.is_empty():
 		return
 	var c: Controls = view.controls
-	var key := "S" if c.keyboard else "B%d" % c.binding.brake
+	var key := "S" if c.keyboard else ("PEDAL" if c.wheel else "B%d" % c.binding.brake)
 	if view.practice and not view.practice.includes_turn(cue.turn):
 		var release := key if cue.stage == BrakeCue.Stage.RELEASE and view.car.manual_brake else ""
 		PracticeHUD.finish_card(self, view.practice, at, release)

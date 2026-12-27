@@ -7,19 +7,28 @@ if [ "${1:-}" = "--monaco" ]; then
     circuit=monaco
     shift
 fi
+wheel=false
+if [ "${1:-}" = "--wheel" ]; then
+    wheel=true
+    shift
+fi
 if [ "${1:-}" = "--standard" ]; then
     shift
 elif [ "$(uname -s)" = "Darwin" ]; then
     # These SDL settings are scoped to this launch of Godot. They let the
-    # Mac Studio use the unlisted Thrustmaster T.A320 Copilot as a joystick.
+    # Mac use unmapped USB devices such as the T.A320 Copilot.
     export SDL_JOYSTICK_IOKIT=1 SDL_JOYSTICK_MFI=0 SDL_JOYSTICK_HIDAPI=0
 fi
+set -- "$@" -- --drive "$circuit"
+if [ "$wheel" = true ]; then
+    set -- "$@" --wheel
+fi
 if [ -f "./Run Monaco.command" ]; then
-    exec sh "./Run Monaco.command" "$@" -- --drive "$circuit"
+    exec sh "./Run Monaco.command" "$@"
 fi
 app="./F1 Replay - Monaco.app/Contents/MacOS/F1 Replay - Monaco"
 if [ -x "$app" ]; then
-    exec "$app" "$@" -- --drive "$circuit"
+    exec "$app" "$@"
 fi
 echo 'Keep this launcher next to the F1 Replay app or in the godot checkout.' >&2
 exit 1

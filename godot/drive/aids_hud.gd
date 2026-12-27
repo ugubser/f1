@@ -78,7 +78,11 @@ static func lesson(ui):
 	var gas := "Hold W to accelerate."
 	var brake := "Hold S to brake. Release S to restore power."
 	var line := "Use A and D"
-	if not c.keyboard:
+	if c.wheel:
+		gas = "Use the right pedal to accelerate."
+		brake = "Press the brake to slow down and cut power."
+		line = "Turn the wheel"
+	elif not c.keyboard:
 		gas = "Leave the lever forward." if c.mode == "lever" else "Push the stick forward."
 		brake = (
 			"Hold B%d to brake. Release to restore power." % c.binding.brake
@@ -109,6 +113,9 @@ static func feedback(ui, at: Vector2):
 	elif car.manual_brake:
 		message = "BRAKING    ·    POWER CUT"
 		tint = ui.RED
+	elif ui.view.controls.clutch > .025:
+		message = "CLUTCH    ·    %d%%" % roundi(100. * ui.view.controls.clutch)
+		tint = ui.AMBER
 	elif ui.view.interactive and ui.view.interactive.sim.pit.locked:
 		var pit = ui.view.interactive.sim.pit
 		message = "PIT ENTRY"
@@ -154,6 +161,8 @@ static func feedback(ui, at: Vector2):
 	ui.label(rect.position + Vector2(14, 25), message, 13, tint, true)
 	var c: Controls = ui.view.controls
 	var title := "LEVER" if not c.keyboard and c.mode == "lever" else "INPUT"
+	if c.wheel:
+		title = "GAS"
 	ui.draw_string(
 		ui.bold,
 		rect.position + Vector2(220, 25),

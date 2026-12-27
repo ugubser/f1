@@ -17,6 +17,7 @@ const MEDIUM := Color("ffdc20")
 var track: Track
 var car: Car
 var controls: Controls
+var wheel_buttons := preload("res://drive/wheel_buttons.gd").new()
 var model: MeshInstance3D
 var camera: Camera3D
 var panel := preload("res://drive/hud.gd").new()
@@ -69,7 +70,9 @@ static func launch(args: PackedStringArray) -> int:
 func setup(viewer, road, cam: Camera3D, preferences: String, existing: Controls = null):
 	parent_view = viewer
 	camera = cam
-	controls = existing if existing else Controls.new(preferences)
+	controls = (
+		existing if existing else Controls.new(preferences, "--wheel" in OS.get_cmdline_user_args())
+	)
 	track = CIRCUITS[viewer.race.circuit].new(road)
 	views.setup(self)
 	sound.muted = controls.config.get_value("driver", "muted", false) == true
@@ -186,13 +189,12 @@ func _connection_changed(id: int, connected: bool):
 		pause()
 	elif reconnecting and not controls.disconnected:
 		reason = "Controller reconnected. Check the controls."
-	elif connected and controls.waiting_for_device and not started:
-		controls.select(id)
 	panel.queue_redraw()
 
 
 func pause(why := ""):
 	paused = true
+	wheel_buttons.close()
 	views.release()
 	if views.editing:
 		views.close()
@@ -356,6 +358,8 @@ func setup_option(key: String) -> bool:
 
 
 func action(key: String):
+	if wheel_buttons.action(self, key):
+		return
 	if key.begins_with("circuit/"):
 		switch_circuit(int(key.get_slice("/", 1)))
 		return
@@ -416,16 +420,18 @@ func action(key: String):
 		"tour", "race":
 			parent_view.open_session(-1 if key == "tour" else track.id)
 			return
-		"pause":
-			if practice and practice.finished:
+		"pause", "confirm":
+			if controls.wizard:
+				controls.wizard.confirm()
+				controls.poll(0.)
+			elif practice and practice.finished:
 				reset(false)
 			elif (event_race and event_race.finished) or (trial and trial.finished):
 				reset(true)
 			elif not paused:
 				pause()
 			elif not controls.ready():
-				if not controls.wizard:
-					controls.calibrate()
+				controls.calibrate()
 			elif gp and gp.feed.error:
 				gp.feed.open()
 			elif trial and trial.online and trial.feed.error:
@@ -454,18 +460,18 @@ func action(key: String):
 		"device":
 			controls.cycle_device()
 			reason = ""
-		"stick", "lever":
-			controls.mode = key
-			controls.load_binding()
-		"side", "twist":
-			controls.sideways = key == "side"
-			controls.load_binding()
+		"stick", "lever", "side", "twist", "wheel":
+			controls.choose_profile(key)
 		"calibrate":
 			controls.calibrate()
+		"recentre":
+			if paused:
+				controls.poll(0.)
+				controls.recentre()
 		"cancel":
 			controls.wizard = null
 		"dead":
-			controls.dead = (controls.dead + 1) % Controls.DEAD_ZONES.size()
+			controls.dead = (controls.dead + 1) % controls.dead_zones.size()
 		"response":
 			controls.response = (controls.response + 1) % Controls.RESPONSES.size()
 		"pressure":
@@ -479,6 +485,8 @@ func handle(event: InputEvent):
 	if views.handle(event):
 		return
 	if interactive and interactive.buttons.handle(self, event):
+		return
+	if wheel_buttons.handle(self, event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if choosing:

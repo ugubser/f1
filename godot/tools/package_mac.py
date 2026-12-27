@@ -1,0 +1,137 @@
+"""Build the arm64 Drive and standalone input-check downloads with Godot 4.8."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+GODOT = os.getenv("GODOT", "godot")
+PROJECT = (ROOT / "project.godot").read_text()
+VERSION = re.search(r'config/version="([^"]+)"', PROJECT)[1]
+TARGET = "aarch64-apple-darwin"
+TOOLS = "Wheel Tools/"
+
+
+def export(project, archive):
+    command = [GODOT, "--headless", "--path", str(project)]
+    subprocess.run(command + ["--editor", "--import"], check=True)
+    subprocess.run(command + ["--export-release", "macOS", str(archive)], check=True)
+
+
+def build_check(work):
+    # A minimal pack runs the same SDL backend without loading art or the API.
+    project = work / "check"
+    for name in (
+        "panel.gd",
+        "drive/wheel.gd",
+        "icon.svg",
+        "tools/check_wheel.gd",
+        "tools/check_wheel.tscn",
+    ):
+        (project / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, project / name)
+    settings = PROJECT.replace("F1 Replay - Monaco", "Wheel Check")
+    settings = settings.replace("res://main.tscn", "res://tools/check_wheel.tscn")
+    (project / "project.godot").write_text(settings)
+    preset = (ROOT / "export_presets.cfg").read_text()
+    preset = re.sub(r"^((?:include|exclude)_filter)=.*$", r'\1=""', preset, flags=re.M)
+    preset = preset.replace("com.tribecans.f1.monaco", "com.tribecans.f1.wheel-check")
+    (project / "export_presets.cfg").write_text(preset)
+    archive = work / "WheelCheck.zip"
+    export(project, archive)
+    return archive
+
+
+def build_helper(work):
+    # Cargo reports the exact library artifacts used on the target platform.
+    command = [
+        "cargo",
+        "build",
+        "--locked",
+        "--release",
+        "--target",
+        TARGET,
+        "--message-format=json-render-diagnostics",
+    ]
+    records = subprocess.check_output(command, cwd=ROOT / "tools/tsxw", text=True)
+    notices = []
+    helper = None
+    for record in map(json.loads, records.splitlines()):
+        if record.get("reason") != "compiler-artifact":
+            continue
+        if record["target"]["name"] == "tsxw-start":
+            helper = Path(record["executable"])
+        elif "lib" in record["target"]["kind"]:
+            crate = Path(record["manifest_path"]).parent
+            license_file = next(
+                crate / name
+                for name in ("LICENSE-MIT", "LICENSE")
+                if (crate / name).is_file()
+            )
+            notices.append(crate.name + "\n" + license_file.read_text())
+    if not helper or not notices:
+        raise RuntimeError("Missing startup helper or notices")
+    rust = Path(
+        subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip()
+    )
+    notices.append(
+        "Rust standard library\n"
+        + (rust / "share/doc/rust/licenses/MIT.txt").read_text()
+    )
+    engine = (ROOT / "THIRD_PARTY.txt").read_text()
+    notices.append(engine[engine.index("Godot Engine\n") :])
+    path = work / "Notices.txt"
+    path.write_text("\n\n".join(notices))
+    return helper, path
+
+
+def add_checks(output, check, helper, notices):
+    for name in ("Check Wheel.command", "Prepare TS-XW.command", "TS-XW.txt"):
+        output.write(ROOT / name, name)
+    output.write(helper, TOOLS + helper.name)
+    output.write(notices, TOOLS + notices.name)
+    with zipfile.ZipFile(check) as app:
+        for entry in app.infolist():
+            data = app.read(entry)
+            entry.filename = TOOLS + entry.filename
+            output.writestr(entry, data)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=ROOT / "build")
+    parser.add_argument("--check-only", action="store_true")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="f1-mac-", dir=out) as tmp:
+        work = Path(tmp)
+        helper, notices = build_helper(work)
+        check = build_check(work)
+        small = work / f"TS-XW-Check-{VERSION}-macOS.zip"
+        with zipfile.ZipFile(small, "w", zipfile.ZIP_DEFLATED) as package:
+            add_checks(package, check, helper, notices)
+        small.replace(out / small.name)
+        if not args.check_only:
+            full = work / f"F1-Drive-{VERSION}-macOS.zip"
+            export(ROOT, full)
+            with zipfile.ZipFile(full, "a", zipfile.ZIP_DEFLATED) as package:
+                add_checks(package, check, helper, notices)
+                for name in (
+                    "Drive Monza",
+                    "Drive Monaco",
+                    "Drive TS-XW",
+                    "Review Visuals",
+                ):
+                    package.write(ROOT / (name + ".command"), name + ".command")
+            full.replace(out / full.name)
+
+
+if __name__ == "__main__":
+    main()

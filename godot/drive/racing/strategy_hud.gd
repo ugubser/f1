@@ -74,7 +74,7 @@ static func planner(ui, at: Vector2, pit: Pit):
 
 static func assignments(ui, at: Vector2, event: Event):
 	var bindings := event.buttons
-	var info := "Assign joystick buttons"
+	var info := "Assign wheel buttons" if ui.view.controls.wheel else "Assign joystick buttons"
 	if bindings.binding:
 		info = bindings.note if bindings.note else "Press a button or Delete to clear"
 	ui.label(at + Vector2(0, 23), info, 14, ui.AMBER if bindings.binding else ui.MUTED)

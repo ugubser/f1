@@ -1,0 +1,105 @@
+"""Test Finder launchers in a directory with spaces. No real USB access."""
+
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Launchers(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="Wheel test ")
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        for file in ROOT.glob("*.command"):
+            if file.name != "Run Monaco.command":
+                shutil.copy2(file, self.folder / file.name)
+        self.env = {"PATH": f"{temp.name}:/usr/bin:/bin"}
+        self.executable("uname", "echo Darwin")
+        self.executable("Wheel Tools/tsxw-start", "echo helper")
+        self.executable(
+            "F1 Replay - Monaco.app/Contents/MacOS/F1 Replay - Monaco",
+            'echo "game $settings $*"',
+        )
+        self.executable(
+            "Wheel Tools/Wheel Check.app/Contents/MacOS/Wheel Check",
+            """
+echo "check $settings $*"
+if [ -n "${SWITCH:-}" ] && [ "$settings" = 1/0/0 ]; then exit 29; fi
+if [ -n "${PLAY:-}" ]; then exit 30; fi
+""",
+        )
+
+    def executable(self, relative, body):
+        target = self.folder / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            '#!/bin/sh\nsettings="$SDL_JOYSTICK_IOKIT/$SDL_JOYSTICK_MFI/'
+            '$SDL_JOYSTICK_HIDAPI"\n' + body + "\n"
+        )
+        target.chmod(0o755)
+
+    def launch(self, name, *args):
+        return subprocess.check_output(
+            [self.folder / (name + ".command"), *args],
+            env=self.env,
+            text=True,
+            timeout=5,
+            stdin=subprocess.DEVNULL,
+        ).splitlines()
+
+    def test_preserve_joystick(self):
+        self.assertEqual(self.launch("Drive Monza"), ["game 1/0/0 -- --drive monza"])
+        self.assertEqual(self.launch("Drive Monaco"), ["game 1/0/0 -- --drive monaco"])
+        self.assertEqual(
+            self.launch("Drive Monaco", "--standard"), ["game // -- --drive monaco"]
+        )
+
+    def test_wheel(self):
+        self.assertEqual(
+            self.launch("Drive TS-XW", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive monaco --wheel"],
+        )
+        self.assertEqual(
+            self.launch("Drive TS-XW", "--standard"),
+            ["game // -- --drive monaco --wheel"],
+        )
+        self.assertEqual(self.launch("Prepare TS-XW"), ["helper"])
+
+    def test_diagnostic(self):
+        self.env.update(SWITCH="1", PLAY="1")
+        window = "--audio-driver Dummy --windowed --resolution 1080x680"
+        self.assertEqual(
+            self.launch("Check Wheel"),
+            [
+                f"check 1/0/0 {window} -- --iokit --can-drive",
+                f"check // {window} -- --standard --can-drive",
+                "game // -- --drive monaco --wheel",
+            ],
+        )
+        del self.env["SWITCH"]
+        self.assertEqual(
+            self.launch("Check Wheel")[-1], "game 1/0/0 -- --drive monaco --wheel"
+        )
+        del self.env["PLAY"]
+        (self.folder / "Drive TS-XW.command").unlink()
+        self.assertEqual(
+            self.launch("Check Wheel"), [f"check 1/0/0 {window} -- --iokit"]
+        )
+
+    def test_checkout(self):
+        self.executable("Run Monaco.command", 'echo "checkout $settings $*"')
+        self.assertEqual(
+            self.launch("Drive TS-XW"), ["checkout 1/0/0 -- --drive monaco --wheel"]
+        )
+        self.assertIn(
+            "--scene res://tools/check_wheel.tscn -- --iokit --can-drive",
+            self.launch("Check Wheel")[0],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

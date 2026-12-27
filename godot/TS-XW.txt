@@ -1,0 +1,67 @@
+DRIVE   /   Thrustmaster TS-XW   /   Apple silicon
+
+Keep this folder together after unzipping. No editor or driver installation
+is needed to try this build. It is ad hoc signed for local testing. Apple
+has not notarized it. Thrustmaster lists Xbox and Windows for the TS-XW.
+The wheel setup worked on an M3 MacBook Air with Drive 0.48.0.
+
+FIRST CONNECTION
+
+1. Secure the base with the rim and pedals already attached. Keep hands,
+   feet, loose objects and cables clear. The rim can spin rapidly through
+   1080 degrees at startup. Do not touch the rim or press a pedal until
+   the wheel has stopped calibrating.
+
+2. Connect power and the base USB cable to your unlocked Mac with a data
+   adapter. Allow the USB accessory if macOS asks. Leave the pedals plugged
+   into the base. Wait for all motion to stop.
+
+3. Open Check Wheel.command. It checks USB and Godot locally. If your wheel
+   uses a generic name, choose that controller. Turn both ways, press each
+   pedal separately and try the paddles. Look for green ranges on the bars.
+   Try the other input mode if some controls are missing. Copy report puts
+   USB product IDs, ranges and button numbers on the clipboard only. Paste
+   it into the development session for follow-up if needed.
+
+4. In the full package, Open Drive uses the current input mode. You can
+   also open Drive TS-XW.command directly for Monaco. If only Standard
+   input works, choose it in Check Wheel.command and use Open Drive.
+   The small check package does not include the game.
+
+ONLY IF THE CHECK SHOWS STARTUP MODE   /   044f:b691
+
+Close the check and the game. Secure the wheel and keep everyone clear
+of the rim and pedals. Open Prepare TS-XW.command. Read the warning.
+Type WHEEL and press Return only when the area is clear. Anything else
+cancels. The wheel may spin rapidly. Wait until it stops completely before
+touching any control. Allow the reconnected accessory if the Mac asks.
+
+This separate, experimental command asks a single TS-XW in startup mode
+to enter wheel mode once. It does not install drivers, update firmware,
+change system settings, send force effects or retry. Neither the game nor
+Check Wheel runs it. Run Check Wheel.command again after the base settles.
+If you still see no input, copy the report. Do not run the helper as root.
+
+IN DRIVE
+
+Select the base with Switch if needed, then select Wheel + pedals.
+Choose Calibrate wheel and pedals. Cycle each pedal once. Centre the
+rim, release all pedals and click Set centre. Turn about half a turn left
+or to the point you want for full steering, then return to centre. Repeat
+to the right. Press and release the accelerator, brake and optional clutch
+one at a time. Skip clutch if it has no separate signal.
+
+Check steering direction and pedal percentages. Any brake pressure above
+the dead zone cuts power. Releasing restores the current throttle setting
+smoothly. The clutch reduces drive power. Gears are automatic. Wheel
+buttons lets you assign paddles or buttons for start/pause, camera, rear
+look, pit calls, tyres and advice. The display, LEDs and force feedback
+are outside this input test.
+
+Start with Solo practice, Guided, Early and Smooth. Centre the wheel and
+release all pedals, then press Enter. Space pauses. Switch circuits in
+setup. Use the usual Drive Monza or Drive Monaco launcher for the Copilot.
+
+Mac accessory approval  https://support.apple.com/en-us/102282
+Mac app approval  https://support.apple.com/en-us/102445
+Wheel manual  https://ts.thrustmaster.com/download/accessories/Manuals/TSXWRacer/TSXWRacer_User_Manual.pdf

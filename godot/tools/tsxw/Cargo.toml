@@ -1,0 +1,13 @@
+[package]
+name = "tsxw-start"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[target.'cfg(target_os = "macos")'.dependencies]
+nusb = "=0.2.10"
+
+[profile.release]
+strip = true
+lto = true
+panic = "abort"

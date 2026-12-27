@@ -1,4 +1,4 @@
-# F1 Replay in Godot · 0.47.2
+# F1 Replay in Godot · 0.48.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
 
@@ -8,9 +8,13 @@ The viewer starts offline above Fairmont. Press **O** to browse completed races 
 
 Open [Review Visuals.command](Review%20Visuals.command) beside the Mac app or run `godot --path godot -- --visual-study` for the seven matched runs at Monza, Monaco and Singapore. Press **1–7** to choose a run, **F** for the reference frame, **Tab** to switch between Classic and G51b, and **C** to change cameras. The [G51a study](VISUALS.md) documents the reference footage and original measurements. Review settings stay in that window.
 
+### TS-XW wheel and pedals
+
+On the M3 MacBook Air, keep the extracted folder together. Read the [startup precautions](TS-XW.txt) before connecting power. Once the wheel has stopped moving, open [Check Wheel.command](Check%20Wheel.command) to test the base, Ferrari rim and pedals. Use **Open Drive** in the full download or [Drive TS-XW.command](Drive%20TS-XW.command) to start at Monaco. The [wheel guide](DRIVE.md#ts-xw-on-mac) covers calibration, shortcuts, switching to the Copilot and the optional startup helper.
+
 ### Drive Monaco
 
-Open [Drive Monaco.command](Drive%20Monaco.command) in the extracted Mac folder. Keep both Drive launchers next to the app. From the checkout use `godot --path godot -- --drive Monaco`. Press **F3** from the opening Fairmont tour for the same setup. To switch tracks in setup or while paused, click the circuit name or press **[** or **]**. Confirm **End run?** to leave a run in progress.
+Open [Drive Monaco.command](Drive%20Monaco.command) in the extracted Mac folder. Keep the Drive launchers next to the app. From the checkout use `godot --path godot -- --drive Monaco`. Press **F3** from the opening Fairmont tour for the same setup. To switch tracks in setup or while paused, click the circuit name or press **[** or **]**. Confirm **End run?** to leave a run in progress.
 
 Start with **Solo practice → P → Fairmont**. Try the **TV pod** with **Shift+C**, then the **Tunnel & chicane** section. For an offline [ten-lap race](MONACO_DRIVE.md#interactive), choose **Interactive → Club → 10 laps → Medium → Hard → Plan lap 4**. Try **Rain** for the change in grip and visibility at the tunnel exit.
 
@@ -42,7 +46,7 @@ Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for 1, 3 or 53 laps agains
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.47.2** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.48.0** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -248,7 +252,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.47.2**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.48.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -473,6 +477,10 @@ godot --headless --path godot --script tests/drive_inputs.gd
 godot --headless --path godot --script tests/drive.gd
 godot --headless --path godot --script tests/handling.gd -- --extended
 godot --headless --path godot --script tests/drive_stick.gd -- --drive
+godot --headless --path godot --script tests/wheel_inputs.gd
+godot --headless --path godot --script tests/drive_wheel.gd -- --drive monaco --wheel
+python3 godot/tests/wheel_launchers.py
+cargo test --locked --manifest-path godot/tools/tsxw/Cargo.toml
 godot --headless --path godot --script tests/driver_views.gd -- --drive
 godot --headless --path godot --script tests/racing.gd
 godot --headless --path godot --script tests/interactive.gd -- --drive --pit
@@ -514,13 +522,21 @@ This CPU still puts the shared SF-24 mesh in the captured position of number 16 
 
 ## Optional macOS build
 
-With matching Godot 4.8 export templates installed, run the following from the repository root.
+The downloads already include the executables. To rebuild the complete set on Apple silicon, install Godot 4.8 with the matching macOS export templates, Python 3, Xcode command line tools and Rust 1.85 or later with its standard documentation. Set `GODOT` to the editor executable if it is outside your path. Run this from the repository root.
+
+```sh
+python3 godot/tools/package_mac.py
+```
+
+This produces the arm64 game and a smaller, standalone USB input check in `godot/build`. Both include the optional [startup helper](tools/tsxw/src/main.rs) built with the locked Cargo dependencies. Add `--check-only` for just the smaller download. Packaging and automated tests never run the USB mode request. For a source checkout on an Apple silicon Mac, `cargo build --locked --release --manifest-path godot/tools/tsxw/Cargo.toml` puts the helper where its separate launcher expects it.
+
+For a game-only export without the checker or the helper, use Godot alone.
 
 ```sh
 mkdir -p godot/build
 godot --headless --editor --path godot --import
 godot --headless --path godot --export-release macOS build/Monaco-macOS.zip
-zip -j godot/build/Monaco-macOS.zip 'godot/Drive Monaco.command' 'godot/Drive Monza.command' 'godot/Review Visuals.command'
+zip -j godot/build/Monaco-macOS.zip 'godot/Drive Monaco.command' 'godot/Drive Monza.command' 'godot/Drive TS-XW.command' 'godot/Review Visuals.command'
 ```
 
 The local arm64 test build uses ad hoc signing and has no Apple notarization. macOS may block downloaded copies. Running from the installed editor is the simplest review path. Keep exported applications out of Git. Engine and dependency notices are in [THIRD_PARTY.txt](THIRD_PARTY.txt).

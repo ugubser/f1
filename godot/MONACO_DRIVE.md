@@ -1,8 +1,8 @@
 # Monaco Drive · G52
 
-**0.47.2 · Monaco 2024 · Ferrari #16**
+**0.48.0 · Monaco 2024 · Ferrari #16**
 
-On Apple silicon, extract the zip and open [Drive Monaco.command](Drive%20Monaco.command) with the Thrustmaster connected. Keep both Drive launchers beside the app. This launcher enables the Mac joystick driver for that process. The app opened directly in Finder may miss the T.A320 Copilot. Check the version above the car number.
+On Apple silicon, extract the zip and keep the whole folder together. For the [TS-XW wheel with pedals](DRIVE.md#ts-xw-on-mac), read [TS-XW.txt](TS-XW.txt) before connecting the base and start with [Check Wheel.command](Check%20Wheel.command). For the T.A320 Copilot, open [Drive Monaco.command](Drive%20Monaco.command) with the joystick connected. This launcher enables the Mac joystick driver for that process. The app opened directly in Finder may miss the Copilot. Check the version above the car number.
 
 **First run** — choose **Solo practice → P → Fairmont**. Leave **Guided · Early · Smooth** on. Move the throttle once, return it to idle above the reverse detent, centre the grip and press **Enter**. Advance the lever during the countdown. Twist to adjust the line. Hold **B6** to brake and cut power. Release it to restore the current lever setting. With a keyboard use **WASD** or the arrows.
 
@@ -71,7 +71,7 @@ The [Interactive grid](art/monaco/opponents.json) uses the original starting ord
 
 ### What we measured
 
-Godot 4.8 ran the exported game data on Linux. The controller tests replayed the [measured Mac Studio inputs](DRIVE.md#mac-studio-joystick-test). Testing the physical stick and Metal rendering on this Mac build is still outstanding.
+Godot 4.8 ran the exported game data on Linux. The controller tests replayed the [measured Mac Studio inputs](DRIVE.md#mac-studio-joystick-test). The owner confirmed the [TS-XW wheel setup](DRIVE.md#ts-xw-on-mac) worked on the M3 MacBook Air with 0.48.0. The physical Copilot and Metal performance on this build have no separate measurements.
 
 - A centred stick at full throttle with Guided steering took **1:38.947** on Early and **1:22.927** on Light. Both times repeated at 30, 60 and 144 Hz. The slowest speeds through Fairmont were 35.0 and 44.7 km/h.
 - The [field check](tests/grand_prix_field.gd) scanned 60,230 frames. All 16 returning cars reached the finish. Of 47,861 position comparisons with the timing feed, 47,541 agreed exactly and 47,851 agreed within one place. Live rankings use projected road progress. Finish times come from the recorded lap crossings.
