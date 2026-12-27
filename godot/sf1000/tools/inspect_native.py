@@ -7,6 +7,7 @@ import argparse
 import collections
 import plistlib
 import re
+import struct
 import subprocess
 import sys
 import textwrap
@@ -87,19 +88,58 @@ def classify_report(report):
     return "other report"
 
 
-def inspect_reports(lines):
-    """Count shapes only. Read one pre-filtered HID output report per hex line."""
-    counts = collections.Counter()
+def hex_reports(lines):
+    """One pre-filtered HID output report per hex line."""
     for line in lines:
         if not line.strip():
             continue
         try:
-            report = bytes.fromhex(line.decode("ascii").replace(":", " "))
+            yield bytes.fromhex(line.decode("ascii").replace(":", " "))
         except ValueError:
-            counts["invalid hex"] += 1
-        else:
-            counts[classify_report(report)] += 1
+            yield None
+
+
+def qemu_reports(stream):
+    """Read QEMU's per-device PCAP (hw/usb/pcap.c). Ignore input and control data."""
+    header = stream.read(24)
+    if len(header) != 24:
+        raise ValueError("Incomplete PCAP header.")
+    magic, major, minor, _, _, snaplen, link = struct.unpack("<IHHIIII", header)
+    if (magic, major, minor, link) != (0xA1B2C3D4, 2, 4, 220):
+        raise ValueError("Expected a little-endian QEMU USB PCAP, link type 220.")
+    # QEMU 10.2 allows 4096 bytes of control data plus a 64-byte USB header.
+    if not 128 <= snaplen <= 4160:
+        raise ValueError("Unexpected QEMU capture size.")
+    while record := stream.read(16):
+        if len(record) != 16:
+            raise ValueError("Incomplete PCAP record header.")
+        _, _, size, original = struct.unpack("<IIII", record)
+        if not 64 <= size <= snaplen or size > original:
+            raise ValueError("Invalid USB record length.")
+        packet = stream.read(size)
+        if len(packet) != size:
+            raise ValueError("Incomplete USB record.")
+        # Only interrupt OUT submissions carry the display report. Do not
+        # double count completions or inspect any controller input.
+        if packet[8:10] != b"S\x01" or not 1 <= packet[10] <= 15:
+            continue
+        length, captured = struct.unpack_from("<II", packet, 32)
+        if length == 64 and packet[15] == ord("="):
+            if size != 128 or captured != size or original != size:
+                raise ValueError("Incomplete 64-byte interrupt OUT report.")
+            yield packet[64:]
+
+
+def inspect_reports(lines, *, qemu=False):
+    """Print only aggregate counts. Never print any captured bytes."""
+    reports = qemu_reports(lines) if qemu else hex_reports(lines)
+    counts = collections.Counter(
+        "invalid hex" if report is None else classify_report(report)
+        for report in reports
+    )
     if not counts:
+        if qemu:
+            raise ValueError("No 64-byte interrupt OUT reports in this capture.")
         raise ValueError("No exported reports on standard input.")
     for kind, n in sorted(counts.items()):
         print(f"{n:6}  {kind}")
@@ -182,10 +222,18 @@ def main():
         action="store_true",
         help="Count display messages in 64-byte USB output reports, one hex line per report on stdin.",
     )
+    mode.add_argument(
+        "--qemu-pcap",
+        type=Path,
+        help="Count 64-byte interrupt OUT messages in a QEMU wheel-only USB PCAP.",
+    )
     args = parser.parse_args()
     try:
         if args.reports:
             inspect_reports(sys.stdin.buffer)
+        elif args.qemu_pcap:
+            with args.qemu_pcap.open("rb") as stream:
+                inspect_reports(stream, qemu=True)
         elif args.sdk_dir:
             inspect_sdk(args.sdk_dir)
         else:

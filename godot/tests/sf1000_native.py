@@ -3,6 +3,7 @@
 import io
 import plistlib
 import runpy
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -102,6 +103,62 @@ class NativeInspection(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "No exported reports"):
             inspect["inspect_reports"]([])
+
+    pcap_header = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 4160, 220)
+
+    @staticmethod
+    def pcap_record(report, event=b"S", transfer=1, endpoint=2, flag=b"="):
+        # QEMU's usbmon header includes its own size in the captured length.
+        size = len(report) + 64
+        usb = bytearray(64)
+        struct.pack_into("<cBB", usb, 8, event, transfer, endpoint)
+        usb[15:16] = flag
+        struct.pack_into("<II", usb, 32, len(report), size)
+        return struct.pack("<IIII", 0, 0, size, size) + usb + report
+
+    def test_qemu_capture_counts_only_interrupt_out_submissions(self):
+        classic = self.report(self.classic)
+        ignored = self.pcap_header + b"".join(
+            [
+                self.pcap_record(classic, endpoint=0x81),
+                self.pcap_record(classic, event=b"C"),
+                self.pcap_record(classic, transfer=2, endpoint=0),
+                self.pcap_record(classic, transfer=3),
+                self.pcap_record(classic, flag=b">"),
+                self.pcap_record(classic[:-1]),
+            ]
+        )
+        with self.assertRaisesRegex(ValueError, "No 64-byte interrupt OUT"):
+            inspect["inspect_reports"](io.BytesIO(ignored), qemu=True)
+        data = ignored + self.pcap_record(classic)
+        data += self.pcap_record(self.report(self.compact))
+        output = io.StringIO()
+        with patch("subprocess.run") as run, redirect_stdout(output):
+            inspect["inspect_reports"](io.BytesIO(data), qemu=True)
+            run.assert_not_called()
+        self.assertEqual(
+            output.getvalue(), "     1  classic fields\n     1  compact group\n"
+        )
+
+    def test_qemu_corruption_rejected_without_partial_results(self):
+        record = self.pcap_record(self.report(self.classic))
+        valid = self.pcap_header + record
+        for malformed in [
+            valid[:18],
+            valid[:20] + struct.pack("<I", 1) + record,
+            valid[:16] + struct.pack("<I", 0xFFFFFFFF) + valid[20:],
+            valid + record[:10],
+            valid + record[:-1],
+            valid + struct.pack("<IIII", 0, 0, 0xFFFFFFFF, 0xFFFFFFFF),
+            valid + record[:52] + struct.pack("<I", 127) + record[56:],
+        ]:
+            with (
+                self.subTest(size=len(malformed)),
+                redirect_stdout(io.StringIO()) as out,
+            ):
+                with self.assertRaises(ValueError):
+                    inspect["inspect_reports"](io.BytesIO(malformed), qemu=True)
+                self.assertEqual(out.getvalue(), "")
 
     def test_registry_only_reports_public_model_properties(self):
         wheel = {

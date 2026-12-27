@@ -4,3 +4,7 @@
 /Cache/
 *.pck
 *.log
+# Local recordings can contain controller input and device identifiers.
+*.pcap
+*.pcapng
+wheel-output.hex

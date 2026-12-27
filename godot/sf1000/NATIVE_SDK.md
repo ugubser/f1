@@ -65,6 +65,36 @@ The Mac's cached HID descriptor for `044f:b692` declares output report ID `0x0A`
 
 The best next evidence would be a device-specific, bidirectional trace of the [official Windows F5 test](https://support.thrustmaster.com/en/kb/1899-en/) on a TS-XW with this model of rim, from application startup to exit. The native test requires rim Wi-Fi off. Leave it on for the working Drive launcher. Check device identification, requested fields, format selection, update intervals, fragmentation and shutdown before considering an output transport. Official protocol documentation would also resolve these questions.
 
+### Using a Windows VM on Apple silicon
+
+**Try UTM in Emulate mode with an x86-64 guest.** This is a one-time diagnostic option. The M3 Mac has UTM 5.0.9 and QEMU 10.2.0. The [TS-XW driver package](https://support.thrustmaster.com/en/product/ts-xw-racer-en/) `2026_TTRS_2` contains x86 and AMD64 builds of `tmHidUsb.sys` and no Arm64 build. [Windows on Arm emulates apps only in user mode](https://learn.microsoft.com/en-us/windows/arm/apps-on-arm-x86-emulation). The driver needs an x64 Windows kernel. [UTM supports Intel emulation](https://docs.getutm.app/settings-qemu/system/) on Apple silicon, albeit slowly.
+
+1. Create a new **Emulate → Windows** guest with QEMU, **x86_64** architecture and a [Windows 11 x64 ISO](https://www.microsoft.com/en-us/software-download/windows11). A starting configuration for this 16 GB Mac is 2 virtual CPUs, 6 GB of RAM and an 80 GB dynamically allocated disk. Enable [UEFI, TPM 2.0 and Secure Boot support](https://docs.getutm.app/settings-qemu/qemu/). Use licensed media or Microsoft's [Enterprise evaluation](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-11-enterprise) if applicable.
+2. Select the USB 3.0 controller and enable [USB sharing](https://docs.getutm.app/guest-support/sharing/usb/) with **one** shared USB slot. Install the official TS-XW TTRS package inside Windows with the base detached from the guest. Follow the installer prompts. Skip firmware updates. Close Drive and keep the wheel clear for automatic calibration when connecting the base to Windows.
+3. Use UTM's USB menu to attach the **Thrustmaster base**. In Windows Device Manager check the hardware IDs for `VID_044F&PID_B692`, the model seen by this Mac, and confirm that the Thrustmaster driver loaded. A generic virtual gamepad alone cannot verify the display path. UTM warns that USB reset on macOS differs from a physical connection. If the base disappears during setup, check the USB menu again.
+4. Once Windows recognises the base, close the Thrustmaster control panel. Temporarily disable rim Wi-Fi and run the [SDK test](https://support.thrustmaster.com/en/kb/1899-en/) with **F5**. The 2.66 tester is `tm_sdk_win_testapp_x64.exe` in the installed `tmsdk` folder. Look for live telemetry on the rim and flashing LEDs. A changing window inside Windows alone does not establish success. No game is needed.
+5. After testing, close the tester, release the device from the VM and restore rim Wi-Fi for Drive.
+
+### Optional recording for the native port
+
+First confirm that the F5 test actually drives the rim. For a second short test, power down the VM and check its generated QEMU arguments. [UTM 5.0.9](https://github.com/utmapp/UTM/blob/v5.0.9/Configuration/UTMQemuConfiguration%2BArguments.swift) calls its first USB redirection slot `usbredirdev0`. If that exact ID is present, the following additional QEMU arguments should record just that slot. Substitute a **new absolute file path** in a private directory writable by UTM. Use the slot only for the wheel. QEMU opens the file at startup and can overwrite it at the next boot.
+
+```text
+-set device.usbredirdev0.pcap=/absolute/private/path/wheel.pcap
+```
+
+Repeat the native test from attachment through tester exit, shut down Windows and remove the extra arguments before restarting. Keep the recording local. If UTM cannot open the file or rejects the option, remove it. A working native test is independently useful.
+
+```sh
+python3 godot/sf1000/tools/inspect_native.py --qemu-pcap /absolute/private/path/wheel.pcap
+```
+
+The [read-only inspector](tools/inspect_native.py) accepts [QEMU's little-endian USB PCAP](https://github.com/qemu/qemu/blob/v10.2.0/hw/usb/pcap.c) and counts only 64-byte interrupt OUT submissions. Input reports, control transfers and completions are excluded. It does not validate device identity or interpret a successful transfer as proof of a working display.
+
+**Verified on the Mac** — standalone QEMU booted x86-64 UEFI with two virtual CPUs, 6 GB of RAM and the `nec-usb-xhci` controller. With two emulated USB devices, `-set` recorded only the selected one. The inspector ignored unrelated traffic, recognised both formats in added test fixtures and rejected a truncated capture. Windows, UTM's redirected USB slot, TS-XW passthrough and F5 on this hardware remain untested.
+
+### Inspect an existing hex export
+
 For a first check, export **only** the wheel base's 64-byte interrupt OUT payloads including the report ID, one hex string per line. [Wireshark's HID Data field](https://www.wireshark.org/docs/dfref/u/usbhid.html) is one possible source. Keep full USB traces local because they may contain unrelated input. The command consumes a pre-filtered text export on standard input.
 
 ```sh
