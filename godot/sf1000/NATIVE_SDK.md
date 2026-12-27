@@ -57,7 +57,7 @@ For independent verification I ran only the numeric conversion and message forma
 - A headless Drive 0.48.0 run produced 140 Monaco Solo and 140 Monza Interactive samples on the M3 Mac. Both encodings of all 280 matched there and in isolated ARM64 and x86-64 Linux guests. The guests ran the C tests using the Mac's samples. These runs used fresh snapshots and did not test USB or the additional gap fields on hardware.
 - The classic encoder reproduced all 17 display messages in an independent [T248 recording](https://github.com/firreram/t248-simhub-plugin/blob/bee7caa509cec5692dbd42d9f34ee0debc3b95a7/General_Info.txt). That recording concerns another wheel model.
 
-## What remains before a USB test
+## Native USB test
 
 The Windows runtime uses Windows HID, DirectInput and the TTRS driver. [CrossOver's USB guidance](https://support.codeweavers.com/using-usb-devices-with-crossover) gives no assurance for this device-specific path. A port can share the encoder and later use [HIDAPI](https://github.com/libusb/hidapi) or [Linux hidraw](https://docs.kernel.org/hid/hidraw.html) once we know the reports that the base accepts.
 
@@ -65,9 +65,30 @@ The Mac's cached HID descriptor for `044f:b692` declares output report ID `0x0A`
 
 The best next evidence would be a device-specific, bidirectional trace of the [official Windows F5 test](https://support.thrustmaster.com/en/kb/1899-en/) on a TS-XW with this model of rim, from application startup to exit. The native test requires rim Wi-Fi off. Leave it on for the working Drive launcher. Check device identification, requested fields, format selection, update intervals, fragmentation and shutdown before considering an output transport. Official protocol documentation would also resolve these questions.
 
-### Using a Windows VM on Apple silicon
+### Next test on a Windows PC
 
-**Try UTM in Emulate mode with an x86-64 guest.** This is a one-time diagnostic option. The M3 Mac has UTM 5.0.9 and QEMU 10.2.0. The [TS-XW driver package](https://support.thrustmaster.com/en/product/ts-xw-racer-en/) `2026_TTRS_2` contains x86 and AMD64 builds of `tmHidUsb.sys` and no Arm64 build. [Windows on Arm emulates apps only in user mode](https://learn.microsoft.com/en-us/windows/arm/apps-on-arm-x86-emulation). The driver needs an x64 Windows kernel. [UTM supports Intel emulation](https://docs.getutm.app/settings-qemu/system/) on Apple silicon, albeit slowly.
+Use a physical x64 Windows 11 PC with the [TS-XW driver](https://support.thrustmaster.com/en/product/ts-xw-racer-en/). Follow the installer's connection prompt and restart Windows after setup. Secure the base and keep clear of the rim and pedals during automatic calibration. Connect the base directly to the PC and leave the rim's firmware port unused.
+
+Run these read-only [PnPUtil checks](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/pnputil-command-syntax#enum-devices) in PowerShell. The first lists connected Thrustmaster devices. The second shows the driver for the wheel-mode ID seen in this test, including any disconnected instances.
+
+```powershell
+pnputil /enum-devices /connected /bus USB | Select-String 'VID_044F'
+pnputil /enum-devices /deviceid "USB\VID_044F&PID_B692" /services /drivers
+```
+
+Check for a connected device with status **Started** and service `tmhidusb`. Substitute the detected product ID if it differs. Confirm that the wheel shows **OK** in `joy.cpl`, then close the control panel. Run the [F5 display test](https://support.thrustmaster.com/en/kb/1899-en/) on the Windows desktop with rim Wi-Fi off. Check for changing telemetry and LEDs on the physical rim. Restore Wi-Fi for Drive afterwards.
+
+### Windows VM results on Apple silicon
+
+Windows 11 x64 ran under UTM 5.0.9 on the M3 Mac. The 64-bit tester opened and reported **SDK STATUS: OK** with the base disconnected. Its window showed 2.67 and the executable's file version was 2.66. The device list was empty and the display test was unavailable.
+
+UTM reported a fatal USB I/O error in both GIP startup mode (`044f:b691`) and wheel mode (`044f:b692`). Preparing the base on the Mac switched it to wheel mode. Windows recognised the TS-XW and selected Thrustmaster's `tmffbwheel.inf` version 2.11.57.0 and `tmhidusb` service. After the disconnect, PnPUtil showed **Best Ranked / Installed** for the driver and **Disconnected** for the device.
+
+After UTM quit, the Mac's I/O Registry still listed the wheel, but both UTM's and Homebrew's libusb libraries enumerated zero devices. [UTM documents USB reset limitations](https://docs.getutm.app/guest-support/sharing/usb/) on macOS. The exact cause of this failure remains unknown. We stopped before trying direct QEMU attachment with guest resets disabled. We have no verified F5 output or TS-XW USB recording from this run.
+
+#### Reproducing the VM setup
+
+The [TS-XW driver package](https://support.thrustmaster.com/en/product/ts-xw-racer-en/) `2026_TTRS_2` contains x86 and AMD64 builds of `tmHidUsb.sys` and no Arm64 build. [Windows on Arm emulates apps only in user mode](https://learn.microsoft.com/en-us/windows/arm/apps-on-arm-x86-emulation). We used [UTM's Intel emulation](https://docs.getutm.app/settings-qemu/system/) to run an x64 Windows kernel.
 
 1. Create a new **Emulate → Windows** guest with QEMU, **x86_64** architecture and a [Windows 11 x64 ISO](https://www.microsoft.com/en-us/software-download/windows11). A starting configuration for this 16 GB Mac is 2 virtual CPUs, 6 GB of RAM and an 80 GB dynamically allocated disk. Enable [UEFI, TPM 2.0 and Secure Boot support](https://docs.getutm.app/settings-qemu/qemu/). Use licensed media or Microsoft's [Enterprise evaluation](https://www.microsoft.com/en-us/evalcenter/evaluate-windows-11-enterprise) if applicable.
 2. Select the USB 3.0 controller and enable [USB sharing](https://docs.getutm.app/guest-support/sharing/usb/) with **one** shared USB slot. Install the official TS-XW TTRS package inside Windows with the base detached from the guest. Follow the installer prompts. Skip firmware updates. Close Drive and keep the wheel clear for automatic calibration when connecting the base to Windows.
@@ -91,7 +112,7 @@ python3 godot/sf1000/tools/inspect_native.py --qemu-pcap /absolute/private/path/
 
 The [read-only inspector](tools/inspect_native.py) accepts [QEMU's little-endian USB PCAP](https://github.com/qemu/qemu/blob/v10.2.0/hw/usb/pcap.c) and counts only 64-byte interrupt OUT submissions. Input reports, control transfers and completions are excluded. It does not validate device identity or interpret a successful transfer as proof of a working display.
 
-**Verified on the Mac** — standalone QEMU booted x86-64 UEFI with two virtual CPUs, 6 GB of RAM and the `nec-usb-xhci` controller. With two emulated USB devices, `-set` recorded only the selected one. The inspector ignored unrelated traffic, recognised both formats in added test fixtures and rejected a truncated capture. Windows, UTM's redirected USB slot, TS-XW passthrough and F5 on this hardware remain untested.
+**Recording check on the Mac** — standalone QEMU 10.2.0 booted x86-64 UEFI with two virtual CPUs, 6 GB of RAM and the `nec-usb-xhci` controller. With two emulated USB devices, `-set` recorded only the selected one. The inspector ignored unrelated traffic, recognised both formats in added test fixtures and rejected a truncated capture. We verified the USB slot name in the running UTM guest. Recording from that slot remains untested.
 
 ### Inspect an existing hex export
 
@@ -105,7 +126,7 @@ The [inspector](tools/inspect_native.py) prints counts only. It looks for the ca
 
 ## What was checked
 
-The Mac inspection read the I/O Registry only. macOS did not present a separate monitor. I also compared two [official TTRS packages](https://support.thrustmaster.com/en/product/ferrarisf1000addon-en/).
+The initial Mac inspection read the I/O Registry only. macOS did not present a separate monitor. I also compared two [official TTRS packages](https://support.thrustmaster.com/en/product/ferrarisf1000addon-en/).
 
 | Package | API DLL file version | 64-bit diagnostic | Recognised tester labels |
 | --- | --- | --- | --- |
