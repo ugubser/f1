@@ -27,6 +27,10 @@ Close the wheel menu and launch **Drive with SF1000.command**. Allow Local Netwo
 
 The [F1 2020 packets](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html) carry player speed, gear, RPM, rev lights, inputs, timing, sectors and race position where available. Interactive adds tyre compound, wear, temperature, pit status, penalties and flags. The tyre model estimates one temperature and wear value per set, repeated for all four tyres. Unmodelled fields such as fuel and ERS may show zero. The selected dashboard determines which fields appear. Speed, gear and rev lights were confirmed on a physical Wi-Fi SF1000 with a TS-XW and Apple M3. Other fields were checked in software.
 
+### See more data on the wheel
+
+While Drive is sending telemetry, turn the **left dial (E5)** below the screen to select **Advanced / Circuit Car** or **Developer Mode**. Turn the **right dial (E6)** to cycle through the pages. Both are available over Wi-Fi. See the [native SDK investigation](NATIVE_SDK.md) for the supported controls, the Windows diagnostics and the limits on custom graphics.
+
 ## Read a stop
 
 Look above the setup panel. The observer preserves the first detected cause while the pedal prompt changes. It appends local time, circuit, mode, lap, elapsed seconds, speed immediately before the pause and the reason to `Drive pauses.log`. It records no raw keys, device identifiers or credentials.

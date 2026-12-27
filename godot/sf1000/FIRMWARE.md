@@ -10,7 +10,7 @@ The confirmed software interface is telemetry. Drive can supply the values for b
 - Studying the existing protocol lets a new game feed the rim. The [SimHub plug-in](https://github.com/ducng99/SimHub-SF1000-UDP) uses this approach. Even the [USB conversion project](https://github.com/3DSimMod/SF1000-USB-Adapter) uses Wi-Fi to feed the dashboard.
 - The [SF1000 Custom Firmware showcase](https://github.com/brusky85/SF1000-Custom-Firmware) describes custom ESP32-S3 hardware with a live track map. Its author has released no source, firmware image or board design for that project. It establishes neither the processor inside the original rim nor compatibility with a stock SF1000.
 
-The key question for [Thrustmaster developer support](https://support.thrustmaster.com/en/product/ferrarisf1000addon-en/) is whether the original Wi-Fi rim on the TS-XW accepts custom LCD pages or bitmap frames through a supported interface. A positive answer would let us pursue the map without replacing firmware.
+The [native SDK investigation](NATIVE_SDK.md) covers two Windows runtime versions, the Mac's USB interface and the built-in Developer Mode pages. It includes a [draft request for Thrustmaster](NATIVE_SDK.md#question-for-thrustmaster) about supplying custom LCD pages or bitmap frames on the original hardware.
 
 ## What Drive could supply
 

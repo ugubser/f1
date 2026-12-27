@@ -483,6 +483,7 @@ godot --headless --path godot --script tests/wheel_inputs.gd
 godot --headless --path godot --script tests/drive_wheel.gd -- --drive monaco --wheel
 python3 godot/tests/wheel_launchers.py
 python3 godot/tests/sf1000_launchers.py
+python3 godot/tests/sf1000_native.py
 cargo test --locked --manifest-path godot/tools/tsxw/Cargo.toml
 godot --headless --path godot --script tests/driver_views.gd -- --drive
 godot --headless --path godot --script tests/racing.gd
