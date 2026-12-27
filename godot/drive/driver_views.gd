@@ -4,10 +4,9 @@ extends RefCounted
 const Rig = preload("res://drive/driver_camera.gd")
 const Mirrors = preload("res://drive/mirrors.gd")
 const Controls = preload("res://drive/controls.gd")
-const STATIONS := [-1, 690, 881, 3894]
-const MARKS := ["Your car", "Boards", "T1–2", "Ascari"]
 const SLOTS := ["A", "B", "C"]
 const MODES := ["Off", "Wide", "Split"]
+var bookmarks := "cameras"
 var rig := Rig.new()
 var mirror: Mirrors
 var drive
@@ -27,6 +26,10 @@ var rear: bool:
 
 func setup(owner):
 	drive = owner
+	rig.track = drive.track
+	rig.mount = Rig.Pod.mount(drive.track.id)
+	if drive.track.id != Rig.Pod.Venues.MONZA:
+		bookmarks += "-%d" % drive.track.id
 	rig.restore(drive.controls.config.get_value("cameras", "active", {}))
 
 
@@ -99,7 +102,10 @@ func frame():
 		rig.cut()
 		drive.interactive.crew.frame(camera, aspect)
 	else:
-		rig.frame(camera, model.transform, time, aspect, rear)
+		var s: float = marker.z if editing and selected else drive.car.station
+		if drive.interactive and drive.interactive.sim.pit.in_lane and not (editing and selected):
+			s = -1.
+		rig.frame(camera, model.transform, time, aspect, rear, s)
 	if show_mirror():
 		if not mirror:
 			mirror = Mirrors.new()
@@ -117,7 +123,7 @@ func current() -> Vector4:
 
 
 func bookmark(slot: int) -> Dictionary:
-	var shot = drive.controls.config.get_value("cameras", SLOTS[slot], {})
+	var shot = drive.controls.config.get_value(bookmarks, SLOTS[slot], {})
 	if not shot is Dictionary or not shot.get("rig") is Dictionary:
 		return {}
 	var point = shot.get("marker")
@@ -268,9 +274,9 @@ func action(key: String):
 				focus = index
 				rig.adjust(index, 1 if parts[0] == "add" else -1)
 		"mark":
-			if index >= 0 and index < STATIONS.size():
+			if index >= 0 and index < drive.track.marks.size():
 				selected = index
-				var s: int = STATIONS[index]
+				var s: int = drive.track.marks[index][0]
 				if s >= 0:
 					var p: Vector2 = drive.track.points[s]
 					marker = Vector4(p.x, p.y, s, drive.track.direction(s).angle())
@@ -279,7 +285,7 @@ func action(key: String):
 		"store":
 			if index in [0, 1, 2]:
 				var shot := {"marker": current(), "rig": rig.snapshot()}
-				drive.controls.config.set_value("cameras", SLOTS[index], shot)
+				drive.controls.config.set_value(bookmarks, SLOTS[index], shot)
 				drive.controls.flush()
 				note = "Saved view %s at %d m." % [SLOTS[index], shot.marker.z]
 		"load":

@@ -1,5 +1,6 @@
 extends RefCounted
 ## Drive adjustments are local. A cut never borrows motion from the last shot.
+const Track = preload("res://drive/track.gd")
 const Pod = preload("res://visuals/tv_pod.gd")
 const COCKPIT := ["lens", "height", "forward", "pitch"]
 const POD := ["pod_lens", "pod_height", "pod_forward", "pod_pitch"]
@@ -25,6 +26,8 @@ const REAR_LENS := 102.
 var settings := {}
 var onboard := false
 var pod := false
+var mount := Pod.MONZA
+var track: Track
 var mirrors := 1
 var last_time := -1.
 var heading := 0.
@@ -94,7 +97,9 @@ static func rear(camera: Camera3D, body: Transform3D):
 	camera.look_at(camera.position - body.basis.x * 22. - body.basis.y * 1.24, body.basis.y)
 
 
-func frame(camera: Camera3D, body: Transform3D, time: float, aspect: float, behind: bool):
+func frame(
+	camera: Camera3D, body: Transform3D, time: float, aspect: float, behind: bool, station := -1.
+):
 	camera.near = .07
 	if behind:
 		rear(camera, body)
@@ -107,7 +112,7 @@ func frame(camera: Camera3D, body: Transform3D, time: float, aspect: float, behi
 			settings.pod_pitch,
 			settings.pod_lens
 		)
-		Pod.frame(camera, body, Pod.MONZA + delta, aspect)
+		Pod.frame(camera, body, mount + delta, aspect)
 		cut()
 	elif onboard:
 		camera.fov = lens(settings.lens, aspect)
@@ -117,10 +122,10 @@ func frame(camera: Camera3D, body: Transform3D, time: float, aspect: float, behi
 		cut()
 	else:
 		camera.fov = lens(settings.chase_lens, aspect)
-		chase(camera, body, time)
+		chase(camera, body, time, station)
 
 
-func chase(camera: Camera3D, body: Transform3D, time: float):
+func chase(camera: Camera3D, body: Transform3D, time: float, station: float):
 	var forward := body.basis.x
 	var yaw := atan2(forward.z, forward.x)
 	var height := body.origin.y
@@ -144,4 +149,6 @@ func chase(camera: Camera3D, body: Transform3D, time: float):
 	axis.y = grade
 	var pivot := Vector3(body.origin.x, elevation, body.origin.z)
 	camera.position = pivot - axis * (settings.gap * .01) + up * (settings.lift * .01)
+	if track and station >= 0.:
+		camera.position = track.contain_eye(camera.position, station)
 	camera.look_at(pivot + axis.lerp(forward, .42) * 5.5 + up * .55)

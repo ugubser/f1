@@ -58,7 +58,7 @@ func recommend(driver: Entry) -> String:
 	# With only a brief crossover left, keep the current rain tyre
 	# instead of buying two pit transits on consecutive laps.
 	if tyre.treaded and not worn and choice != tyre.compound:
-		var window := 1.9 if weather.laps == Stint.FULL else 1.1
+		var window := 1.9 if weather.laps == course.track.full_laps else 1.1
 		if choice == "INTERMEDIATE" and weather.outlook(window) < .08:
 			return ""
 		if choice == "WET" and bias < -.022 and weather.outlook(.95) < .74:
@@ -75,7 +75,7 @@ func plan(player: Entry, rivals: Array[Entry], available: int):
 	for driver in rivals:
 		if driver.row.done or driver.row.pit:
 			continue
-		var to_fork := driver.row.laps * course.length + Course.PIT_IN - driver.row.progress
+		var to_fork := driver.row.laps * course.length + course.track.pit_in - driver.row.progress
 		if to_fork > 2100. or to_fork < 390.:
 			continue
 		var choice := recommend(driver)

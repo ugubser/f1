@@ -96,8 +96,8 @@ func grid():
 	var spec: Array = sim.course.grid.duplicate(true)
 	# Relaxed retains the exact G49.2 schedules, including the early retirement.
 	sim.select_rules(Race.Ruling.Level.RELAXED)
-	check(Standings.DISTANCES == [1, 3, 53], "Changed historical choices")
-	for distance in Stint.DISTANCES:
+	check(Standings.new(sim.course.track).distances == [1, 3, 53], "Changed historical choices")
+	for distance in sim.course.track.distances:
 		sim.restart(distance)
 		check(sim.board.distance == distance and sim.player.compound == "MEDIUM", "Default start")
 		check(
@@ -142,7 +142,7 @@ func approach(rubber_name := "MEDIUM"):
 	car.tyres.condition = sim.player.stint.grip
 	car.speed = 73.
 	car.gear = 7
-	car.lap.next = car.lap.GATES.size() - 1
+	car.lap.next = car.lap.gates.size() - 1
 	car.lap.sector = 3
 	sim.player.read_player(car)
 	sim.pit.toggle()
@@ -227,7 +227,7 @@ func lane():
 		var visit := pit.visit
 		var stationary := visit.release_time - visit.box_time
 		check(valid and held and best < .001 and jump < 85., "Lane pose at %d Hz" % hz)
-		check(peak > 22. and peak <= Course.LIMIT + .0001, "Limit %.4f at %d Hz" % [peak, hz])
+		check(peak > 22. and peak <= sim.course.limit + .0001, "Limit %.4f at %d Hz" % [peak, hz])
 		check(
 			stationary >= pit.service_seconds and stationary < pit.service_seconds + Car.STEP,
 			"Service duration"
@@ -306,7 +306,7 @@ func pedals():
 
 
 func alongside(entry: Entry, j: float, speed: float):
-	entry.pit_start = Course.PIT_IN
+	entry.pit_start = sim.course.track.pit_in
 	entry.row.progress = entry.pit_start + j * sim.course.span / (sim.course.pit.size() - 1)
 	entry.row.pit = true
 	entry.speed = speed
@@ -321,11 +321,11 @@ func entry_queue():
 	approach()
 	var player := sim.player
 	var other := sim.rivals[0]
-	player.row.progress = Course.PIT_IN - 100.
+	player.row.progress = sim.course.track.pit_in - 100.
 	other.row.progress = player.row.progress + 5.
 	other.lane = 3.3
 	other.speed = 55.
-	other.pit_start = Course.PIT_IN
+	other.pit_start = sim.course.track.pit_in
 	sim.course.sample(player)
 	sim.course.sample(other)
 	sim.traffic.plan(sim.cars, sim.time)
@@ -343,7 +343,7 @@ func release():
 		sim.advance(.125, BRAKE, false)
 	var rival := sim.cars[9]
 	check(sim.pit.clear_to_go and sim.player.visits == 1, "Expected green lamp")
-	alongside(rival, sim.player.box - 23., Course.LIMIT)
+	alongside(rival, sim.player.box - 23., sim.course.limit)
 	sim.traffic.plan(sim.cars, sim.time)
 	check(sim.player.held and not sim.pit.clear_to_go, "Fast lane conflict missed")
 	var start := car.running_time

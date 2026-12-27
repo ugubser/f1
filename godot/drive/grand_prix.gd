@@ -1,5 +1,5 @@
 extends RefCounted
-## Monza 2024. The field is frozen on the grid until the five red lights
+## The field is frozen on the grid until the five red lights
 ## go out. No part of a countdown, pause or network wait consumes a lap.
 const Car = preload("res://drive/car.gd")
 const Standings = preload("res://drive/standings.gd")
@@ -8,7 +8,7 @@ const Opponents = preload("res://drive/opponents.gd")
 const Signals = preload("res://drive/start_lights.gd")
 const LIGHTS := 5.4
 
-var board := Standings.new()
+var board: Standings
 var opponents: Opponents
 var feed: RaceClock
 var signals: Signals
@@ -23,6 +23,7 @@ var finished: bool:
 
 
 func _init(replay, track):
+	board = Standings.new(track)
 	opponents = Opponents.new(replay, track, board)
 	feed = RaceClock.new(replay.api, board)
 	feed.open()
@@ -55,7 +56,7 @@ func restart():
 
 
 func configure(laps: int):
-	if laps in Standings.DISTANCES:
+	if laps in board.distances:
 		distance = laps
 
 
@@ -71,7 +72,7 @@ func prepare(car: Car, camera: Camera3D) -> bool:
 			opponents.draw_field(car, camera)
 		return false
 	if not opponents.load_grid():
-		feed.error = "Cannot verify all 20 cars on the grid."
+		feed.error = "Cannot verify all %d cars on the grid." % board.course.targets.size()
 		ready = false
 		return false
 	grid_loaded = true

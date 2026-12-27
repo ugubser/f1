@@ -1,5 +1,5 @@
 extends SceneTree
-## Full client integration using the local test server and real Monza stream.
+## Full client integration using the local test server and real historical stream.
 var viewer
 var drive
 var gp
@@ -47,7 +47,7 @@ func choose(key: String):
 		await process_frame
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
-	click.position = drive.panel.buttons[key].get_center()
+	click.position = drive.panel.get_viewport_transform() * drive.panel.buttons[key].get_center()
 	click.pressed = true
 	Input.parse_input_event(click)
 	Input.flush_buffered_events()
@@ -79,7 +79,7 @@ func check_pause():
 	check(drive.paused and drive.car.running_time == elapsed, "Player advanced while paused")
 	check(first == replay.models[81].transform, "Opponents advanced while paused")
 	var p: Dictionary = api.motion.state.playback
-	check(not p.playing and p.time == p.start + roundi(elapsed * 1000.), "Wrong paused time")
+	check(not p.playing and p.time == gp.feed.origin + roundi(elapsed * 1000.), "Wrong paused time")
 	check(api.motion.state.motionEpoch != old_epoch, "Pause did not stop the original epoch")
 	await capture("paused")
 	drive.action("pause")
@@ -104,7 +104,7 @@ func grid_views():
 			var rival = replay.models[n]
 			if rival.visible and mirror.eye.is_position_in_frustum(rival.position):
 				inside += 1
-		check(inside >= 8, "Missing recorded cars behind P4")
+		check(inside >= 8, "Missing recorded cars behind the player")
 		print("Grid mirror • ", inside, " recorded cars behind")
 	drive.action("mirror/2")
 	await capture("grid-split")
@@ -121,7 +121,7 @@ func grid_views():
 	drive.action("chase")
 	drive.action("mirror/1")
 	drive.action("views")
-	check(drive.paused and drive.model.transform == grid, "Grid preview did not restore P4")
+	check(drive.paused and drive.model.transform == grid, "Grid preview did not restore player")
 	check(
 		replay.models[55].transform == following and not api.motion.state.playback.playing,
 		"Viewfinder advanced the recording"
@@ -154,6 +154,10 @@ func run():
 	viewer.set_quality(3)
 	drive = viewer.drive
 	drive.controls.select(-1)
+	var monaco: bool = drive.track.id == 9523
+	var pole := 1 if monaco else 4
+	if monaco and not push:
+		guided = true
 	if not guided:
 		drive.action("steering_help/0")
 		drive.action("braking_help/0")
@@ -172,11 +176,18 @@ func run():
 	await choose("distance/%d" % laps)
 	check(gp.board.distance == laps, "Wrong race distance")
 	drive.panel.queue_redraw()
-	check(gp.opponents.visible_count == 19, "Incomplete Monza grid")
-	check(gp.board.position == 4 and gp.board.order[3].code == "YOU", "Expected P4")
-	check(replay.starting_grid.count == 20, "Missing session-specific grid")
+	check(gp.opponents.visible_count == (15 if monaco else 19), "Incomplete grid")
+	check(gp.board.position == pole and gp.board.order[pole - 1].code == "YOU", "Wrong position")
+	if monaco:
+		check(gp.board.full == 76 and gp.feed.origin == 1716731224470, "Wrong restart")
+		check(not replay.models.has(31) and not replay.models.has(11), "Missing cars resurrected")
+		check(gp.board.recorded.size() == (20 if laps == 76 else 16), "Results")
+		check(absf(drive.car.station - 3242.) < 1., "Wrong pole position")
+		check(drive.car.lap.opening, "Waiting for opening stripe")
+	else:
+		check(replay.starting_grid.count == 20, "Missing session-specific grid")
+		check(245 < drive.car.station and drive.car.station < 246, "Wrong grid station")
 	check(not replay.models[16].visible and drive.model.visible, "Two Ferraris in the player slot")
-	check(245 < drive.car.station and drive.car.station < 246, "Wrong grid station")
 	check(absf(drive.car.lateral - 2.75) < .1, "Wrong side of the grid")
 	check(
 		api.motion.state.playback.speed == 1 and not api.motion.state.playback.playing, "Grid clock"
@@ -184,7 +195,13 @@ func run():
 	await capture("grid")
 	await grid_views()
 	print(
-		"Standing grid • ", gp.board.position, " / 20 • ", gp.opponents.visible_count, " opponents"
+		"Standing grid • ",
+		gp.board.position,
+		" / ",
+		gp.board.order.size(),
+		" • ",
+		gp.opponents.visible_count,
+		" opponents"
 	)
 	await choose("pause")
 	check(gp.opponents.fades[63] == 0., "Grid camera obscured P3")
@@ -203,7 +220,7 @@ func run():
 	var cockpit := false
 	var paused_once := false
 	var lap := 1
-	var limit := Time.get_ticks_msec() + (4900000 if laps == 53 else 400000)
+	var limit := Time.get_ticks_msec() + (8500000 if laps >= 53 else 400000)
 	while not drive.paused and Time.get_ticks_msec() < limit:
 		await process_frame
 		var now := Time.get_ticks_usec()
@@ -268,6 +285,12 @@ func run():
 	if push:
 		check(gp.board.player.laps == laps and gp.board.position == 1, "Wrong lead finish")
 		check(not gp.board.field[81].done, "Missed the flag while the field was still running")
+	elif laps == 76:
+		check(gp.board.player.laps < 76 and gp.board.position == 16, "Wrong lapped finish")
+		check(
+			gp.board.recorded[0].laps == 78 and gp.board.recorded[0].score_ms == 8595554,
+			"Original result"
+		)
 	elif laps == 53:
 		var expected := 45 if guided else 46
 		check(gp.board.player.laps == expected and gp.board.position == 19, "Wrong lapped finish")
@@ -287,7 +310,7 @@ func run():
 	await choose("restart")
 	await prepare()
 	check(not gp.finished and drive.paused and not drive.started, "Restart skipped setup")
-	check(drive.car.running_time == 0. and gp.board.position == 4, "Grid not restored")
+	check(drive.car.running_time == 0. and gp.board.position == pole, "Grid not restored")
 	var lights = gp.signals
 	await choose("solo")
 	check(not is_instance_valid(lights), "Left the lights on track")
@@ -307,5 +330,5 @@ func run():
 	for label in images:
 		var filename := capture_dir.path_join(str(label) + ".png")
 		check(images[label].save_png(filename) == OK, "Could not save " + str(label))
-	print("Monza GP checks finished, failures = ", failures)
+	print(gp.board.title, " GP checks finished, failures = ", failures)
 	quit(int(failures > 0))

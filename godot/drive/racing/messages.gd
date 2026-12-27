@@ -4,7 +4,7 @@ const Event = preload("res://drive/racing/event.gd")
 const Director = preload("res://drive/racing/director.gd")
 const PHASE = Director.Phase
 const Ruling = preload("res://drive/racing/ruling.gd")
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const BLUE := Color("69c5ff")
 
 
@@ -140,6 +140,6 @@ static func signals(ui, event: Event):
 			)
 		ui.draw_polyline(path, ui.AMBER, 6., true)
 	if d.escort.visible and not d.escort.parked:
-		var p: Vector2 = ui.map_point(Monza.flat(event.escort.position))
+		var p: Vector2 = ui.map_point(Track.flat(event.escort.position))
 		ui.draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), ui.INK)
 		ui.draw_rect(Rect2(p - Vector2(4, 4), Vector2(8, 8)), ui.AMBER)

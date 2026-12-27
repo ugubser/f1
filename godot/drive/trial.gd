@@ -8,9 +8,9 @@ const RaceClock = preload("res://drive/race_clock.gd")
 const Opponents = preload("res://drive/opponents.gd")
 const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const COUNTDOWN := 3.
-const VERSION := "monza-9590-v2"
+var version: String
 var car: Car
 var feed: RaceClock
 var online := false
@@ -40,8 +40,9 @@ var fault_section := -1
 
 func _init(player: Car, api, preferences: String):
 	car = player
+	version = "%s-%d-v2" % [car.track.title.to_lower(), car.track.id]
 	prefix = preferences.get_basename() + "-" if preferences else ""
-	feed = RaceClock.new(api, Standings.new(), true)
+	feed = RaceClock.new(api, Standings.new(car.track), true)
 	ghost = car.track.vehicle.make_car(16, "16-55", "16")
 	ghost.name = "LapGhost"
 	ghost.visible = false
@@ -104,7 +105,7 @@ func path() -> String:
 
 
 func configure(c: Controls, started: bool):
-	var group := "%s-s%d-b%d-p%d" % [VERSION, c.steering_help, c.braking_help, c.power_return]
+	var group := "%s-s%d-b%d-p%d" % [version, c.steering_help, c.braking_help, c.power_return]
 	if started:
 		if key != group:
 			matching_settings = false
@@ -169,7 +170,7 @@ func update(camera: Camera3D, previous_lap: int):
 		and fault_section < 0
 		and (car.stopped or (car.lap.number == 1 and not car.lap.valid))
 	):
-		fault_section = CornerPractice.section_at(car.station)
+		fault_section = CornerPractice.section_at(car.station, car.track.sections)
 	if car.lap.number > 1:
 		finish()
 		return
@@ -208,7 +209,7 @@ func update(camera: Camera3D, previous_lap: int):
 
 
 func fault_name() -> String:
-	return CornerPractice.SECTIONS[fault_section].name if fault_section >= 0 else ""
+	return car.track.sections[fault_section].name if fault_section >= 0 else ""
 
 
 func finish():
@@ -221,7 +222,10 @@ func finish():
 	# sections need real timing at both gates, even if the lap was faster.
 	if valid:
 		sections = CornerPractice.compare(
-			car.trace, reference_path if online else best, max_gap_ms if online else INF
+			car.trace,
+			reference_path if online else best,
+			max_gap_ms if online else INF,
+			car.track.sections
 		)
 	personal_best = valid and (not best.duration or car.trace.duration < best.duration)
 	if personal_best:
@@ -296,7 +300,7 @@ func show_recorded(ms: float):
 
 func apply_fade(camera: Camera3D):
 	var dist := camera.position.distance_to(ghost.position)
-	var delta := Monza.flat(ghost.position) - car.position
+	var delta := Track.flat(ghost.position) - car.position
 	var amount := maxf(.57, Opponents.fade(delta, Vector2.from_angle(car.heading), dist))
 	# A matching lap can put two identical sets of bodywork and tyres
 	# at the same point. Keep the timing and map marker, fade every pixel.

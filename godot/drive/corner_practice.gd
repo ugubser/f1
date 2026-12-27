@@ -1,17 +1,7 @@
 extends RefCounted
-## Offline rolling starts on dry Monza. These windows use the same
-## survey stations for practice and analysis of completed flying laps.
+## Offline rolling starts. Practice and flying-lap analysis share the same sections.
 const Trace = preload("res://drive/lap_trace.gd")
 const COUNTDOWN := 3.
-const SECTIONS := [
-	{"name": "Rettifilo", "turns": "T1–2", "start": 410, "finish": 1020, "kmh": 300, "turn": 0},
-	{"name": "Biassono", "turns": "T3", "start": 1020, "finish": 1540, "kmh": 145, "turn": 2},
-	{"name": "Roggia", "turns": "T4–5", "start": 1590, "finish": 2230, "kmh": 285, "turn": 3},
-	{"name": "Lesmo 1", "turns": "T6", "start": 2230, "finish": 2590, "kmh": 165, "turn": 5},
-	{"name": "Lesmo 2", "turns": "T7", "start": 2590, "finish": 2980, "kmh": 155, "turn": 6},
-	{"name": "Ascari", "turns": "T8–10", "start": 3370, "finish": 4280, "kmh": 285, "turn": 7},
-	{"name": "Alboreto", "turns": "T11", "start": 4580, "finish": 5450, "kmh": 285, "turn": 10}
-]
 
 var index: int
 var section: Dictionary
@@ -35,9 +25,9 @@ var records: Dictionary
 var key := ""
 
 
-func _init(which: int, session_records: Dictionary):
+func _init(which: int, session_records: Dictionary, routes: Array):
 	index = which
-	section = SECTIONS[index]
+	section = routes[index]
 	records = session_records
 
 
@@ -106,7 +96,7 @@ func record_crossings(before: float, station: float, elapsed: float, step: float
 ## Called once per physics tick. Score the instant the front-to-back
 ## centre of the car crosses the exit, independent of the display rate.
 func observe(car, before: float, step: float) -> bool:
-	var marker: float = car.track.TURNS[section.turn][0]
+	var marker: float = car.track.turns[section.turn][0]
 	if not is_finite(first_brake) and (car.manual_brake or car.assist.brake_request > .03):
 		first_brake = marker - before
 		automatic = not car.manual_brake
@@ -143,10 +133,10 @@ func observe(car, before: float, step: float) -> bool:
 	return true
 
 
-static func section_at(station: float) -> int:
+static func section_at(station: float, routes: Array) -> int:
 	# A miss on a long approach belongs to the next braking zone.
-	for i in SECTIONS.size():
-		if station <= SECTIONS[i].finish:
+	for i in routes.size():
+		if station <= routes[i].finish:
 			return i
 	return 0
 
@@ -157,9 +147,11 @@ static func segment_ms(trace: Trace, section: Dictionary, max_gap_ms: float) -> 
 	return roundi(finish - start) if start >= 0. and finish > start else 0
 
 
-static func compare(lap: Trace, reference: Trace, max_gap_ms: float) -> Array[Vector2i]:
+static func compare(
+	lap: Trace, reference: Trace, max_gap_ms: float, routes: Array
+) -> Array[Vector2i]:
 	var rows: Array[Vector2i] = []
-	for section in SECTIONS:
+	for section in routes:
 		var current := segment_ms(lap, section, INF)
 		var other := segment_ms(reference, section, max_gap_ms)
 		rows.append(Vector2i(current, other))

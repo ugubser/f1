@@ -156,7 +156,7 @@ static func running(ui, event: Event):
 		13,
 		ui.AMBER if pit.requested or rubber.wear >= .75 else ui.MUTED
 	)
-	var rate := "5.3× wear" if sim.board.distance == Stint.SHORT else "1× wear"
+	var rate := rubber.rate_label()
 	ui.draw_string(
 		ui.bold, at + Vector2(130, 93), rate, HORIZONTAL_ALIGNMENT_RIGHT, 116, 13, ui.MUTED
 	)
@@ -189,7 +189,9 @@ static func guidance(ui, pit: Pit):
 	var title := "PIT ENTRY"
 	var info := "Slow down    ·    Keep to the track"
 	var tint: Color = ui.AMBER
-	var j := pit.index
+	var path := pit.course.track.pit_path
+	var metres := pit.course.pit_metres(pit.driver) if pit.in_lane else 0.
+	var kmh := pit.course.track.pit_kmh
 	if pit.in_lane:
 		if pit.driver.stopped:
 			if pit.penalty_left > .000001:
@@ -208,18 +210,21 @@ static func guidance(ui, pit: Pit):
 				)
 				info = "Car held    ·    Release on green"
 		elif not pit.visit.fitted:
-			title = "BOX IN  %d m" % ceili(pit.driver.box - j)
+			title = "BOX IN  %d m" % ceili(path.distance_at(pit.driver.box) - metres)
 			info = (
-				"Guided    ·    80 km/h limiter"
+				"Guided    ·    %d km/h limiter" % kmh
 				if pit.limited
-				else "Guided    ·    Limiter in %d m" % ceili(Course.LIMIT_START - j)
+				else "Guided    ·    Limiter in %d m" % ceili(pit.course.limit_start - metres)
 			)
 		elif pit.limited:
 			tint = ui.GREEN
 			title = "GO    /    %s" % Stint.label(pit.visit.departure)
-			info = "80 km/h limiter    ·    %d m to exit line" % ceili(Course.LIMIT_END - j)
+			info = (
+				"%d km/h limiter    ·    %d m to exit line"
+				% [kmh, ceili(pit.course.limit_end - metres)]
+			)
 		else:
-			title = "PIT EXIT   /   %d m" % ceili(pit.course.pit.size() - 1 - j)
+			title = "PIT EXIT   /   %d m" % ceili(path.length - metres)
 			info = "Stay right    ·    Steering returns at merge"
 			if pit.driver.limit < 50.:
 				info = "Giving way to traffic"
@@ -230,7 +235,7 @@ static func guidance(ui, pit: Pit):
 	ui.caption(Rect2(at + Vector2(0, 40), Vector2(380, 28)), info, 15)
 	var bar := Rect2(at + Vector2(16, 69), Vector2(348, 3))
 	ui.draw_rect(bar, ui.RAIL)
-	bar.size.x *= clampf(j / (pit.course.pit.size() - 1), 0., 1.)
+	bar.size.x *= clampf(metres / path.length, 0., 1.)
 	ui.draw_rect(bar, tint)
 
 

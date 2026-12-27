@@ -53,14 +53,15 @@ func displace(driver: Entry, push: Vector2) -> Vector2:
 	# Only the opponents can absorb lengthwise correction. Return the part
 	# of a sideways correction blocked by the verge or the barrier.
 	var projected := driver.tangent.dot(push)
-	driver.row.progress += projected
 	var side_push := driver.tangent.cross(push)
 	var blocked := 0.
 	if driver.row.pit:
+		course.travel_lane(driver, projected)
 		var target := driver.side_push + side_push
 		driver.side_push = clampf(target, -2., 2.)
 		blocked = target - driver.side_push
 	else:
+		driver.row.progress += projected
 		var target := driver.lane + side_push
 		var room := course.track.widths[int(driver.station)] + .4
 		var limit := course.track.limit(int(driver.station), target, driver.axis)
@@ -74,7 +75,7 @@ func displace(driver: Entry, push: Vector2) -> Vector2:
 
 
 func give_room(driver: Entry, push: Vector2, car: Car):
-	if push.is_zero_approx() or (driver.human and driver.row.pit):
+	if push.is_zero_approx():
 		return
 	if not driver.human:
 		displace(driver, push)
@@ -82,6 +83,20 @@ func give_room(driver: Entry, push: Vector2, car: Car):
 	# If the other car has nowhere left to go, nudge us across the road.
 	# Never award progress, change a gate or push through a wall.
 	var amount := driver.tangent.cross(push)
+	if driver.row.pit:
+		# Through the shared fork a rival can still be pinned against the
+		# street wall. Adjust the approach line, which fades to the pit
+		# centre, without advancing the player or moving a car in service.
+		if course.pit_index(driver) > course.track.shared_entry_end:
+			return
+		var free := maxf(0., course.track.entry_clearance - signf(amount) * driver.entry_lane)
+		driver.entry_lane += clampf(amount, -free, free)
+		var heading := driver.axis
+		course.sample(driver)
+		driver.axis = heading
+		car.position = driver.position
+		car.lateral = driver.lane
+		return
 	var limit := course.track.limit(int(car.station), amount, driver.axis)
 	var room := maxf(0., limit - signf(amount) * car.lateral)
 	amount = clampf(amount, -room, room)

@@ -13,7 +13,7 @@ var peak := 0.
 var revision := 0
 
 
-func _init(half_widths: PackedFloat32Array, first_rain: float):
+func _init(half_widths: PackedFloat32Array, first_rain: float, tunnel := Vector2i.ZERO):
 	widths = half_widths
 	length = widths.size()
 	water.resize(BANDS * ROWS)
@@ -21,6 +21,11 @@ func _init(half_widths: PackedFloat32Array, first_rain: float):
 	# A shallow crown drains faster than the shoulders. Low points and
 	# channels vary around the circuit. This is a game drainage model.
 	for row in ROWS:
+		# No water collects under the roof. Include the bounding texels so
+		# bilinear sampling is dry from portal to portal, on both CPU and GPU.
+		var s := row * length / ROWS
+		if tunnel.y > tunnel.x and s >= tunnel.x - length / ROWS and s <= tunnel.y + length / ROWS:
+			continue
 		var angle := TAU * row / ROWS
 		var basin := .065 * sin(13. * angle) + .048 * sin(35. * angle)
 		for band in BANDS:

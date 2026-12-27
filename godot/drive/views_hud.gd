@@ -21,7 +21,7 @@ static func editor(ui, views: Views):
 	var at := Vector2(24., (ui.size.y - 724.) * .5)
 	var rig := views.rig
 	ui.box(Rect2(at, Vector2(320, 724)), ui.PANEL, 18)
-	var mode := "MONZA"
+	var mode: String = ui.view.track.title
 	if ui.view.interactive:
 		mode = "INTERACTIVE"
 	elif ui.view.gp:
@@ -65,11 +65,11 @@ static func editor(ui, views: Views):
 	ui.label(
 		at + Vector2(22, 533), "PREVIEW     /     %d m" % views.current().z, 13, ui.MUTED, true
 	)
-	for i in Views.MARKS.size():
+	for i in ui.view.track.marks.size():
 		ui.chip(
 			"mark/%d" % i,
 			Rect2(at + Vector2(22 + 142 * (i % 2), 547 + (i / 2) * 43), Vector2(134, 36)),
-			Views.MARKS[i],
+			ui.view.track.marks[i][1],
 			views.selected == i
 		)
 	ui.label(at + Vector2(22, 653), "Preview keeps your lap in place.", 14, ui.MUTED)

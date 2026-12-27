@@ -1,33 +1,10 @@
 extends Node3D
-## Game marshal lights at Monza approach and exit stations. Each face is
+## Game marshal lights at circuit approach and exit stations. Each face is
 ## oriented towards approaching traffic and anchored to its surveyed verge.
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const ControlRoom = preload("res://drive/racing/director.gd")
 const PHASE = ControlRoom.Phase
-const STATIONS := [
-	120,
-	530,
-	756,
-	1025,
-	1212,
-	1530,
-	1810,
-	2022,
-	2240,
-	2406,
-	2650,
-	2900,
-	3150,
-	3440,
-	3700,
-	3910,
-	4120,
-	4390,
-	4710,
-	4980,
-	5255,
-	5520
-]
+var stations: Array
 var screens: Array[MeshInstance3D] = []
 var labels: Array[Label3D] = []
 var dark := material("101924")
@@ -56,11 +33,18 @@ func block(size: Vector3, pos: Vector3) -> MeshInstance3D:
 	return part
 
 
-func _init(track: Monza):
+func _init(track: Track):
 	name = "MarshalLights"
-	for s in STATIONS:
+	stations = track.panels
+	for s in stations:
 		var sign_side := (
-			-1 if track.surface.left[s].x < track.surface.right[s].x or s < 665 or s > 5440 else 1
+			-1
+			if (
+				track.surface.left[s].x < track.surface.right[s].x
+				or s < track.pit_out + 4
+				or s > track.pit_in - 40
+			)
+			else 1
 		)
 		var edge := track.surface.barrier(s, sign_side == 1)
 		var forward := track.road.tangent(s).normalized()
@@ -108,7 +92,7 @@ func display(control: ControlRoom, time: float):
 		elif control.convoy or phase == PHASE.RESTART:
 			lamp = amber
 			code = "SC"
-		elif blink and control.local(STATIONS[i]):
+		elif blink and control.local(stations[i]):
 			lamp = amber
 		screens[i].material_override = lamp
 		labels[i].visible = not code.is_empty()

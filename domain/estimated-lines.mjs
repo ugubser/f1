@@ -151,12 +151,14 @@ function parked(rows, path, start, road) {
 // behind a safety car the order is the original grid, including any gaps
 // left by pit starters. Intermediate position updates describe the queue.
 function standingOrder({events, start, positions}, signal) {
-  if (signal.message === 'STANDING START') {
-    const instruction = events.findLast((e) =>
-      e.kind === 'control' && e.time <= signal.time && e.time >= start - 3600000 &&
-      (e.message?.startsWith('START ORDER:') || e.message?.startsWith('ORDER FOR RESTART:'))
-    );
-    if (instruction?.message !== 'START ORDER: ORIGINAL GRID') return;
+  // Monaco 2024 calls the restart a STANDING START, but gives a numbered
+  // restart order. Use the latest explicit instruction for either wording.
+  const prefix = 'ORDER FOR RESTART:';
+  const instruction = events.findLast((e) =>
+    e.kind === 'control' && e.time <= signal.time && e.time >= start - 3600000 &&
+    (e.message?.startsWith('START ORDER:') || e.message?.startsWith(prefix))
+  );
+  if (signal.message === 'STANDING START' && instruction?.message === 'START ORDER: ORIGINAL GRID') {
     const places = new Map();
     for (const [n, updates] of positions) {
       const place = updates.findLast((p) => Date.parse(p.date) <= start)?.position;
@@ -166,12 +168,8 @@ function standingOrder({events, start, positions}, signal) {
     }
     return places;
   }
-  const prefix = 'ORDER FOR RESTART:';
-  const order = events.findLast((e) =>
-    e.kind === 'control' && e.time <= signal.time && e.message?.startsWith(prefix)
-  );
-  if (!order || order.time < start - 3600000) return;
-  const numbers = order.message.slice(prefix.length).split(',').map(Number);
+  if (!instruction?.message.startsWith(prefix)) return;
+  const numbers = instruction.message.slice(prefix.length).split(',').map(Number);
   if (new Set(numbers).size !== numbers.length || numbers.some((n) => !Number.isInteger(n) || n < 1)) return;
   return new Map(numbers.map((n, i) => [i + 1, n]));
 }

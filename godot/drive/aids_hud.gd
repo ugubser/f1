@@ -115,7 +115,7 @@ static func feedback(ui, at: Vector2):
 		if pit.in_lane:
 			message = "GUIDED PIT LANE"
 		if pit.limited:
-			message = "LIMITER    ·    80 KM/H"
+			message = "LIMITER    ·    %d KM/H" % pit.course.track.pit_kmh
 		if pit.driver.stopped and not pit.clear_to_go:
 			message = "PIT STOP    ·    HOLD"
 		tint = ui.AMBER

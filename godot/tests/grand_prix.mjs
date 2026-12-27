@@ -9,13 +9,16 @@ import {resolve} from 'node:path';
 import {pipeline} from 'node:stream/promises';
 import assert from 'node:assert/strict';
 
+const monaco = process.argv.includes('--monaco');
+
 async function run(suite, env, input) {
   const launch = env.F1_GP_PACK ? ['--main-pack', resolve(env.F1_GP_PACK)] : ['--path', 'godot'];
   const options = !input && env.F1_GP_CAPTURE ? ['--audio-driver', 'Dummy'] : ['--headless'];
   const args = [...options, ...launch, '--script', resolve('godot/tests', suite), '--', '--drive'];
+  if (monaco) args.push('Monaco');
   const child = spawn(env.GODOT || 'godot', args, {
     stdio: [input ? 'pipe' : 'ignore', 'inherit', 'pipe'],
-    timeout: env.F1_GP_LAPS === '53' ? 5200000 : 550000,
+    timeout: Number(env.F1_GP_LAPS) >= 53 ? 8800000 : 550000,
     env,
   });
   let failed = false;
@@ -38,17 +41,19 @@ async function* fieldWindows() {
   let elapsed = 0;
   const views = new ViewService({now: () => elapsed, clock: () => elapsed});
   try {
-    const {id, history} = views.create({source: 'history', raceId: 9590});
+    const {id, history} = views.create({source: 'history', raceId: monaco ? 9523 : 9590});
     await history.task;
     assert.equal(history.status, 'ready', history.message);
+    const start = monaco ? 1716731224470 : history.start;
+    if (monaco) views.playback(id, {action: 'seek', time: start});
     views.patch(id, {cameras: []});
     views.playback(id, {action: 'speed', speed: 1});
     views.playback(id, {action: 'play'});
     let cursor = null;
-    const duration = history.end - history.start;
+    const duration = history.end - start;
     for (; elapsed < duration; elapsed += 2000) {
       const state = await views.snapshot(id, {geometry: elapsed === 0, eventLimit: 0});
-      assert.equal(state.playback.time, history.start + elapsed);
+      assert.equal(state.playback.time, start + elapsed);
       const packet = views.coordinates(id, state, cursor);
       if (packet) cursor = {epoch: packet.epoch, until: packet.until, telemetry: packet.telemetryKey};
       yield JSON.stringify({state, packet, until: Math.min(duration, elapsed + 2000)}) + '\n';
@@ -84,7 +89,7 @@ if (process.argv.includes('--field')) {
       // When a server advertises split times, discrepancies must block the run.
       const views = server.services.views;
       const timing = views.lapTiming.bind(views);
-      views.lapTiming = (...args) => ({...timing(...args), durationMs: 83228});
+      views.lapTiming = (...args) => ({...timing(...args), durationMs: monaco ? 75161 : 83228});
     }
   }
   try {

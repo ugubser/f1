@@ -1,14 +1,14 @@
-# Drive at Monza
+# Drive at Monza and Monaco
 
-**Godot 0.46.1 · 21 December 2026**
+**Godot 0.47.2 · 21 December 2026**
 
-Open **Drive Monza.command** to try the [new graphics](REFRESH.md). Press **Shift+C** in the car to see the TV pod. Open **Review Visuals.command** for the [offline comparison](VISUALS.md).
+Open [Drive Monaco.command](Drive%20Monaco.command) or [Drive Monza.command](Drive%20Monza.command) beside the app. Keep both scripts in the same folder. The two tracks share the [G51b graphics](REFRESH.md). Press **Shift+C** in the car to see the TV pod. Open **Review Visuals.command** for the [offline comparison](VISUALS.md).
 
-Drive Ferrari #16 at Monza. Try [a ten-lap race in changing weather](#weather-at-monza) in Interactive. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
+Drive Ferrari #16 at [Monaco](MONACO_DRIVE.md) or Monza. Use **[** or **]** in setup or while paused to change circuit. Try [a ten-lap race in changing weather](#weather-at-monza) in Interactive. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open [Drive Monza.command](Drive%20Monza.command) in the unzipped folder beside the app. Look for **v0.46.1** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **v0.47.2** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -38,6 +38,7 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | --- | --- |
 | W / ↑, S / ↓, A / ←, D / → | Accelerate, brake, steer left or right. Hold W and use S like the brake button |
 | Enter or Space | Calibrate, start, pause, resume or recover according to the current screen |
+| **[** / **]** | Change circuit in setup or while paused. Repeat the choice to end a run in progress. |
 | V | Pause to adjust and save [driver views](#driver-views). Press V again to return to setup |
 | Q / I | Hold Q for a rear look. Press I to cycle wide, split and off for the mirrors |
 | Shift+C | Toggle TV pod and return to the previous mount |
@@ -49,20 +50,20 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | Tab | Review stewards’ decisions in Interactive, the seven sections after a time trial or the classifications after a Recorded GP |
 | L | Toggle the comparison ghost in Time trial or Recorded GP |
 | G / F11 | Cycle graphics quality or toggle full screen |
-| Esc | Cancel calibration, pause while driving, or return from setup to the Monza tour |
-| Race replay in setup | Open a new 2024 Monza replay through the configured API |
+| Esc | Cancel calibration, pause while driving, or return from setup to the current circuit’s tour |
+| Race replay in setup | Open the current circuit’s 2024 replay through the configured API |
 
 ## Driver views
 
-Press **V** in setup or while driving. The lap pauses. Choose **Onboard** to adjust eye height, forward position, tilt and vertical field of view. Choose **TV pod** for a view over the helmet. Its four offsets adjust the vertical field of view, height, forward position and downward tilt from the Monza reference mount. Choose **Chase** to adjust the lens, height, distance and stabilisation. Zero stabilisation locks the camera to the car. Use the plus and minus buttons or select a row with ↑ and ↓ and adjust with ← and →. **Reset camera** resets just that mount. **C** switches between chase and onboard. **Shift+C** toggles TV pod.
+Press **V** in setup or while driving. The lap pauses. Choose **Onboard** to adjust eye height, forward position, tilt and vertical field of view. Choose **TV pod** for a view over the helmet. Its four offsets adjust the vertical field of view, height, forward position and downward tilt from that circuit’s reference mount. Choose **Chase** to adjust the lens, height, distance and stabilisation. Zero stabilisation locks the camera to the car. Use the plus and minus buttons or select a row with ↑ and ↓ and adjust with ← and →. **Reset camera** resets just that mount. **C** switches between chase and onboard. **Shift+C** toggles TV pod.
 
-Choose **Boards** to check the 150 m sign, **T1–2** to see the chicane or **Ascari** to judge the kerbs. **Your car** returns to your paused position. **H** hides the interface for a still and brings it back. Save the position, heading, all three camera settings and mirror choice in **A**, **B** or **C**. Use **Shift+1–3** to save and **1–3** to recall. A saved shot freezes only the framing. Traffic and time stay with your current run. Press **Done** or **V**, return to neutral and press **Enter** to drive from where you paused.
+At Monaco choose **Fairmont**, **Tunnel** or **Pool** for a still. At Monza choose **Boards** to check the 150 m sign, **T1–2** to see the chicane or **Ascari** to judge the kerbs. **Your car** returns to your paused position. **H** hides the interface for a still and brings it back. Save the position, heading, all three camera settings and mirror choice in **A**, **B** or **C**. Use **Shift+1–3** to save and **1–3** to recall. A saved shot freezes only the framing. Traffic and time stay with your current run. Press **Done** or **V**, return to neutral and press **Enter** to drive from where you paused.
 
 The wide mirror and split mirrors both reflect the rear view so a car to your left appears on your left. The split view leaves the start gantry visible at lights out. Press **I** to switch layout or turn mirrors off. Hold **Q** to turn the main camera around. With a calibrated stick, **Assign rear look** accepts an unused button on that device. The current brake and the Copilot reverse detent stay reserved. Camera settings live alongside the driving preferences and do not affect your lap records.
 
 ## Corner practice
 
-1. In **Solo practice** press **P** or click **Choose corner**. Select **Rettifilo** for the first chicane. The green line shows the timed section, from the green dot to the white square. All seven sections work offline.
+1. In **Solo practice** press **P** or click **Choose corner**. Select **Rettifilo** for the first Monza chicane or **Fairmont** for the Monaco hairpin. The green line shows the timed section, from the green dot to the white square. All seven sections work offline.
 2. Try **Guided · Early · Smooth** first. Centre the stick, release B6 and return the lever to idle. Press **Enter**, then advance the lever during the countdown. Each attempt starts at the same speed and position. The upper left shows the time and remaining distance.
 3. At the result press **Esc** for setup. Keep Guided steering, switch **Corner braking** to **Off** and start again. Leave the lever forward. **READY** means get ready to brake. Press **B6** on **BRAKE**, keep it down on **HOLD** and let go on **RELEASE**. With a keyboard, hold **W** and use **S** to brake. The prompts follow your configured brake button. Watch your line and adjust your speed if needed.
 4. After the last bend a chequered marker shows how far you have to the finish. On a retry the upper left compares your time with your session best at the same point on the road. Minus is faster. At the finish, compare the brake point and speeds through the turn. A brake point of **124 m before** means 124 m before the first turn marker in the simulation, independent of the numbers on the roadside boards.
@@ -72,11 +73,11 @@ The seven sections cover all eleven turns. Each session best belongs to one sect
 
 ## Time trial
 
-Choose **Time trial → My best** for a completely offline challenge. Press **Enter** in neutral, then advance the lever during the three-second countdown. The car starts at 235 km/h. Timing begins at the stripe. Drive through all three sectors and cross the stripe again. Your first valid lap becomes your local ghost.
+Choose **Time trial → My best** for a completely offline challenge. Press **Enter** in neutral, then advance the lever during the three-second countdown. The car starts at 235 km/h at Monza and 145 km/h at Monaco. Timing begins at the stripe. Drive through all three sectors and cross the stripe again. Your first valid lap becomes your local ghost.
 
 On the next run, the blue car follows your saved lap. The live gap compares passage times at matching points on the circuit. Negative is faster. The sector rows show each completed split and the finish panel compares all three sectors and the lap. Press **L** to hide the car while keeping the clocks. **Enter** returns to setup. **R** discards an unfinished attempt.
 
-Choose **Leclerc · Lap 29** to compare with the real #16 from the 2024 race. This uses the [configured replay API](README.md#try-it-on-a-mac) at 1×. The reference is **1:23.229** with sectors of **27.336**, **28.301** and **27.592** seconds. Timing uses the recorded splits. The visible car and the running gap are approximate because the coordinates and the practice sector gates are approximate. When the reference finishes, you can finish your lap offline. A pause or interruption before then freezes both clocks until the recording is ready and you resume.
+At Monaco choose [**Leclerc · Lap 71**](MONACO_DRIVE.md#time-trial). At Monza choose **Leclerc · Lap 29** to compare with the real #16 from the 2024 Italian Grand Prix. This uses the [configured replay API](README.md#try-it-on-a-mac) at 1×. The reference is **1:23.229** with sectors of **27.336**, **28.301** and **27.592** seconds. Timing uses the recorded splits. The visible car and the running gap are approximate because the coordinates and the practice sector gates are approximate. When the reference finishes, you can finish your lap offline. A pause or interruption before then freezes both clocks until the recording is ready and you resume.
 
 Each layout, handling revision and combination of steering help, corner braking and power return has a separate record. A faster valid lap against either reference can replace that record. Changing the ghost, camera or controller does not switch records if the aids stay the same. Records are local `.lap` files alongside the viewer preferences. A saved lap contains times and poses sampled at about 30 Hz.
 
@@ -96,7 +97,7 @@ Recorded cars and ghosts fade when close and pass through the player. Car contac
 
 ## Interactive
 
-1. Choose **Interactive** in Drive setup. Start with **1 lap**, **Club** pace and your usual **Guided · Early · Smooth** aids. You take the fourth grid slot in Ferrari #16. The other 19 cars run locally. This mode needs no network or login.
+1. Choose **Interactive** in Drive setup. Start with **1 lap**, **Club** pace and your usual **Guided · Early · Smooth** aids. You start from pole at Monaco or fourth at Monza in Ferrari #16. The other 19 cars run locally. This mode needs no network or login.
 2. Centre the stick, leave the lever at idle and press **Enter**. Advance the lever when the five red lights go out. The grid stays still until then. A late launch costs race time.
 3. Watch the mirrors before moving across. Amber arrows show a car alongside. **I** changes the mirrors, **Q** looks behind and **C** changes camera. You can use **V** to pause the entire field and adjust your view. The tower identifies the mode and counts contacts.
 4. Twist to choose a clear line. Guided steering follows the road and Early braking helps with bends. You still need to brake for traffic. Hold **B6** to cut power and slow down behind a car. Release it to ease back towards the current lever setting.
@@ -105,7 +106,7 @@ Recorded cars and ghosts fade when close and pass through the player. Car contac
 
 **Rival pace** changes the opponents only. Club gives you room to learn. Sport carries more speed through the corners. GP targets the field’s 2024 pace. The cars react to gaps on both sides, attempt passes, defend and yield when being lapped. The game has no catch-up boost.
 
-**Distance** changes the strategy. The table describes Dry and Fog. When rain is possible, all 19 opponents can reassess their stops. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
+**Distance** changes the strategy. The table below covers Monza in Dry and Fog. [Monaco](MONACO_DRIVE.md#interactive) uses 7.8× wear over ten laps and 1× over 78 laps. When rain is possible, all 19 opponents can reassess their stops. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
 
 | Laps | Wear | What to try |
 | --- | --- | --- |
@@ -141,16 +142,16 @@ Choose the weather before starting. Changing it resets the grid, suggested sets 
 
 In sustained rain, brake earlier and allow a gap before entering spray. A wet line can still be slippery on treaded tyres. If the car starts to aquaplane, reduce the lever and avoid sharp steering. When the rain stops, wait for the road to clear. On dry asphalt the treaded sets can overheat and wear quickly.
 
-Only Interactive uses this simulated weather. Solo, corner practice, time trials and the recorded Monza challenge retain their original conditions. The weather presets describe fictional scenarios on the 2024 layout.
+Only Interactive uses this simulated weather. Solo, corner practice, time trials and both recorded challenges retain their original conditions. The weather presets describe fictional scenarios on the 2024 layout.
 
 ### Ten-lap strategy race
 
 1. Select **Interactive → 10 laps → Club → Dry**. Leave **Guided · Early · Smooth** and **Standard** rules on. Choose **Medium** to start and **Hard** for the next set, then click **Plan lap 4**. The **−** and **+** buttons move the planned stop. You can also call the stop while driving. Starting a new run clears the booking.
 2. Press **Enter** in neutral and accelerate at lights out. Watch the tyre card in the upper right. **P** cancels an existing request or calls for a stop on the next available lap. **T** cycles the next set. You can click the same controls on the card or pause to choose the next set.
-3. The call locks on the approach after the last corner. Late calls move to the next lap if one is available. Keep the stick centred and follow the road until the pit branch. The car slows for the **80 km/h** limiter, steers along the lane and stops at the Ferrari bay. You control the lever and **B6**, or **W** and **S**. You can leave the accelerator advanced.
-4. The pit lane crosses the stripe **before** the box. Seeing lap 5 during a lap-4 stop is expected. The crew raises the car, changes four wheels and lowers it. Chase view cuts to the box. Onboard keeps the cockpit and shows the release light. **C** still switches views and **Q** looks back.
+3. The call locks on the approach to pit entry. At Monaco book before La Rascasse. Late calls move to the next lap if one is available. Keep the stick centred and follow the road until the pit branch. The car slows for the limiter (**60 km/h** in Monaco, **80 km/h** at Monza), steers along the lane and stops at the Ferrari bay. You control the lever and **B6**, or **W** and **S**. You can leave the accelerator advanced.
+4. At Monza the pit lane crosses the stripe **before** the box. Seeing lap 5 during a lap-4 stop is expected. In Monaco you cross the stripe **after** service. The crew raises the car, changes four wheels and lowers it. Chase view cuts to the box. Onboard keeps the cockpit and shows the release light. **C** still switches views and **Q** looks back.
 5. Wait for green. Passing traffic can hold the release. The brake always cuts power and idle keeps the car stationary. If you paused, resume in neutral and advance the lever again. **R** cannot skip the pit lane. **Shift+R** restarts the race.
-6. Check the mirrors on exit. The limiter ends first. Steering returns at the merge on the right, before Rettifilo. Leave room for traffic and allow for less grip on cold tyres. At the finish, compare your position, tyre sequence, time in the lane and stationary time. The lane total includes driving and waiting, so it is longer than the time lost relative to staying on track.
+6. Check the mirrors on exit. The limiter ends first. Steering returns at the merge on the right, after Sainte Dévote in Monaco or before Rettifilo at Monza. Leave room for traffic and allow for less grip on cold tyres. At the finish, compare your position, tyre sequence, time in the lane and stationary time. The lane total includes driving and waiting, so it is longer than the time lost relative to staying on track.
 
 For joystick shortcuts, choose **Pit +** or **Tyres +** on the setup or pause screen, then press a spare button on the selected device. **Esc** cancels binding. **Delete** or **Backspace** clears it. The brake, Copilot reverse switch and rear-view button stay reserved. The shortcuts are saved per controller, independently of calibration.
 
@@ -158,21 +159,21 @@ For joystick shortcuts, choose **Pit +** or **Tyres +** on the setup or pause sc
 
 The percentage shows **rubber remaining**, starting at 100%. The estimate adapts to your driving. Watch for **Cold** or **Hot** as well as **Fading** and **Worn**. Hard braking, sustained cornering and sliding use more rubber. A very worn set can still reach the pits. Steering, stopping distance and corner-speed advice respond to available grip.
 
-| Set | Sidewall | Nominal life at 1× | Nominal life at 5.3× |
-| --- | --- | --- | --- |
-| Soft | Red | 18 laps | 3.4 laps |
-| Medium | Yellow | 29 laps | 5.5 laps |
-| Hard | White | 43 laps | 8.1 laps |
-| Intermediate | Green | 32 laps | 6.0 laps |
-| Full wet | Blue | 38 laps | 7.2 laps |
+| Set | Sidewall | Monza at 1× | Monaco at 1× | Either ten-lap race |
+| --- | --- | --- | --- | --- |
+| Soft | Red | 18 laps | 26.5 laps | 3.4 laps |
+| Medium | Yellow | 29 laps | 42.7 laps | 5.5 laps |
+| Hard | White | 43 laps | 63.3 laps | 8.1 laps |
+| Intermediate | Green | 32 laps | 47.1 laps | 6.0 laps |
+| Full wet | Blue | 38 laps | 55.9 laps | 7.2 laps |
 
-These figures are game tuning for a set worn to zero. The useful window is shorter. For a second run, try **Hard → Medium on lap 6**. To try two stops, start on Soft, select Medium for lap 2 and call for Hards on lap 6.
+These nominal lives scale with the full race distance. A ten-lap race applies 5.3× wear at Monza or 7.8× at Monaco, so the starting estimates match. The useful window is shorter. For a second run, try **Hard → Medium on lap 6**. To try two stops, start on Soft, select Medium for lap 2 and call for Hards on lap 6.
 
 ### Race rules and penalties
 
 **Standard** is the default. Choose **Race rules** on the grid independently of the rival pace and driving aids. The same rules apply to you and the other 19 cars. On Standard and Strict, fitting an intermediate or a full wet satisfies the tyre rule for that driver. Rain alone leaves the two-slick requirement in place. Bodywork damage and debris are outside this build.
 
-| Race rules | 1 or 3 laps | 10 or 53 laps | Track limits | Clear rear impact |
+| Race rules | 1 or 3 laps | 10 laps or full distance | Track limits | Clear rear impact |
 | --- | --- | --- | --- | --- |
 | Relaxed | Any compound | Any compound | Warnings | Warning |
 | Standard | Any compound | Two slick types or a rain tyre | Three warnings, then 5 s, then 10 s for each repeat | 5 s or 10 s |
@@ -203,6 +204,10 @@ These figures are game tuning for a set worn to zero. The useful window is short
 You always own the accelerator and brake. The automatic limits can reduce speed, including with corner braking off. They never add power above your lever setting. Hold **B6** to stay stopped at a restart. Release it to reapply power, or move the lever to idle. **Under green, brake for traffic yourself.** Early braking anticipates bends. A car ahead may brake sooner or be on worn tyres.
 
 If an impact has paused the race, use **R** and resume in neutral. **Shift+R** resets the field, penalties, flags and tyre history.
+
+## Monaco Grand Prix
+
+Select [Recorded GP in Monaco](MONACO_DRIVE.md#recorded-gp) for the restart after the red flag. Your car takes the pole position. The challenge skips the opening incident and suspension.
 
 ## Italian Grand Prix
 
@@ -238,6 +243,10 @@ If an impact has paused the race, use **R** and resume in neutral. **Shift+R** r
 | G50.4 · Forecast and race control | **Implemented.** Rain and fog forecasts, tyre calls, safety car and red flag. | Accept a call with **B**, then try the Storm restart. |
 | G51a · Visual benchmark | **Approved.** [Compare seven runs](VISUALS.md) against official onboard footage. Try Monza dry and wet, Monaco in shade and in the tunnel, and Singapore at night. | Switch between A and B at the same speed, lens, exposure and weather. Inspect the signs, corners, cockpit and transitions in motion. |
 | G51b · Visual refresh | **Implemented.** [Shared road finishes, lighting, foliage and close cars](REFRESH.md) across 26 circuits and 41 season-specific team designs. | Try the new TV pod in Drive or replay, then inspect the [circuit and season comparisons](../blender/studies/reviews/index.html). |
+| G52.1 · Circuit selection | [Switch between the two circuits](MONACO_DRIVE.md#switch-circuits) using the same controller. | Check the aids, ghost, camera presets and confirmation before leaving a paused race. |
+| G52.2 · Monaco practice | [Try all seven sections](MONACO_DRIVE.md#practice) and run a complete lap. | Check the hairpin, tunnel, pit wall and recovery on each side of the line. |
+| G52.3 · Monaco history | [Chase Leclerc](MONACO_DRIVE.md#time-trial) and take the restart in [Recorded GP](MONACO_DRIVE.md#recorded-gp). | Compare lap 71 and verify the 16 starters, seven stops and separate finish tables. |
+| G52.4 · Monaco Interactive | [Race the original grid offline](MONACO_DRIVE.md#interactive) on the streets. | Select a ten-lap strategy, call for tyres, check the 60 km/h limiter and watch the tunnel exit in rain. |
 
 The review uses the completed driving cameras so eye height, lens, speed and sightlines stay fixed across the two looks. Check a braking marker in motion as well as in a still.
 
@@ -404,6 +413,12 @@ The design draws on the [2024 Italian GP event notes, section on track limits](h
 
 ## Verification results
 
+### Circuit selection and Monaco in 0.47.2
+
+See [Monaco checks and measurements](MONACO_DRIVE.md#what-we-measured) for the lap times, recorded field and weather tests. The [switching test](tests/monaco_drive.gd) checks that camera bookmarks and personal bests stay on the right circuit. We also opened a 0.46.1 save in the new build, set a Monaco time and reopened both builds. The original Monza best of 1:28.073 and its camera slot survived all five launches. Monaco kept its own best of 1:21.636 and its own camera. Both used Guided steering, Light braking and Quick power return.
+
+The Monza pit route has 943 intervals over 942 race-distance units. Converting those distances changes when cars arrive at later corners in Interactive. In the 53-lap GP pace exercise with a virtual safety car, the lap-42 contact with Ricciardo occurred 0.14 seconds later than in 0.46.1. The lateral separation increased from 1.05 m to 1.46 m. Both contacts triggered a caution. Only the first was inside the 1.35 m threshold for a rear-end penalty. The [stewards’ tests](tests/stewards.gd) repeat both contacts at the same closing speed and check the five-second adjustment at the finish.
+
 ### Weather in 0.44.0
 
 These automated runs used the game data from the Apple silicon ZIP in Godot 4.8 on Linux. The graphics checks used an RTX 4090. For the ten-lap examples the test driver used Club pace, Standard rules, Guided steering and Early braking. It accepted each tyre call as soon as the engineer offered it, except in the stay-out test. Times are simulated race times.
@@ -509,4 +524,4 @@ The full-field check covered each driver's race start through their last availab
 
 Keep competition rules keyed by season and event. Under [2024 FIA Sporting Regulations, Article 30.5(m)](https://www.fia.com/sites/default/files/fia_2024_formula_1_sporting_regulations_-_issue_7_-_2024-07-31.pdf#page=37), a dry race requires two different dry specifications, including at least one nominated race specification, unless the driver used intermediates or wets. [Monza's 2024 event sheet](https://www.fia.com/sites/default/files/decision-document/2024%20Italian%20Grand%20Prix%20-%20Event%20Notes%20-%20Pirelli%20Preview.pdf#page=2) nominated C3 and C4 and also offered C5. A second set of the same compound alone fails the dry-race test. Check the exception for a suspension without restart separately. Apply [2026 Article B6.3.6](https://www.fia.com/system/files/documents/fia_2026_f1_regulations_-_section_b_sporting_-_iss_09_-_2026-10-01.pdf#page=59) to 2026 races. Preserve the recorded outcome in Race.
 
-After Monza, qualify other circuits for Drive in small groups. Test a tight street course, a banked turn, a crossover, a night race and a wet venue before extending the checklist to the remaining tracks. Require verified start and finish gates, track limits, collision geometry and reset locations. Enable pit strategy only where the pit route and service area are usable. Tour and Race keep their existing coverage.
+Monaco adds a tight street course with a sheltered section. Qualify further circuits in small groups. Test a banked turn, a crossover and a night race before extending the checklist to the remaining tracks. Require verified start and finish gates, track limits, collision geometry and reset locations. Enable pit strategy only where the pit route and service area are usable. Tour and Race keep their existing coverage.

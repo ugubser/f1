@@ -24,7 +24,7 @@ static func draw(ui, at: Vector2, event: Event):
 		Rect2(at + Vector2(701, 64), Vector2(240, 44)),
 		"Classification    Tab" if event.decisions else "Stewards    Tab"
 	)
-	var detail := "Ferrari #16    ·    Started P4"
+	var detail := "Ferrari #16    ·    Started P%d" % event.sim.player.spec.slot
 	if event.sim.finished:
 		detail += "    ·    Crossed P%d in %s" % [player.road_place, ui.clock(player.end_ms * .001)]
 	detail += (

@@ -1,5 +1,5 @@
 extends SceneTree
-## The real Monza course and ordinary Drive actions, with an isolated
+## Both real circuits and ordinary Drive actions, with an isolated
 ## record file. Run locally or through grand_prix.mjs --trial for #16.
 var viewer
 var drive
@@ -72,7 +72,7 @@ func start():
 	for i in 179:
 		drive.update(1. / 60.)
 	check(drive.car.position == pos and trial.countdown > 0., "Moved during countdown")
-	check(is_equal_approx(drive.car.speed * 3.6, 235.), "Wrong flying start")
+	check(is_equal_approx(drive.car.speed * 3.6, drive.track.rolling_kmh), "Wrong flying start")
 	check(not drive.car.lap.number and not trial.ghost.visible, "Timed before crossing")
 	drive.update(.05)
 	check(trial.countdown == 0., "Countdown did not end")
@@ -262,7 +262,10 @@ func recorded():
 		return
 	var feed = trial.feed
 	check(trial.online and api.active and feed.verified, "Unchecked reference")
-	check(trial.target == PackedInt32Array([27336, 55637, 83229]), "Reference splits")
+	var monaco: bool = drive.track.id == 9523
+	var expected := [19719, 55220, 75162] if monaco else [27336, 55637, 83229]
+	check(trial.target == PackedInt32Array(expected), "Reference splits")
+	check(feed.reference.lap == (71 if monaco else 29), "Wrong reference lap")
 	check(api.motion.state.playback.time == feed.origin, "Wrong time origin")
 	check(not api.motion.state.settings.overlays.estimatedLines, "Using estimated line")
 	await capture("trial-leclerc")
@@ -283,7 +286,7 @@ func recorded():
 		viewer._process(minf(.125, (now - previous) * .000001))
 		previous = now
 		var t: float = drive.car.lap.elapsed
-		if t > 1. and t < 83.:
+		if t > 1. and t * 1000. < expected[-1] - 200:
 			ticks += 1
 			gaps += int(is_finite(trial.gap_ms))
 			visible += int(trial.ghost.visible)
@@ -298,8 +301,8 @@ func recorded():
 			var when: float = checkpoints.pop_front()
 			print(
 				(
-					"Lap 29 at %.3f s  •  player %.2f  •  gap %.3f s  •  ghost "
-					% [t, drive.car.station, trial.gap_ms * .001]
+					"Lap %d at %.3f s  •  player %.2f  •  gap %.3f s  •  ghost "
+					% [feed.reference.lap, t, drive.car.station, trial.gap_ms * .001]
 				),
 				trial.ghost.visible
 			)
@@ -317,7 +320,10 @@ func recorded():
 	check(gaps > ticks * .92 and max_separation > 100., "Missing comparison or static ghost")
 	check(paused_once and checkpoints.is_empty(), "Stopped early: " + drive.reason)
 	check(trial.finished and trial.valid and trial.saved and trial.personal_best, "Recorded finish")
-	check(trial.reference_ms == 83229 and trial.target.size() == 3, "Comparison replaced by player")
+	check(
+		trial.reference_ms == expected[-1] and trial.target.size() == 3,
+		"Comparison replaced by player"
+	)
 	await capture("trial-recorded-result")
 	await review("recorded")
 	print(
@@ -347,7 +353,7 @@ func steps(count: int):
 
 func review(label: String):
 	var rows: Array[Vector2i] = trial.sections
-	check(rows.size() == trial.CornerPractice.SECTIONS.size(), "Missing corner results")
+	check(rows.size() == trial.car.track.sections.size(), "Missing corner results")
 	for row in rows:
 		check(row.x > 0, "Missing player crossing")
 		if label == "first":
@@ -355,7 +361,7 @@ func review(label: String):
 		else:
 			check(row.y > 0, "Missing reference passage")
 	if label == "recorded":
-		print("Lap 29 section times (you, LEC) in ms • ", rows)
+		print("Recorded section times (you, LEC) in ms • ", rows)
 	if label == "local":
 		check(rows[0].x > rows[0].y, "Did not measure the lost time before Rettifilo")
 	var before: int = api.generation

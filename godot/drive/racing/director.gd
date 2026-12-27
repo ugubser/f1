@@ -1,5 +1,5 @@
 extends RefCounted
-## Local Monza race control. Incident thresholds, drill timing and shortened
+## Local race control. Incident thresholds, drill timing and shortened
 ## recoveries are gameplay choices. Historical race control has its own feed.
 enum Phase { GREEN, YELLOW, VSC, ENDING, SAFETY, IN_LAP, RESTART, STOPPING, RED }
 enum Drill { OFF, VIRTUAL, ESCORT, SUSPEND }

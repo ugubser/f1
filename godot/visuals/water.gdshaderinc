@@ -6,7 +6,12 @@ uniform float rainfall = 0.;
 uniform float water_time = 0.;
 uniform sampler2D overcast : filter_linear_mipmap, repeat_enable;
 
-void wet_finish(inout Pavement road, vec2 uv, vec3 position, vec3 incoming) {
+float wet_finish(inout Pavement road, vec2 uv, vec3 position, vec3 incoming) {
+	// The street deck extends under the walls. Align the tyre paths in
+	// the 10 m water grid with the visible tarmac, including Fairmont.
+	if (road_style == MONACO && ribbon.z > .5) {
+		uv.x = clamp(.5 + (uv.x - .5) * road_width(uv, position) / 10., 0., 1.);
+	}
 	float depth = texture(track_water, uv*water_uv.xz+water_uv.yw).r;
 	float film = smoothstep(.14,.6,depth+.92*(road.stain-.64)-.095*road.wear);
 	float coat = smoothstep(.008,.47,depth);
@@ -22,4 +27,5 @@ void wet_finish(inout Pavement road, vec2 uv, vec3 position, vec3 incoming) {
 	road.paint *= 1. - coat*(.46+.17*film);
 	road.roughness = mix(road.roughness, mix(.288,.104,film), coat);
 	road.specular = mix(road.specular,.36,coat);
+	return coat;
 }

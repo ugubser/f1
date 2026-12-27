@@ -1,7 +1,7 @@
 extends RefCounted
 ## A presentation of the private recording, separate from the player's car.
 ## All positions come through the normal motion sampler and road projector.
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const Car = preload("res://drive/car.gd")
 const Standings = preload("res://drive/standings.gd")
 const Road = preload("res://replay/road.gd")
@@ -10,9 +10,10 @@ const SEAT := Standings.SEAT
 
 var replay: Field
 var board: Standings
-var track: Monza
+var track: Track
 var grid := Transform3D.IDENTITY
 var station := 0
+var starting_rubber := Color("111319")
 var pit := PackedFloat64Array()
 var meshes := {}
 var fades := {}
@@ -23,37 +24,52 @@ var visible_count := 0
 var hinted := false
 
 
-func _init(field: Field, course: Monza, table: Standings):
+func _init(field: Field, course: Track, table: Standings):
 	replay = field
 	track = course
 	board = table
-	# Map the *distance* of pit cars onto the parallel Monza straight
-	# for the local order only. Keep all meshes on their real pit traces.
+	# Preserve the projection along Monza's parallel straight. Where the
+	# pit route cuts across the circuit, measure progress via its stripe.
+	# Only the tower uses these values. The models follow recorded fixes.
 	var road := track.road
+	if not track.pit_path.uniform:
+		for i in track.pit_path.points.size():
+			var p := track.pit_path.progress(track.pit_path.distance_at(i))
+			pit.append(fposmod(track.pit_in + p, track.length))
+		return
 	var s := float(road.nearest(road.line[track.length], Vector2.ZERO))
 	for i in range(track.length, road.line.size()):
-		s = track.project(Monza.flat(road.line[i]), s)
+		s = track.project(Track.flat(road.line[i]), s)
 		pit.append(s)
 
 
 func load_grid() -> bool:
 	var m = replay.motion
-	if not m.state.get("geometry") or m.cars[SEAT].position != 4:
+	if not m.state.get("geometry") or m.cars[SEAT].position != board.slot:
 		return false
 	var point := Road.RoadSample.new()
+	var starters := {}
 	for n in m.cars:
+		if not board.course.targets.has(str(n)):
+			continue
+		if board.skipped and m.cars[n].position != board.course.restart.find(float(n)) + 1:
+			return false
+		starters[n] = m.cars[n]
 		var sample: Dictionary = m.sample(n, board.course.start)
 		if not sample or sample.stale:
 			return false
 		var pose := track.road.sample_pose(sample, point)
-		# This specific grid is on the straight, entirely after the stripe.
-		if pose == Transform3D.IDENTITY or point.station < 85 or point.station > 300:
+		if pose == Transform3D.IDENTITY or not track.on_grid(point.station):
 			return false
 		if n == SEAT:
 			grid = pose
 			station = point.station
+	# Freeze the player's starting sidewall. Future services belong to the
+	# recorded car and must not silently change the player's tyres.
+	var tyre = m.cars[SEAT].get("tire")
+	starting_rubber = Color(Field.RUBBER.get(tyre.compound if tyre != null else "", "111319"))
 	hinted = m.state.settings.overlays.get("estimatedLines", false)
-	replay.build_models(m.cars, 2024)
+	replay.build_models(starters, 2024)
 	replay.paint_grid()
 	for n in replay.models:
 		var car: MeshInstance3D = replay.models[n]
@@ -124,7 +140,7 @@ func draw_field(car: Car, camera: Camera3D):
 		if n == SEAT and (not reference or ms == 0.):
 			model.visible = false
 			continue
-		dots[n] = Monza.flat(model.position)
+		dots[n] = Track.flat(model.position)
 		if n != SEAT:
 			visible_count += 1
 			if (

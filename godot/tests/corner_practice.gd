@@ -52,8 +52,8 @@ func check_sections():
 	var covered := []
 	var times := {}
 	var records := {}
-	for i in Practice.SECTIONS.size():
-		var p := Practice.new(i, records)
+	for i in car.track.sections.size():
+		var p := Practice.new(i, records, car.track.sections)
 		var s := p.section
 		var marker: int = Monza.TURNS[s.turn][0]
 		check(s.start < marker and s.finish > marker, "Missing first corner")
@@ -93,14 +93,14 @@ func check_sections():
 		manual(60, .14, .25, p)
 		print("%s • rolling start %d km/h • manual %.3f s" % [s.name, s.kmh, p.time_ms * .001])
 	check(covered == Monza.TURNS, "Lost or duplicated a turn")
-	check(records.size() == 3 * Practice.SECTIONS.size(), "Overlapping aid groups")
+	check(records.size() == 3 * car.track.sections.size(), "Overlapping aid groups")
 
 
 func check_varied_inputs():
 	var records := {}
 	var attempts := 0
-	for i in Practice.SECTIONS.size():
-		var p := Practice.new(i, records)
+	for i in car.track.sections.size():
+		var p := Practice.new(i, records, car.track.sections)
 		for level in [2, 1]:
 			controls.braking_help = level
 			car.assist.braking = level
@@ -147,7 +147,7 @@ func random_attempt(p: Practice, style: int, seed_value: int):
 
 func check_scoring():
 	var records := {}
-	var p := Practice.new(0, records)
+	var p := Practice.new(0, records, car.track.sections)
 	p.reset(car)
 	p.configure(controls)
 	var key := p.key
@@ -190,10 +190,10 @@ func check_review():
 	var trace := Trace.new()
 	trace.stations = PackedFloat32Array([400, 420, 1010, 1030])
 	trace.times = PackedInt32Array([0, 200, 10000, 10200])
-	var s: Dictionary = Practice.SECTIONS[0]
+	var s: Dictionary = car.track.sections[0]
 	check(Practice.segment_ms(trace, s, 200.) == 10000, "Wrong interpolated crossings")
 	check(Practice.segment_ms(trace, s, 199.) == 0, "Bridged missing reference data")
-	check(Practice.segment_ms(trace, Practice.SECTIONS[1], INF) == 0, "Extrapolated past the end")
+	check(Practice.segment_ms(trace, car.track.sections[1], INF) == 0, "Extrapolated past the end")
 	var rows: Array[Vector2i] = [Vector2i(33, 0), Vector2i(21, 32), Vector2i(50, 37)]
 	check(Practice.biggest_loss(rows) == 2, "Suggested a missing comparison or a time gain")
 

@@ -1,9 +1,9 @@
 extends RefCounted
-## Timing uses the chequered stripe (station zero). A standing start begins
-## lap one on the grid beyond it. Gates include both sides of each chicane.
-# Sector gates are approximate survey stations from clean Monza 2024 splits.
-const GATES := [880, 931, 1445, 1899, 2092, 2143, 2503, 2821, 3708, 3891, 3982, 4084, 5171, 5450]
-const SECTORS := [1899, 3708]
+## The stripe is station zero. Monaco starts just before the stripe and
+## Monza starts beyond it. A standing lap always needs all of its gates.
+var gates: Array
+var sectors: Array
+var opening := false
 var number := 0
 var elapsed := 0.0
 var next := 0
@@ -17,7 +17,13 @@ var splits := PackedInt32Array()
 var last_splits := PackedInt32Array()
 
 
-func start_grid():
+func _init(checkpoints: Array, splits_at: Array):
+	gates = checkpoints
+	sectors = splits_at
+
+
+func start_grid(before_stripe := false):
+	opening = before_stripe
 	standing = true
 	number = 1
 	valid = true
@@ -40,15 +46,18 @@ func advance(previous: float, current: float, length: int, dt: float, forward: b
 			invalidate()
 		return
 	if current < previous:
+		if opening:
+			opening = false
+			return
 		# Race distance includes a recovered lap once every gate was driven.
 		# Rocking over the stripe or resetting must never add a race lap.
-		if standing and next != GATES.size():
+		if standing and next != gates.size():
 			invalidate()
 			return
 		# Apportion a fractional tick to each side of the stripe.
 		var remainder := dt * current / step
 		if number:
-			last_valid = valid and next == GATES.size()
+			last_valid = valid and next == gates.size()
 			last_time = elapsed - remainder
 			last_splits = splits.duplicate()
 			last_splits.append(roundi(last_time * 1000.))
@@ -60,9 +69,9 @@ func advance(previous: float, current: float, length: int, dt: float, forward: b
 		valid = true
 		sector = 1
 		next = 0
-	elif number and next < GATES.size() and previous < GATES[next] and current >= GATES[next]:
-		if GATES[next] in SECTORS:
-			var crossing: float = elapsed - dt * (current - GATES[next]) / step
+	elif number and next < gates.size() and previous < gates[next] and current >= gates[next]:
+		if gates[next] in sectors:
+			var crossing: float = elapsed - dt * (current - gates[next]) / step
 			splits.append(roundi(crossing * 1000.))
 			sector += 1
 		next += 1

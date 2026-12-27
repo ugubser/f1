@@ -50,11 +50,11 @@ void fragment() {
 	if (refreshed) {
 		Pavement road = road_finish(UV, world, asphalt_gain);
 		if (water_uv.x > 0.) {
-			wet_finish(road, UV, world, mat3(INV_VIEW_MATRIX)*(-VIEW));
-			if (rainfall * road.fine > .001) {
+			float coat = wet_finish(road, UV, world, mat3(INV_VIEW_MATRIX)*(-VIEW));
+			if (coat * rainfall * road.fine > .001) {
 				vec2 rings = ripple(world.xz * 3.53, water_time * 2.91);
 				rings += ripple(world.zx * 4.89 + .65, water_time * 3.19).yx;
-				road.bump += rings * (.09 * road.fine * rainfall * (1.-road.roughness));
+				road.bump += rings * (.09 * road.fine * rainfall * coat * (1.-road.roughness));
 			}
 		} else if (damp > 0.) {
 			float film = damp * (.78 + .22*road.stain - .31*road.wear);

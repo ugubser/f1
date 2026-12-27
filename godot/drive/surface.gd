@@ -14,18 +14,21 @@ var right := PackedVector4Array()
 var kerbs := PackedVector2Array()
 var widths: PackedFloat32Array
 var length: int
+var street := false
 var nearest := PackedVector2Array()
 
 
-func _init(edges: PackedFloat32Array, data: Dictionary):
+func _init(edges: PackedFloat32Array, data: Dictionary = {}):
 	widths = edges
 	length = widths.size()
+	kerbs.resize(length)
+	if not data:
+		return
 	assert(data.stations == length and data.left.size() == length and data.right.size() == length)
 	for edge in data.left:
 		left.append(Vector4(edge[0], edge[1], edge[2], edge[3]) * .1)
 	for edge in data.right:
 		right.append(Vector4(edge[0], edge[1], edge[2], edge[3]) * .1)
-	kerbs.resize(length)
 	for strip in data.kerbs:
 		for i in range(strip[0], strip[1]):
 			# Match the tapered ends of trackside.Road.kerbs.
@@ -33,6 +36,10 @@ func _init(edges: PackedFloat32Array, data: Dictionary):
 			var pair := kerbs[i]
 			pair[int(strip[2] > 0)] = strip[3] * taper
 			kerbs[i] = pair
+	build_nearest()
+
+
+func build_nearest():
 	# Broad phase for the chassis, including both overhangs.
 	for i in length:
 		var pair := Vector2(INF, INF)
@@ -44,6 +51,10 @@ func _init(edges: PackedFloat32Array, data: Dictionary):
 
 func kind(i: int, lateral: float) -> int:
 	var distance := absf(lateral)
+	if street:
+		var start := kerbs[i][int(lateral > 0.)]
+		if start and distance >= start:
+			return Kind.KERB
 	var beyond := distance - widths[i]
 	if beyond <= 0.:
 		return Kind.ROAD
@@ -55,7 +66,23 @@ func kind(i: int, lateral: float) -> int:
 	return Kind.APRON if beyond <= band.y else Kind.GRASS
 
 
+func kerb_height(i: int, lateral: float) -> float:
+	var start := kerbs[i][int(lateral > 0.)]
+	var d := minf(5.22, absf(lateral))
+	if not start or d < start:
+		return 0.
+	if start < 3.9:
+		if d < 3.91:
+			return remap(d, 3.82, 3.91, .028, .053)
+		return remap(d, 3.91, 4.43, .053, .083) if d < 4.43 else remap(d, 4.43, 5.145, .083, .151)
+	if d < 4.22:
+		return remap(d, 3.99, 4.22, .019, .057)
+	return remap(d, 4.22, 4.71, .057, .095) if d < 4.71 else remap(d, 4.71, 5.31, .095, .137)
+
+
 func rise(i: int, lateral: float) -> float:
+	if street:
+		return kerb_height(i, lateral)
 	var beyond := absf(lateral) - widths[i]
 	if beyond <= 0.:
 		return 0.
@@ -67,7 +94,4 @@ func rise(i: int, lateral: float) -> float:
 
 
 func barrier(i: int, positive: bool) -> float:
-	# The open right side is the mouth of the closed player pit route.
-	if positive and ((i >= 5616 and i < 5632) or (i >= 379 and i < 403)):
-		return INF
 	return right[i].x if positive else left[i].x

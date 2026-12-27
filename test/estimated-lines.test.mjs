@@ -309,6 +309,21 @@ test('a post-red-flag standing grid needs the recorded order, instruction and a 
   assert.equal(offsetAt(gap.get(2), start + 11800), 0);
 });
 
+test('a standing start after a red flag keeps the numbered restart order and vacant slots', async () => {
+  const d = race(...Array.from({length: 11}, (_, i) =>
+    samples(t => 1100 - 80 * i + Math.max(0, t - 12) * 100)));
+  d.geometry = {points: [[0, 0, 0], [1, 2100, 0]]};
+  const order = {kind: 'control', time: start - 1300000, message: 'ORDER FOR RESTART: 2, 1, 31, 3, 4, 5, 6, 7, 8, 9, 10, 11'};
+  const signal = {kind: 'control', time: start + 2000, message: 'STANDING START'};
+  const shifts = async events => {
+    const plan = await estimatedLines({...d, events}, []);
+    return [2, 1, 3, 4].map(n => offsetAt(plan.get(n), start + 11800));
+  };
+  assert.deepEqual(await shifts([order, signal]), [-2.75, 2.75, 2.75, -2.75]);
+  assert.deepEqual(await shifts([order, {...order, time: start, message: 'START ORDER: UNKNOWN'}, signal]), [0, 0, 0, 0]);
+  assert.deepEqual(await shifts([signal, {...order, time: start + 3000}]), [0, 0, 0, 0]);
+});
+
 test('opposing Suzuka decks do not trigger a pass when the plan coordinates coincide', async () => {
   const d = race(samples((t) => 100 * t), samples((t) => 2000 - 100 * t));
   d.session = {circuit_key: 46};

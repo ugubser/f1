@@ -5,7 +5,7 @@ const Standings = preload("res://drive/standings.gd")
 const Opponents = preload("res://drive/opponents.gd")
 
 var viewer
-var board := Standings.new()
+var board: Standings
 var field: Opponents
 var elapsed := 0
 var duration := 0
@@ -30,6 +30,7 @@ func run():
 	viewer.preferences = ""
 	root.add_child(viewer)
 	viewer.set_process(false)
+	board = Standings.new(viewer.drive.track)
 	field = Opponents.new(viewer.race, viewer.drive.track, board)
 	var failure := inspect_field()
 	field.clear()
@@ -58,7 +59,7 @@ func accept_window(window: Variant) -> String:
 	if elapsed == 0:
 		if not board.matches(motion.state, motion.cars) or not field.load_grid():
 			return "Wrong grid"
-		board.setup(motion.cars, Standings.FULL)
+		board.setup(motion.cars, board.full)
 		duration = int(motion.state.playback.end - board.course.start)
 	if window.until <= elapsed or window.until > duration:
 		return "Invalid window"
@@ -100,7 +101,7 @@ func sample_frame(compare: bool) -> String:
 	drive.car.running_time = elapsed * .001
 	field.draw_field(drive.car, drive.camera)
 	frames += 1
-	# Include the hidden #16 in the comparison to the original twenty.
+	# Include the hidden #16 in the comparison to the original field.
 	var rows := board.field.values()
 	if compare:
 		rows.sort_custom(Standings.running_ahead)
@@ -125,7 +126,7 @@ func sample_frame(compare: bool) -> String:
 			pit_samples += 1
 		if compare:
 			var recorded: Dictionary = replay.motion.cars[n]
-			var lap := int(recorded.lap) if recorded.lap else 1
+			var lap := maxi(1, int(recorded.lap) - board.skipped) if recorded.lap else 1
 			var station: float = row.progress - (lap - 1) * drive.track.length
 			if station < -300 or station > drive.track.length + 300:
 				return "Lost a lap for " + row.code

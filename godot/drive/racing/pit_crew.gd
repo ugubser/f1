@@ -13,6 +13,7 @@ var red: MeshInstance3D
 var green: MeshInstance3D
 var visit: Pit.Visit
 var closeup := false
+var camera_side := -1.
 var lift := 0.
 var age := -2.
 
@@ -22,12 +23,11 @@ func _init(pit: Pit, model: MeshInstance3D):
 	visible = false
 	var course := pit.course
 	var j := int(pit.driver.box)
-	var axis := course.pit[j - 3].direction_to(course.pit[j + 3])
+	camera_side = -signf(course.track.service_offset)
+	var axis := course.track.pit_path.axis_at(j)
 	var forward := Vector3(axis.x, 0., axis.y)
 	var right := forward.cross(Vector3.UP)
-	var surface := (
-		course.track.road.line[course.length + j] + right * course.track.road.box_distance
-	)
+	var surface := course.track.road.line[course.length + j] + right * course.track.service_offset
 	var vehicle := course.track.vehicle
 	var height := vehicle.surface_distance(surface + Vector3.UP * .5, Vector3.DOWN)
 	if height < INF:
@@ -165,5 +165,5 @@ func jack(i: int, t: float):
 
 func frame(camera: Camera3D, aspect: float):
 	camera.fov = CameraRig.lens(45., aspect)
-	camera.position = transform * Vector3(5.12, 3.11, -6.68)
+	camera.position = transform * Vector3(5.12, 3.11, 6.68 * camera_side)
 	camera.look_at(transform * Vector3(0., .54, .0))

@@ -33,7 +33,7 @@ var need_change: bool:
 
 func configure(setting: int, laps: int, start: String):
 	level = setting
-	compulsory = level != Level.RELAXED and laps in [STINT.SHORT, STINT.FULL]
+	compulsory = level != Level.RELAXED and laps >= STINT.SHORT
 	compounds = PackedStringArray([start])
 
 

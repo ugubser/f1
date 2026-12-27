@@ -1,0 +1,249 @@
+extends RefCounted
+## Metres in the XZ plane. The survey supplies contact and timing geometry.
+## It never sets the driver's heading, speed or lateral position.
+const Road = preload("res://replay/road.gd")
+const Vehicle = preload("res://replay/vehicle.gd")
+const Surface = preload("res://drive/surface.gd")
+const PitPath = preload("res://drive/pit_path.gd")
+const Venues = preload("res://venues.gd")
+
+# The two surveys have different origins, grid sides, baked road strips and
+# timing gates. Only the circuit knows where those are. Distances are local
+# survey stations, not official race lengths.
+var id: int
+var title: String
+var directory: String
+var event: String
+var approach: int
+var rolling_kmh: float
+var checkpoints: Array
+var turns: Array
+var sections: Array
+var gates: Array
+var sectors: Array
+var grid_range: Vector2i
+var recorded_slot: int
+var grid_before := false
+var full_laps: int
+var pace_ms: float
+var marks: Array
+var passing_zones: Array[Vector2i] = []
+var queue_zone := Vector2i.ZERO
+var gantry: int
+var panels: Array
+var pit_path: PitPath
+var uniform_pit := false
+var pit_in: int
+var pit_out: int
+var pit_kmh: int
+var shared_entry_end := -1.
+var entry_clearance := 0.
+var limit_start: float
+var limit_end: float
+var merge_lane: float
+var merge_start: float
+var service_offset: float
+var safety_bay: float
+var safety_offset: float
+var lanes := PackedVector2Array()
+var tunnel := Vector2i.ZERO
+var distances: Array:
+	get:
+		return [1, 3, 10, full_laps]
+
+var road: Road
+var vehicle: Vehicle
+var points := PackedVector2Array()
+var widths := PackedFloat32Array()
+var surface: Surface
+var length: int
+
+
+func _init(survey: Road, session: int):
+	id = session
+	title = Venues.RACES[id].title
+	directory = "res://art/%s/" % Venues.RACES[id].slug
+	road = survey
+	length = road.main_size
+	var file := Venues.directory(id) + "road.json"
+	var faces: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
+	for i in length:
+		points.append(flat(road.line[i]))
+	build_surface(faces)
+	pit_path = PitPath.new(road, pit_in, pit_out, uniform_pit)
+	# The guided target and rival planner need room to turn away before
+	# reaching a wall. Look back from the narrowest point, including wrap.
+	for i in length:
+		var wall := surface.nearest[i]
+		var edge := Vector2.ONE * (widths[i] - 1.42)
+		lanes.append(edge.min(wall - Vector2.ONE * 1.39))
+	for j in length * 2:
+		var i := length - 1 - j % length
+		lanes[i] = lanes[i].min(lanes[(i + 1) % length] + Vector2.ONE * .047)
+	vehicle = Vehicle.new(road, "", faces, id)
+	assert(gates[-1] < pit_in and gates.has(sectors[0]) and gates.has(sectors[1]))
+
+
+func can_pass(i: int) -> bool:
+	for span in passing_zones:
+		if i >= span.x and i <= span.y:
+			return true
+	return passing_zones.is_empty()
+
+
+func line_scale(i: int) -> float:
+	if i >= queue_zone.x and i < queue_zone.y:
+		return .32
+	return .61 if surface.street else 1.
+
+
+func build_surface(_faces: Array):
+	assert(false, "Missing driving surface")
+
+
+func grid_progress(station: float) -> float:
+	return station - length if grid_before else station
+
+
+func on_grid(index: int) -> bool:
+	return index >= grid_range.x and index <= grid_range.y
+
+
+func spawn_axis(index: int) -> Vector2:
+	return direction(index)
+
+
+static func flat(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+
+func direction(i: int) -> Vector2:
+	return points[posmod(i - 3, length)].direction_to(points[(i + 3) % length])
+
+
+func point(s: float) -> Vector2:
+	var index := floori(s)
+	return points[posmod(index, length)].lerp(points[posmod(index + 1, length)], s - index)
+
+
+## Only search consecutive main-road segments. The parallel pit lane and
+## the opposite side of a chicane must never become a shortcut.
+func project(pos: Vector2, previous: float) -> float:
+	var best := INF
+	var result := previous
+	var from := floori(previous)
+	for j in range(from - 4, from + 5):
+		var i := posmod(j, length)
+		var a := points[i]
+		var v := points[(i + 1) % length] - a
+		var weight := clampf((pos - a).dot(v) / v.length_squared(), 0., 1.)
+		var d := pos.distance_squared_to(a + v * weight)
+		if d < best:
+			best = d
+			result = j + weight
+	return fposmod(result, float(length))
+
+
+## The chase eye can swing beyond the street wall on a long camera arm.
+## Constrain the eye, never the car. Search locally to avoid the pit deck.
+func contain_eye(eye: Vector3, station: float) -> Vector3:
+	if not surface.street:
+		return eye
+	var p := flat(eye)
+	var s := station
+	for j in 4:
+		s = project(p, s)
+	var forward := direction(int(s))
+	var side := Vector2(-forward.y, forward.x)
+	var lateral := side.dot(p - point(s))
+	var wall := surface.barrier(int(s), lateral > 0.) - .42
+	var shift := maxf(0., absf(lateral) - wall) * signf(lateral)
+	return eye - Vector3(side.x, 0., side.y) * shift
+
+
+func limit(i: int, offset: float, axis: Vector2) -> float:
+	var wall := surface.nearest[i]
+	var forward := direction(i)
+	var extent := absf(forward.dot(axis)) * 1.04 + absf(forward.cross(axis)) * 3.05
+	return (wall.y if offset > 0. else wall.x) - extent - .24
+
+
+## Test the leading and trailing outside corners against the local wall.
+## On a tight street hairpin the island can touch the sidepod first.
+## XY is the outward normal, Z is the depth that needs resolving.
+func contact(pos: Vector2, axis: Vector2, station: float, offset: float) -> Vector3:
+	if absf(offset) < limit(int(station), offset, axis):
+		return Vector3.ZERO
+	var side := signf(offset)
+	var edge := Vector2(-axis.y, axis.x)
+	if axis.dot(direction(int(station))) < 0.:
+		edge = -edge
+	var hit := Vector3.ZERO
+	for span in [-2.86, 0., 2.96] if surface.street else [-2.86, 2.96]:
+		var tip: Vector2 = pos + axis * span + edge * side * 1.02
+		var s := project(tip, station)
+		var i := int(s)
+		var a := surface.barrier(i, side > 0.)
+		var b := surface.barrier((i + 1) % length, side > 0.)
+		if not is_finite(a + b):
+			continue
+		var fwd := direction(i)
+		var delta := side * fwd.cross(tip - point(s)) + .05 - lerpf(a, b, s - i)
+		if delta > hit.z:
+			var normal := (Vector2(-fwd.y, fwd.x) * side - fwd * (b - a)).normalized()
+			hit = Vector3(normal.x, normal.y, delta)
+	return hit
+
+
+func out_of_bounds(i: int, offset: float) -> bool:
+	return absf(offset) > widths[i] + 10.
+
+
+func recovery(station: float) -> int:
+	var result := approach
+	for checkpoint in checkpoints:
+		if station < checkpoint:
+			break
+		result = checkpoint
+	return result
+
+
+func next_turn(station: float) -> Array:
+	for turn in turns:
+		if station < turn[0] + 8:
+			return turn
+	return turns[0]
+
+
+## Fit the chassis plane under the four wheel centres. Off the edge of the
+## asphalt a missing wheel uses the local road grade up to the recovery limit.
+func pose(pos: Vector2, axis: Vector2, station: float) -> Transform3D:
+	var i := floori(station)
+	var at := road.line[i].lerp(road.line[(i + 1) % length], station - i)
+	var tangent := road.tangent(i)
+	var right := Vector2(-axis.y, axis.x)
+	var slopes := flat(tangent) * tangent.y / maxf(.5, flat(tangent).length_squared())
+	var y := at.y + slopes.dot(pos - flat(at))
+	var fl := wheel_height(pos, axis * 1.74 - right * .832, y, slopes, station)
+	var fr := wheel_height(pos, axis * 1.74 + right * .832, y, slopes, station)
+	var rl := wheel_height(pos, axis * -1.83 - right * .791, y, slopes, station)
+	var rr := wheel_height(pos, axis * -1.83 + right * .791, y, slopes, station)
+	var grade := ((fl + fr) - (rl + rr)) * .5 / 3.57
+	var roll := ((fr - fl) / 1.664 + (rr - rl) / 1.582) * .5
+	var x := Vector3(axis.x, grade, axis.y).normalized()
+	var z := Vector3(right.x, roll, right.y)
+	var up := z.cross(x).normalized()
+	var floor_y := (fl + fr + rl + rr) * .25 + grade * .045
+	return Transform3D(Basis(x, up, x.cross(up)), Vector3(pos.x, floor_y + .032, pos.y))
+
+
+func wheel_height(
+	pos: Vector2, offset: Vector2, height: float, slopes: Vector2, station: float
+) -> float:
+	var p := pos + offset
+	var y := height + offset.dot(slopes)
+	var gap := vehicle.surface_distance(Vector3(p.x, y + .5, p.y), Vector3.DOWN)
+	if absf(gap - .5) < .25:
+		y += .5 - gap
+	var s := project(p, station)
+	return y + surface.rise(int(s), direction(int(s)).cross(p - point(s)))

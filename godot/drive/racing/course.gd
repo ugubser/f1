@@ -1,19 +1,16 @@
 extends RefCounted
-## A race uses the same measured Monza road, grid and pit survey as Drive.
-## The timing stripe stays at zero even for a car taking the longer pit route.
-const Monza = preload("res://drive/monza.gd")
+## A race uses the same measured road, grid and pit survey as Drive.
+## The timing stripe stays at zero even for a car taking the pit route.
+const Track = preload("res://drive/track.gd")
 const Car = preload("res://drive/car.gd")
 const Entry = preload("res://drive/racing/entry.gd")
 const Road = preload("res://replay/road.gd")
-const EVENT := "res://art/monza/opponents.json"
 const LEVELS := ["Club", "Sport", "GP"]
-const PIT_IN := 5480
-const PIT_OUT := 661
-const MERGE_LANE := 3.45
-const LIMIT := 80. / 3.6
-const LIMIT_START := 141.
-const LIMIT_END := 624.
-var track: Monza
+var limit: float
+var limit_start: float
+var limit_end: float
+var lane_pace := PackedFloat32Array()
+var track: Track
 var length: int
 var grid: Array
 var boxes := []
@@ -31,15 +28,21 @@ var level := 0
 func _init(car: Car):
 	track = car.track
 	length = track.length
-	span = length - PIT_IN + PIT_OUT
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EVENT))
-	assert(data.session == 9590 and data.grid.size() == 20)
+	span = track.pit_path.span
+	pit = track.pit_path.points
+	limit = track.pit_kmh / 3.6
+	limit_start = track.pit_path.distance_at(track.limit_start)
+	limit_end = track.pit_path.distance_at(track.limit_end)
+	var data: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(track.directory + "opponents.json")
+	)
+	assert(data.session == track.id and data.grid.size() == 20)
 	grid = data.grid
 	for i in length:
 		tangent.append(track.direction(i))
 		var target := 0.
 		var side := 0.
-		for turn in Monza.TURNS:
+		for turn in track.turns:
 			var to_corner: float = turn[0] - i
 			if to_corner < -122.:
 				continue
@@ -48,23 +51,30 @@ func _init(car: Car):
 			var offset := 1.75 * (1. - smoothstep(6., 80., absf(to_corner + 24.)))
 			offset -= 1.46 * (1. - smoothstep(20., 115., absf(to_corner - 114.)))
 			target += turn[1] * offset
-		line.append(clampf(target, -2., 2.))
+		line.append(clampf(target, -2., 2.) * track.line_scale(i))
 		inside.append(side if side != 0. else 1.)
-	for i in range(length, track.road.line.size()):
-		pit.append(Monza.flat(track.road.line[i]))
-	assert(pit[0].distance_to(track.points[PIT_IN]) < .1)
-	assert(pit[-1].distance_to(track.points[PIT_OUT]) < .1)
 	for spec in grid:
 		var point := Road.RoadSample.new()
 		var box: Dictionary = spec.box
+		if box.has("station"):
+			var xy := track.road.session_point(track.road.line[int(box.station)])
+			box = {"x": xy.x, "y": xy.y, "offset": box.offset}
 		var pose := track.road.pose(Vector2(box.x, box.y), box.offset, point)
-		assert(point.station > 85 and point.station < 300)
+		assert(track.on_grid(point.station))
 		slots.append(pose)
 		boxes.append(box)
 		indices.append(point.station)
 		for visit in spec.strategy:
+			if visit.has("bay"):
+				assert(
+					(
+						visit.bay >= track.road.service_bounds.x
+						and visit.bay <= track.road.service_bounds.y
+					)
+				)
+				continue
 			var xy: Array = visit.box
-			var pos := Monza.flat(track.road.world(Vector2(xy[0], xy[1])))
+			var pos := Track.flat(track.road.world(Vector2(xy[0], xy[1])))
 			var best := INF
 			for i in range(track.road.service_bounds.x + 9, track.road.service_bounds.y - 8):
 				var dist := pit[i].distance_squared_to(pos)
@@ -72,6 +82,44 @@ func _init(car: Car):
 					best = dist
 					visit.bay = i
 	set_level(car, 0)
+	if track.surface.street:
+		plan_lane(car)
+
+
+func plan_lane(car: Car):
+	# Project a braking envelope backwards from the pit bends and from
+	# the point where the player gets the steering wheel back. The limit
+	# ends before the tight exit, so a simple speed cap is insufficient.
+	var path := track.pit_path
+	lane_pace.resize(pit.size())
+	var speed := minf(25., car.assist.pace[track.pit_out])
+	for j in range(path.last, -1, -1):
+		var a := maxi(0, j - 7)
+		var b := mini(path.last, j + 7)
+		var u := track.road.tangent(length + a)
+		var v := track.road.tangent(length + b)
+		var curve := u.angle_to(v) / (path.metres[b] - path.metres[a])
+		var cap := sqrt(12. / maxf(.005, curve))
+		if j >= track.limit_start and j < track.limit_end:
+			cap = minf(cap, limit)
+		if j < path.last:
+			speed = sqrt(speed * speed + 19. * (path.metres[j + 1] - path.metres[j]))
+		speed = minf(speed, cap)
+		lane_pace[j] = speed
+
+
+func pit_speed(j: float) -> float:
+	if lane_pace.is_empty():
+		return INF
+	var k := clampi(int(j), 0, lane_pace.size() - 2)
+	return lerpf(lane_pace[k], lane_pace[k + 1], clampf(j - k, 0., 1.))
+
+
+func approach_speed(left: float, braking: float) -> float:
+	var speed := sqrt(limit * limit + 2. * braking * (left + limit_start))
+	if not lane_pace.is_empty():
+		speed = minf(speed, sqrt(maxf(0., lane_pace[0] * lane_pace[0] + 2. * braking * left)))
+	return speed
 
 
 func set_level(car: Car, selection: int):
@@ -95,12 +143,29 @@ func schedule(driver: Entry, distance: int):
 		return
 	var visit: Dictionary = driver.plan[driver.stop_index]
 	if visit.lap < distance:
-		driver.pit_start = (visit.lap - 1) * length + PIT_IN
+		driver.pit_start = (visit.lap - 1) * length + track.pit_in
 		driver.box = visit.bay
 
 
 func pit_index(driver: Entry) -> float:
-	return (driver.row.progress - driver.pit_start) / span * (pit.size() - 1)
+	return track.pit_path.index_at(pit_metres(driver))
+
+
+func pit_metres(driver: Entry) -> float:
+	return track.pit_path.distance_for(driver.row.progress - driver.pit_start)
+
+
+## The first regulated frame may have started outside the zone. Include
+## the distance covered by the current step, for both human and AI cars.
+func regulated(metres: float, before: float, speed: float) -> float:
+	if metres < limit_end and metres + .5 * (before + speed) * Car.STEP >= limit_start:
+		return minf(speed, limit)
+	return speed
+
+
+func travel_lane(driver: Entry, travel: float):
+	var delta := driver.row.progress - driver.pit_start
+	driver.row.progress = driver.pit_start + track.pit_path.advance(delta, travel)
 
 
 func plan_stop(driver: Entry, time: float):
@@ -129,15 +194,17 @@ func plan_stop(driver: Entry, time: float):
 		driver.released_at = time
 	if driver.stopped:
 		driver.requested = 0.
-	elif j < LIMIT_START:
-		driver.requested = sqrt(LIMIT * LIMIT + 24. * (LIMIT_START - j))
+	elif j < track.limit_start:
+		driver.requested = sqrt(limit * limit + 24. * maxf(0., limit_start - pit_metres(driver)))
 	elif driver.visits == driver.stop_index:
 		var decel := minf(10.5, 13. * driver.stint.grip)
-		driver.requested = minf(LIMIT, sqrt(maxf(.2, 2. * decel * (driver.box - j))))
-	elif j < LIMIT_END:
-		driver.requested = LIMIT
+		var left := track.pit_path.distance_at(driver.box) - pit_metres(driver)
+		driver.requested = minf(limit, sqrt(maxf(.2, 2. * decel * left)))
+	elif j < track.limit_end:
+		driver.requested = limit
 	else:
 		driver.requested = minf(75., profile[int(driver.station)])
+	driver.requested = minf(driver.requested, pit_speed(j))
 	driver.side_push = move_toward(driver.side_push, 0., Car.STEP * .7)
 
 
@@ -146,9 +213,9 @@ func pit_offset(driver: Entry, j: float) -> float:
 	# to centre. Stay right until the car is clear to join race traffic.
 	if j < 90.:
 		return driver.entry_lane * (1. - smoothstep(0., 70., j))
-	if j > 850.:
-		return MERGE_LANE * smoothstep(850., pit.size() - 1., j)
-	return track.road.box_distance * (1. - smoothstep(2., 24., absf(j - driver.box)))
+	if j > track.merge_start:
+		return track.merge_lane * smoothstep(track.merge_start, pit.size() - 1., j)
+	return track.service_offset * (1. - smoothstep(2., 24., absf(j - driver.box)))
 
 
 func sample(driver: Entry):
@@ -162,7 +229,10 @@ func sample(driver: Entry):
 	if driver.row.pit:
 		var j := clampf(pit_index(driver), 0., pit.size() - 1.001)
 		var k := int(j)
-		var axis := pit[maxi(0, k - 3)].direction_to(pit[mini(pit.size() - 1, k + 3)])
+		var axis := track.pit_path.axis_at(j)
+		# Resolve contact in the lane's frame, even where the race road
+		# bends away on the far side of the divider.
+		driver.tangent = axis
 		var side := Vector2(-axis.y, axis.x)
 		driver.offset = pit_offset(driver, j) + driver.side_push
 		driver.position = pit[k].lerp(pit[k + 1], j - k) + side * driver.offset
@@ -170,11 +240,21 @@ func sample(driver: Entry):
 			track.road.line[length + k].y, track.road.line[length + k + 1].y, j - k
 		)
 		driver.lane = right.dot(driver.position - center)
-		var slope := (pit_offset(driver, j + 1.) - pit_offset(driver, j - 1.)) * .5
-		driver.axis = axis.rotated(atan(slope)).slerp(road_axis, smoothstep(920., 943., j))
+		var span_m := track.pit_path.distance_at(j + 1.) - track.pit_path.distance_at(j - 1.)
+		var slope := (pit_offset(driver, j + 1.) - pit_offset(driver, j - 1.)) / span_m
+		var blend := smoothstep(pit.size() - 24., pit.size() - 1., j)
+		driver.axis = axis.rotated(atan(slope)).slerp(road_axis, blend)
 	else:
 		var slip := atan2(driver.side_speed, maxf(1., driver.speed))
 		driver.axis = road_axis.rotated(slip)
+		if track.surface.street:
+			# A shove can exhaust the remaining clearance after planning.
+			# Project only the blocked part, including the nose at yaw.
+			var room := maxf(0., track.limit(i, driver.lane, driver.axis))
+			if absf(driver.lane) > room:
+				driver.lane = clampf(driver.lane, -room, room)
+				if driver.side_speed * driver.lane > 0.:
+					driver.side_speed = 0.
 		driver.position = center + right * driver.lane
 
 
@@ -187,17 +267,23 @@ func move(driver: Entry, time: float, distance: int):
 		plan_stop(driver, time)
 	elif driver.pit_start - driver.row.progress < 275.:
 		# Slow enough to reach the lane speed before the garages.
-		var to_limit := driver.pit_start - driver.row.progress + LIMIT_START
-		driver.requested = minf(driver.requested, sqrt(LIMIT * LIMIT + 24. * to_limit))
+		var cap := approach_speed(driver.pit_start - driver.row.progress, 12.)
+		driver.requested = minf(driver.requested, cap)
 	var before := driver.speed
 	driver.accelerate(Car.STEP, [1., 1.08, 1.14][level] * driver.pace)
-	if driver.row.pit and pit_index(driver) >= LIMIT_START and pit_index(driver) < LIMIT_END:
-		driver.speed = minf(driver.speed, LIMIT)
-	if not driver.row.pit:
+	if driver.row.pit:
+		driver.speed = regulated(pit_metres(driver), before, driver.speed)
+	else:
+		if track.surface.street:
+			var corridor := track.lanes[int(driver.station)]
+			driver.target = clampf(driver.target, -corridor.x, corridor.y)
 		driver.steer(Car.STEP)
 	var old_axis := driver.axis
 	var travel := (driver.speed + before) * .5 * Car.STEP
-	driver.row.progress += travel
+	if driver.row.pit:
+		travel_lane(driver, travel)
+	else:
+		driver.row.progress += travel
 	driver.travel += travel
 	# Project the fractional part beyond the merge on the main survey on
 	# this very tick. Clamping at the lane end would cost one frame of travel.
@@ -206,8 +292,8 @@ func move(driver: Entry, time: float, distance: int):
 		driver.move = Entry.Move.YIELD
 		driver.commit_until = time + 1.
 		driver.stop_index += 1
-		driver.lane = MERGE_LANE + driver.side_push
-		driver.target = MERGE_LANE
+		driver.lane = track.merge_lane + driver.side_push
+		driver.target = track.merge_lane
 		driver.side_speed = 0.
 		schedule(driver, distance)
 	sample(driver)

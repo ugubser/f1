@@ -5,7 +5,7 @@ const Car = preload("res://drive/car.gd")
 const Course = preload("res://drive/racing/course.gd")
 const Entry = preload("res://drive/racing/entry.gd")
 const Stint = preload("res://drive/racing/stint.gd")
-const COMMIT := Course.PIT_IN - 140.
+const DECISION_DISTANCE := 140.
 const STEP := Car.STEP
 
 
@@ -44,7 +44,7 @@ var index: float:
 		return course.pit_index(driver) if in_lane else 0.
 var limited: bool:
 	get:
-		return in_lane and index >= Course.LIMIT_START and index < Course.LIMIT_END
+		return in_lane and index >= course.track.limit_start and index < course.track.limit_end
 var service_left: float:
 	get:
 		return maxf(0., driver.service_until - car.running_time) if driver.stopped else 0.
@@ -78,7 +78,13 @@ func available_lap() -> int:
 	# Once past the decision point the car needs another lap to approach
 	# the limiter safely. A crossing on the final lap ends the race.
 	var lap := (
-		car.lap.number + int(driver.row.progress >= (car.lap.number - 1) * course.length + COMMIT)
+		car.lap.number
+		+ int(
+			(
+				driver.row.progress
+				>= (car.lap.number - 1) * course.length + course.track.pit_in - DECISION_DISTANCE
+			)
+		)
 	)
 	return lap if lap < distance else 0
 
@@ -104,7 +110,7 @@ func book(lap: int):
 	if lap and (not available_lap() or lap < available_lap()):
 		return
 	requested = lap
-	driver.pit_start = (requested - 1) * course.length + Course.PIT_IN if requested else INF
+	driver.pit_start = (requested - 1) * course.length + course.track.pit_in if requested else INF
 
 
 func select(rubber: String):
@@ -119,16 +125,16 @@ func approach():
 	if flag or car.wrong_way or car.lap.number > requested or left < -1.:
 		cancel()
 		return
-	if left > Course.PIT_IN - COMMIT:
+	if left > DECISION_DISTANCE:
 		return
 	locked = true
-	car.speed_cap = sqrt(Course.LIMIT * Course.LIMIT + 22. * (left + Course.LIMIT_START))
+	car.speed_cap = course.approach_speed(left, 11.)
 	if left > 0.:
 		return
 	# Don't award a gate or recover a car by projecting it into the pits.
 	if (
 		driver.previous >= driver.pit_start
-		or car.lap.next != car.lap.GATES.size()
+		or car.lap.next != car.lap.gates.size()
 		or car.outside
 		or driver.axis.dot(driver.tangent) < .6
 	):
@@ -165,20 +171,25 @@ func cancel():
 	car.speed_cap = INF
 
 
-func speed_limit(j: float) -> float:
-	if j < Course.LIMIT_START:
-		return sqrt(Course.LIMIT * Course.LIMIT + 22. * (Course.LIMIT_START - j))
+func speed_limit(metres: float) -> float:
+	var path := course.track.pit_path
+	var cap := course.pit_speed(path.index_at(metres))
+	if metres < course.limit_start:
+		var left := course.limit_start - metres
+		return minf(cap, sqrt(course.limit * course.limit + 22. * left))
 	if not visit.fitted:
-		return minf(Course.LIMIT, sqrt(maxf(.01, 18. * (driver.box - j))))
-	if j < Course.LIMIT_END:
-		return Course.LIMIT
-	return 66.
+		var remaining := path.distance_at(driver.box) - metres
+		return minf(cap, minf(course.limit, sqrt(maxf(.01, 18. * remaining))))
+	if metres < course.limit_end:
+		return minf(cap, course.limit)
+	return minf(cap, 66.)
 
 
-func drive(input: Vector3, j: float) -> float:
-	# Anticipate the following tick so we cross the white line at 80 or
+func drive(input: Vector3) -> float:
+	# Anticipate the following tick so we cross the white line at the limit or
 	# below. Never add speed to keep up with a target or to reach the box.
-	var cap := minf(driver.limit, speed_limit(j + car.speed * STEP))
+	var metres := course.pit_metres(driver)
+	var cap := minf(driver.limit, speed_limit(metres + car.speed * STEP))
 	if not limited:
 		cap = maxf(cap, car.speed - 15. * STEP)
 	if driver.race_limit < cap:
@@ -192,9 +203,10 @@ func drive(input: Vector3, j: float) -> float:
 	car.update_pedals(input, command)
 	var old := car.speed
 	car.speed = clampf(old + car.acceleration(0.) * STEP, 0., cap)
+	car.speed = course.regulated(metres, old, car.speed)
 	var travel := (old + car.speed) * .5 * STEP
 	if not visit.fitted:
-		var remaining := (driver.box - j) * course.span / (course.pit.size() - 1.)
+		var remaining := course.track.pit_path.distance_at(driver.box) - metres
 		if travel >= remaining - .0001:
 			travel = maxf(0., remaining)
 			visit.box_time = car.running_time + STEP
@@ -233,8 +245,8 @@ func tick(input: Vector3):
 	var axis := driver.axis
 	if driver.stopped:
 		service(input)
-	var travel := 0. if driver.stopped else drive(input, index)
-	driver.row.progress += travel
+	var travel := 0. if driver.stopped else drive(input)
+	course.travel_lane(driver, travel)
 	driver.speed = car.speed
 	car.distance += travel
 	car.running_time += STEP
@@ -242,7 +254,7 @@ func tick(input: Vector3):
 	if driver.row.progress >= driver.pit_start + course.span:
 		driver.row.pit = false
 		driver.stop_index = driver.visits
-		driver.lane = Course.MERGE_LANE
+		driver.lane = course.track.merge_lane
 		driver.side_speed = 0.
 		driver.limit = 100.
 		driver.move = Entry.Move.LINE

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Real viewer frame loop, physical keyboard events, HTTP commands and socket
 ## recovery. Run only with the disposable loopback server in grand_prix.mjs.
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const Racer = preload("res://drive/racing/entry.gd")
 const Contact = preload("res://drive/racing/contact.gd")
 var viewer
@@ -11,6 +11,8 @@ var replay
 var api
 var checks := 0
 var failures := 0
+var monaco := false
+var slot := 4
 
 
 func _initialize():
@@ -65,9 +67,10 @@ func test_loading(origin: String):
 	check(not api.view_path and not replay.models, "Opened a view for an invalid API")
 	press(KEY_ENTER)
 	drive.action("distance/3")
-	await until(ready, "retry and load Monza", 140000)
-	check(gp.board.distance == 3 and gp.board.position == 4, "Selection lost during loading")
+	await until(ready, "retry and load circuit", 140000)
+	check(gp.board.distance == 3 and gp.board.position == slot, "Selection lost during loading")
 	check(not gp.board.interrupted, "A fresh run inherited a connection issue")
+	check(drive.rubber == (Color.WHITE if monaco else drive.MEDIUM), "Starting tyre sidewall")
 	print("API rejection, manual retry and grid load passed")
 
 
@@ -80,8 +83,8 @@ func test_countdown():
 	await process_frame
 	press(KEY_ENTER)
 	await until(func(): return gp.signals.lit == 2, "two illuminated columns")
-	check(gp.opponents.fades[63] == 0., "P3 missing on the starting grid")
-	check(drive.sound.motor.playing and drive.sound.rivals[63].playing, "Silent grid")
+	check(gp.opponents.fades[81] == 0., "Piastri missing on the starting grid")
+	check(drive.sound.motor.playing and drive.sound.rivals[81].playing, "Silent grid")
 	check(drive.sound.rivals.size() < 19 and not drive.sound.rivals.has(16), "Extra engine")
 	press(KEY_SPACE)
 	var red: float = gp.countdown
@@ -91,7 +94,7 @@ func test_countdown():
 	check(gp.signals.lit == 2 and gp.signals.get_child(1).visible, "Lost the paused lights")
 	check(not gp.signals.get_child(2).visible, "A column lit too early")
 	check(not api.motion.state.playback.playing, "Recording rolled before lights out")
-	check(not drive.sound.motor.playing and not drive.sound.rivals[63].playing, "Noise on pause")
+	check(not drive.sound.motor.playing and not drive.sound.rivals[81].playing, "Noise on pause")
 	press(KEY_SPACE)
 	key(KEY_W, true)
 	await create_timer(.1).timeout
@@ -99,7 +102,10 @@ func test_countdown():
 	await until(func(): return drive.car.running_time > 1.5, "first metres", 18000)
 	check(gp.signals.lit == 0, "Red at launch")
 	check(drive.car.speed > 12., "No keyboard drive")
-	check(gp.opponents.visible_count == 19 and not gp.board.missing, "Lost a starter")
+	check(
+		gp.opponents.visible_count == (15 if monaco else 19) and not gp.board.missing,
+		"Lost a starter"
+	)
 	check(replay.models[81].visible and not replay.models[16].visible, "Incorrect field")
 	press(KEY_L)
 	await until(func(): return replay.models[16].visible, "reference on")
@@ -193,19 +199,22 @@ func test_exhausted_window():
 
 func test_recovery():
 	var before: float = drive.car.running_time
+	var point: int = drive.track.recovery(drive.car.station)
+	if point == drive.track.approach:
+		point = 0
 	press(KEY_R)
 	await until(ready, "recovery")
 	check(drive.car.running_time == before and drive.car.speed == 0., "Recovery reset time")
 	check(gp.board.recoveries == 1 and not drive.car.lap.valid, "Recovery scored")
-	check(drive.car.station == 0. and drive.car.lap.number == 1, "Recovery added a lap")
+	check(drive.car.station == point and drive.car.lap.number == 1, "Recovery added a lap")
 	press(KEY_R, true)
 	await until(ready, "restart")
 	check(drive.car.running_time == 0. and gp.countdown == gp.LIGHTS, "Grid reset")
-	check(gp.board.position == 4 and not drive.started, "Player not back on P4")
+	check(gp.board.position == slot and not drive.started, "Player not back in starting position")
 	check(not gp.board.interrupted and not gp.board.recoveries, "Carried old lap state")
 	check(gp.board.distance == 3 and not api.motion.state.playback.playing, "Lost distance")
-	drive.action("distance/53")
-	check(gp.board.distance == 53, "Cannot select full distance")
+	drive.action("distance/%d" % gp.board.full)
+	check(gp.board.distance == (76 if monaco else 53), "Cannot select full distance")
 	print("Track recovery, restart and distance selection passed")
 
 
@@ -216,13 +225,13 @@ func checkpoint(seconds: float):
 	gp.hold(drive.car)
 	await until(ready, "checkpoint %.3f" % seconds)
 	for row in gp.board.field.values():
-		row.progress = -1.
+		row.progress = -INF
 	gp.opponents.draw_field(drive.car, drive.camera)
 	check(not gp.board.missing, "Missing recording at %.3f" % seconds)
 	check(api.motion.state.playback.time == gp.feed.origin + roundi(seconds * 1000.), "Rejoin")
 
 
-func test_recording():
+func monza_stops():
 	await checkpoint(636.)
 	check(replay.models[22].visible and not gp.board.field[22].done, "Premature retirement")
 	await checkpoint(637.2)
@@ -246,8 +255,42 @@ func test_recording():
 		await checkpoint(time + 35.)
 		check(not gp.board.field[81].pit, "Car stayed in pit lane")
 	print("Retirement, two McLaren services and both exits passed")
+
+
+func monaco_stops():
+	# Observed stationary fixes on the post-flag race clock. These are
+	# independent of the team locations assigned in the offline game.
+	for mark in [
+		[77, 1088., 273],
+		[18, 3253., 201],
+		[18, 3757., 203],
+		[44, 3915., 147],
+		[1, 3989., 127],
+		[2, 4493., 237],
+		[24, 5536., 274]
+	]:
+		var n: int = mark[0]
+		await checkpoint(mark[1])
+		var car: MeshInstance3D = replay.models[n]
+		var bay: int = replay.projections[car].station - drive.track.length
+		check(
+			car.visible and gp.board.field[n].pit and absi(bay - mark[2]) <= 1,
+			"Service #%d at %d" % [n, bay]
+		)
+		check_pose()
+		await checkpoint(mark[1] + 32.)
+		check(not gp.board.field[n].pit, "Stuck on the apron after service")
+	print("All seven recorded Monaco services and exits passed")
+
+
+func test_recording():
+	if monaco:
+		await monaco_stops()
+	else:
+		await monza_stops()
 	await checkpoint(gp.board.last_ms * .001 - .65)
-	check(gp.opponents.visible_count == 1 and replay.models[43].visible, "Last recorded car")
+	var last_car := 10 if monaco else 43
+	check(gp.opponents.visible_count == 1 and replay.models[last_car].visible, "Last recorded car")
 	drive.started = true
 	gp.countdown = 0.
 	press(KEY_ENTER)
@@ -260,7 +303,7 @@ func test_recording():
 	check(not api.active, "Reconnected after all cars finished")
 	drive.action("restart")
 	await until(ready, "return to grid after recording", 30000)
-	check(api.loaded and gp.board.position == 4 and not drive.started, "Failed to reload grid")
+	check(api.loaded and gp.board.position == slot and not drive.started, "Failed to reload grid")
 	print("Final sample, independent finish and full restart passed")
 
 
@@ -270,8 +313,8 @@ func test_interaction():
 	await checkpoint(7.5)
 	var car = drive.car
 	var recorded: Transform3D = replay.models[81].transform
-	var point := Monza.flat(recorded.origin)
-	var axis := Monza.flat(recorded.basis.x).normalized()
+	var point := Track.flat(recorded.origin)
+	var axis := Track.flat(recorded.basis.x).normalized()
 	var station: int = replay.projections[replay.models[81]].station
 	var rear := point - axis * 5.42
 	car.position = rear
@@ -288,7 +331,7 @@ func test_interaction():
 	check(not api.active and not drive.gp and not replay.models, "Recorded cars entered game")
 	check(not replay.starting_grid.count and game.paint.count == 20, "Mixed grids")
 	var sim = game.sim
-	var other: Racer = sim.rivals[1]
+	var other: Racer = sim.rivals[0 if monaco else 1]
 	check(other.number == 81, "Missing Piastri")
 	car.position = rear
 	car.station = drive.track.project(rear, station - 5.)
@@ -315,7 +358,8 @@ func test_interaction():
 	await until(ready, "return to recorded grid", 30000)
 	check(not is_instance_valid(old) and not drive.interactive, "Simulated car leaked")
 	check(
-		gp.board.position == 4 and replay.starting_grid.count == 20, "Did not restore recorded grid"
+		gp.board.position == slot and replay.starting_grid.count == (0 if monaco else 20),
+		"Did not restore recorded grid"
 	)
 	check_pose()
 	print("Same close pass • #81 kept its recording, then took contact in Interactive")
@@ -324,16 +368,22 @@ func test_interaction():
 func test_leave():
 	var player = drive.model
 	drive.action("race")
-	await until(func(): return replay.native and replay.shown == 20, "switch to replay", 30000)
+	await until(
+		func(): return replay.native and replay.shown >= (16 if monaco else 20),
+		"switch to replay",
+		30000
+	)
 	check(not viewer.drive and not is_instance_valid(player), "Player leaked into replay")
 	check(
-		replay.models[16].visible and replay.motion.cars[16].position == 4, "Corrupt recorded seat"
+		replay.models[16].visible and replay.motion.cars[16].position == slot,
+		"Corrupt recorded seat"
 	)
 	check(not api.motion.state.playback.playing, "Normal replay inherited a running clock")
 	press(KEY_F3)
 	await process_frame
 	drive = viewer.drive
 	check(drive and not drive.gp and not api.active, "Drive inherited a replay")
+	check(drive.track.id == (9523 if monaco else 9590), "Replay to Drive changed venue")
 	drive.action("gp")
 	drive.action("solo")
 	await create_timer(.3).timeout
@@ -352,6 +402,8 @@ func run():
 	viewer.preferences = ""
 	root.add_child(viewer)
 	drive = viewer.drive
+	monaco = drive.track.id == 9523
+	slot = 1 if monaco else 4
 	drive.controls.select(-1)
 	replay = viewer.race
 	api = replay.api

@@ -60,6 +60,7 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 - **D27 Visual benchmark (21 December 2026).** Source public onboard clips and photographs for G51a. Compare Monza dry and wet, Monaco streets and Singapore at night in the finished driving cameras. Review the proposed look before applying it across the catalogue.
 
 - **D28 Visual refresh (21 December 2026).** The owner approved G51a and asked to move to G51b. Apply the shared look to the full native circuit and car catalogue. Keep each landmark tied to its own survey.
+- **D29 Monaco Drive (21 December 2026).** Deliver all four parts of G52 together. Start the expansion of Drive with Monaco. Keep Monza playable, the Mac joystick setup intact and the rest of the Tour and Race catalogue available.
 
 ## Engineering decisions (made autonomously)
 
@@ -116,6 +117,10 @@ Measured on Monza 2024 (session 9590), with Interlagos 2026 (session 11412) as a
 - **G51a Offline visual review.** [Seven short runs](godot/VISUALS.md) use the same car pose, camera, clock, exposure and weather in both looks. Add a film-matched TV pod alongside the Drive and chase cameras. Use original meshes, locally drawn lettering and existing materials. Link to the footage and photographs without packaging them. Keep the hand-aligned camera paths, synthetic rain and trial artwork isolated from live timing, historical replay, driving sessions and saved settings.
 
 - **G51b Shared graphics.** Use the same [surface shaders, cockpit meshes and lighting](godot/REFRESH.md) in normal viewing and the comparison. Keep the full car for distant views. Select close detail per camera, including mirrors. Keep **C** familiar and make **Shift+C** the TV pod shortcut. Replay sends the existing onboard mode to the API and chooses its mount locally. Rubber marks follow the physical road mesh independently of positioning, lap times and game physics. The [G41 checks](blender/INSPECTION.md) now include a complete TV pod lap.
+
+- **G52.1–2 Driving circuits.** Each [circuit profile](godot/drive/track.gd) owns its road surface, start line, timing gates, practice sections, safe recoveries, pit route and sheltered regions. Keep saved laps and camera positions separate by circuit. Preserve the local controller when changing circuit. Require confirmation before abandoning a run.
+- **G52.3 Recording.** [Monaco 2024](godot/MONACO_DRIVE.md#recorded-gp) has an aborted start. Begin the driving challenge on the verified 16-car restart grid and time the remaining 76 laps. Preserve the official classification and the original replay separately. Apply estimated stagger at a restart only when an explicit order agrees with the available stationary cars and the field sets off together.
+- **G52.4 Local competition.** Race all 20 starters for up to 78 laps. Model traffic, contact, tyre choices, flag drills and weather locally. Follow the measured pit path through the timing stripe. Cap speed at 60 km/h including the step that crosses the line. Shelter the tunnel road, visible rain, spray and sound together. See the [Monaco checks and limits](godot/MONACO_DRIVE.md#verification).
 
 - **G9–G13.** Retain the five detailed Blender environments. Bake the remaining 21 from the existing web terrain and landmark generators, using recorded laps and valid pit traces where available. Use a separate survey fit for other years, keep the map in the session frame and use a plain road if a survey cannot be matched. Select the model and number by season and team. The server supplies radio offsets in seconds and race time in UTC milliseconds. Apply the viewer’s TV delay before opening the socket. A shared disconnect clears the active live view immediately. [Implementation and checks](godot/PARITY.md).
 

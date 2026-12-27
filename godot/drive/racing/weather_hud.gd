@@ -84,6 +84,9 @@ static func advice_chip(ui, rect: Rect2, event: Event):
 	elif sim.player.stint.aquaplaning > .22:
 		text = "Aquaplaning   ·   Lift"
 		color = ui.AMBER
+	elif sky.rain > .05 and sky.rain_at(sim.car.station) == 0.:
+		text = "Dry tunnel    ·    Wet exit"
+		color = WATER
 	elif sky.rain < .05 and sky.outlook(.8) >= .25:
 		text = "Rain in under a lap"
 		color = WATER

@@ -11,9 +11,15 @@ static func event_card(ui, gp: GrandPrix):
 	var at := Vector2(ui.size.x - 480., ui.size.y - 250.)
 	var b := gp.board
 	ui.box(Rect2(at, Vector2(440, 216)), ui.PANEL, 17)
-	ui.label(at + Vector2(23, 31), "MONZA   /   ITALIAN GRAND PRIX", 13, ui.MUTED, true)
-	ui.label(at + Vector2(22, 66), "Grid P4   ·   Ferrari  #16", 25, ui.PAPER, true)
-	var hint := "19 recorded rivals   ·   1× speed   ·   No contact"
+	ui.label(at + Vector2(23, 31), b.title + "   /   " + b.event.to_upper(), 13, ui.MUTED, true)
+	ui.label(
+		at + Vector2(22, 66),
+		"%s P%d   ·   Ferrari  #16" % ["Restart" if b.skipped else "Grid", b.slot],
+		25,
+		ui.PAPER,
+		true
+	)
+	var hint := "%d recorded rivals   ·   1× speed   ·   No contact" % (b.course.targets.size() - 1)
 	if ui.view.started:
 		hint = (
 			"%s    ·    Lap %d / %d    ·    %s"
@@ -29,12 +35,17 @@ static func event_card(ui, gp: GrandPrix):
 		ui.chip("restart", Rect2(at + Vector2(22, 110), Vector2(396, 39)), "Back to starting grid")
 	else:
 		for i in 3:
-			var laps: int = Standings.DISTANCES[i]
-			var title: String = ["1 lap", "3 laps", "Full  ·  53 laps"][i]
+			var laps: int = b.distances[i]
+			var title: String = ["1 lap", "3 laps", "Full  ·  %d laps" % b.full][i]
 			var rect := Rect2(at + Vector2(22 + 134 * i, 110), Vector2(126, 39))
 			ui.chip("distance/%d" % laps, rect, title, laps == gp.distance)
 	reference_chip(ui, gp, at + Vector2(22, 161))
-	ui.label(at + Vector2(221, 184), "Player pit lane closed", 14, ui.MUTED)
+	ui.label(
+		at + Vector2(221, 184),
+		"From lap 3   ·   No pits" if b.skipped else "Player pit lane closed",
+		14,
+		ui.MUTED
+	)
 
 
 static func reference_chip(ui, gp: GrandPrix, at: Vector2):
@@ -94,7 +105,7 @@ static func difference(row: Standings.Entry, player: Standings.Entry, length: in
 		return "OUT" if row.retired else "FIN"
 	if row.pit:
 		return "PIT"
-	if row.missing or row.progress < 0.:
+	if row.missing or not is_finite(row.progress):
 		return "—"
 	var gap := row.progress - player.progress
 	var laps := int(gap / length)
@@ -142,9 +153,9 @@ static func classification(ui, b):
 	var flag := "S%d" % car.lap.sector if car.lap.valid else "INVALID"
 	if (
 		car.lap.valid
-		and b.distance == Standings.FULL
+		and b.distance == b.full
 		and (
-			car.lap.number == Standings.FULL
+			car.lap.number == b.full
 			or (b.chequered_ms > 0 and car.running_time * 1000. >= b.chequered_ms)
 		)
 	):
@@ -197,11 +208,15 @@ static func results(ui, gp: GrandPrix):
 			ui.draw_rect(
 				Rect2(at + Vector2(32 + 8 * (i % 7), 33 + 8 * (i / 7)), Vector2(8, 8)), ui.PAPER
 			)
-	var route := "MONZA  2024    /    %d LAP%s" % [b.distance, "" if b.distance == 1 else "S"]
+	var route := "%s  2024    /    %d LAP%s" % [b.title, b.distance, "" if b.distance == 1 else "S"]
+	if b.skipped:
+		route += " FROM RESTART"
+		if gp.show_recorded and b.distance == b.full:
+			route = "%s  2024    /    %d LAPS" % [b.title, b.full + b.skipped]
 	ui.label(at + Vector2(104, 51), route, 16, ui.MUTED, true)
 	var title := "P%d   ·   %s" % [b.position, ui.clock(b.player.score_ms * .001)]
 	if gp.show_recorded:
-		title = "Original classification" if b.distance == Standings.FULL else "Recorded crossings"
+		title = "Original classification" if b.distance == b.full else "Recorded crossings"
 	ui.label(at + Vector2(30, 102), title, 34, ui.PAPER, true)
 	var note := summary_text(b)
 	if gp.show_recorded:
@@ -209,7 +224,7 @@ static func results(ui, gp: GrandPrix):
 			"Full field with Leclerc in car #16. "
 			+ (
 				"Classified results include time penalties."
-				if b.distance == Standings.FULL
+				if b.distance == b.full
 				else "Elapsed times at this distance in the Grand Prix."
 			)
 		)
@@ -233,7 +248,11 @@ static func results(ui, gp: GrandPrix):
 		if b.interrupted:
 			reason += "   ·   Interrupted recording"
 	else:
-		reason = "2024 Italian Grand Prix   ·   OpenF1 race timing"
+		reason = "2024 %s   ·   OpenF1 race timing" % b.event
+		if b.skipped:
+			reason += (
+				"   ·   Includes red flag" if b.distance == b.full else "   ·   Timed from restart"
+			)
 	ui.label(
 		at + Vector2(33, 562),
 		reason,

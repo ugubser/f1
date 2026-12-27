@@ -17,9 +17,10 @@ const NEW_GRIP := {"SOFT": 1.026, "MEDIUM": 1., "HARD": .986, "INTERMEDIATE": .9
 const WARM := {"SOFT": 77., "MEDIUM": 81., "HARD": 85., "INTERMEDIATE": 63., "WET": 54.}
 const HOT := {"SOFT": 103., "MEDIUM": 108., "HARD": 113., "INTERMEDIATE": 88., "WET": 78.}
 const SHORT := 10
-const FULL := 53
-const ACCELERATED := float(FULL) / SHORT
-const DISTANCES := [1, 3, SHORT, FULL]
+# Baseline tyre lives were tuned for a 53-lap event. Scale by race
+# fraction so a 10-lap race still asks for a service at either circuit.
+const BASE_LAPS := 53
+var life_scale := 1.
 var compound: String
 var wear := 0.
 var temperature := 94.
@@ -50,16 +51,17 @@ static func pattern(rubber: String) -> float:
 	return 2. if rubber == "WET" else (1. if rubber == "INTERMEDIATE" else 0.)
 
 
-func _init(length: float, laps: int, initial: String):
+func _init(length: float, laps: int, initial: String, full_laps := BASE_LAPS):
 	lap_length = length
-	wear_rate = ACCELERATED if laps == SHORT else 1.
+	life_scale = full_laps / float(BASE_LAPS)
+	wear_rate = float(full_laps) / SHORT if laps == SHORT else 1.
 	fit(initial, true)
 
 
 func fit(rubber: String, grid := false):
 	assert(rubber in COMPOUNDS)
 	compound = rubber
-	nominal_life = LIFE[compound] * lap_length
+	nominal_life = LIFE[compound] * lap_length * life_scale
 	warm = WARM[compound]
 	hot = HOT[compound]
 	peak_grip = NEW_GRIP[compound]
@@ -132,6 +134,10 @@ func advance(
 	distance += metres
 	wear = minf(1., wear + metres * stress * wear_rate / nominal_life)
 	update_grip()
+
+
+func rate_label() -> String:
+	return "%.1f× wear" % wear_rate if wear_rate != 1. else "1× wear"
 
 
 func estimate_laps() -> float:

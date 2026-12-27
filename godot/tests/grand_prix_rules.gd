@@ -1,6 +1,10 @@
 extends SceneTree
 ## Offline tests. All playback changes below come from the explicit test
 ## client. Real field motion and rendering are checked in grand_prix.mjs.
+const Venues = preload("res://venues.gd")
+const Road = preload("res://replay/road.gd")
+const Monza = preload("res://drive/monza.gd")
+const Monaco = preload("res://drive/monaco.gd")
 const Standings = preload("res://drive/standings.gd")
 const RaceClock = preload("res://drive/race_clock.gd")
 const Opponents = preload("res://drive/opponents.gd")
@@ -67,6 +71,7 @@ class TestClient:
 		loaded = true
 
 
+var track: Monza
 var checks := 0
 var errors := 0
 
@@ -78,7 +83,17 @@ func check(value: bool, why: String):
 		errors += 1
 
 
+func road(id: int) -> Road:
+	var survey := Venues.survey(id)
+	var path := PackedVector3Array()
+	for p in survey.path:
+		path.append(Vector3(p[0], p[1], p[2]))
+	return Road.new(path, survey.pit, survey)
+
+
 func _initialize():
+	track = Monza.new(road(Venues.MONZA))
+	test_restart()
 	test_grid_laps()
 	test_placement()
 	test_scores()
@@ -88,27 +103,62 @@ func _initialize():
 	quit(int(errors > 0))
 
 
+func test_restart():
+	var b := Standings.new(Monaco.new(road(Venues.MONACO)))
+	var cars := {}
+	for n in b.course.restart + b.withdrawn:
+		cars[int(n)] = {"abbreviation": str(n), "color": "#fedcba"}
+	var state := {
+		"source": "history",
+		"session": {"key": 9523},
+		"totalLaps": 78,
+		"playback": {"start": 1716731040121, "end": 1716737247298}
+	}
+	check(b.matches(state, cars), "Rejected 2024 Monte Carlo recording")
+	state.playback.start = b.course.start
+	check(not b.matches(state, cars), "Confused programme start with lights out")
+	check(b.distances == [1, 3, 76] and b.slot == 1 and b.skipped == 2, "Restart distances")
+	b.setup(cars, 1)
+	check(b.field.size() == 16 and b.recorded.size() == 16, "Missing restart or phantom car")
+	check(b.recorded[0].score_ms == 86092, "First crossing from restart")
+	var entry: Standings.Entry = b.field[81]
+	b.observe(entry, 3234., 3277, 2)
+	check(entry.progress == -43., "Credited a lap on the grid")
+	b.observe(entry, .25, 3277, 3)
+	check(entry.progress == .25, "Opening stripe charged a lap")
+	b.setup(cars, 76)
+	check(b.order.size() == 16 and b.recorded.size() == 20, "Combined the fields")
+	check(b.recorded[0].laps == 78 and b.recorded[0].score_ms == 8595554, "Original elapsed time")
+	check(b.recorded[1].score_ms - b.recorded[0].score_ms == 7152, "Original P2 gap")
+	for i in range(16, 20):
+		check(b.recorded[i].retired and b.recorded[i].laps == 0, "Incorrect DNF")
+	check(b.field[16].score_ms == 5962590 and b.field[16].laps == 76, "Restart elapsed time")
+	check(not b.crossing(60, b.chequered_ms - 1, true), "Premature lapped finish")
+	check(b.crossing(61, b.chequered_ms + 1, true) and b.position == 16, "No lapped flag")
+	check(b.recorded[0].code != "YOU" and b.order[-1].code == "YOU", "Mixed scoreboards")
+
+
 func test_grid_laps():
-	var lap := Lap.new()
+	var lap := Lap.new(track.gates, track.sectors)
 	lap.start_grid()
 	check(lap.number == 1 and lap.next == 0 and lap.valid, "Must time from the standing start")
 	for i in 4:
 		lap.advance(.25, 5760.75, 5761, .01, false)
 		lap.advance(5760.75, .25, 5761, .01, true)
 	check(lap.number == 1 and not lap.valid and not lap.completed, "Rocking across the stripe")
-	for gate in Lap.GATES:
+	for gate in lap.gates:
 		lap.advance(gate - .2, gate + .3, 5761, .01, true)
 	lap.advance(5760.75, .25, 5761, .01, true)
 	check(lap.number == 2 and not lap.last_valid, "Invalid laps count for distance only")
 	check(is_equal_approx(lap.elapsed, .005), "Missing fractional finish")
-	for gate in Lap.GATES:
+	for gate in lap.gates:
 		lap.advance(gate - .2, gate + .3, 5761, .01, true)
 	lap.advance(5760.75, .25, 5761, .01, true)
 	check(lap.number == 3 and lap.last_valid and lap.completed == 1, "New clean lap")
 
 
 func test_placement():
-	var b := Standings.new()
+	var b := Standings.new(track)
 	var client := TestClient.new(b)
 	client.window(0, false)
 	var m = client.motion
@@ -168,7 +218,7 @@ func test_placement():
 
 
 func test_scores():
-	var b := Standings.new()
+	var b := Standings.new(track)
 	var client := TestClient.new(b)
 	client.window(0, false)
 	var cars := client.motion.cars
@@ -200,7 +250,7 @@ func test_scores():
 
 
 func test_clock():
-	var b := Standings.new()
+	var b := Standings.new(track)
 	var api := TestClient.new(b)
 	var feed := RaceClock.new(api, b)
 	feed.open()
@@ -260,7 +310,7 @@ func test_clock():
 
 
 func test_failure():
-	var b := Standings.new()
+	var b := Standings.new(track)
 	var api := TestClient.new(b)
 	var feed := RaceClock.new(api, b)
 	feed.open()

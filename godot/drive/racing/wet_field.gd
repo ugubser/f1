@@ -49,7 +49,7 @@ func present(sim: Race, elapsed: float):
 			tread(model, Stint.pattern(driver.compound))
 		var film := driver.stint.water
 		var bend := sim.car.curvature if driver.human else driver.bend
-		show_water(n, driver.speed, bend, film, sim.weather.rain, elapsed)
+		show_water(n, driver.speed, bend, film, sim.weather.rain_at(driver.station), elapsed)
 
 
 func show_water(n: int, speed: float, bend: float, film: float, rain: float, elapsed: float):

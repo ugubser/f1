@@ -1,7 +1,7 @@
 extends RefCounted
 ## Player car. A fixed-step bicycle model advances a free world-space
 ## position. Inputs are signed steering, accelerator and brake in that order.
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const Lap = preload("res://drive/lap.gd")
 const Trace = preload("res://drive/lap_trace.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
@@ -10,8 +10,8 @@ const Tyres = preload("res://drive/tyres.gd")
 const STEP := 1.0 / 120.
 const GEARS := [0., 105., 143., 181., 217., 252., 284., 311., 348.]
 
-var track: Monza
-var lap := Lap.new()
+var track: Track
+var lap: Lap
 var trace: Trace
 var assist: Assistance
 var tyres := Tyres.new()
@@ -42,38 +42,39 @@ var wrong_way := false
 var stopped := false
 var shift_time := 0.
 var speed_cap := INF
+var flag_cap := INF
 
 
-func _init(course: Monza):
+func _init(course: Track):
 	track = course
 	assist = Assistance.new(track)
 	restart()
 
 
 func restart():
-	lap = Lap.new()
+	lap = Lap.new(track.gates, track.sectors)
 	running_time = 0.
-	spawn(Monza.APPROACH)
+	spawn(track.approach)
 
 
 func grid_start(slot: Transform3D, index: int):
-	lap = Lap.new()
-	lap.start_grid()
+	lap = Lap.new(track.gates, track.sectors)
+	lap.start_grid(track.grid_before)
 	running_time = 0.
 	spawn(index)
-	position = Monza.flat(slot.origin)
+	position = Track.flat(slot.origin)
 	station = track.project(position, index)
 	lateral = track.direction(index).cross(position - track.point(station))
-	heading = Monza.flat(slot.basis.x).angle()
+	heading = Track.flat(slot.basis.x).angle()
 	assist.reset(lateral)
 
 
 func flying_start():
-	rolling_start(Monza.APPROACH, 235.)
+	rolling_start(track.approach, track.rolling_kmh)
 
 
 func rolling_start(at: int, kmh: float):
-	lap = Lap.new()
+	lap = Lap.new(track.gates, track.sectors)
 	running_time = 0.
 	spawn(at)
 	speed = kmh / 3.6
@@ -85,14 +86,17 @@ func rolling_start(at: int, kmh: float):
 func recover():
 	lap.invalidate()
 	var checkpoint := track.recovery(station)
-	if lap.standing and checkpoint == Monza.APPROACH:
+	if lap.standing and not lap.opening and checkpoint == track.approach:
 		# The practice approach is on the previous lap, before the stripe.
 		checkpoint = 0
+	if checkpoint < track.approach:
+		lap.opening = false
 	spawn(checkpoint)
 
 
 func spawn(index: int):
 	speed_cap = INF
+	flag_cap = INF
 	tyres.condition = 1.
 	tyres.water_drag = 0.
 	tyres.aquaplaning = 0.
@@ -100,10 +104,7 @@ func spawn(index: int):
 	position = track.points[index]
 	station = index
 	lateral = 0.
-	heading = track.direction(index).angle()
-	if index == Monza.APPROACH:
-		# Point along the straight instead of the slight bend on pit entry.
-		heading = position.direction_to(track.points[330]).angle()
+	heading = track.spawn_axis(index).angle()
 	wrong_way = false
 	outside = false
 	stopped = false
@@ -208,9 +209,16 @@ func tick(commands: Vector3, digital: bool):
 	var v2 := speed * speed
 	var max_curve := Tyres.steering_limit(v2)
 	var command := assist.adjust(self, commands, max_curve, STEP)
-	if speed_cap < INF:
-		var excess := speed - speed_cap
-		assist.brake_request = maxf(assist.brake_request, smoothstep(-.15, 1.8, excess))
+	var cap := minf(speed_cap, flag_cap)
+	if cap < INF:
+		var excess := speed - cap
+		var demand := smoothstep(-.15, 1.8, excess)
+		# A flag can arrive at the apex. Leave enough grip to stay on the
+		# road even when the whole field must slow to a stop for a red.
+		# The pit limiter, an obstacle and the driver's brake take priority.
+		if track.surface.street and demand > 0. and is_inf(speed_cap):
+			demand = minf(demand, tyres.corner_brake(v2, command.x * max_curve))
+		assist.brake_request = maxf(assist.brake_request, demand)
 		command.z = maxf(command.z, assist.brake_request)
 		command.y *= 1. - smoothstep(-1.3, 0., excess)
 		assist.limiting = assist.limiting or command.y < commands.y

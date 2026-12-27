@@ -40,7 +40,10 @@ static func setup(ui, trial: Trial):
 	)
 	var hint := "One flying lap. Set a best to unlock your ghost."
 	if trial.online:
-		hint = "Leclerc   ·   Lap 29   ·   " + ui.clock(trial.reference_ms * .001)
+		hint = (
+			"Leclerc   ·   Lap %d   ·   " % trial.feed.reference.lap
+			+ ui.clock(trial.reference_ms * .001)
+		)
 	elif trial.best.duration:
 		hint = "Beat your saved lap with these driving aids."
 	ui.label(at + Vector2(22, 95), hint, 15, ui.MUTED)
@@ -60,7 +63,7 @@ static func setup(ui, trial: Trial):
 		ui.chip(
 			"leclerc",
 			Rect2(at + Vector2(225, 110), Vector2(193, 39)),
-			"Leclerc   ·   Lap 29",
+			"Leclerc   ·   Lap %d" % trial.feed.reference.lap,
 			trial.online
 		)
 	ghost_switch(ui, trial, Rect2(at + Vector2(22, 163), Vector2(159, 35)))
@@ -77,7 +80,11 @@ static func timing(ui, trial: Trial):
 	var lap = car.lap
 	var at := Vector2(28, 26)
 	ui.box(Rect2(at, Vector2(264, 269)), ui.DARK, 14)
-	var target := "LECLERC     /     LAP 29" if trial.online else "MY BEST     /     OFFLINE"
+	var target := (
+		"LECLERC     /     LAP %d" % trial.feed.reference.lap
+		if trial.online
+		else "MY BEST     /     OFFLINE"
+	)
 	ui.label(at + Vector2(16, 26), target, 13, BLUE, true)
 	ui.label(at + Vector2(15, 68), ui.clock(lap.elapsed), 32, ui.PAPER, true)
 	ui.draw_rect(Rect2(at + Vector2(16, 82), Vector2(232, 1)), ui.RAIL)
@@ -131,7 +138,7 @@ static func countdown(ui, seconds: float, speed: int):
 
 static func start(ui, trial: Trial):
 	if trial.countdown > 0.:
-		countdown(ui, trial.countdown, 235)
+		countdown(ui, trial.countdown, roundi(trial.car.track.rolling_kmh))
 	elif trial.online and trial.feed.phase == trial.feed.Phase.STARTING:
 		var rect := Rect2(ui.size.x * .5 - 112., 122., 224., 42.)
 		ui.box(rect, ui.DARK)
@@ -144,7 +151,7 @@ static func results(ui, trial: Trial):
 	ui.box(Rect2(at, Vector2(734, 536)), ui.PANEL, 19)
 	ui.label(
 		at + Vector2(34, 46),
-		"MONZA     /     TIME TRIAL     /     FERRARI  #16",
+		trial.car.track.title + "     /     TIME TRIAL     /     FERRARI  #16",
 		14,
 		ui.MUTED,
 		true
@@ -164,7 +171,7 @@ static func results(ui, trial: Trial):
 		34,
 		ui.GREEN if trial.valid else ui.AMBER
 	)
-	var other := "LECLERC  /  29" if trial.online else "PREVIOUS BEST"
+	var other := "LECLERC  /  %d" % trial.feed.reference.lap if trial.online else "PREVIOUS BEST"
 	for i in 4:
 		ui.label(
 			at + Vector2([48, 196, 364, 572][i], 160),
@@ -199,4 +206,4 @@ static func results(ui, trial: Trial):
 	ui.chip("restart", Rect2(at + Vector2(32, 450), Vector2(172, 53)), "Setup    Enter", true)
 	ui.chip("choose", Rect2(at + Vector2(214, 450), Vector2(182, 53)), review)
 	ui.chip("solo", Rect2(at + Vector2(406, 450), Vector2(122, 53)), "Solo practice")
-	ui.chip("gp", Rect2(at + Vector2(538, 450), Vector2(164, 53)), "Italian Grand Prix")
+	ui.chip("gp", Rect2(at + Vector2(538, 450), Vector2(164, 53)), trial.car.track.event)

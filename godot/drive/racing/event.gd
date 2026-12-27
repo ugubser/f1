@@ -5,7 +5,6 @@ const Simulation = preload("res://drive/racing/race.gd")
 const Course = preload("res://drive/racing/course.gd")
 const Signals = preload("res://drive/start_lights.gd")
 const Grid = preload("res://replay/starting_grid.gd")
-const Monza = preload("res://drive/monza.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const Crew = preload("res://drive/racing/pit_crew.gd")
 const Panels = preload("res://drive/racing/marshal_panels.gd")
@@ -45,7 +44,7 @@ func setup(drive):
 	sim = Simulation.new(drive.car)
 	var track := sim.course.track
 	var mask := (
-		JSON.parse_string(FileAccess.get_file_as_string(Monza.DIRECTORY + "grid.json"))
+		JSON.parse_string(FileAccess.get_file_as_string(track.directory + "grid.json"))
 		as Dictionary
 	)
 	paint.apply(drive.parent_view.city, mask, track.road, track.vehicle, sim.course.boxes, false)

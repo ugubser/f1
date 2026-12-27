@@ -3,7 +3,7 @@ extends RefCounted
 ## neither a simulated car nor a result is ever inserted in replay.motion.
 enum Move { LINE, GRID, PASS, DEFEND, YIELD, PIT }
 const Standings = preload("res://drive/standings.gd")
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const Car = preload("res://drive/car.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const Ruling = preload("res://drive/racing/ruling.gd")
@@ -73,7 +73,7 @@ var line_bias := 0.
 var released_at := 0.
 
 
-func _init(source: Dictionary, track: Monza, start: Transform3D, index: int, laps := 1):
+func _init(source: Dictionary, track: Track, start: Transform3D, index: int, laps := 1):
 	spec = source
 	number = int(spec.number)
 	human = number == Standings.SEAT
@@ -81,19 +81,19 @@ func _init(source: Dictionary, track: Monza, start: Transform3D, index: int, lap
 	row = Result.new(
 		number, "YOU" if human else spec.code, Color("ff394b") if human else Color(spec.color)
 	)
-	stint = Stint.new(lap_length, laps, spec.compound)
+	stint = Stint.new(lap_length, laps, spec.compound, track.full_laps)
 	if not human:
 		plan = sprint_plan() if laps == Stint.SHORT else spec.strategy
-	position = Monza.flat(start.origin)
-	axis = Monza.flat(start.basis.x).normalized()
+	position = Track.flat(start.origin)
+	axis = Track.flat(start.basis.x).normalized()
 	station = track.project(position, index)
 	tangent = track.direction(int(station))
 	lane = tangent.cross(position - track.point(station))
 	target = lane
-	row.progress = station
-	previous = station
+	row.progress = track.grid_progress(station)
+	previous = row.progress
 	# Preserve differences in clean-lap pace without scripting an order.
-	pace = 84500. / spec.median
+	pace = track.pace_ms / spec.median
 	launch = .14 + .013 * (number % 11) + .006 * spec.slot
 	commit_until = 3.3 + .07 * spec.slot
 	line_bias = ((number * 7) % 9 - 4) * .105
@@ -133,9 +133,9 @@ func sprint_plan() -> Array:
 		return []
 	var original: Dictionary = spec.strategy[0]
 	var hard := compound == "HARD"
-	var window := clampi(roundi(original.lap / Stint.ACCELERATED), 3, 5)
+	var window := clampi(roundi(original.lap / stint.wear_rate), 3, 5)
 	if hard:
-		window = clampi(roundi(original.lap / Stint.ACCELERATED), 6, 7)
+		window = clampi(roundi(original.lap / stint.wear_rate), 6, 7)
 	var first := sprint_visit(original, window, "MEDIUM" if hard else "HARD")
 	if not hard and spec.strategy.size() > 1 and original.lap <= 16:
 		return [first, sprint_visit(spec.strategy[1], 8, "SOFT")]
@@ -188,7 +188,7 @@ func steer(dt: float):
 	lane += side_speed * dt
 
 
-func pose(track: Monza) -> Transform3D:
+func pose(track: Track) -> Transform3D:
 	if not row.pit:
 		return track.pose(position, axis, station)
 	var forward := Vector3(axis.x, 0., axis.y)

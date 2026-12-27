@@ -66,8 +66,10 @@ func _ready():
 	review = "--visual-study" in args
 	if review:
 		preferences = ""
-	var tour: int = Venues.MONZA if review or "--drive" in args else calendar.tour_id(args)
-	load_city(tour, {}, calendar.tour_year(args, tour))
+	var tour: int = Venues.MONZA if review else calendar.tour_id(args)
+	if not review and "--drive" in args:
+		tour = Drive.launch(args)
+	load_city(tour, {}, 2024 if "--drive" in args else calendar.tour_year(args, tour))
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
 		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")
@@ -86,7 +88,7 @@ func _ready():
 		add_child(study)
 		study.setup(self)
 	elif "--drive" in args:
-		open_drive()
+		open_drive(tour)
 
 
 func load_city(id: int, fallback: Dictionary = {}, year := 2024):
@@ -454,14 +456,25 @@ func activate(i: int):
 		race.update_selection()
 
 
-func open_drive():
-	if drive:
+func open_drive(id := -1):
+	if id == -1:
+		if drive:
+			return
+		id = race.circuit if race.circuit in Drive.CIRCUITS else Venues.MONZA
+	if id not in Drive.CIRCUITS or (drive and (not drive.paused or id == drive.track.id)):
 		return
+	# Carry the controller and local game choice across a circuit change.
+	# A recorded challenge is opened only on an explicit selection.
+	var controls = drive.controls if drive else null
+	var mode := "solo"
+	if drive and drive.interactive:
+		mode = "interactive"
+	elif drive and drive.trial:
+		mode = "trial"
 	open_session(-1)
-	if race.circuit != Venues.MONZA or architecture != Venues.era(Venues.MONZA, 2024):
-		load_city(Venues.MONZA)
-	# A replay from another season can have registered this same road to a
-	# different coordinate system. Drive always uses Monza 2024.
+	if race.circuit != id or architecture != Venues.era(id, 2024):
+		load_city(id)
+	# An earlier replay may have registered this road to another season.
 	race.road.fit = race.road.original_fit
 	race.road.offset = race.road.original_offset
 	benchmark.running = false
@@ -471,7 +484,9 @@ func open_drive():
 	hud.hide()
 	drive = Drive.new()
 	add_child(drive)
-	drive.setup(self, race.road, tour_camera, preferences)
+	drive.setup(self, race.road, tour_camera, preferences, controls)
+	if mode != "solo":
+		drive.change_mode(mode)
 	apply_quality()
 
 

@@ -15,6 +15,7 @@ func _initialize():
 	formats()
 	boundaries()
 	collisions()
+	late_contact()
 	box()
 	held_under_red()
 	score()
@@ -25,7 +26,7 @@ func _initialize():
 func formats():
 	var source := sim.course.grid.duplicate(true)
 	check(sim.rules == Ruling.Level.STANDARD, "Default enforcement")
-	for distance in Stint.DISTANCES:
+	for distance in sim.course.track.distances:
 		sim.restart(distance)
 		sim.pit.book(1)
 		for setting in [2, 0, 1]:
@@ -133,6 +134,23 @@ func collisions():
 	check(b.outstanding == 10 and a.outstanding == 5, "AI blame")
 	strike(sim.rivals[1], rival, 55., .2, 24.)
 	check(sim.rivals[1].row.ruling.outstanding == 5, "Rival contact ignored")
+
+
+func late_contact():
+	# Same closing speed with the two measured lap-42 separations.
+	# A clear rear hit after the last service must still adjust the finish.
+	for offset in [1.05, 1.46]:
+		sim.restart(53)
+		var player := sim.player
+		player.fit("HARD" if player.compound != "HARD" else "MEDIUM")
+		player.row.laps = 41
+		strike(player, sim.rivals[0], 58., offset, 4214.)
+		var ruling := player.row.ruling
+		var seconds := 5 if offset < 1.35 else 0
+		check(sim.contact.severity >= 8., "Missing late impact")
+		check(ruling.outstanding == seconds and not ruling.served, "Wrong late contact ruling")
+		sim.board.crossing(player.row, 53, 4706000)
+		check(player.row.score_ms == 4706000 + 1000 * seconds, "Incorrect finish adjustment")
 
 
 func box():

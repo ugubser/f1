@@ -3,7 +3,6 @@ extends RefCounted
 ## physics ticks consume no more than the covered part of that same timeline.
 enum Phase { ALIGN, READY, STARTING, PLAYING, DRAINED }
 const Standings = preload("res://drive/standings.gd")
-const SESSION := preload("res://venues.gd").MONZA
 const MAX_DRIFT_MS := 1200.
 const REFILL_MS := 15000
 
@@ -39,7 +38,7 @@ func open():
 	interruption = ""
 	status = "Connecting…"
 	phase = Phase.ALIGN
-	api.start(SESSION)
+	api.start(int(board.course.session))
 
 
 func hold(seconds: float):
@@ -73,7 +72,7 @@ func synchronize(seconds: float) -> bool:
 	var m = api.motion
 	phase = Phase.ALIGN
 	if not board.matches(m.state, m.cars):
-		error = "The 2024 Monza recording is incomplete."
+		error = "The 2024 %s recording is incomplete." % board.title.capitalize()
 		return false
 	if not reference.is_empty() and not verified:
 		status = "Checking Leclerc’s lap…"
@@ -162,7 +161,7 @@ func allowance(seconds: float, remainder: float, delta: float) -> float:
 	var at := origin + seconds * 1000.
 	if (
 		state.source != "history"
-		or p.start != board.course.start
+		or p.start != board.course.get("playbackStart", board.course.start)
 		or p.speed != 1
 		or p.end < board.course.start + board.last_recorded_ms
 	):

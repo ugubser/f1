@@ -1,9 +1,5 @@
-extends RefCounted
-## Metres in the XZ plane. The survey supplies contact and timing geometry.
-## It never sets the driver's heading, speed or lateral position.
-const Road = preload("res://replay/road.gd")
-const Vehicle = preload("res://replay/vehicle.gd")
-const Surface = preload("res://drive/surface.gd")
+extends "res://drive/track.gd"
+## Monza 2024. All driving-specific landmarks are in the local road survey.
 const DIRECTORY := "res://art/monza/"
 const APPROACH := 5625
 # Recovery points on clear stretches before each corner complex.
@@ -23,18 +19,74 @@ const TURNS := [
 	[5100, 1, "11   Alboreto", 112]
 ]
 
-var road: Road
-var vehicle: Vehicle
-var points := PackedVector2Array()
-var widths := PackedFloat32Array()
-var surface: Surface
-var length: int
+const GATES := [880, 931, 1445, 1899, 2092, 2143, 2503, 2821, 3708, 3891, 3982, 4084, 5171, 5450]
+const SECTORS := [1899, 3708]
+const SECTIONS := [
+	{"name": "Rettifilo", "turns": "T1–2", "start": 410, "finish": 1020, "kmh": 300, "turn": 0},
+	{"name": "Biassono", "turns": "T3", "start": 1020, "finish": 1540, "kmh": 145, "turn": 2},
+	{"name": "Roggia", "turns": "T4–5", "start": 1590, "finish": 2230, "kmh": 285, "turn": 3},
+	{"name": "Lesmo 1", "turns": "T6", "start": 2230, "finish": 2590, "kmh": 165, "turn": 5},
+	{"name": "Lesmo 2", "turns": "T7", "start": 2590, "finish": 2980, "kmh": 155, "turn": 6},
+	{"name": "Ascari", "turns": "T8–10", "start": 3370, "finish": 4280, "kmh": 285, "turn": 7},
+	{"name": "Alboreto", "turns": "T11", "start": 4580, "finish": 5450, "kmh": 285, "turn": 10}
+]
+const PANELS := [
+	120,
+	530,
+	756,
+	1025,
+	1212,
+	1530,
+	1810,
+	2022,
+	2240,
+	2406,
+	2650,
+	2900,
+	3150,
+	3440,
+	3700,
+	3910,
+	4120,
+	4390,
+	4710,
+	4980,
+	5255,
+	5520
+]
 
 
 func _init(survey: Road):
-	road = survey
-	length = road.main_size
-	var faces: Array = JSON.parse_string(FileAccess.get_file_as_string(DIRECTORY + "road.json"))
+	event = "Italian Grand Prix"
+	approach = APPROACH
+	rolling_kmh = 235.
+	checkpoints = RECOVERY
+	turns = TURNS
+	sections = SECTIONS
+	gates = GATES
+	sectors = SECTORS
+	recorded_slot = 4
+	grid_range = Vector2i(85, 300)
+	full_laps = 53
+	pace_ms = 84500.
+	marks = [[-1, "Your car"], [690, "Boards"], [881, "T1–2"], [3894, "Ascari"]]
+	gantry = 282
+	panels = PANELS
+	uniform_pit = true
+	pit_in = 5480
+	pit_out = 661
+	pit_kmh = 80
+	limit_start = 141.
+	limit_end = 624.
+	merge_lane = 3.45
+	merge_start = 850.
+	service_offset = survey.box_distance
+	safety_bay = 196.
+	safety_offset = 4.85
+	super(survey, Venues.MONZA)
+
+
+func build_surface(faces: Array):
 	var limits: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(DIRECTORY + "drive.json")
 	)
@@ -47,74 +99,17 @@ func _init(survey: Road):
 		var left := Vector2(a[0], a[2])
 		var right := Vector2(b[0], b[2])
 		assert(center.distance_to((left + right) * .5) < .01)
-		points.append(center)
 		widths.append(left.distance_to(right) * .5)
 	surface = Surface.new(widths, limits)
-	vehicle = Vehicle.new(road, "", faces)
+	# The open right side is the mouth of the closed player pit route.
+	for span in [Vector2i(5616, 5632), Vector2i(379, 403)]:
+		for i in range(span.x, span.y):
+			surface.right[i].x = INF
 
 
-static func flat(p: Vector3) -> Vector2:
-	return Vector2(p.x, p.z)
-
-
-func direction(i: int) -> Vector2:
-	return points[posmod(i - 3, length)].direction_to(points[(i + 3) % length])
-
-
-func point(s: float) -> Vector2:
-	var index := floori(s)
-	return points[posmod(index, length)].lerp(points[posmod(index + 1, length)], s - index)
-
-
-## Only search consecutive main-road segments. The parallel pit lane and
-## the opposite side of a chicane must never become a shortcut.
-func project(pos: Vector2, previous: float) -> float:
-	var best := INF
-	var result := previous
-	var from := floori(previous)
-	for j in range(from - 4, from + 5):
-		var i := posmod(j, length)
-		var a := points[i]
-		var v := points[(i + 1) % length] - a
-		var weight := clampf((pos - a).dot(v) / v.length_squared(), 0., 1.)
-		var d := pos.distance_squared_to(a + v * weight)
-		if d < best:
-			best = d
-			result = j + weight
-	return fposmod(result, float(length))
-
-
-func limit(i: int, offset: float, axis: Vector2) -> float:
-	var wall := surface.nearest[i]
-	var forward := direction(i)
-	var extent := absf(forward.dot(axis)) * 1.04 + absf(forward.cross(axis)) * 3.05
-	return (wall.y if offset > 0. else wall.x) - extent - .24
-
-
-## Test the leading and trailing outside corners against the local wall.
-## XY is the outward normal, Z is the depth that needs resolving.
-func contact(pos: Vector2, axis: Vector2, station: float, offset: float) -> Vector3:
-	if absf(offset) < limit(int(station), offset, axis):
-		return Vector3.ZERO
-	var side := signf(offset)
-	var edge := Vector2(-axis.y, axis.x)
-	if axis.dot(direction(int(station))) < 0.:
-		edge = -edge
-	var hit := Vector3.ZERO
-	for span in [-2.86, 2.96]:
-		var tip: Vector2 = pos + axis * span + edge * side * 1.02
-		var s := project(tip, station)
-		var i := int(s)
-		var a := surface.barrier(i, side > 0.)
-		var b := surface.barrier((i + 1) % length, side > 0.)
-		if not is_finite(a + b):
-			continue
-		var fwd := direction(i)
-		var delta := side * fwd.cross(tip - point(s)) + .05 - lerpf(a, b, s - i)
-		if delta > hit.z:
-			var normal := (Vector2(-fwd.y, fwd.x) * side - fwd * (b - a)).normalized()
-			hit = Vector3(normal.x, normal.y, delta)
-	return hit
+func spawn_axis(index: int) -> Vector2:
+	# Point along the straight instead of the slight bend on pit entry.
+	return points[index].direction_to(points[330]) if index == approach else direction(index)
 
 
 func out_of_bounds(i: int, offset: float) -> bool:
@@ -123,53 +118,3 @@ func out_of_bounds(i: int, offset: float) -> bool:
 	if offset > 0. and ((i >= 5480 and i < 5632) or (i >= 379 and i < 661)):
 		return offset > widths[i] + 3.
 	return absf(offset) > widths[i] + 10.
-
-
-func recovery(station: float) -> int:
-	var result := APPROACH
-	for checkpoint in RECOVERY:
-		if station < checkpoint:
-			break
-		result = checkpoint
-	return result
-
-
-func next_turn(station: float) -> Array:
-	for turn in TURNS:
-		if station < turn[0] + 8:
-			return turn
-	return TURNS[0]
-
-
-## Fit the chassis plane under the four wheel centres. Off the edge of the
-## asphalt a missing wheel uses the local road grade up to the recovery limit.
-func pose(pos: Vector2, axis: Vector2, station: float) -> Transform3D:
-	var i := floori(station)
-	var at := road.line[i].lerp(road.line[(i + 1) % length], station - i)
-	var tangent := road.tangent(i)
-	var right := Vector2(-axis.y, axis.x)
-	var slopes := flat(tangent) * tangent.y / maxf(.5, flat(tangent).length_squared())
-	var y := at.y + slopes.dot(pos - flat(at))
-	var fl := wheel_height(pos, axis * 1.74 - right * .832, y, slopes, station)
-	var fr := wheel_height(pos, axis * 1.74 + right * .832, y, slopes, station)
-	var rl := wheel_height(pos, axis * -1.83 - right * .791, y, slopes, station)
-	var rr := wheel_height(pos, axis * -1.83 + right * .791, y, slopes, station)
-	var grade := ((fl + fr) - (rl + rr)) * .5 / 3.57
-	var roll := ((fr - fl) / 1.664 + (rr - rl) / 1.582) * .5
-	var x := Vector3(axis.x, grade, axis.y).normalized()
-	var z := Vector3(right.x, roll, right.y)
-	var up := z.cross(x).normalized()
-	var floor_y := (fl + fr + rl + rr) * .25 + grade * .045
-	return Transform3D(Basis(x, up, x.cross(up)), Vector3(pos.x, floor_y + .032, pos.y))
-
-
-func wheel_height(
-	pos: Vector2, offset: Vector2, height: float, slopes: Vector2, station: float
-) -> float:
-	var p := pos + offset
-	var y := height + offset.dot(slopes)
-	var gap := vehicle.surface_distance(Vector3(p.x, y + .5, p.y), Vector3.DOWN)
-	if absf(gap - .5) < .25:
-		y += .5 - gap
-	var s := project(p, station)
-	return y + surface.rise(int(s), direction(int(s)).cross(p - point(s)))

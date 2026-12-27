@@ -18,10 +18,11 @@ const WeatherStrategy = preload("res://drive/racing/weather_strategy.gd")
 
 class Table:
 	var distance := 1
+	var full: int
 	var order: Array[Standings.Entry] = []
 	var field := {}
 	var player: Entry.Result
-	var position := 4
+	var position := 0
 	var chequered_ms := 0
 	var recoveries := 0
 	var invalid_laps := 0
@@ -101,11 +102,12 @@ func _init(vehicle: Car):
 
 
 func restart(laps: int):
-	assert(laps in Stint.DISTANCES)
+	assert(laps in course.track.distances)
 	board = Table.new()
 	board.distance = laps
+	board.full = course.track.full_laps
 	var drill := control.drill if control else Director.Drill.OFF
-	weather = Weather.new(preset, laps, course.track.widths)
+	weather = Weather.new(preset, laps, course.track.widths, course.track.tunnel)
 	strategy = WeatherStrategy.new(course, weather) if weather.wet else null
 	control = Director.new(course, car.assist.pace, drill, weather)
 	traffic = Traffic.new(course)
@@ -216,11 +218,16 @@ func advance(delta: float, input: Vector3, digital: bool):
 			car.advance(step, input, digital, null, pit.tick)
 		else:
 			var cap := car.speed_cap
-			car.speed_cap = minf(cap, player.race_limit)
+			car.flag_cap = player.race_limit
+			# A blocked lane may require all the available braking force.
+			# A red flag calls for a controlled stop even in a bend.
+			if player.race_limit == 0. and control.phase != Director.Phase.STOPPING:
+				car.speed_cap = 0.
 			if pit.locked:
 				car.speed_cap = minf(car.speed_cap, player.limit)
 			car.advance(step, input, digital)
 			car.speed_cap = cap
+			car.flag_cap = INF
 			if car.stopped and car.crashed:
 				control.incident(18., car.station, time)
 		if car.running_time > before:
@@ -326,7 +333,11 @@ func recover() -> bool:
 	if player.row.pit or player.row.done or control.suspended:
 		return false
 	var first := car.track.recovery(car.station)
-	if first == car.track.APPROACH:
+	if car.lap.opening:
+		# Hold behind the opening stripe. A pre-start recovery cannot
+		# complete a lap, or put the driver in front of their grid box.
+		first = mini(course.indices[player.spec.slot - 1], int(car.station))
+	elif first == car.track.approach:
 		first = 0
 	for delta in range(0, 201, 5):
 		var s := maxi(0, first - delta)

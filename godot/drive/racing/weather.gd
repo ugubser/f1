@@ -22,6 +22,7 @@ var rain := 0.
 var fog := 0.
 var cloud := 0.
 var surface: Water
+var tunnel: Vector2i
 var interrupted := false
 var clearing := 0.
 var wet: bool:
@@ -32,13 +33,21 @@ var enabled: bool:
 		return mode != Mode.DRY
 
 
-func _init(preset: Mode, distance: int, widths: PackedFloat32Array):
+func _init(preset: Mode, distance: int, widths: PackedFloat32Array, roof := Vector2i.ZERO):
 	mode = preset
 	laps = distance
 	length = widths.size()
+	tunnel = roof
 	conditions()
 	if preset in [Mode.SHOWERS, Mode.RAIN, Mode.STORM]:
-		surface = Water.new(widths, rain)
+		surface = Water.new(widths, rain, tunnel)
+
+
+func rain_at(station: float) -> float:
+	if tunnel.x == tunnel.y:
+		return rain
+	# The camera's rain volume has a radius. Fade it at the portals.
+	return rain * smoothstep(0., 16., maxf(tunnel.x - station, station - tunnel.y))
 
 
 func forecast(fraction: float) -> float:

@@ -158,7 +158,7 @@ func check_dynamics():
 
 
 func check_timing():
-	var clock := Lap.new()
+	var clock := Lap.new(track.gates, track.sectors)
 	clock.advance(5760.8, .2, 5761, .01, true)
 	check(
 		clock.number == 1 and absf(clock.elapsed - .005) < .00001, "Fractional timing-line crossing"
@@ -167,7 +167,7 @@ func check_timing():
 	check(not clock.valid and clock.completed == 0, "Reversing over line")
 	clock.advance(5760.8, .2, 5761, .01, true)
 	check(not clock.last_valid and clock.completed == 0, "Rocking over line awards time")
-	for gate in Lap.GATES.slice(1):
+	for gate in clock.gates.slice(1):
 		clock.advance(gate - .1, gate + .2, 5761, .01, true)
 	clock.advance(5760.8, .2, 5761, .01, true)
 	check(clock.completed == 0 and not clock.last_valid, "Missed checkpoint awarded a lap")

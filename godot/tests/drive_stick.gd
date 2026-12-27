@@ -118,6 +118,7 @@ func run():
 		await _check_pit_controls()
 		await _check_race_control()
 		await _check_weather()
+		await _check_circuits()
 		await check_unplug()
 	check(not viewer.race.api.active and viewer.race.api.generation == 0, "Network used")
 	print(
@@ -753,6 +754,54 @@ func _check_weather():
 	tap(KEY_DELETE)
 	check(controls.auxiliary("advice_button") == -1, "Could not clear engineer")
 	check(profile == controls.binding.save(), "Engineer changed throttle calibration")
+
+
+func _check_circuits():
+	# Keep using the measured Copilot profile through both scene changes.
+	# A full lever carried across must not start a new drive.
+	var saved: Dictionary = controls.binding.save()
+	drive.action("solo")
+	lever(FULL)
+	step()
+	tap(KEY_BRACKETRIGHT)
+	drive = viewer.drive
+	await process_frame
+	step()
+	check(drive.track.id == drive.Venues.MONACO and drive.controls == controls, "Copilot in Monaco")
+	check(controls.binding.save() == saved and controls.device == ID, "Lost lever calibration")
+	tap(KEY_ENTER)
+	check(drive.paused and not drive.started, "Held lever started a new circuit")
+	lever(IDLE)
+	step()
+	await snapshot("stick-monaco")
+	tap(KEY_ENTER)
+	lever(FULL)
+	step(100)
+	twist(.30)
+	step(6)
+	check(controls.value.x > 0. and drive.car.throttle > .9, "Monaco twist and power")
+	tap(KEY_BRACKETLEFT)
+	check(viewer.drive == drive and not drive.paused, "Changed circuit while moving")
+	brake(true)
+	step(6)
+	check(drive.car.manual_brake and not drive.car.throttle, "No Monaco brake priority")
+	await snapshot("monaco-b6")
+	lever(MID)
+	twist(0.)
+	brake(false)
+	step(65)
+	check(
+		drive.car.throttle > .2 and drive.car.throttle < .7,
+		"Monaco restored a stale throttle setting"
+	)
+	tap(KEY_SPACE)
+	tap(KEY_BRACKETLEFT)
+	check(viewer.drive == drive and drive.pending_circuit == drive.Venues.MONZA, "Lost active run")
+	tap(KEY_BRACKETLEFT)
+	drive = viewer.drive
+	await process_frame
+	check(drive.track.id == drive.Venues.MONZA and drive.controls == controls, "Copilot in Monza")
+	check(controls.binding.save() == saved and drive.paused, "New track or profile mismatch")
 
 
 func check_unplug():

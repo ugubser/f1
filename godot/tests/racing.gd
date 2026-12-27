@@ -143,12 +143,12 @@ func decisions():
 	)
 	# A faster rival to the left will have to cross our lane to pit.
 	# It used to pass here and push the player off on the straight.
-	place(sim.player, Course.PIT_IN - 180., .1, 54.)
-	place(rival, Course.PIT_IN - 185., -3., 59.)
-	rival.pit_start = Course.PIT_IN
+	place(sim.player, sim.course.track.pit_in - 180., .1, 54.)
+	place(rival, sim.course.track.pit_in - 185., -3., 59.)
+	rival.pit_start = sim.course.track.pit_in
 	sim.traffic.plan(pair, 24.)
 	check(rival.limit < sim.player.speed and rival.target < -2., "Cut across the pit entry")
-	place(rival, Course.PIT_IN - 185., 3., 59.)
+	place(rival, sim.course.track.pit_in - 185., 3., 59.)
 	sim.traffic.plan(pair, 24.05)
 	check(rival.limit > rival.speed, "Unnecessary hold on clear pit side")
 
@@ -238,7 +238,7 @@ func squeezes():
 func pit_stop():
 	sim.restart(53)
 	var norris := sim.rivals[0]
-	check(norris.pit_start == 13. * track.length + Course.PIT_IN, "Wrong pit lap")
+	check(norris.pit_start == 13. * track.length + sim.course.track.pit_in, "Wrong pit lap")
 	var start := norris.pit_start
 	place(norris, start - 220., 0., 76.)
 	var service_at := -1.
@@ -267,7 +267,7 @@ func pit_stop():
 			break
 	check(exit and held and norris.visits == 1 and norris.stop_index == 1, "Pit service")
 	check(jump < 1. and max_offset >= 4., "Jumped lane or missed service offset")
-	check(limit <= Course.LIMIT + .15, "Lane speed %.2f" % limit)
+	check(limit <= sim.course.limit + .15, "Lane speed %.2f" % limit)
 	var seconds := norris.released_at - service_at
 	check(absf(seconds - norris.spec.strategy[0].stationary * .001) <= Car.STEP, "Service duration")
 	check(norris.compound == "HARD" and norris.pit_start > start, "Tyre or strategy update")

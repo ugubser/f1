@@ -64,6 +64,7 @@ func queue_for_entry(driver: Entry, cars: Array[Entry]):
 
 func lane_plan(driver: Entry, cars: Array[Entry]):
 	var j := course.pit_index(driver)
+	var approach := course.track.merge_start - 105.
 	driver.held = false
 	driver.limit = 100.
 	for other in cars:
@@ -73,11 +74,11 @@ func lane_plan(driver: Entry, cars: Array[Entry]):
 		if d < -105. or d > 130.:
 			continue
 		if not other.row.pit:
-			if j < 745. and j > 100.:
+			if j < approach and j > 100.:
 				continue
 			# Slow while we still have room on the exit road. Give cars
 			# approaching on the right time to clear the blend line.
-			if j > 745. and d <= 0. and other.lane > .6 and other.speed > driver.speed + 2.:
+			if j > approach and d <= 0. and other.lane > .6 and other.speed > driver.speed + 2.:
 				if -d < 12. + 2.1 * (other.speed - driver.speed):
 					driver.limit = minf(driver.limit, 38.)
 			if absf(other.lane - driver.lane) > CLEAR:
@@ -85,7 +86,10 @@ func lane_plan(driver: Entry, cars: Array[Entry]):
 		else:
 			# Protect the path out of the bay. A car queuing for this same
 			# box must wait behind us, so it cannot also block our release.
-			var offset := course.pit_offset(driver, j + d)
+			var next_index := course.pit_index(other)
+			if not course.track.pit_path.uniform:
+				d = course.pit_metres(other) - course.pit_metres(driver)
+			var offset := course.pit_offset(driver, next_index)
 			# Adjacent service paths diverge then cross again. Keep their
 			# order through the two turns, even during a momentary gap.
 			var shared := absf(other.box - driver.box) < 22.
@@ -127,7 +131,10 @@ func available(driver: Entry, cars: Array[Entry], lane: float) -> bool:
 
 
 func overtake(driver: Entry, cars: Array[Entry], front: Entry, room: float, time: float):
-	var sign_side := course.inside[int(driver.station)]
+	var station := int(driver.station)
+	if not course.track.can_pass(station) and front.speed > 1.:
+		return
+	var sign_side := course.inside[station]
 	# Choose the short side if already partly alongside, then try the
 	# inside of the bend. Never jump across a car occupying that corridor.
 	if absf(driver.lane - front.lane) > .45:
@@ -138,6 +145,9 @@ func overtake(driver: Entry, cars: Array[Entry], front: Entry, room: float, time
 		if direction > 0. and absf(front.pit_start - front.row.progress) < 210.:
 			continue
 		var desired: float = clampf(front.lane + direction * 3.25, -room, room)
+		if course.track.surface.street:
+			var band := course.track.lanes[station]
+			desired = clampf(desired, -band.x, band.y)
 		if absf(desired - front.lane) < CLEAR or not available(driver, cars, desired):
 			continue
 		driver.target = desired
@@ -151,12 +161,15 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 	var station := int(driver.station)
 	var entering := driver.pit_start - driver.row.progress < 195.
 	var room := minf(course.track.widths[station] - 1.42, 4.85)
+	var band := course.track.lanes[station]
+	var queue := course.track.queue_zone
+	var narrow := station >= queue.x and station < queue.y
 	var front: Entry
 	var rear: Entry
 	var ahead := 74.
 	var behind := 54.
-	var left := -room
-	var right := room
+	var left := -band.x if course.track.surface.street else -room
+	var right := band.y if course.track.surface.street else room
 	var limit := 100.
 	for other in cars:
 		if other == driver or not other.on_track:
@@ -164,6 +177,10 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		var d := gap(driver, other)
 		if d < -54. or d > 135.:
 			continue
+		if other.row.pit and course.track.surface.street:
+			var j := course.pit_index(other)
+			if j > course.track.shared_entry_end and j < course.track.merge_start:
+				continue
 		var lateral := other.lane - driver.lane
 		if absf(other.pit_start - other.row.progress) < 170. and d > -15. and d < 100.:
 			if driver.pit_start - driver.row.progress > 230. and driver.lane < other.lane + CLEAR:
@@ -180,8 +197,10 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		# when we branch right for the pits. Fall in behind it while
 		# both cars can still choose a line on the main straight.
 		var crossing := entering and not other.row.pit and lateral > 0. and other.speed > 3.
-		if d > 0. and (absf(lateral) < CLEAR or crossing):
+		if d > 0. and (absf(lateral) < CLEAR or crossing or (narrow and other.speed > 1.)):
 			var buffer := LENGTH + minf(6., .067 * driver.speed)
+			if narrow:
+				buffer += 2.4
 			var free := maxf(0., d - buffer)
 			var safe := sqrt(pow(maxf(0., other.speed), 2) + 2. * 12. * free)
 			if d < buffer:
@@ -225,13 +244,19 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		)
 		if closing and ahead < clampf(17. + 1.65 * (driver.speed - front.speed), 17., 62.):
 			overtake(driver, cars, front, room, time)
-		elif rear and rear.row.progress > driver.row.progress + course.length * .5 and behind < 40.:
+		elif (
+			rear
+			and not narrow
+			and rear.row.progress > driver.row.progress + course.length * .5
+			and behind < 40.
+		):
 			driver.target = -course.inside[station] * minf(room, 3.6)
 			driver.move = Entry.Move.YIELD
 			driver.commit_until = time + 1.9
 			yields += 1
 		elif (
 			rear
+			and course.track.can_pass(station)
 			and behind > 12.
 			and behind < 36.
 			and rear.speed > driver.speed + 2.

@@ -1,12 +1,11 @@
 extends "res://panel.gd"
 ## Shared cockpit and control setup. Race-specific panels live in RaceHUD.
 const Controls = preload("res://drive/controls.gd")
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const RaceHUD = preload("res://drive/race_hud.gd")
 const GameHUD = preload("res://drive/racing/hud.gd")
 const TrialHUD = preload("res://drive/trial_hud.gd")
 const PracticeHUD = preload("res://drive/practice_hud.gd")
-const CornerPractice = preload("res://drive/corner_practice.gd")
 const Aids = preload("res://drive/aids_hud.gd")
 const BrakeCue = preload("res://drive/brake_cue.gd")
 const ViewsHUD = preload("res://drive/views_hud.gd")
@@ -31,7 +30,7 @@ func setup(session):
 	for i in range(0, session.track.length, 9):
 		route.append(map_point(session.track.points[i]))
 	route.append(route[0])
-	for section in CornerPractice.SECTIONS:
+	for section in session.track.sections:
 		var path := PackedVector2Array()
 		for i in range(section.start, section.finish, 6):
 			path.append(map_point(session.track.points[i]))
@@ -136,12 +135,22 @@ func setup_screen():
 	var at := Vector2(42., (size.y - 568.) * .5)
 	var c: Controls = view.controls
 	box(Rect2(at, Vector2(480, 568)), PANEL, 18)
-	for i in 3:
-		draw_rect(
-			Rect2(at + Vector2(28 + i * 15, 26), Vector2(15, 4)),
-			[Color("36c492"), Color.WHITE, RED][i]
-		)
-	label(at + Vector2(85, 33), "DRIVE     /     MONZA     /     2024", 13, MUTED, true)
+	label(at + Vector2(28, 33), "CIRCUIT", 13, MUTED, true)
+	if c.wizard:
+		label(at + Vector2(108, 33), view.track.title + "   2024", 13, PAPER, true)
+	else:
+		var left := 103.
+		for id in view.CIRCUITS:
+			var title: String = view.Venues.RACES[id].slug.capitalize()
+			if id == view.pending_circuit:
+				title = "End run?"
+			chip(
+				"circuit/%d" % id,
+				Rect2(at + Vector2(left, 11), Vector2(116, 33)),
+				title + (" ’24" if not view.pending_circuit else ""),
+				view.track.id == id
+			)
+			left += 123.
 	draw_string(
 		font,
 		at + Vector2(340, 33),
@@ -203,7 +212,9 @@ func setup_screen():
 		keys = "C   Camera      P   Corners      R   Retry      Space   Pause      Esc   Tour"
 	if c.wizard:
 		keys = "Esc   Cancel calibration and keep the previous controls"
-	label(at + Vector2(28, 549), keys, 13, MUTED)
+	if view.pending_circuit:
+		keys = "Select End run? again to switch circuits, or resume to keep driving."
+	label(at + Vector2(28, 549), keys, 13, AMBER if view.pending_circuit else MUTED)
 
 
 func keyboard(at: Vector2, c: Controls):
@@ -216,7 +227,7 @@ func keyboard(at: Vector2, c: Controls):
 		label(pos + Vector2(54, 24), bindings[i][1], 16, PAPER, true)
 	label(at + Vector2(28, 304), "You can also drive with the arrow keys.", 15, MUTED)
 	if OS.get_name() == "macOS" and Input.get_connected_joypads().is_empty():
-		label(at + Vector2(28, 332), "For a flight stick, open Drive Monza.command.", 15, MUTED)
+		label(at + Vector2(28, 332), "For a flight stick, use the Drive launcher.", 15, MUTED)
 	else:
 		label(
 			at + Vector2(28, 332), "Follow the corner prompts and brake before turn-in.", 15, MUTED
@@ -580,7 +591,7 @@ func minimap(at: Vector2):
 	var dot := map_point(view.car.position)
 	if view.trial and view.trial.ghost.visible:
 		draw_circle(
-			map_point(Monza.flat(view.trial.ghost.position)), 5., TrialHUD.BLUE, true, -1., true
+			map_point(Track.flat(view.trial.ghost.position)), 5., TrialHUD.BLUE, true, -1., true
 		)
 	draw_circle(dot, 8., DARK, true, -1, true)
 	draw_circle(dot, 6., RED, true, -1, true)

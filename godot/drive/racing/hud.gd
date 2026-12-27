@@ -51,7 +51,13 @@ static func setup(ui, event: Event):
 		height += 46
 	var at := Vector2(ui.size.x - 700., ui.size.y - 34. - height)
 	ui.box(Rect2(at, Vector2(660, height)), ui.PANEL, 17)
-	ui.label(at + Vector2(22, 29), "INTERACTIVE     /     MONZA  2024", 13, ui.GREEN, true)
+	ui.label(
+		at + Vector2(22, 29),
+		"INTERACTIVE     /     %s  2024" % sim.course.track.title,
+		13,
+		ui.GREEN,
+		true
+	)
 	ui.label(at + Vector2(437, 29), "OFFLINE    ·    CONTACT ON", 13, ui.AMBER, true)
 	if buttons:
 		Strategy.assignments(ui, at + Vector2(22, height - 53), event)
@@ -63,7 +69,7 @@ static func setup(ui, event: Event):
 		at + Vector2(22, 43),
 		"Race distance",
 		"distance",
-		["1 lap", "3 laps", "10 laps", "Full · 53"],
+		["1 lap", "3 laps", "10 laps", "Full · %d" % b.full],
 		b.distance
 	)
 	choices(ui, at + Vector2(22, 84), "Rival pace", "pace", Course.LEVELS, level)
@@ -77,7 +83,7 @@ static func setup(ui, event: Event):
 		ui.label(at + Vector2(22, 312), "Next set     T", 15, ui.PAPER, true)
 		Strategy.sets(ui, at + Vector2(193, 289), "next_set", pit.next_tyre)
 		Strategy.planner(ui, at + Vector2(22, 330), pit)
-		var rate := "5.3× wear" if b.distance == Stint.SHORT else "1× wear"
+		var rate := rubber.rate_label()
 		note = (
 			"%s    ·    %s ≈ %.1f laps    ·    Guided pit lane"
 			% [rate, rubber.compound.capitalize(), rubber.estimate_laps()]
@@ -88,7 +94,11 @@ static func setup(ui, event: Event):
 			var choice: String = ui.hover.get_slice("/", 1)
 			note = (
 				"%s    ·    %s ≈ %.1f laps to wear out at typical pace"
-				% [rate, choice.capitalize(), Stint.LIFE[choice] / rubber.wear_rate]
+				% [
+					rate,
+					choice.capitalize(),
+					Stint.LIFE[choice] * rubber.life_scale / rubber.wear_rate
+				]
 			)
 	if ui.hover.begins_with("weather/") or (sim.weather.enabled and not ui.hover):
 		var choice := int(ui.hover.right(1)) if ui.hover else sim.preset
@@ -111,14 +121,20 @@ static func setup(ui, event: Event):
 		][mode]
 	var bottom := 393 if b.distance > 1 else 311
 	ui.label(at + Vector2(22, bottom), note, 14, ui.MUTED)
-	ui.label(at + Vector2(500, bottom), "P4    ·    19 rivals", 14, ui.PAPER, true)
+	ui.label(
+		at + Vector2(500, bottom),
+		"P%d    ·    19 rivals" % sim.player.spec.slot,
+		14,
+		ui.PAPER,
+		true
+	)
 
 
 static func choices(ui, at: Vector2, title: String, key: String, labels: Array, selection: int):
 	ui.label(at + Vector2(0, 23), title, 15, ui.PAPER, true)
 	var step := roundi(452. / labels.size())
 	for i in labels.size():
-		var value: int = Stint.DISTANCES[i] if key == "distance" else i
+		var value: int = ui.view.track.distances[i] if key == "distance" else i
 		var rect := Rect2(at + Vector2(171 + i * step, 0), Vector2(step - 8, 35))
 		ui.chip("%s/%d" % [key, value], rect, labels[i], value == selection)
 
@@ -230,7 +246,7 @@ static func results(ui, event: Event):
 	ui.box(Rect2(at, Vector2(974, 684)), ui.PANEL, 22)
 	ui.label(
 		at + Vector2(32, 49),
-		"INTERACTIVE    /    MONZA  2024    /    SIMULATED RESULT",
+		"INTERACTIVE    /    %s  2024    /    SIMULATED RESULT" % event.sim.course.track.title,
 		15,
 		ui.GREEN,
 		true
@@ -249,7 +265,7 @@ static func results(ui, event: Event):
 	var note := incidents(event, true)
 	if event.sim.weather.enabled:
 		note = Weather.NAMES[event.sim.preset] + "    ·    " + note
-	if b.distance in [Stint.SHORT, Stint.FULL]:
+	if b.distance in [Stint.SHORT, b.full]:
 		var visits := 0
 		for rival in event.sim.rivals:
 			visits += rival.visits

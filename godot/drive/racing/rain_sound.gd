@@ -40,7 +40,7 @@ func _ready():
 
 
 func mix_water(sim: Race):
-	var rain := sim.weather.rain
+	var rain := sim.weather.rain_at(sim.car.station)
 	if rain > .01:
 		volume_db = -9. + linear_to_db(rain)
 		if not playing:

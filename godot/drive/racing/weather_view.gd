@@ -23,6 +23,7 @@ var depth: ImageTexture
 var revision := -1
 var field: WetField
 var rain: MultiMeshInstance3D
+var rainfall := 0.
 var lens: ColorRect
 var sound: RainSound
 var elapsed := 0.
@@ -152,18 +153,18 @@ func present(drive, sim: Race):
 		return
 	pavement()
 	field.present(sim, elapsed)
-	precipitation(drive.model.transform, drive.car.speed)
+	precipitation(drive.model.transform, drive.car.speed, sim.car.station)
 
 
-func precipitation(body: Transform3D, speed: float):
-	var amount := weather.rain
-	rain.visible = amount > .01
+func precipitation(body: Transform3D, speed: float, station := 0.):
+	rainfall = weather.rain_at(station)
+	rain.visible = rainfall > .01
 	if rain.visible:
 		rain.position = body.origin + Vector3.UP * 2.
 		var velocity := body.basis.x * speed
 		rain.material_override.set_shader_parameter("velocity", velocity)
 		rain.material_override.set_shader_parameter("seconds", elapsed)
-		rain.material_override.set_shader_parameter("amount", amount)
+		rain.material_override.set_shader_parameter("amount", rainfall)
 
 
 func optics(drive):
@@ -176,7 +177,7 @@ func droplets(onboard: bool, speed: float):
 	lens.visible = rain.visible and onboard
 	if lens.visible:
 		lens.material.set_shader_parameter("clock", lens_time)
-		lens.material.set_shader_parameter("amount", weather.rain)
+		lens.material.set_shader_parameter("amount", rainfall)
 		lens.material.set_shader_parameter("wind", smoothstep(6., 70., speed))
 
 

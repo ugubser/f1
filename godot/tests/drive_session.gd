@@ -53,7 +53,7 @@ func click(panel: Control, key: String):
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
-	event.position = panel.buttons[key].get_center()
+	event.position = panel.get_viewport_transform() * panel.buttons[key].get_center()
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
 	event = event.duplicate()
@@ -121,6 +121,23 @@ func run():
 		push_error("Drive did not open")
 		quit(1)
 		return
+	# A tour opens its own playable circuit. Switch using the same controls
+	# as the player, then run the established Monza steering / audio tests.
+	if viewer.race.circuit == 9523:
+		check(d.track.id == 9523 and d.track.length == 3277, "Lost Monaco on entry")
+		var old_car: MeshInstance3D = d.model
+		var old_controls = d.controls
+		if captures:
+			await capture("monaco-setup")
+			click(d.panel, "circuit/9590")
+		else:
+			command(KEY_BRACKETRIGHT)
+		await process_frame
+		d = viewer.drive
+		check(
+			d.controls == old_controls and not is_instance_valid(old_car),
+			"Leaked old car or lost binding"
+		)
 	var api = viewer.race.api
 	check(d.paused and not d.started and not api.active, "Drive should start in offline setup")
 	check(not viewer.hud.visible and d.panel.visible, "Overlapping Tour controls")

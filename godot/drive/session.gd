@@ -1,7 +1,11 @@
 extends Node3D
 ## One local driver. Only a deliberate recorded challenge opens a private
 ## historical view. Leaving Drive disposes the player, ghost and grid.
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
+const Venues = preload("res://venues.gd")
+const CIRCUITS := {
+	Venues.MONZA: preload("res://drive/monza.gd"), Venues.MONACO: preload("res://drive/monaco.gd")
+}
 const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")
 const GrandPrix = preload("res://drive/grand_prix.gd")
@@ -10,7 +14,7 @@ const Trial = preload("res://drive/trial.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
 const DriverViews = preload("res://drive/driver_views.gd")
 const MEDIUM := Color("ffdc20")
-var track: Monza
+var track: Track
 var car: Car
 var controls: Controls
 var model: MeshInstance3D
@@ -35,6 +39,8 @@ var gp: GrandPrix
 var interactive: Interactive
 var rubber: Color:
 	get:
+		if gp and gp.grid_loaded:
+			return gp.opponents.starting_rubber
 		return Interactive.TYRES[interactive.sim.player.compound] if interactive else MEDIUM
 var shown_rubber := MEDIUM
 var event_race:
@@ -44,20 +50,30 @@ var trial: Trial
 var practice: CornerPractice
 var corner_records := {}
 var choosing := false
+var pending_circuit := 0
 var selected_corner := 0
 var aids_locked: bool:
 	get:
 		return started and (trial != null or practice != null)
 
 
-func setup(viewer, road, cam: Camera3D, preferences: String):
+static func launch(args: PackedStringArray) -> int:
+	var i := args.find("--drive")
+	if i >= 0 and i + 1 < args.size():
+		for id in CIRCUITS:
+			if args[i + 1].to_lower() == Venues.RACES[id].slug:
+				return id
+	return Venues.MONZA
+
+
+func setup(viewer, road, cam: Camera3D, preferences: String, existing: Controls = null):
 	parent_view = viewer
 	camera = cam
-	controls = Controls.new(preferences)
+	controls = existing if existing else Controls.new(preferences)
+	track = CIRCUITS[viewer.race.circuit].new(road)
 	views.setup(self)
 	sound.muted = controls.config.get_value("driver", "muted", false) == true
 	add_child(sound)
-	track = Monza.new(road)
 	car = Car.new(track)
 	model = track.vehicle.make_car(16, "16-55", "16")
 	model.name = "Player"
@@ -115,7 +131,7 @@ func change_mode(mode: String):
 		add_child(trial)
 		trial.configure(controls, false)
 	elif mode == "corner":
-		practice = CornerPractice.new(selected_corner, corner_records)
+		practice = CornerPractice.new(selected_corner, corner_records, track.sections)
 		practice.reset(car)
 	present()
 	panel.queue_redraw()
@@ -146,7 +162,7 @@ func choose_corner():
 
 
 func select_corner(which: int):
-	if not choosing or which < 0 or which >= CornerPractice.SECTIONS.size():
+	if not choosing or which < 0 or which >= track.sections.size():
 		return
 	selected_corner = which
 	choosing = false
@@ -290,22 +306,31 @@ func reset(fresh: bool):
 		resume()
 
 
-func action(key: String):
-	if views.editing:
-		views.action(key)
+func switch_circuit(id: int):
+	if not paused or choosing or views.editing or controls.wizard or id not in CIRCUITS:
 		return
-	if interactive and interactive.buttons.action(self, key):
+	if id == track.id:
+		pending_circuit = 0
+	elif started and pending_circuit != id:
+		# One stray click on a paused race must not abandon the run.
+		pending_circuit = id
+	else:
+		parent_view.open_drive(id)
 		return
+	panel.queue_redraw()
+
+
+func setup_option(key: String) -> bool:
 	var aid := key.get_slice("/", 0)
 	if key == "choose" or (key == "results" and trial and trial.finished):
 		choose_corner()
-		return
+		return true
 	if choosing:
 		if key == "practise":
 			select_corner(selected_corner)
 		elif aid == "corner" and key.get_slice("/", 1).is_valid_int():
 			select_corner(int(key.get_slice("/", 1)))
-		return
+		return true
 	if (
 		aid in ["steering_help", "braking_help", "power_return"]
 		and key.get_slice("/", 1) in ["0", "1", "2"]
@@ -315,6 +340,32 @@ func action(key: String):
 			if trial:
 				trial.configure(controls, false)
 			panel.queue_redraw()
+		return true
+	if aid == "distance" and not started and key.get_slice("/", 1).is_valid_int():
+		var laps := int(key.get_slice("/", 1))
+		if gp and laps in gp.board.distances:
+			gp.configure(laps)
+			if gp.grid_loaded and gp.ready:
+				gp.prepare(car, camera)
+		elif interactive and laps in track.distances:
+			interactive.restart(laps)
+			present()
+		panel.queue_redraw()
+		return true
+	return false
+
+
+func action(key: String):
+	if key.begins_with("circuit/"):
+		switch_circuit(int(key.get_slice("/", 1)))
+		return
+	pending_circuit = 0
+	if views.editing:
+		views.action(key)
+		return
+	if interactive and interactive.buttons.action(self, key):
+		return
+	if setup_option(key):
 		return
 	match key:
 		"views", "camera", "toggle_pod", "mirrors", "mirror_left":
@@ -324,14 +375,6 @@ func action(key: String):
 		"best", "leclerc":
 			if trial and paused and not started:
 				trial.select_reference(key == "leclerc")
-				present()
-		"distance/1", "distance/3", "distance/10", "distance/53":
-			if gp and not started and key != "distance/10":
-				gp.configure(int(key.get_slice("/", 1)))
-				if gp.grid_loaded and gp.ready:
-					gp.prepare(car, camera)
-			elif interactive and not started:
-				interactive.restart(int(key.get_slice("/", 1)))
 				present()
 		"pace/0", "pace/1", "pace/2":
 			if interactive and not started:
@@ -371,7 +414,7 @@ func action(key: String):
 			elif trial and trial.online and trial.feed.error:
 				trial.feed.open()
 		"tour", "race":
-			parent_view.open_session(-1 if key == "tour" else preload("res://venues.gd").MONZA)
+			parent_view.open_session(-1 if key == "tour" else track.id)
 			return
 		"pause":
 			if practice and practice.finished:
@@ -444,7 +487,7 @@ func handle(event: InputEvent):
 					choose_corner()
 				KEY_UP, KEY_DOWN:
 					var step := 1 if event.keycode == KEY_DOWN else -1
-					selected_corner = posmod(selected_corner + step, CornerPractice.SECTIONS.size())
+					selected_corner = posmod(selected_corner + step, track.sections.size())
 					panel.hover = ""
 					panel.queue_redraw()
 				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
@@ -462,6 +505,10 @@ func handle(event: InputEvent):
 					action("tour")
 			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 				action("pause")
+			KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
+				var ids := CIRCUITS.keys()
+				var step := 1 if event.keycode == KEY_BRACKETRIGHT else -1
+				switch_circuit(ids[posmod(ids.find(track.id) + step, ids.size())])
 			KEY_C:
 				action("toggle_pod" if event.shift_pressed else "camera")
 			KEY_V:
@@ -626,6 +673,7 @@ func frame_camera():
 		var planning := interactive != null and interactive.board.distance > 1
 		if planning:
 			camera.position = model.transform * Vector3(3.55, 1.09, -8.95)
+		camera.position = track.contain_eye(camera.position, car.station)
 		var side := (aim - camera.position).cross(Vector3.UP).normalized()
 		camera.fov = 68.
 		if planning:

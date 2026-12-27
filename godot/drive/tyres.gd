@@ -1,7 +1,7 @@
 extends RefCounted
 ## A simplified combined-slip model for the two axles. Wheel contact sets
 ## grip and drag. Requested braking and cornering compete for one ellipse.
-const Monza = preload("res://drive/monza.gd")
+const Track = preload("res://drive/track.gd")
 const Surface = preload("res://drive/surface.gd")
 const WEDGE_LOSS := .53
 const BRAKE_SLICES := 10
@@ -23,7 +23,7 @@ var use_long := 0.
 var use_lat := 0.
 
 
-func sample(track: Monza, station: float, position: Vector2, axis: Vector2, lateral: float):
+func sample(track: Track, station: float, position: Vector2, axis: Vector2, lateral: float):
 	kind = Surface.Kind.ROAD
 	outside = false
 	on_kerb = false
@@ -81,6 +81,18 @@ static func traction(v2: float) -> float:
 	return 18.4 + .0037 * v2
 
 
+static func cornering(v2: float) -> float:
+	return 16.4 + .0053 * v2
+
+
+func corner_brake(v2: float, curve: float) -> float:
+	# The same friction ellipse as forces(). Reserve the requested
+	# cornering force, leaving at least 60% of the braking capacity.
+	var mu := grip * condition
+	var side := minf(.8, absf(curve) * v2 / (cornering(v2) * mu))
+	return sqrt(1. - side * side) * traction(v2) * mu / brake_force(v2)
+
+
 static func drag(v2: float, throttle: float) -> float:
 	return .33 + .00101 * v2 + (1. - throttle) * 1.15
 
@@ -107,7 +119,7 @@ func forces(speed: float, curve: float, drive: float, brake: float, dt: float) -
 	var v2 := speed * speed
 	# Quadratic downforce increases both budgets. Normalised tyre loads
 	# are clamped even on grass and gravel. Braking gets first priority.
-	var lateral := (16.4 + .0053 * v2) * grip * condition
+	var lateral := cornering(v2) * grip * condition
 	var longitudinal := traction(v2) * grip * condition
 	var demand := drive - brake_force(v2) * brake
 	var lat := curve * v2 / lateral

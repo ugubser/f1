@@ -2,9 +2,7 @@ extends RefCounted
 ## The challenge is a separate leaderboard. A recording and the player can
 ## both wear #16, but only one of them belongs in each result.
 const SEAT := 16
-const DISTANCES := [1, 3, 53]
-const FULL := 53
-const TARGETS := "res://art/monza/grand_prix.json"
+const Track = preload("res://drive/track.gd")
 
 
 class Entry:
@@ -16,7 +14,7 @@ class Entry:
 	var score_ms: int
 	var place := 0
 	var retired := false
-	var progress := -1.
+	var progress := -INF
 	var done := false
 	var missing := false
 	var pit := false
@@ -27,7 +25,14 @@ class Entry:
 		color = tint
 
 
-var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TARGETS))
+var course: Dictionary
+var full: int
+var skipped: int
+var withdrawn: Array
+var distances: Array
+var slot: int
+var title: String
+var event: String
 var distance := 1
 var field := {}
 var player := Entry.new(SEAT, "YOU", Color("ff394b"))
@@ -43,7 +48,17 @@ var invalid_laps := 0
 var last_recorded_ms := 0
 
 
-func _init():
+func _init(track: Track):
+	course = JSON.parse_string(FileAccess.get_file_as_string(track.directory + "grand_prix.json"))
+	title = track.title
+	event = track.event
+	full = int(course.targets[str(SEAT)].laps)
+	skipped = int(course.get("skipped", 0))
+	withdrawn = course.get("withdrawn", [])
+	slot = track.recorded_slot
+	assert(not skipped or course.restart[slot - 1] == SEAT)
+	distances = [1, 3, full]
+	assert(course.session == track.id and full + skipped == track.full_laps)
 	for entry in course.targets.values():
 		last_recorded_ms = maxi(last_recorded_ms, int(entry.end))
 
@@ -53,20 +68,20 @@ func matches(state: Dictionary, cars: Dictionary) -> bool:
 		state.get("source") != "history"
 		or not state.get("session")
 		or state.session.key != course.session
-		or state.playback.start != course.start
+		or state.playback.start != course.get("playbackStart", course.start)
 		or state.playback.end < course.start + last_recorded_ms
-		or state.totalLaps != FULL
-		or cars.size() != course.targets.size()
+		or state.totalLaps != full + skipped
+		or cars.size() != course.targets.size() + withdrawn.size()
 	):
 		return false
 	for n in cars:
-		if not course.targets.has(str(n)):
+		if not course.targets.has(str(n)) and not float(n) in withdrawn:
 			return false
 	return true
 
 
 func setup(cars: Dictionary, laps: int):
-	assert(laps in DISTANCES)
+	assert(laps in distances)
 	distance = laps
 	chequered_ms = 0
 	last_ms = 0
@@ -81,8 +96,16 @@ func setup(cars: Dictionary, laps: int):
 	for n in cars:
 		var car: Dictionary = cars[n]
 		var row := Entry.new(n, car.abbreviation, Color(car.color))
+		if float(n) in withdrawn:
+			# Not on the restart grid. These rows appear only in the
+			# original result once the full-distance challenge is over.
+			if laps == full:
+				row.retired = true
+				row.place = cars.size() + withdrawn.find(float(n))
+				recorded.append(row)
+			continue
 		var target: Dictionary = course.targets[str(n)]
-		if laps == FULL:
+		if laps == full:
 			row.laps = int(target.laps)
 			row.end_ms = int(target.end)
 			row.retired = target.place == null
@@ -94,12 +117,19 @@ func setup(cars: Dictionary, laps: int):
 			row.score_ms = row.end_ms
 		last_ms = maxi(last_ms, row.end_ms)
 		field[n] = row
-		recorded.append(row)
+		if skipped and laps == full:
+			var original := Entry.new(n, car.abbreviation, Color(car.color))
+			original.laps = row.laps + skipped
+			original.score_ms = int(target.official) if target.official != null else 0
+			original.place = row.place
+			recorded.append(original)
+		else:
+			recorded.append(row)
 		if n != SEAT:
 			order.append(row)
 			if row.laps == laps and (not chequered_ms or row.score_ms < chequered_ms):
 				chequered_ms = row.score_ms
-	if laps == FULL:
+	if laps == full:
 		recorded.sort_custom(func(a: Entry, b: Entry): return a.place < b.place)
 	else:
 		recorded.sort_custom(ahead)
@@ -129,8 +159,10 @@ static func running_ahead(a: Entry, b: Entry) -> bool:
 ## Unwrap the road position independently of small discrepancies between
 ## recorded lap times and the model's stripe. The pit has its own survey.
 func observe(row: Entry, station: float, length: int, lap_hint: int):
-	if row.progress < 0.:
-		row.progress = (maxi(1, lap_hint) - 1) * length + station
+	if not is_finite(row.progress):
+		row.progress = (maxi(1, lap_hint - skipped) - 1) * length + station
+		if skipped and lap_hint <= skipped and station > length * .5:
+			row.progress -= length
 	else:
 		row.progress += wrapf(station - row.progress, -length * .5, length * .5)
 	row.missing = false
@@ -153,7 +185,7 @@ func crossing(laps: int, time_ms: int, valid: bool) -> bool:
 		invalid_laps += 1
 	# A lapped player takes the next flag in the full GP. The short
 	# challenges compare exactly one or three laps from the standing start.
-	if laps < distance and (distance != FULL or time_ms < chequered_ms):
+	if laps < distance and (distance != full or time_ms < chequered_ms):
 		return false
 	player.laps = laps
 	player.score_ms = time_ms

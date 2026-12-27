@@ -21,7 +21,7 @@ static func picker(ui, trial: Trial):
 	var at := sheet(ui, Vector2(934, 594))
 	var review: bool = trial and not trial.sections.is_empty()
 	var selected: int = ui.view.selected_corner
-	var section: Dictionary = Practice.SECTIONS[selected]
+	var section: Dictionary = ui.view.track.sections[selected]
 	var heading := "Corner review" if review else "Choose a corner"
 	var note := "Each attempt starts at speed. Practise the same approach, turn and exit."
 	if trial and trial.fault_section >= 0:
@@ -35,7 +35,7 @@ static func picker(ui, trial: Trial):
 			note = "Estimated from track positions. A dash means a crossing could not be timed."
 	ui.label(
 		at + Vector2(32, 39),
-		"MONZA     /     TIME TRIAL" if review else "MONZA     /     SOLO PRACTICE",
+		ui.view.track.title + ("     /     TIME TRIAL" if review else "     /     SOLO PRACTICE"),
 		13,
 		ui.GREEN,
 		true
@@ -44,15 +44,21 @@ static func picker(ui, trial: Trial):
 	ui.label(at + Vector2(32, 112), note, 15, ui.MUTED)
 	var columns := ["TURNS", "SECTION", "LENGTH", "START", "BEST"]
 	if review:
-		columns = ["TURNS", "SECTION", "YOU", "LEC  29" if trial.online else "PRIOR BEST", "DELTA"]
+		columns = [
+			"TURNS",
+			"SECTION",
+			"YOU",
+			"LEC  %d" % trial.feed.reference.lap if trial.online else "PRIOR BEST",
+			"DELTA"
+		]
 	for i in columns.size():
 		ui.label(at + Vector2([48, 134, 294, 393, 512][i], 156), columns[i], 13, ui.MUTED, true)
-	for i in Practice.SECTIONS.size():
+	for i in ui.view.track.sections.size():
 		var row := at + Vector2(32, 169 + i * 48)
 		var rect := Rect2(row, Vector2(586, 43))
 		ui.box(rect, Color("16473e") if selected == i else ui.SURFACE, 7)
 		ui.button("corner/%d" % i, rect)
-		var s: Dictionary = Practice.SECTIONS[i]
+		var s: Dictionary = ui.view.track.sections[i]
 		ui.label(row + Vector2(16, 28), s.turns, 15, ui.GREEN if selected == i else ui.MUTED, true)
 		ui.label(row + Vector2(102, 28), s.name, 16, ui.PAPER, true)
 		if review:
@@ -94,7 +100,7 @@ static func picker(ui, trial: Trial):
 		if loss > 0 and trial.sections[i].y:
 			hint = (
 				"Biggest loss    ·    %s    %s s"
-				% [Practice.SECTIONS[i].name, TrialHUD.delta(loss)]
+				% [ui.view.track.sections[i].name, TrialHUD.delta(loss)]
 			)
 	ui.label(at + Vector2(209, 549), hint, 14, ui.MUTED)
 	ui.chip(
@@ -195,7 +201,7 @@ static func results(ui, p: Practice):
 	var title: String = "%s    /    %s" % [p.section.turns, p.section.name.to_upper()]
 	ui.label(
 		at + Vector2(32, 42),
-		"MONZA     /     CORNER PRACTICE     /     " + title,
+		ui.view.track.title + "     /     CORNER PRACTICE     /     " + title,
 		14,
 		ui.MUTED,
 		true
