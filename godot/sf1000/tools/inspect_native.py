@@ -1,12 +1,14 @@
-"""Read cached macOS HID properties or inspect a local Thrustmaster SDK directory.
+"""Inspect cached Mac HID properties, local SDK files or exported display reports.
 
 Never opens a controller, loads a DLL, executes a test app or uses the network.
 """
 
 import argparse
+import collections
 import plistlib
 import re
 import subprocess
+import sys
 import textwrap
 from pathlib import Path
 
@@ -32,6 +34,75 @@ def wheels(registry):
             f"usage {device.get('PrimaryUsage', '?')}, "
             f"max output report {device.get('MaxOutputReportSize', '?')} bytes"
         )
+
+
+def display_checksum(message):
+    """Independent check of exported messages. Skip the two checksum bytes."""
+    value = 0
+    for byte in message[:4] + message[6:]:
+        value ^= byte
+        for _ in range(8):
+            value = (value >> 1) ^ (0x8005 if value & 1 else 0)
+    return value
+
+
+def classify_report(report):
+    """Recognise the candidate envelope. Never interpret or replay other commands."""
+    if len(report) != 64:
+        return "wrong size"
+    if report[:2] != b"\x60\x00":
+        return "other report"
+    for offset in range(2, 57):
+        if report[offset] != 0x42 or report[offset + 2 : offset + 4] != b"\xd0\x63":
+            continue
+        size = report[offset + 1]
+        end = offset + 2 + size
+        data = report[offset + 2 : end]
+        if size < 6 or end > 64 or int.from_bytes(data[2:4], "little") != size:
+            return "bad display length"
+        if display_checksum(data) != int.from_bytes(data[4:6], "little"):
+            return "bad display checksum"
+        if offset != 2 or any(report[end:]):
+            return "display with other bytes"
+        if size == 6:
+            return "idle"
+        if data[6] == 0x13:
+            # An unchanged compact snapshot can consist of a count alone.
+            if size == 9:
+                return "compact count only"
+            if (
+                size > 12
+                and data[9] == 0x60
+                and int.from_bytes(data[10:12], "little") == size - 9
+            ):
+                return "compact group"
+            return "other display message"
+        at = 6
+        while at < size:
+            width = {0x43: 1, 0x54: 2, 0x46: 4}.get(data[at])
+            if not width or at + 2 + width > size:
+                return "other display message"
+            at += 2 + width
+        return "classic fields"
+    return "other report"
+
+
+def inspect_reports(lines):
+    """Count shapes only. Read one pre-filtered HID output report per hex line."""
+    counts = collections.Counter()
+    for line in lines:
+        if not line.strip():
+            continue
+        try:
+            report = bytes.fromhex(line.decode("ascii").replace(":", " "))
+        except ValueError:
+            counts["invalid hex"] += 1
+        else:
+            counts[classify_report(report)] += 1
+    if not counts:
+        raise ValueError("No exported reports on standard input.")
+    for kind, n in sorted(counts.items()):
+        print(f"{n:6}  {kind}")
 
 
 def exports(headers):
@@ -100,14 +171,22 @@ def inspect_sdk(folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--sdk-dir",
         type=Path,
         help="Inspect a local tmsdk folder instead of the Mac registry.",
     )
+    mode.add_argument(
+        "--reports",
+        action="store_true",
+        help="Count display messages in 64-byte USB output reports, one hex line per report on stdin.",
+    )
     args = parser.parse_args()
     try:
-        if args.sdk_dir:
+        if args.reports:
+            inspect_reports(sys.stdin.buffer)
+        elif args.sdk_dir:
             inspect_sdk(args.sdk_dir)
         else:
             result = subprocess.run(

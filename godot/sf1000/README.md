@@ -29,7 +29,7 @@ The [F1 2020 packets](https://f1-2020-telemetry.readthedocs.io/en/stable/telemet
 
 ### See more data on the wheel
 
-While Drive is sending telemetry, turn the **left dial (E5)** below the screen to select **Advanced / Circuit Car** or **Developer Mode**. Turn the **right dial (E6)** to cycle through the pages. Both are available over Wi-Fi. See the [native SDK investigation](NATIVE_SDK.md) for the supported controls, the Windows diagnostics and the limits on custom graphics.
+Once the wheel shows live speed or gear, close its settings. Turn the **left dial (E5)** below the screen to select **Advanced / Circuit Car** or **Developer Mode**. Turn the **right dial (E6)** to cycle through the pages. Both are available over Wi-Fi. The [native SDK investigation](NATIVE_SDK.md) includes an offline macOS and Linux encoder and explains what still needs verification over USB. The launcher continues to use Wi-Fi.
 
 ## Read a stop
 

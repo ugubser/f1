@@ -1,8 +1,9 @@
-"""Offline fixtures for the read-only Mac and Windows SDK inspection."""
+"""Offline verification of the display encoders and read-only inspection tools."""
 
 import io
 import plistlib
 import runpy
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -13,7 +14,95 @@ TOOL = Path(__file__).resolve().parents[1] / "sf1000/tools/inspect_native.py"
 inspect = runpy.run_path(str(TOOL))
 
 
+class NativeEncoder(unittest.TestCase):
+    def test_portable_c99(self):
+        source = TOOL.parents[1] / "native/telemetry.c"
+        tests = Path(__file__).resolve().with_name("sf1000_telemetry.c")
+        with tempfile.TemporaryDirectory(prefix="SF1000 test ") as tmp:
+            binary = Path(tmp) / "verify"
+            subprocess.run(
+                [
+                    "cc",
+                    "-std=c99",
+                    "-Wall",
+                    "-Wextra",
+                    "-Wconversion",
+                    "-pedantic",
+                    "-Werror",
+                    str(source),
+                    str(tests),
+                    "-o",
+                    str(binary),
+                ],
+                check=True,
+                timeout=60,
+            )
+            subprocess.run([str(binary)], check=True, timeout=10)
+
+
 class NativeInspection(unittest.TestCase):
+    # Only the first display message is from a published T248 recording.
+    # The compact format comes from the SDK formatter with a test profile.
+    classic = bytes.fromhex("d0631800ea5054072b1e540821035409ff04460bf2050400")
+    compact = bytes.fromhex(
+        "d06320007f1c13040060170085030701191d0f02060be004030709cdccff4200"
+    )
+
+    @staticmethod
+    def report(message, prefix=b""):
+        return (b"\x60\x00" + prefix + bytes([0x42, len(message)]) + message).ljust(
+            64, b"\0"
+        )
+
+    def test_display_envelopes(self):
+        classify = inspect["classify_report"]
+        self.assertEqual(classify(self.report(self.classic)), "classic fields")
+        self.assertEqual(classify(self.report(self.compact)), "compact group")
+        self.assertEqual(classify(self.report(bytes.fromhex("d0630600e6b8"))), "idle")
+        self.assertEqual(
+            classify(self.report(bytes.fromhex("d0630900f6ef130400"))),
+            "compact count only",
+        )
+        mixed = self.report(self.classic, b"test")
+        self.assertEqual(classify(mixed), "display with other bytes")
+        self.assertEqual(
+            classify(self.report(self.classic)[:-1] + b"x"), "display with other bytes"
+        )
+
+    def test_size_checksum_and_unrecognised_reports(self):
+        classify = inspect["classify_report"]
+        report = self.report(self.classic)
+        self.assertEqual(classify(report[:-1]), "wrong size")
+        self.assertEqual(classify(bytes(64)), "other report")
+        self.assertEqual(classify(b"\x0a" + report[1:]), "other report")
+        for index in (3, 6, 7, 8, 11, 27):
+            damaged = bytearray(report)
+            damaged[index] ^= 1
+            error = "bad display length" if index < 8 else "bad display checksum"
+            self.assertEqual(classify(damaged), error)
+        self.assertEqual(
+            classify(self.report(self.classic, bytes(37))[:64]), "bad display length"
+        )
+
+    def test_export_only_prints_counts(self):
+        report = self.report(self.classic)
+        lines = [
+            report.hex().encode(),
+            report.hex(":").encode(),
+            b"",
+            b"private",
+            b"\xff",
+        ]
+        output = io.StringIO()
+        with patch("subprocess.run") as run, redirect_stdout(output):
+            inspect["inspect_reports"](lines)
+            run.assert_not_called()
+        self.assertEqual(
+            output.getvalue(), "     2  classic fields\n     2  invalid hex\n"
+        )
+        with self.assertRaisesRegex(ValueError, "No exported reports"):
+            inspect["inspect_reports"]([])
+
     def test_registry_only_reports_public_model_properties(self):
         wheel = {
             "VendorID": 0x044F,

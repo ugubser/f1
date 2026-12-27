@@ -1,0 +1,38 @@
+#ifndef DRIVE_SF1000_TELEMETRY_H
+#define DRIVE_SF1000_TELEMETRY_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* Offline subset of the display protocol. No hardware or Windows dependency. */
+enum sf_format { SF_CLASSIC, SF_COMPACT };
+enum sf_field {
+    SF_GEAR = 1u << 0, SF_RPM = 1u << 1, SF_RPM_PERCENT = 1u << 2,
+    SF_SPEED = 1u << 3, SF_BEST = 1u << 4, SF_ELAPSED = 1u << 5,
+    SF_POSITION = 1u << 6, SF_DRIVERS = 1u << 7, SF_LAP = 1u << 8,
+    SF_LAPS = 1u << 9, SF_BEST_DELTA = 1u << 10, SF_AHEAD = 1u << 11,
+    SF_BEHIND = 1u << 12, SF_ALL = (1u << 13) - 1
+};
+
+/* Zero-initialise and set present only for fields available in this sample.
+ * Gear is ASCII 'N', 'R' or '1'..'8'. RPM percent is not the shift light bar.
+ * Lap numbers, position and counts are one-based. Times are milliseconds. */
+struct sf_sample {
+    uint32_t present;
+    uint32_t gear, rpm, rpm_percent_x10, speed_kmh_x10;
+    uint32_t best_ms, elapsed_ms, position, drivers, lap, laps;
+    int32_t best_delta_ms;
+    uint32_t ahead_ms, behind_ms;
+};
+
+enum { SF_FRAME_MAX = 128 };
+
+/* Encode a single fresh snapshot. Returns bytes written, or zero on error
+ * without changing dst. This inner message can exceed one USB report. */
+#ifdef __cplusplus
+extern "C"
+#endif
+size_t sf_encode(uint8_t *dst, size_t capacity, enum sf_format format,
+                 const struct sf_sample *sample);
+
+#endif
