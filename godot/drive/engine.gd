@@ -87,6 +87,8 @@ func mix_state(car, delta: float):
 	road.mix_contact(car, delta)
 	var target: float = car.rpm / 7200.
 	var level: float = -19. + 8. * car.throttle - (4. if car.shift_time > 0. else 0.)
+	if car.gearbox.limited:
+		level -= 6.
 	var speed := clampf(car.speed / 90., 0., 1.)
 	var smooth := 1. - exp(-19. * delta)
 	motor.pitch_scale = lerpf(motor.pitch_scale, target, smooth) if motor.playing else target

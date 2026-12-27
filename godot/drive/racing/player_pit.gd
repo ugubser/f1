@@ -250,7 +250,9 @@ func tick(input: Vector3):
 	driver.speed = car.speed
 	car.distance += travel
 	car.running_time += STEP
-	car.update_engine()
+	# The guided lane selects the correct gear for the limiter and release.
+	# The driver's chosen transmission is still active after the merge.
+	car.update_engine(true)
 	if driver.row.progress >= driver.pit_start + course.span:
 		driver.row.pit = false
 		driver.stop_index = driver.visits

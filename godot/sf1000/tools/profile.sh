@@ -43,4 +43,5 @@ use_drive_shader_cache() {
     if ! mkdir -p "$1" || ! ln -s "$1" "$work/$data/shader_cache"; then
         echo "Shared shader cache unavailable. Using this run's temporary cache." >&2
     fi
+    if [ -d "$base/Cache" ]; then touch "$base/Cache/.gdignore" || :; fi
 }

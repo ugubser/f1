@@ -6,6 +6,8 @@ The [native Godot client for Apple silicon](godot/README.md) opens the same race
 
 Choose **Drive** in the native client to take Ferrari #16 around [Monaco](godot/MONACO_DRIVE.md) or [Monza](godot/DRIVE.md#first-lap) using a joystick, keyboard or [TS-XW wheel and pedals](godot/DRIVE.md#ts-xw-on-mac). Switch circuit in setup with **[** or **]**. Guided steering and Early braking are on by default. Hold the brake to cut power and release it to return smoothly to the current throttle setting. In [Time trial](godot/DRIVE.md#time-trial), chase your own best offline or compare against Leclerc’s lap 71 at Monaco or lap 29 at Monza.
 
+Drive 0.49.0 adds [paddle shifting](godot/DRIVE.md#gearbox-and-paddles) and the [Wi-Fi SF1000 dashboard](godot/sf1000/README.md). Gears start in Automatic. Use **Gears → Assisted manual** to try shifts with the paddles or **Z / X**. On Mac, open **Drive with SF1000.command** for telemetry or **Drive TS-XW.command** for inputs alone. Both use the same saved calibration and lap records.
+
 [**Interactive**](godot/DRIVE.md#interactive) runs offline with 19 simulated opponents who pass, defend and respond to contact. Start from pole at Monaco or fourth at Monza. **Recorded GP** follows the actual field at 1× through the replay API with contact disabled. Choose the [16-car Monaco restart](godot/MONACO_DRIVE.md#recorded-gp) or the [20-car Italian Grand Prix](godot/DRIVE.md#italian-grand-prix).
 
 For a [**ten-lap strategy race**](godot/DRIVE.md#ten-lap-strategy-race), choose **Interactive → 10 laps → Club**. Start on Mediums, choose Hards for the next set and click **Plan lap 4**. Only this distance accelerates tyre wear. Press **P** to call or cancel a stop and **T** to change the next set.

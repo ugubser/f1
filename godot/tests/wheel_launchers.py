@@ -90,6 +90,29 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
             self.launch("Check Wheel"), [f"check 1/0/0 {window} -- --iokit"]
         )
 
+    def test_telemetry(self):
+        self.assertEqual(
+            self.launch("Drive with SF1000", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive monaco --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive with SF1000", "--standard"),
+            ["game // -- --drive monaco --wheel --sf1000"],
+        )
+        # The former companion shortcut now forwards to the normal profile.
+        name = "sf1000/Drive with SF1000"
+        (self.folder / "sf1000").mkdir()
+        shutil.copy2(ROOT / (name + ".command"), self.folder / "sf1000")
+        self.executable("Run Monaco.command", 'echo "checkout $settings $*"')
+        self.assertEqual(
+            self.launch(name), ["checkout 1/0/0 -- --drive monaco --wheel --sf1000"]
+        )
+        shutil.copy2(ROOT / "sf1000/Trace Drive.command", self.folder / "sf1000")
+        self.assertEqual(
+            self.launch("sf1000/Trace Drive"),
+            ["checkout 1/0/0 -- --drive monaco --wheel"],
+        )
+
     def test_checkout(self):
         self.executable("Run Monaco.command", 'echo "checkout $settings $*"')
         self.assertEqual(

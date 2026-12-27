@@ -110,6 +110,9 @@ static func feedback(ui, at: Vector2):
 	if car.impact_time > 0.:
 		message = "BARRIER CONTACT"
 		tint = ui.RED
+	elif car.gearbox.rejected:
+		message = car.gearbox.notice.to_upper()
+		tint = ui.RED
 	elif car.manual_brake:
 		message = "BRAKING    ·    POWER CUT"
 		tint = ui.RED
@@ -129,6 +132,12 @@ static func feedback(ui, at: Vector2):
 	elif ui.view.interactive and ui.view.interactive.sim.player.protected:
 		message = "RACE CONTROL    ·    AUTO PACE"
 		tint = ui.AMBER
+	elif car.gearbox.limited:
+		message = "REV LIMIT" if car.gear == car.gearbox.TOP else "REV LIMIT    ·    SHIFT UP"
+		tint = ui.RED
+	elif car.gearbox.notice:
+		message = car.gearbox.notice.to_upper()
+		tint = ui.GREEN
 	elif aid.brake_request > .03:
 		message = "CORNER BRAKING"
 		tint = ui.AMBER

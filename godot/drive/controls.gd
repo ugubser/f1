@@ -4,6 +4,7 @@ extends RefCounted
 const Bindings = preload("res://drive/bindings.gd")
 const Calibration = preload("res://drive/calibration.gd")
 const Wheel = preload("res://drive/wheel.gd")
+const Gearbox = preload("res://drive/gearbox.gd")
 const DEAD_ZONES := [.03, .06, .09, .12, .16]
 const RESPONSES := [1.95, 1.45, 1.0]
 const FEELS := ["Gentle", "Balanced", "Direct"]
@@ -11,6 +12,8 @@ const PRESSURES := [.08, .14, .22, .32]
 const RETURNS := [1.05, .65, .20]
 const RETURN_NAMES := ["Gentle", "Smooth", "Quick"]
 const BUTTONS := {
+	"down_button": "Downshift",
+	"up_button": "Upshift",
 	"pause_button": "Start / pause",
 	"camera_button": "Camera",
 	"rear_button": "Rear look",
@@ -26,6 +29,7 @@ var identity := "keyboard"
 var disconnected := false
 var waiting_for_device := false
 var waiting_for_wheel := false
+var sf1000_requested := false
 var copilot := false
 var reversing := false
 var mode := Bindings.LEVER
@@ -39,6 +43,19 @@ var clutch := 0.
 var sideways := false
 var steering_help := 2
 var braking_help := 2
+var preferred_transmission := Gearbox.Mode.AUTOMATIC
+var locked_transmission := -1
+var transmission: int:
+	get:
+		return locked_transmission if locked_transmission >= 0 else preferred_transmission
+	set(value):
+		if locked_transmission < 0 and value >= 0 and value < Gearbox.NAMES.size():
+			preferred_transmission = value as Gearbox.Mode
+			config.set_value(identity, _setting_key("transmission"), value)
+			flush()
+var transmission_key: String:
+	get:
+		return Gearbox.record_suffix(transmission)
 var power_return := 1
 var lever_demand := 0.
 var binding: Bindings
@@ -136,6 +153,7 @@ func select(id: int, prefer_wheel := false):
 
 
 func _load_tuning():
+	preferred_transmission = saved_index("transmission", Gearbox.NAMES.size(), 0) as Gearbox.Mode
 	dead = saved_index("dead", dead_zones.size())
 	response = saved_index("response", RESPONSES.size(), 2 if wheel else 1)
 	pressure = saved_index("pressure", PRESSURES.size(), 0 if wheel else 1)

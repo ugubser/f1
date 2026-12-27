@@ -25,6 +25,14 @@ var best := 0.
 var best_lap := 0
 var best_splits := PackedInt32Array()
 var last_lap := 0
+var _result := 0  # -1 = local send error, 0 = idle, 1 = submitted to UDP
+
+
+func result() -> int:
+	gate.lock()
+	var state := _result
+	gate.unlock()
+	return state
 
 
 static func local_address(ip: String) -> bool:
@@ -74,6 +82,9 @@ func output(ip: String, port: int):
 				success = false
 				udp.close()
 				break
+		gate.lock()
+		_result = 1 if success else -1
+		gate.unlock()
 		if not success and not failed:
 			print("SF1000 send failed. Check Local Network access and Wi-Fi. Driving continues.")
 		elif success and failed:
@@ -276,7 +287,12 @@ func telemetry(d) -> PackedByteArray:
 	p[H + 14] = clampi(roundi(d.controls.clutch * 100.), 0, 100)
 	p[H + 15] = car.gear
 	p.encode_u16(H + 16, roundi(car.rpm))
-	p[H + 19] = clampi(roundi((car.rpm - 6300.) * 100. / 5460.), 0, 100)
+	if "gearbox" in car:
+		p[H + 19] = car.gearbox.lights()
+		p[-1] = car.gearbox.suggested()
+	else:
+		# The standalone 0.48.0 companion also uses this encoder.
+		p[H + 19] = clampi(roundi((car.rpm - 6300.) * 100. / 5460.), 0, 100)
 	if d.interactive:
 		# One aggregate set in Drive. No individual wheel or carcass sensors.
 		var temp := clampi(roundi(d.interactive.sim.player.stint.temperature), 0, 255)

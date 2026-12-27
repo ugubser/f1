@@ -14,10 +14,14 @@ const Trial = preload("res://drive/trial.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
 const DriverViews = preload("res://drive/driver_views.gd")
 const MEDIUM := Color("ffdc20")
+static var _dashboard_at_launch := "--sf1000" in OS.get_cmdline_user_args()
 var track: Track
 var car: Car
 var controls: Controls
 var wheel_buttons := preload("res://drive/wheel_buttons.gd").new()
+var dashboard := preload("res://sf1000/dashboard.gd").new()
+var dash_menu := preload("res://drive/dashboard_menu.gd").new()
+var history := preload("res://drive/pause_history.gd").new()
 var model: MeshInstance3D
 var camera: Camera3D
 var panel := preload("res://drive/hud.gd").new()
@@ -84,12 +88,30 @@ func setup(viewer, road, cam: Camera3D, preferences: String, existing: Controls 
 	add_child(model)
 	add_child(panel)
 	panel.setup(self)
+	history.setup(preferences)
+	# The shortcut opts in once. After Turn off, returning from Tour
+	# must not silently reactivate Wi-Fi output.
+	dashboard.setup(preferences, _dashboard_at_launch or controls.sf1000_requested)
+	_dashboard_at_launch = false
+	if dashboard.state == dashboard.State.UNPAIRED:
+		dash_menu.open(self)
 	Input.joy_connection_changed.connect(_connection_changed)
 	get_viewport().size_changed.connect(frame_camera)
 	present()
 
 
+func _exit_tree():
+	if controls:
+		# The same controls object follows the driver across circuit changes.
+		controls.sf1000_requested = dashboard.wanted
+	dashboard.close()
+
+
 func close():
+	dashboard.hold()
+	dash_menu.close()
+	wheel_buttons.close()
+	controls.locked_transmission = -1
 	if views.editing:
 		views.close()
 	views.release()
@@ -122,6 +144,7 @@ func change_mode(mode: String):
 	close()
 	started = false
 	reason = ""
+	history.cause = ""
 	car.restart()
 	if mode == "gp":
 		gp = GrandPrix.new(parent_view.race, track)
@@ -142,7 +165,7 @@ func change_mode(mode: String):
 
 func choose_corner():
 	if trial and trial.fault_section >= 0 and not paused:
-		pause()
+		pause("", "Corner selection")
 	if (
 		not paused
 		or event_race
@@ -186,13 +209,18 @@ func _connection_changed(id: int, connected: bool):
 	var reconnecting := controls.disconnected
 	if controls.connection_changed(id, connected):
 		# The disconnected panel explains the pause until this device returns.
-		pause()
+		pause("", "Controller disconnected")
 	elif reconnecting and not controls.disconnected:
 		reason = "Controller reconnected. Check the controls."
 	panel.queue_redraw()
 
 
-func pause(why := ""):
+func pause(why := "", cause := "", before_speed := -1.):
+	if not paused:
+		history.record(self, cause if cause else why, before_speed)
+	if not paused or why != "Window lost focus":
+		reason = why
+	dashboard.hold()
 	paused = true
 	wheel_buttons.close()
 	views.release()
@@ -201,7 +229,6 @@ func pause(why := ""):
 	elif started:
 		views.recut()
 	clean = false
-	reason = why
 	car.clear_inputs()
 	cue.reset()
 	sound.silence()
@@ -216,7 +243,15 @@ func pause(why := ""):
 
 
 func resume():
-	if not focused or not controls.ready() or car.stopped or choosing or views.editing:
+	if (
+		not focused
+		or not controls.ready()
+		or car.stopped
+		or choosing
+		or views.editing
+		or dash_menu.opened
+		or wheel_buttons.opened
+	):
 		return
 	if (event_race and event_race.finished) or (gp and not gp.ready):
 		return
@@ -235,6 +270,11 @@ func resume():
 		car.assist.reset(car.lateral)
 	car.assist.steering = controls.steering_help
 	car.assist.braking = controls.braking_help
+	if trial or practice:
+		# Keep timed runs in one comparison group even after a hotplug
+		# or a change of device. Leave each device's preference intact.
+		controls.locked_transmission = controls.transmission
+	car.gearbox.select(controls.transmission, car.speed * 3.6)
 	if trial:
 		trial.configure(controls, started)
 		trial.start()
@@ -243,6 +283,7 @@ func resume():
 	paused = false
 	started = true
 	reason = ""
+	history.cause = ""
 	cue.update(car)
 	frame_camera()
 	if gp:
@@ -255,10 +296,11 @@ func reset(fresh: bool):
 	if controls.wizard:
 		return
 	choosing = false
+	var cause := "Restart" if fresh else "Recovery requested"
 	if interactive:
 		if fresh:
 			started = false
-			pause()
+			pause("", cause)
 			interactive.restart(interactive.board.distance)
 		elif (
 			started
@@ -267,42 +309,45 @@ func reset(fresh: bool):
 			and not interactive.sim.pit.in_lane
 			and not interactive.sim.control.suspended
 		):
+			pause("", cause)
 			var clear := interactive.sim.recover()
-			pause("Back on track" if clear else "Track blocked. Restart from the grid.")
+			reason = "Back on track" if clear else "Track blocked. Restart from the grid."
 			interactive.present()
 		present()
 		return
 	if practice:
-		pause()
+		pause("", cause)
 		started = false
+		controls.locked_transmission = -1
 		practice.reset(car)
 		present()
 		if not fresh:
 			resume()
 		return
 	if trial:
-		pause()
+		pause("", cause)
 		started = false
+		controls.locked_transmission = -1
 		trial.restart()
 		trial.configure(controls, false)
 		present()
 		return
 	if gp:
 		if fresh:
+			pause("", cause)
 			gp.restart()
 			started = false
 			car.restart()
-			pause()
 			present()
 			return
 		if gp.finished or gp.waiting() or not started:
 			return
 		gp.board.recoveries += 1
+	pause("New run" if fresh else "Back on track", cause)
 	if fresh:
 		car.restart()
 	else:
 		car.recover()
-	pause("New run" if fresh else "Back on track")
 	present()
 	if not gp:
 		resume()
@@ -334,10 +379,10 @@ func setup_option(key: String) -> bool:
 			select_corner(int(key.get_slice("/", 1)))
 		return true
 	if (
-		aid in ["steering_help", "braking_help", "power_return"]
+		aid in ["steering_help", "braking_help", "power_return", "transmission"]
 		and key.get_slice("/", 1) in ["0", "1", "2"]
 	):
-		if paused and not aids_locked:
+		if paused and not aids_locked and not controls.wizard:
 			controls.set(aid, int(key.get_slice("/", 1)))
 			if trial:
 				trial.configure(controls, false)
@@ -358,7 +403,7 @@ func setup_option(key: String) -> bool:
 
 
 func action(key: String):
-	if wheel_buttons.action(self, key):
+	if dash_menu.action(self, key) or wheel_buttons.action(self, key):
 		return
 	if key.begins_with("circuit/"):
 		switch_circuit(int(key.get_slice("/", 1)))
@@ -429,7 +474,7 @@ func action(key: String):
 			elif (event_race and event_race.finished) or (trial and trial.finished):
 				reset(true)
 			elif not paused:
-				pause()
+				pause("", "Pause clicked")
 			elif not controls.ready():
 				controls.calibrate()
 			elif gp and gp.feed.error:
@@ -481,7 +526,25 @@ func action(key: String):
 	panel.queue_redraw()
 
 
+func shift(direction: int):
+	if (
+		paused
+		or not focused
+		or not controls.ready()
+		or car.stopped
+		or (event_race and event_race.waiting())
+		or (trial and trial.countdown > 0.)
+		or (practice and practice.countdown > 0.)
+		or (interactive and (interactive.sim.pit.in_lane or interactive.sim.control.suspended))
+	):
+		return
+	car.gearbox.request(direction, car.speed * 3.6, car.throttle)
+	panel.queue_redraw()
+
+
 func handle(event: InputEvent):
+	if dash_menu.handle(self, event):
+		return
 	if views.handle(event):
 		return
 	if interactive and interactive.buttons.handle(self, event):
@@ -502,17 +565,23 @@ func handle(event: InputEvent):
 					select_corner(selected_corner)
 			return
 		match event.keycode:
+			KEY_Z, KEY_X:
+				if not event.is_command_or_control_pressed() and not event.alt_pressed:
+					shift(1 if event.keycode == KEY_X else -1)
 			KEY_ESCAPE:
 				if controls.wizard:
 					action("cancel")
 				elif practice and practice.finished:
 					reset(true)
 				elif not paused:
-					pause()
+					pause("", "Keyboard pause")
 				else:
 					action("tour")
 			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
-				action("pause")
+				if paused:
+					action("pause")
+				else:
+					pause("", "Keyboard pause")
 			KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
 				var ids := CIRCUITS.keys()
 				var step := 1 if event.keycode == KEY_BRACKETRIGHT else -1
@@ -592,20 +661,23 @@ func update(delta: float):
 			panel.queue_redraw()
 	if not paused:
 		advance(delta, controls.value, controls.keyboard)
-	if not paused or not controls.keyboard or controls.value != previous:
+	var changed := dashboard.update(self, Time.get_ticks_usec())
+	if changed or not paused or not controls.keyboard or controls.value != previous:
 		panel.queue_redraw()
 
 
 func advance(delta: float, input: Vector3, digital: bool):
 	if paused:
 		return
+	car.gearbox.clutch = controls.clutch
 	if practice and practice.waiting(delta):
 		return
 	var previous_lap := car.lap.number
+	var before_speed := car.speed
 	if trial:
 		delta = trial.allowance(delta)
 		if trial.interruption:
-			pause(trial.interruption)
+			pause(trial.interruption, "Trial recording interrupted")
 			return
 		if delta <= 0.:
 			return
@@ -613,7 +685,7 @@ func advance(delta: float, input: Vector3, digital: bool):
 		var available := gp.allowance(delta, car)
 		if gp.feed.interruption:
 			gp.board.interrupted = true
-			pause(gp.feed.interruption)
+			pause(gp.feed.interruption, "Recording interrupted")
 			return
 		if available <= 0.:
 			if gp.countdown > 0.:
@@ -631,14 +703,18 @@ func advance(delta: float, input: Vector3, digital: bool):
 	if trial:
 		trial.update(camera, previous_lap)
 	if (event_race and event_race.finished) or (trial and trial.finished):
-		pause()
+		pause("", "Finish")
 	elif car.stopped:
 		var incident := "Barrier impact" if car.crashed else "Outside track limits"
-		pause("Car contact" if interactive and interactive.sim.contact.crash else incident)
+		pause(
+			"Car contact" if interactive and interactive.sim.contact.crash else incident,
+			"",
+			before_speed
+		)
 		if car.crashed and not sound.muted:
 			sound.road.hit_wall()
 	elif practice and practice.finished:
-		pause()
+		pause("", "Corner finished")
 	else:
 		sound.mix_state(car, delta)
 		if gp:

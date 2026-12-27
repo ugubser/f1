@@ -7,8 +7,8 @@ const Trace = preload("res://drive/lap_trace.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
 const Assistance = preload("res://drive/assistance.gd")
 const Tyres = preload("res://drive/tyres.gd")
+const Gearbox = preload("res://drive/gearbox.gd")
 const STEP := 1.0 / 120.
-const GEARS := [0., 105., 143., 181., 217., 252., 284., 311., 348.]
 
 var track: Track
 var lap: Lap
@@ -29,8 +29,15 @@ var speed := 0.
 var distance := 0.
 var yaw := 0.
 var curvature := 0.
-var gear := 1
-var rpm := 4100.
+var gearbox := Gearbox.new()
+var gear: int:
+	get:
+		return gearbox.gear
+	set(value):
+		gearbox.gear = value
+var rpm: float:
+	get:
+		return gearbox.rpm
 var throttle := 0.
 var brake := 0.
 var steer := 0.
@@ -40,7 +47,9 @@ var remainder := 0.
 var outside := false
 var wrong_way := false
 var stopped := false
-var shift_time := 0.
+var shift_time: float:
+	get:
+		return gearbox.shift_time
 var speed_cap := INF
 var flag_cap := INF
 
@@ -78,9 +87,7 @@ func rolling_start(at: int, kmh: float):
 	running_time = 0.
 	spawn(at)
 	speed = kmh / 3.6
-	while gear < 8 and kmh > GEARS[gear]:
-		gear += 1
-	update_engine()
+	gearbox.reset(kmh)
 
 
 func recover():
@@ -117,13 +124,12 @@ func spawn(index: int):
 	yaw = 0.
 	curvature = 0.
 	speed = 0.
-	gear = 1
-	rpm = 4100.
-	shift_time = 0.
+	gearbox.reset()
 	clear_inputs()
 
 
 func clear_inputs():
+	gearbox.clear()
 	manual_brake = false
 	pending_brake = 0.
 	returning_power = false
@@ -200,8 +206,9 @@ func update_pedals(input: Vector3, command: Vector3):
 func acceleration(k: float) -> float:
 	var v2 := speed * speed
 	var drive := minf(12.8 + .0024 * v2, 815. / maxf(1., speed))
-	var drag := Tyres.drag(v2, throttle)
-	var traction := drive * throttle * (.45 if shift_time > 0. else 1.)
+	var ratio := gearbox.coupling(speed * 3.6)
+	var drag := Tyres.drag(v2, throttle, gearbox.engine_braking(ratio))
+	var traction := drive * throttle * gearbox.drive_factor(ratio)
 	return tyres.forces(speed, k, traction, brake, STEP) - drag
 
 
@@ -297,16 +304,8 @@ func halt(wall: bool):
 	clear_inputs()
 
 
-func update_engine():
-	var kmh := speed * 3.6
-	shift_time = maxf(0., shift_time - STEP)
-	if gear < 8 and kmh > GEARS[gear] and shift_time == 0.:
-		gear += 1
-		shift_time = .062
-	elif gear > 1 and kmh < GEARS[gear - 1] - 12.:
-		gear -= 1
-		shift_time = .042
-	rpm = maxf(4100. + 2700. * throttle, 12300. * kmh / GEARS[gear])
+func update_engine(guided_lane := false):
+	gearbox.tick(speed * 3.6, throttle, STEP, guided_lane)
 
 
 func braking_distance(target_kmh: float) -> float:

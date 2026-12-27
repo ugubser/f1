@@ -1,59 +1,56 @@
-# SF1000 display and pause recorder
+# SF1000 display and pause history
 
-These optional Mac launchers run the **Drive 0.48.0** game pack with a temporary copy of your wheel calibration. The usual Drive shortcuts and the downloaded app are unchanged. Neither launcher prepares the TS-XW base, sends force effects or updates firmware.
-
-## Start a session
-
-1. Set up the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac) in regular Drive first. Keep the extracted `F1-Drive-0.48.0-macOS` folder in Downloads. You can also place this companion folder beside the game app.
-2. Use the standard [Godot 4.8 editor](https://godotengine.org/download/archive/4.8-stable/) in Applications or place `Godot.app` inside this folder's `tools` directory. The standalone editor executable can run the observer script with the downloaded game data.
-3. For pause diagnostics alone, open [Trace Drive.command](Trace%20Drive.command). It skips wheel networking. For the dashboard, pair the rim as described below and open [Drive with SF1000.command](Drive%20with%20SF1000.command).
-4. Leave Terminal open. Start in Monaco or switch to Monza. In Interactive, choose your race distance after selecting the circuit. Centre the wheel, release the pedals and press Return.
-
-Both launchers read only the regular profile's `viewer-drive.cfg`. Settings and records created in this session expire on exit. The pause history and a private `Cache` folder for compiled shaders remain beside these shortcuts. Use the regular launcher to save new records or calibration.
+**Drive 0.49.0 for Apple silicon** includes the dashboard. The game, display launcher and TS-XW launcher use the same saved controls, lap records and shader cache. The full download runs without a separate Godot editor. The dashboard needs a Wi-Fi SF1000. The SF1000 Edition-WO can still use the USB controls.
 
 ## Pair the Wi-Fi edition
 
-On the rim, connect to the Mac's local network, enable UDP and select the F1 2020-compatible option if prompted. See [Thrustmaster's telemetry modes](https://support.thrustmaster.com/en/kb/1899-en/) and [UDP settings](https://support.thrustmaster.com/en/kb/1786-en/). The SF1000 Edition-WO lacks Wi-Fi.
+1. Set up the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac) in Drive. The display uses Wi-Fi independently of the USB steering, pedals and [paddle assignments](../DRIVE.md#gearbox-and-paddles).
+2. Connect the rim and the Mac to the same local network. On the rim enable UDP and select the F1 2020-compatible option if prompted. Note the IP and MAC addresses on its Wi-Fi page. See Thrustmaster's [telemetry modes](https://support.thrustmaster.com/en/kb/1899-en/) and [UDP settings](https://support.thrustmaster.com/en/kb/1786-en/).
+3. Open [Drive with SF1000.command](../Drive%20with%20SF1000.command) beside the app. For an existing game, pause and click **SF1000** under the controls. Enter the two addresses and click **Pair & enable**. Allow Local Network access if macOS asks. Close the wheel menu to view telemetry.
+4. Look for **Matched**. Click **Done**, centre the wheel, release the pedals and press **Enter**. Drive a straight in Solo practice. Compare the speed, gear and rev lights on the dashboard with the HUD. Then try **Gears → Assisted manual**.
 
-Copy the IP and MAC shown on the wheel's Wi-Fi page into a plain text file called `tools/wheel.local` in this folder. Use one line with a space between the two values. Replace both example values below with those on the rim.
+The display launcher rechecks a saved pairing at startup. All other launchers begin with output off. **Turn off** retains the addresses. **Forget** clears the saved pairing and prevents reimport from an older file. Switching circuits keeps an enabled dashboard selected and checks the address again. Leaving Drive closes the sender.
 
-```text
-192.168.1.50 02:00:00:01:0a:fe
-```
+### Moving from 0.48.0
 
-Close the wheel menu and launch **Drive with SF1000.command**. Allow Local Network access if macOS asks. The launcher checks a single private IPv4 address and matches its local ARP entry against the rim's MAC address. The wheel must be on the same local network segment. A missing file or mismatch leaves diagnostics running with output disabled. If the router changes the rim's address, update the IP and relaunch. Keep the pairing file private.
+A checkout can read the companion's private `godot/sf1000/tools/wheel.local`. The exported game looks for `sf1000/tools/wheel.local` beside the app. If you kept the companion elsewhere, enter the two values in setup once. Drive saves a successful match in `user://viewer-sf1000.cfg`. The ordinary `viewer-drive.cfg` and existing Automatic ghosts work as before. An older temporary companion session could discard its own changes on exit.
 
-**Telemetry starts when you drive** confirms the address match. UDP provides no acknowledgement from the display. A separate thread sends the latest available data to port 20777 at up to 20 Hz. It skips missed frames and stops queuing data during pauses or after leaving Drive. The display may keep its last reading.
+## Status and recovery
 
-The [F1 2020 packets](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html) carry player speed, gear, RPM, rev lights, inputs, timing, sectors and race position where available. Interactive adds tyre compound, wear, temperature, pit status, penalties and flags. The tyre model estimates one temperature and wear value per set, repeated for all four tyres. Unmodelled fields such as fuel and ERS may show zero. The selected dashboard determines which fields appear. Speed, gear and rev lights were confirmed on a physical Wi-Fi SF1000 with a TS-XW and Apple M3. Other fields were checked in software.
+- **Checking** means the game is checking the specified private IPv4 address against the rim's MAC in the Mac's local ARP table. Both must be on the same network segment. Guest Wi-Fi can isolate devices.
+- **Matched** means the addresses matched. UDP has no acknowledgement from the display. If the screen stays blank, check UDP mode, the selected dashboard and the Mac's Local Network permission.
+- **SF1000 off** while driving means the match expired and failed, or a send failed. Driving continues. Pause and open **SF1000**. If the router changed the rim's IP, enter the new address and pair again. **Reconnect** retries an active sender.
+- The sender targets only that address on UDP port 20777, at up to 20 Hz. It skips missed frames, holds through address checks and stops queuing data on pause or disconnect. The wheel may keep the last reading. Drive checks again after 60 seconds when driving. The game never starts the base helper, sends force effects or updates firmware.
+
+The [F1 2020 packets](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html) carry speed, gear, RPM, rev lights, a suggested gear when available, inputs, timing, sectors and race position. Interactive adds tyre compound, wear, temperature, pit status, penalties and flags. The tyre model repeats one temperature and wear value per set across all four tyres. Unmodelled values such as fuel and ERS may show zero. Which fields appear depends on the selected dashboard.
 
 ## Read a stop
 
-Look above the setup panel. The observer preserves the first detected cause while the pedal prompt changes. It appends local time, circuit, mode, lap, elapsed seconds, speed immediately before the pause and the reason to `Drive pauses.log`. It records no raw keys, device identifiers or credentials.
+The first stop reason stays above setup while the pedal prompt changes. The three most recent stops are available under **SF1000** with or without a paired rim. **Copy recent** copies only those summaries. The local `user://viewer-pauses.log` records time, reason, circuit, mode, lap, elapsed seconds and speed. It starts over at 128 KiB. It excludes raw keys, device identifiers, addresses and credentials.
 
-- **Window lost focus** means the app or window lost focus. Return to Drive, centre the wheel, release the pedals and press Return.
-- **Controller disconnected** means Godot reported the selected controller missing. Wait for the device to return and check the input bars before resuming.
-- **Barrier impact**, **Off track** or **Car contact** means the simulation stopped the car. Choose **Recover on track** or press R, then resume if prompted. Recovery may invalidate the lap.
-- Recorded challenges can pause on a recording interruption. Solo and Interactive run locally. Finishes are logged separately.
+- **Window lost focus**. Return to Drive, centre the wheel and release all pedals before pressing Return.
+- **Controller disconnected**. Reconnect, check the bars and resume explicitly. You can also switch to the keyboard.
+- **Barrier impact**, **Outside track limits** or **Car contact**. Choose **Recover on track** or press **R**. A recovery invalidates the lap. Time trials restart at the flying start.
+- Recorded challenges can pause if a recording is interrupted. Finishes have their own entry. Solo and Interactive racing work offline.
 
-The observer samples at frame boundaries. Simultaneous events can be ambiguous. **Unclassified pause** means there was insufficient evidence to infer the cause.
+## Verification
 
-## Reproduce the checks
-
-From the repository root, run the launcher tests and the game-pack check. They use mock network commands and a UDP receiver bound only to loopback. No paired rim or live account is required.
+From the repository root with Godot 4.8 installed, run the following checks. They use mock network lookups, an actual UDP receiver on loopback and simulated controller inputs. No live account or paired rim is required.
 
 ```sh
+python3 godot/tests/wheel_launchers.py
 python3 godot/tests/sf1000_launchers.py
-sh godot/sf1000/tools/check.sh
+godot --headless --path godot --script tests/sf1000.gd -- --drive monaco
+godot --headless --path godot --script tests/gearbox.gd
+godot --headless --path godot --script tests/drive_gears.gd -- --drive monaco --race
 ```
 
-Set `GODOT` to an absolute editor executable path and `DRIVE_PACK` to an absolute game pack path to override discovery. To test a freshly exported pack with Godot 4.8 on your path, run the following commands from the repository root.
+The owner verified speed, gear and rev lights on a physical Wi-Fi SF1000, TS-XW and M3 MacBook Air with the 0.48.0 companion. The integrated 0.49.0 app has been checked in software on Linux. Real macOS permission prompts, paddle assignments and rim behaviour need a Mac run.
 
-```sh
-mkdir -p godot/build
-godot --headless --editor --path godot --import
-godot --headless --path godot --export-pack macOS "$PWD/godot/build/Drive.pck"
-DRIVE_PACK="$PWD/godot/build/Drive.pck" sh godot/sf1000/tools/check.sh
-```
+## Standalone 0.48.0 companion
 
-The companion is excluded from the game's resources. The [firmware findings](FIRMWARE.md) explain which parts of the display we can control.
+The old launchers in this folder forward to regular Drive when the 0.49.0 launchers are present. A standalone copy of this folder, or an explicit `DRIVE_PACK` pointing to a 0.48.0 game pack, still runs the isolated observer. Keep the extracted `F1-Drive-0.48.0-macOS` folder in Downloads or put this folder beside that app. Use the [Godot 4.8 editor](https://godotengine.org/download/archive/4.8-stable/) in Applications, in the companion's `tools` folder or set `GODOT` to its executable.
+
+For that older observer only, put the rim's IP and MAC on one line separated by a space in `tools/wheel.local`. Keep the file private. [Trace Drive.command](Trace%20Drive.command) runs diagnostics alone. [Drive with SF1000.command](Drive%20with%20SF1000.command) requests display output. The temporary profile copies only the usual calibration. Its settings and lap records expire on exit. The companion retains `Drive pauses.log` and its own `Cache` folder. Its frame-based observer can report **Unclassified pause**.
+
+Run `sh godot/sf1000/tools/check.sh` with the old pack to verify the standalone observer. Its scripts, local pairing file and cache are excluded from new exports. See the [firmware findings](FIRMWARE.md) for the limits of display control.

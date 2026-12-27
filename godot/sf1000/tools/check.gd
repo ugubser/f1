@@ -57,7 +57,9 @@ func exercise():
 	d.advance(0.1, Vector3(0, 1, 0), false)
 	sample()
 	expect(not d.paused and not banner.visible, "start")
-	var dash = load(get_script().resource_path.get_base_dir().path_join("display.gd")).new()
+	var dash = (
+		load(get_script().resource_path.get_base_dir().get_base_dir().path_join("display.gd")).new()
+	)
 
 	expect(dash.session(d)[31] == 5 and dash.session(d)[30] == 1, "Monaco practice packet")
 	var mouse := InputEventMouseButton.new()

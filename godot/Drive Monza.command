@@ -12,6 +12,11 @@ if [ "${1:-}" = "--wheel" ]; then
     wheel=true
     shift
 fi
+dashboard=false
+if [ "${1:-}" = "--sf1000" ]; then
+    dashboard=true
+    shift
+fi
 if [ "${1:-}" = "--standard" ]; then
     shift
 elif [ "$(uname -s)" = "Darwin" ]; then
@@ -22,6 +27,9 @@ fi
 set -- "$@" -- --drive "$circuit"
 if [ "$wheel" = true ]; then
     set -- "$@" --wheel
+fi
+if [ "$dashboard" = true ]; then
+    set -- "$@" --sf1000
 fi
 if [ -f "./Run Monaco.command" ]; then
     exec sh "./Run Monaco.command" "$@"

@@ -64,6 +64,9 @@ func clock(seconds: float) -> String:
 
 func _draw():
 	buttons.clear()
+	if view.dash_menu.opened:
+		view.dash_menu.draw(self)
+		return
 	if view.wheel_buttons.opened:
 		WheelHUD.buttons(self, view.wheel_buttons)
 		return
@@ -138,6 +141,10 @@ func setup_screen():
 	chip("fullscreen", Rect2(x + 380, 30, 66, 40), "F11")
 	var at := Vector2(42., (size.y - 568.) * .5)
 	var c: Controls = view.controls
+	if view.started and view.history.cause and not c.wizard:
+		var cause := Rect2(at.x, at.y - 38, 480, 30)
+		box(cause, DARK, 8)
+		caption(cause, "Paused    ·    " + view.history.cause, 14, AMBER)
 	box(Rect2(at, Vector2(480, 568)), PANEL, 18)
 	label(at + Vector2(28, 33), "CIRCUIT", 13, MUTED, true)
 	if c.wizard:
@@ -204,13 +211,21 @@ func setup_screen():
 		else:
 			controller(at, c)
 		primary(at, c)
-	if not c.wizard and not view.car.stopped:
+	if not c.wizard and view.car.stopped:
+		# A stop is exactly when the driver may need diagnostics.
+		view.dash_menu.indicator(self, Rect2(at + Vector2(0, 586), Vector2(160, 38)))
+	elif not c.wizard:
 		var row := at + Vector2(0, 586)
 		box(Rect2(row, Vector2(480, 54)), PANEL, 11)
-		chip("views", Rect2(row + Vector2(8, 8), Vector2(169, 38)), "Driver views    V")
-		label(row + Vector2(192, 32), "Hold Q    Rear look", 14, PAPER, true)
+		chip("views", Rect2(row + Vector2(8, 8), Vector2(84, 38)), "Views   V")
 		var mode: String = view.views.MODES[view.views.rig.mirrors]
-		chip("mirrors", Rect2(row + Vector2(337, 8), Vector2(135, 38)), "Mirror  " + mode + "   I")
+		chip("mirrors", Rect2(row + Vector2(100, 8), Vector2(118, 38)), "Mirror  " + mode + "   I")
+		chip(
+			"gearbox",
+			Rect2(row + Vector2(226, 8), Vector2(134, 38)),
+			"Gears  " + Controls.Gearbox.SHORT[c.transmission]
+		)
+		view.dash_menu.indicator(self, Rect2(row + Vector2(368, 8), Vector2(104, 38)))
 	var keys := "C   Camera         R   Recover         Space   Pause         Esc   Tour"
 	if view.trial:
 		keys = "C  Camera      L  Ghost      R  Restart      Space  Pause      Esc  Tour"
@@ -246,6 +261,8 @@ func keyboard(at: Vector2, c: Controls):
 		var hint := "Follow the corner prompts and brake before turn-in."
 		if OS.get_name() == "macOS" and Input.get_connected_joypads().is_empty():
 			hint = "For a wheel or flight stick, use the Drive launcher."
+		if c.transmission:
+			hint = "Z   Downshift         X   Upshift         Q   Look behind"
 		label(at + Vector2(28, 332), hint, 15, MUTED)
 	label(at + Vector2(28, 396), "Brake response", 16, PAPER, true)
 	chip(
@@ -320,7 +337,7 @@ func stick(at: Vector2, c: Controls):
 func primary(at: Vector2, c: Controls):
 	var action := "pause"
 	var title := "Resume" if view.started else "Start driving"
-	var note: String = view.reason
+	var note: String = "" if view.reason == view.history.cause else view.reason
 	var tint := MUTED
 	var disabled := false
 	if view.event_race and not view.started:
@@ -393,7 +410,7 @@ func primary(at: Vector2, c: Controls):
 		if view.started:
 			note = "Resume this attempt or restart to change your aids."
 	elif note.is_empty():
-		note = "Dry track   ·   Automatic gears   ·   Offline practice"
+		note = "Dry track   ·   %s   ·   Offline practice" % Controls.Gearbox.NAMES[c.transmission]
 	draw_string(font, at + Vector2(28, 448), note, HORIZONTAL_ALIGNMENT_LEFT, 424., 14, tint)
 	var rect := Rect2(at + Vector2(28, 470), Vector2(424, 54))
 	if view.started and c.ready() and not view.event_race and not view.trial:
@@ -479,6 +496,10 @@ func driving():
 		"Rear   Q" if view.views.rear else view.views.rig.title() + "   C"
 	)
 	chip("pause", Rect2(size.x - 152, 26, 124, 40), "Pause   Esc")
+	if view.dashboard.needs_attention:
+		var alert := Rect2(size.x - 417, 26, 117, 40)
+		box(alert, DARK, 7)
+		caption(alert, "SF1000 off", 14, AMBER)
 	if car.wrong_way or car.outside:
 		warning()
 	elif (
@@ -551,7 +572,7 @@ func corner(at: Vector2):
 		var release := key if cue.stage == BrakeCue.Stage.RELEASE and view.car.manual_brake else ""
 		PracticeHUD.finish_card(self, view.practice, at, release)
 		return
-	var instruction := "AUTO ON" if cue.automatic else "MANUAL"
+	var instruction := "BRAKE ASSIST" if cue.automatic else "MANUAL BRAKE"
 	var color := MUTED
 	var tile := SURFACE
 	match cue.stage:
@@ -645,10 +666,12 @@ func minimap(at: Vector2):
 
 func instruments(at: Vector2):
 	var car = view.car
+	var gearbox: Controls.Gearbox = car.gearbox
 	box(Rect2(at, Vector2(336, 166)), DARK)
+	var lights := gearbox.lights()
 	for i in 14:
 		var color: Color = GREEN if i < 7 else (AMBER if i < 11 else RED)
-		var lit: bool = car.rpm > 6300. + i * 420.
+		var lit := lights > 0 and lights >= i * 100. / 13.
 		box(Rect2(at + Vector2(20 + i * 21.4, 17), Vector2(17., 6.)), color if lit else RAIL, 2)
 	var gear := Rect2(at + Vector2(20, 37), Vector2(66, 66))
 	box(gear, Color("cc233d"), 10)
@@ -662,5 +685,12 @@ func instruments(at: Vector2):
 		57,
 		PAPER
 	)
+	var hint: String = Controls.Gearbox.SHORT[gearbox.mode].to_upper()
+	var suggested := gearbox.suggested()
+	if gearbox.guided:
+		hint = "PIT"
+	elif suggested:
+		hint = ("UP  " if suggested > car.gear else "DOWN  ") + str(suggested)
+	label(at + Vector2(242, 54), hint, 14, GREEN if suggested else PAPER, true)
 	label(at + Vector2(242, 91), "KM/H", 18, MUTED, true)
 	pedals(at + Vector2(20, 130), Vector3(car.steer, car.throttle, car.brake), 296.)

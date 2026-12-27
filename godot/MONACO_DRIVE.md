@@ -1,8 +1,10 @@
 # Monaco Drive · G52
 
-**0.48.0 · Monaco 2024 · Ferrari #16**
+**0.49.0 · Monaco 2024 · Ferrari #16**
 
 On Apple silicon, extract the zip and keep the whole folder together. For the [TS-XW wheel with pedals](DRIVE.md#ts-xw-on-mac), read [TS-XW.txt](TS-XW.txt) before connecting the base and start with [Check Wheel.command](Check%20Wheel.command). For the T.A320 Copilot, open [Drive Monaco.command](Drive%20Monaco.command) with the joystick connected. This launcher enables the Mac joystick driver for that process. The app opened directly in Finder may miss the Copilot. Check the version above the car number.
+
+For an already calibrated TS-XW, open **Drive with SF1000.command** to [pair the Wi-Fi display](sf1000/README.md). Choose **Gears → Assisted manual** to [assign your paddles](DRIVE.md#gearbox-and-paddles). Use the harbour straight to practise upshifts and let the car downshift into Sainte Dévote. The pit lane takes over gear changes until you merge.
 
 **First run** — choose **Solo practice → P → Fairmont**. Leave **Guided · Early · Smooth** on. Move the throttle once, return it to idle above the reverse detent, centre the grip and press **Enter**. Advance the lever during the countdown. Twist to adjust the line. Hold **B6** to brake and cut power. Release it to restore the current lever setting. With a keyboard use **WASD** or the arrows.
 

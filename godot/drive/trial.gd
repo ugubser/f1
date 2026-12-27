@@ -105,7 +105,10 @@ func path() -> String:
 
 
 func configure(c: Controls, started: bool):
-	var group := "%s-s%d-b%d-p%d" % [version, c.steering_help, c.braking_help, c.power_return]
+	var group := (
+		"%s-s%d-b%d-p%d" % [version, c.steering_help, c.braking_help, c.power_return]
+		+ c.transmission_key
+	)
 	if started:
 		if key != group:
 			matching_settings = false

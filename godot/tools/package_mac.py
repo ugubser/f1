@@ -41,6 +41,10 @@ def build_check(work):
     (project / "project.godot").write_text(settings)
     preset = (ROOT / "export_presets.cfg").read_text()
     preset = re.sub(r"^((?:include|exclude)_filter)=.*$", r'\1=""', preset, flags=re.M)
+    # Only the full game can send telemetry. The USB checker stays offline.
+    preset = re.sub(
+        r"^application/additional_plist_content=.*$", "", preset, flags=re.M
+    )
     preset = preset.replace("com.tribecans.f1.monaco", "com.tribecans.f1.wheel-check")
     (project / "export_presets.cfg").write_text(preset)
     archive = work / "WheelCheck.zip"
@@ -127,6 +131,7 @@ def main():
                     "Drive Monza",
                     "Drive Monaco",
                     "Drive TS-XW",
+                    "Drive with SF1000",
                     "Review Visuals",
                 ):
                     package.write(ROOT / (name + ".command"), name + ".command")

@@ -121,6 +121,18 @@ func run():
 		await _check_circuits()
 		await check_unplug()
 	check(not viewer.race.api.active and viewer.race.api.generation == 0, "Network used")
+	# The unplug check stops both streams in a burst of simulated ticks.
+	# Let the real audio mixer relinquish them before terminating the test.
+	var motor: WeakRef = weakref(drive.sound.motor.stream)
+	var air: WeakRef = weakref(drive.sound.air.stream)
+	drive.action("tour")
+	viewer.queue_free()
+	await process_frame
+	if not movie:
+		var deadline := Time.get_ticks_msec() + 1000
+		while (motor.get_ref() or air.get_ref()) and Time.get_ticks_msec() < deadline:
+			await process_frame
+		check(not motor.get_ref() and not air.get_ref(), "Audio streams retained after Drive")
 	print(
 		"Copilot test input • ",
 		checks,
@@ -130,9 +142,6 @@ func run():
 		frames,
 		" film frames"
 	)
-	drive.action("tour")
-	viewer.queue_free()
-	await process_frame
 	quit(int(failures > 0))
 
 

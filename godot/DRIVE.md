@@ -1,6 +1,6 @@
 # Drive at Monza and Monaco
 
-**Drive 0.48.0 · 27 December 2026**
+**Drive 0.49.0 · 27 December 2026**
 
 Open [Drive Monaco.command](Drive%20Monaco.command) or [Drive Monza.command](Drive%20Monza.command) beside the app. For the [TS-XW wheel](#ts-xw-on-mac), start with **Check Wheel.command**. Keep the extracted folder together. The two tracks share the [G51b graphics](REFRESH.md). Press **Shift+C** in the car to see the TV pod. Open **Review Visuals.command** for the [offline comparison](VISUALS.md).
 
@@ -19,22 +19,40 @@ The small **TS-XW-Check** download contains the input check and optional helper.
 3. If the axes are missing, choose **Copy report** in each input mode. The report includes product IDs, controller count, axis ranges and observed buttons. It omits serial numbers and device names. Nothing is uploaded. Save the report for a development session on the Mac.
 4. With working inputs, click **Open Drive** in the full package to keep the successful input mode. [Drive TS-XW.command](Drive%20TS-XW.command) starts Monaco directly with IOKit. Select **Switch** if needed, then **Wheel + pedals → Calibrate wheel and pedals**. Cycle each pedal once and release it. Straighten the wheel and click **Set centre**. Turn about half a turn to the left for full in-game steering, then return to centre. Repeat to the right. Press and release the accelerator, brake and optional clutch individually. Choose **Skip clutch** if it has no independent signal.
 5. Check direction and pedal percentages. A shared brake and accelerator axis allows one pedal at a time. With separate axes, the brake cuts power even with the accelerator held. Releasing the brake restores power smoothly to the current demand. Pressing the clutch reduces drive power. **Recentre** corrects a small steering offset while paused with pedals released. **Recalibrate** sets new steering limits.
-6. **Wheel buttons** assigns Start / pause, Camera, Rear look (hold), Pit request, Next set and Engineer to buttons or paddles. Select an action and press a button. To remove one, select the action and click **Clear assignment**. The last three shortcuts apply in Interactive. Gears are automatic. The standard input launcher sends no force effects or display data.
+6. **Wheel buttons** opens the [gearbox and button assignments](#gearbox-and-paddles). Select an action and press a button or paddle. Choose **Clear assignment** to release a button. Start / pause, Camera and Rear look work across Drive. Pit request, Next set and Engineer apply in Interactive. The brake and reverse controls are reserved. The app never sends force effects.
 7. Start with **Solo practice → Guided → Early → Smooth**. Centre the wheel, release the pedals and press **Enter**. Disconnecting pauses the car. Reconnect, check neutral and resume explicitly. Use **Switch** in setup to return to the Copilot or keyboard. Wheel and stick calibration and shortcuts are stored separately.
 
 The [wheel input checks](tests/wheel_inputs.gd) exercise alternate layouts, rest positions and stored settings. The [Drive test](tests/drive_wheel.gd) injects Godot events to exercise both circuits and controls. The tests do not measure macOS USB detection, physical travel, the optional mode request or Metal rendering. The [Mac package](README.md#optional-macos-build) is ad hoc signed for testing and has no Apple notarization.
 
 ### SF1000 dashboard and pause diagnostics
 
-The [optional Mac companion](sf1000/README.md) runs the 0.48.0 game pack with a temporary copy of your calibration. Use **Trace Drive.command** for the pause reason and local log. **Drive with SF1000.command** adds 20 Hz telemetry for the paired Wi-Fi rim. Speed, gear and rev lights were confirmed on the physical wheel. The usual launchers keep saving your settings and leave telemetry off.
+Open [Drive with SF1000.command](Drive%20with%20SF1000.command) or select **SF1000** while paused. Follow the [Wi-Fi pairing guide](sf1000/README.md) to enable the rim's display and rev lights. The app keeps your usual controls and best laps. All other Drive shortcuts start with output off.
+
+The banner above setup shows the first cause of a pause. The prompt below the pedals tells you how to resume. **SF1000 → Recent pauses** lists the last three stops even without a paired display. If the rim loses its address match, the car keeps running. Pause, check both addresses and select **Pair & enable**.
+
+## Gearbox and paddles
+
+In setup or while paused, choose **Gears** below the controls or **Wheel buttons** next to Recentre. Start with **Assisted manual**. Choose **Downshift**, pull the left paddle, then choose **Upshift** and pull the right. Try both again. The corresponding action turns green while held. If an existing action uses that button, clear it there first. A calibrated stick can also use two spare buttons. The keyboard always offers **Z** for down and **X** for up in the two manual modes.
+
+| Mode | When you accelerate | When you slow down |
+| --- | --- | --- |
+| **Automatic** (default) | The car shifts up through eight gears. Paddle inputs have no effect. | The car downshifts. |
+| **Assisted manual** | Shift up as the lights fill. At the rev limit the car shifts for you. | Downshift yourself or let the car do it. An early upshift gets a short hold. |
+| **Manual** | Choose each gear. Holding a gear at the limit cuts power until revs fall or you shift. | Follow the downshift cue for engine braking. A high gear gives less pull on exit. |
+
+On a straight, watch the lights over the gear number. The same RPM drives the engine pitch and the SF1000 rev strip. A shift briefly reduces drive. **Too fast for 2** means second would over-rev the engine. Slow down and pull again. Refused shifts never queue. A clutch pedal is optional and reduces both drive and overrun.
+
+The car starts in first from rest and picks an appropriate gear for a rolling start. Paddles are inactive during countdowns and guided pit service. The guided lane handles gears until you merge. The selected mode stays in effect after recovery.
+
+Each controller remembers its choice. Wheel and stick profiles are independent. Time trials and corner practice lock the transmission for an attempt, even if a controller disconnects. Restart the attempt to change it. Select **Automatic** to see your existing 0.48.0 time-trial ghosts.
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **v0.48.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **v0.49.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
-5. Cross the timing stripe to begin a lap. The corner card shows direction, distance and an approximate speed. Amber **AUTO** means corner braking is active. With corner braking off, red **BRAKE** is your cue to slow down. The car shifts through eight gears automatically. **C** changes the camera, **Space** pauses, and **R** recovers the car.
+5. Cross the timing stripe to begin a lap. The corner card shows direction, distance and an approximate speed. Amber **AUTO BRAKE** means corner braking is active. With corner braking off, red **BRAKE** is your cue to slow down. The default gearbox shifts automatically. **C** changes the camera, **Space** pauses, and **R** recovers the car.
 
 ### Driver aids
 
@@ -58,6 +76,7 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 
 | Control | Action |
 | --- | --- |
+| Z / X | Shift down / up in Assisted manual or Manual |
 | W / ↑, S / ↓, A / ←, D / → | Accelerate, brake, steer left or right. Hold W and use S like the brake button |
 | Enter or Space | Calibrate, start, pause, resume or recover according to the current screen |
 | **[** / **]** | Change circuit in setup or while paused. Repeat the choice to end a run in progress. |
@@ -91,7 +110,7 @@ The wide mirror and split mirrors both reflect the rear view so a car to your le
 4. After the last bend a chequered marker shows how far you have to the finish. On a retry the upper left compares your time with your session best at the same point on the road. Minus is faster. At the finish, compare the brake point and speeds through the turn. A brake point of **124 m before** means 124 m before the first turn marker in the simulation, independent of the numbers on the roadside boards.
 5. Return to neutral and press **R** to repeat immediately. With the throttle still open, **R** takes you to setup and waits for neutral. **Shift+R** always takes you to setup. Use **P** to change corners or **Full circuit** in setup to return to continuous laps.
 
-The seven sections cover all eleven turns. Each session best belongs to one section and the current steering, corner braking and power return settings. Leaving Drive clears these practice records. Your saved lap and ghost are unaffected. Contact, track limits and wrong-way driving disqualify the attempt. A heavy impact ends it immediately.
+The seven sections cover all eleven turns. Each session best belongs to one section and the current steering, corner braking, power return and gearbox settings. Leaving Drive clears these practice records. Your saved lap and ghost are unaffected. Contact, track limits and wrong-way driving disqualify the attempt. A heavy impact ends it immediately.
 
 ## Time trial
 
@@ -101,7 +120,7 @@ On the next run, the blue car follows your saved lap. The live gap compares pass
 
 At Monaco choose [**Leclerc · Lap 71**](MONACO_DRIVE.md#time-trial). At Monza choose **Leclerc · Lap 29** to compare with the real #16 from the 2024 Italian Grand Prix. This uses the [configured replay API](README.md#try-it-on-a-mac) at 1×. The reference is **1:23.229** with sectors of **27.336**, **28.301** and **27.592** seconds. Timing uses the recorded splits. The visible car and the running gap are approximate because the coordinates and the practice sector gates are approximate. When the reference finishes, you can finish your lap offline. A pause or interruption before then freezes both clocks until the recording is ready and you resume.
 
-Each layout, handling revision and combination of steering help, corner braking and power return has a separate record. A faster valid lap against either reference can replace that record. Changing the ghost, camera or controller does not switch records if the aids stay the same. Records are local `.lap` files alongside the viewer preferences. A saved lap contains times and poses sampled at about 30 Hz.
+Each layout, handling revision and combination of steering help, corner braking, power return and gearbox mode has a separate record. A faster valid lap against either reference can replace that record. Changing the ghost, camera or controller does not switch records if the aids stay the same. Records are local `.lap` files alongside the viewer preferences. A saved lap contains times and poses sampled at about 30 Hz.
 
 ### Review a lap
 
@@ -269,6 +288,10 @@ Select [Recorded GP in Monaco](MONACO_DRIVE.md#recorded-gp) for the restart afte
 | G52.2 · Monaco practice | [Try all seven sections](MONACO_DRIVE.md#practice) and run a complete lap. | Check the hairpin, tunnel, pit wall and recovery on each side of the line. |
 | G52.3 · Monaco history | [Chase Leclerc](MONACO_DRIVE.md#time-trial) and take the restart in [Recorded GP](MONACO_DRIVE.md#recorded-gp). | Compare lap 71 and verify the 16 starters, seven stops and separate finish tables. |
 | G52.4 · Monaco Interactive | [Race the original grid offline](MONACO_DRIVE.md#interactive) on the streets. | Select a ten-lap strategy, call for tyres, check the 60 km/h limiter and watch the tunnel exit in rain. |
+| G53.1 · Integrated rim | [Pair the SF1000](sf1000/README.md) in the regular app. | Relaunch and confirm calibration and saved laps remain available. |
+| G53.2 · Pause history | Review the last three stops and the current display status. | Pause, change focus, return and check the original reason. |
+| G53.3 · Paddle shifts | [Map the paddles](#gearbox-and-paddles) and choose a mode. | Compare an automatic lap with a separate assisted or manual ghost. |
+| G53.4 · Drivetrain | Choose gears for straights and braking. | Check the rev lights, early shifts, limiter and an unsafe downshift. |
 
 The review uses the completed driving cameras so eye height, lens, speed and sightlines stay fixed across the two looks. Check a braking marker in motion as well as in a still.
 
@@ -312,6 +335,9 @@ Run these checks from the repository root with Godot 4.8. The capture and movie 
 
 ```sh
 godot --headless --path godot --script tests/drive_inputs.gd
+godot --headless --path godot --script tests/gearbox.gd
+godot --headless --path godot --script tests/drive_gears.gd -- --drive monaco --race
+godot --headless --path godot --script tests/sf1000.gd -- --drive monaco
 godot --headless --path godot --script tests/drive.gd
 godot --headless --path godot --script tests/drive_session.gd
 godot --headless --path godot --script tests/driver_views.gd -- --drive
@@ -356,6 +382,8 @@ F1_GP_CAPTURE="$work" godot --path godot --script tests/drive_stick.gd -- --driv
 godot --path godot --write-movie "$work/Corners.avi" --fixed-fps 60 --script tests/drive_stick.gd -- --drive --film-corners
 godot --path godot --write-movie "$work/Monza.avi" --fixed-fps 60 --script tests/drive_stick.gd -- --drive --film
 ```
+
+The [gearbox tests](tests/gearbox.gd) cover eight ratios, the power cut, engine braking and non-overlapping shift cues. The [paddle test](tests/drive_gears.gd) drives three timed laps on each circuit with virtual wheel input, reopens the game and reloads all six ghosts. It follows the guided pit lane at Monza. Add `--race` to finish all ten laps. The [dashboard test](tests/sf1000.gd) checks the native input fields, simulates address matches and receives actual packets on loopback. These checks ran under Linux. A physical 0.49.0 Mac run is still needed to verify Wi-Fi permission, the real paddle numbers and the rim display.
 
 The [handling tests](tests/handling.gd) verify brake priority, power return on a straight and under cornering load, grip, wheel contact, track limits and both types of impact. `--extended` repeats laps across brake and power settings with varied frame rates. `--stress` adds 960 seeded laps with abrupt steering changes, irregular frame times, partial throttle and brake taps.
 
