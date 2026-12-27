@@ -22,21 +22,6 @@ void vertex() {
 	ribbon = surface_profile(UV, world, COLOR.a);
 }
 
-// A raindrop excites a short outward wave at a fixed point on the road.
-// Stagger the impacts and filter out the ripples beyond a few metres.
-vec2 ripple(vec2 position, float t) {
-	vec2 id = floor(position);
-	vec3 seed = fract(vec3(id.xyx) * vec3(.1031,.1030,.0973));
-	seed += dot(seed, seed.yzx + 33.33);
-	seed = fract((seed.xxy + seed.yxx) * seed.zyx);
-	float age = fract(t + seed.z);
-	vec2 r = fract(position) - .5 + .32 * (seed.xy - .5);
-	float d = length(r);
-	float wave = (d - .33 * age) * 55.;
-	float fade = (1. - smoothstep(0., 3.14, abs(wave))) * (1. - age);
-	return r / max(.03, d) * sin(wave) * fade;
-}
-
 void fragment() {
 	vec3 tint = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 	vec3 n = normalize(axis) * (FRONT_FACING ? 1.0 : -1.0);
@@ -51,11 +36,7 @@ void fragment() {
 		Pavement road = road_finish(UV, world, asphalt_gain);
 		if (water_uv.x > 0.) {
 			float coat = wet_finish(road, UV, world, mat3(INV_VIEW_MATRIX)*(-VIEW));
-			if (coat * rainfall * road.fine > .001) {
-				vec2 rings = ripple(world.xz * 3.53, water_time * 2.91);
-				rings += ripple(world.zx * 4.89 + .65, water_time * 3.19).yx;
-				road.bump += rings * (.09 * road.fine * rainfall * coat * (1.-road.roughness));
-			}
+			rain_rings(road, world, coat);
 		} else if (damp > 0.) {
 			float film = damp * (.78 + .22*road.stain - .31*road.wear);
 			road.paint *= 1. - film*.51;

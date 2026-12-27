@@ -7,7 +7,7 @@ const Surface = preload("res://drive/surface.gd")
 const PitPath = preload("res://drive/pit_path.gd")
 const Venues = preload("res://venues.gd")
 
-# The two surveys have different origins, grid sides, baked road strips and
+# The surveys have different origins, grid sides, baked road strips and
 # timing gates. Only the circuit knows where those are. Distances are local
 # survey stations, not official race lengths.
 var id: int
@@ -23,16 +23,17 @@ var gates: Array
 var sectors: Array
 var grid_range: Vector2i
 var recorded_slot: int
-var grid_before := false
 var full_laps: int
 var pace_ms: float
 var marks: Array
 var passing_zones: Array[Vector2i] = []
 var queue_zone := Vector2i.ZERO
 var gantry: int
+var gantry_height := 6.226
 var panels: Array
 var pit_path: PitPath
 var uniform_pit := false
+var pit_side := 1.
 var pit_in: int
 var pit_out: int
 var pit_kmh: int
@@ -75,7 +76,7 @@ func _init(survey: Road, session: int):
 	# reaching a wall. Look back from the narrowest point, including wrap.
 	for i in length:
 		var wall := surface.nearest[i]
-		var edge := Vector2.ONE * (widths[i] - 1.42)
+		var edge := Vector2(surface.edge(i, -1.), surface.edge(i, 1.)) - Vector2.ONE * 1.42
 		lanes.append(edge.min(wall - Vector2.ONE * 1.39))
 	for j in length * 2:
 		var i := length - 1 - j % length
@@ -101,11 +102,23 @@ func build_surface(_faces: Array):
 	assert(false, "Missing driving surface")
 
 
+func make_car(number: int, pair: String) -> MeshInstance3D:
+	return vehicle.make_car(
+		number, pair, str(number), Color.WHITE, Venues.RACES[id].night, id == Venues.SINGAPORE
+	)
+
+
 func grid_progress(station: float) -> float:
-	return station - length if grid_before else station
+	# The first rows can be beyond the timing stripe while the rest
+	# have yet to cross it. Never place the back of the grid a lap ahead.
+	return wrapf(station, -length * .5, length * .5)
 
 
 func on_grid(index: int) -> bool:
+	if index < 0 or index >= length:
+		return false
+	if grid_range.x > grid_range.y:
+		return index >= grid_range.x or index <= grid_range.y
 	return index >= grid_range.x and index <= grid_range.y
 
 
@@ -196,7 +209,7 @@ func contact(pos: Vector2, axis: Vector2, station: float, offset: float) -> Vect
 
 
 func out_of_bounds(i: int, offset: float) -> bool:
-	return absf(offset) > widths[i] + 10.
+	return absf(offset) > surface.edge(i, offset) + 10.
 
 
 func recovery(station: float) -> int:

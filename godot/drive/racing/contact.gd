@@ -63,7 +63,7 @@ func displace(driver: Entry, push: Vector2) -> Vector2:
 	else:
 		driver.row.progress += projected
 		var target := driver.lane + side_push
-		var room := course.track.widths[int(driver.station)] + .4
+		var room := course.track.surface.edge(int(driver.station), target) + .4
 		var limit := course.track.limit(int(driver.station), target, driver.axis)
 		room = minf(room, maxf(0., limit))
 		driver.lane = clampf(target, -room, room)

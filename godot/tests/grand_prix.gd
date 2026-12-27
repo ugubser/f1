@@ -155,8 +155,9 @@ func run():
 	drive = viewer.drive
 	drive.controls.select(-1)
 	var monaco: bool = drive.track.id == 9523
-	var pole := 1 if monaco else 4
-	if monaco and not push:
+	var singapore: bool = drive.track.id == 9606
+	var pole := 1 if monaco else (9 if singapore else 4)
+	if (monaco or singapore) and not push:
 		guided = true
 	if not guided:
 		drive.action("steering_help/0")
@@ -186,7 +187,12 @@ func run():
 		check(drive.car.lap.opening, "Waiting for opening stripe")
 	else:
 		check(replay.starting_grid.count == 20, "Missing session-specific grid")
-		check(245 < drive.car.station and drive.car.station < 246, "Wrong grid station")
+		if singapore:
+			check(gp.board.full == 62 and gp.feed.origin == 1727006637136, "Wrong race")
+			check(absf(drive.car.station - 4858.) < 1., "Wrong P9 position")
+			check(drive.car.lap.opening, "P9 must cross the stripe before lap one")
+		else:
+			check(245 < drive.car.station and drive.car.station < 246, "Wrong grid station")
 	check(not replay.models[16].visible and drive.model.visible, "Two Ferraris in the player slot")
 	check(absf(drive.car.lateral - 2.75) < .1, "Wrong side of the grid")
 	check(
@@ -291,6 +297,13 @@ func run():
 			gp.board.recorded[0].laps == 78 and gp.board.recorded[0].score_ms == 8595554,
 			"Original result"
 		)
+	elif laps == 62:
+		check(gp.board.player.laps < laps and gp.board.position == 19, "Wrong lapped finish")
+		check(
+			gp.board.recorded[0].laps == 62 and gp.board.recorded[0].score_ms == 6052571, "Winner"
+		)
+		check(gp.board.recorded[4].score_ms == 6115001, "Ferrari result")
+		check(gp.board.recorded[18].laps == 57 and gp.board.recorded[19].laps == 15, "Retirements")
 	elif laps == 53:
 		var expected := 45 if guided else 46
 		check(gp.board.player.laps == expected and gp.board.position == 19, "Wrong lapped finish")

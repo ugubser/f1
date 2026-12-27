@@ -134,7 +134,11 @@ func draw_field(car: Car, camera: Camera3D):
 		var projection: Road.RoadSample = replay.projections[model]
 		row.pit = projection.station >= track.length
 		var lap = motion.cars[n].lap
-		board.observe(row, distance_at(projection), track.length, int(lap) if lap else 1)
+		var station_at := distance_at(projection)
+		if ms == 0.:
+			row.progress = track.grid_progress(station_at)
+		else:
+			board.observe(row, station_at, track.length, int(lap) if lap else 1)
 		# Keep unwrapping the reference through the stripe while hidden.
 		# Toggling at a lap boundary must not add or remove an entire lap.
 		if n == SEAT and (not reference or ms == 0.):

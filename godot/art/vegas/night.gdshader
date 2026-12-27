@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 #include "res://visuals/asphalt.gdshaderinc"
+#include "res://visuals/water.gdshaderinc"
+#include "res://visuals/night_water.gdshaderinc"
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float scene_seconds = 0.;
 uniform bool bay = false;
@@ -136,7 +138,11 @@ void fragment() {
 	SPECULAR = .24;
 	if (road_style != 0 && abs(COLOR.a-.1) < .01) {
 		Pavement road = road_finish(UV, world, vec3(1.));
+		if (bay && water_uv.x > 0.) {
+			night_finish(road, UV, world, mat3(INV_VIEW_MATRIX)*(-VIEW));
+		}
 		ALBEDO = road.paint;
+		EMISSION = road.glow;
 		ROUGHNESS = road.roughness;
 		SPECULAR = road.specular;
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(-road.bump.x,0.,road.bump.y));

@@ -68,11 +68,11 @@ func restart():
 
 func grid_start(slot: Transform3D, index: int):
 	lap = Lap.new(track.gates, track.sectors)
-	lap.start_grid(track.grid_before)
 	running_time = 0.
 	spawn(index)
 	position = Track.flat(slot.origin)
 	station = track.project(position, index)
+	lap.start_grid(track.grid_progress(station) < 0.)
 	lateral = track.direction(index).cross(position - track.point(station))
 	heading = Track.flat(slot.basis.x).angle()
 	assist.reset(lateral)

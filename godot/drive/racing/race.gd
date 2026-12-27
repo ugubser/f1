@@ -108,6 +108,8 @@ func restart(laps: int):
 	board.full = course.track.full_laps
 	var drill := control.drill if control else Director.Drill.OFF
 	weather = Weather.new(preset, laps, course.track.widths, course.track.tunnel)
+	if weather.wet:
+		weather.surface.edges = course.track.surface.edges
 	strategy = WeatherStrategy.new(course, weather) if weather.wet else null
 	control = Director.new(course, car.assist.pace, drill, weather)
 	traffic = Traffic.new(course)

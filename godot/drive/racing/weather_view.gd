@@ -11,6 +11,7 @@ const BEADS = preload("res://art/trackside/rain_lens.gdshader")
 const COUNT := 7800
 var host
 var weather: Weather
+var night := false
 var saved: Environment
 var sun_color: Color
 var sun_energy: float
@@ -52,18 +53,26 @@ func prepare(viewer, conditions: Weather):
 	var env := saved.duplicate() as Environment
 	env.sky = saved.sky.duplicate()
 	sky = saved.sky.sky_material.duplicate()
-	sky.set_shader_parameter("rain_sky", load("res://art/trackside/overcast_soil_2k.hdr"))
+	night = host.venue.night
+	if not night:
+		sky.set_shader_parameter("rain_sky", load("res://art/trackside/overcast_soil_2k.hdr"))
 	env.sky.sky_material = sky
 	host.env = env
 	host.world.environment = env
 	if not weather.wet:
 		return
+	var batch := "Boulevard" if host.race.circuit == host.Venues.SINGAPORE else "Surfaces"
 	for mesh in host.city.get_children():
-		if mesh.name.begins_with("Surfaces"):
+		if mesh.name.begins_with(batch):
 			asphalt[mesh] = mesh.material_override
 			if not road:
 				road = mesh.material_override.duplicate()
-				road.set_shader_parameter("overcast", sky.get_shader_parameter("rain_sky"))
+				if night:
+					var lights := preload("res://visuals/marina.gd").fixtures(host.race.road)
+					road.set_shader_parameter("marina_lights", lights)
+					host.scenery.materials.append(road)
+				else:
+					road.set_shader_parameter("overcast", sky.get_shader_parameter("rain_sky"))
 			mesh.material_override = road
 	rain = volume()
 	add_child(rain)
@@ -112,6 +121,16 @@ func atmosphere():
 	var cloud := weather.cloud
 	var fog := weather.fog
 	var env: Environment = host.env
+	if night:
+		# Keep the floodlights white as the cloud ceiling lowers. The
+		# moon and distant towers disappear before the nearby banks do.
+		host.sun.light_energy = sun_energy * (1. - .72 * cloud)
+		env.ambient_light_energy = saved.ambient_light_energy * (1. - .23 * cloud)
+		env.fog_density = saved.fog_density + fog * (.009 if not weather.wet else .0052)
+		env.fog_light_color = saved.fog_light_color.lerp(Color("697d95"), cloud)
+		env.fog_light_energy = saved.fog_light_energy * (1. - .32 * weather.rain)
+		env.fog_sky_affect = .34 * fog
+		return
 	host.sun.light_energy = lerpf(sun_energy, .43 - .29 * weather.rain, cloud)
 	host.sun.light_color = sun_color.lerp(Color("d9e6fc"), cloud)
 	env.ambient_light_color = saved.ambient_light_color.lerp(Color("cad6e5"), cloud)
@@ -197,6 +216,8 @@ func close():
 		field.close()
 	if sound:
 		sound.silence()
+	if night and road:
+		host.scenery.materials.erase(road)
 	for mesh in asphalt:
 		mesh.material_override = asphalt[mesh]
 	host.sun.light_energy = sun_energy

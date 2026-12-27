@@ -130,6 +130,8 @@ def main():
                 for name in (
                     "Drive Monza",
                     "Drive Monaco",
+                    "Drive Singapore",
+                    "Drive Singapore with SF1000",
                     "Drive TS-XW",
                     "Drive with SF1000",
                     "Review Visuals",

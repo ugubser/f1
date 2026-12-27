@@ -37,15 +37,11 @@ func _init(track: Track):
 	name = "MarshalLights"
 	stations = track.panels
 	for s in stations:
-		var sign_side := (
-			-1
-			if (
-				track.surface.left[s].x < track.surface.right[s].x
-				or s < track.pit_out + 4
-				or s > track.pit_in - 40
-			)
-			else 1
-		)
+		var sign_side := -1 if track.surface.left[s].x < track.surface.right[s].x else 1
+		# Keep posts out of the pit fork, divider and merge, on either
+		# side of the main straight.
+		if s < track.pit_out + 4 or s > track.pit_in - 40:
+			sign_side = -int(track.pit_side)
 		var edge := track.surface.barrier(s, sign_side == 1)
 		var forward := track.road.tangent(s).normalized()
 		var right := forward.cross(Vector3.UP).normalized()

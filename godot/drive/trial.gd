@@ -43,7 +43,7 @@ func _init(player: Car, api, preferences: String):
 	version = "%s-%d-v2" % [car.track.title.to_lower(), car.track.id]
 	prefix = preferences.get_basename() + "-" if preferences else ""
 	feed = RaceClock.new(api, Standings.new(car.track), true)
-	ghost = car.track.vehicle.make_car(16, "16-55", "16")
+	ghost = car.track.make_car(16, "16-55")
 	ghost.name = "LapGhost"
 	ghost.visible = false
 	add_child(ghost)

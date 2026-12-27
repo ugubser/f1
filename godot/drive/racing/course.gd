@@ -210,7 +210,7 @@ func plan_stop(driver: Entry, time: float):
 
 func pit_offset(driver: Entry, j: float) -> float:
 	# Ease in from the approach lane. At the other end the survey returns
-	# to centre. Stay right until the car is clear to join race traffic.
+	# to centre. Stay on the pit side until clear of race traffic.
 	if j < 90.:
 		return driver.entry_lane * (1. - smoothstep(0., 70., j))
 	if j > track.merge_start:

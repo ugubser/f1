@@ -74,6 +74,9 @@ func check_road():
 		for column in [0, 7, 14]:
 			var station: float = row * sky.surface.length / sky.surface.ROWS
 			var lane: float = (column / 7. - 1.) * sky.surface.widths[int(station)]
+			if not sky.surface.edges.is_empty():
+				var limits: Vector2 = sky.surface.edges[int(station)]
+				lane = lerpf(-limits.x, limits.y, column / 14.)
 			var depth: float = sky.surface.sample(station, lane)
 			var cell: float = sky.surface.water[row * sky.surface.BANDS + column]
 			check(absf(cell - depth) < .001, "Road physics mismatch")
@@ -305,7 +308,7 @@ func fog():
 	await lights(false)
 	await reach(2.5)
 	key(KEY_C)
-	await clip("Morning fog", "fog", 3.)
+	await clip("Fog", "fog", 3.)
 	check("visibility" in event.engineer.line, "No engineer warning in fog")
 	check(not drive.car.tyres.water_drag, "Fog added water drag")
 	key(KEY_C)

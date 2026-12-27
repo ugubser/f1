@@ -766,7 +766,7 @@ func _check_weather():
 
 
 func _check_circuits():
-	# Keep using the measured Copilot profile through both scene changes.
+	# Keep using the measured Copilot profile across all three circuits.
 	# A full lever carried across must not start a new drive.
 	var saved: Dictionary = controls.binding.save()
 	drive.action("solo")
@@ -811,6 +811,32 @@ func _check_circuits():
 	await process_frame
 	check(drive.track.id == drive.Venues.MONZA and drive.controls == controls, "Copilot in Monza")
 	check(controls.binding.save() == saved and drive.paused, "New track or profile mismatch")
+	# Wrap the selector in both directions and drive the night course.
+	tap(KEY_BRACKETLEFT)
+	drive = viewer.drive
+	await process_frame
+	step()
+	check(drive.track.id == drive.Venues.SINGAPORE and drive.controls == controls, "Marina Bay")
+	check(controls.binding.save() == saved and drive.paused, "Lost throttle profile at night")
+	lever(IDLE)
+	step()
+	tap(KEY_ENTER)
+	lever(FULL)
+	step(100)
+	check(not drive.paused and drive.car.throttle > .9, "No Singapore acceleration")
+	brake(true)
+	step(6)
+	check(drive.car.manual_brake and not drive.car.throttle, "No Singapore brake priority")
+	await snapshot("singapore-b6")
+	brake(false)
+	step(65)
+	check(drive.car.throttle > .9 and not drive.car.manual_brake, "Power did not return")
+	tap(KEY_SPACE)
+	tap(KEY_BRACKETRIGHT)
+	tap(KEY_BRACKETRIGHT)
+	drive = viewer.drive
+	await process_frame
+	check(drive.track.id == drive.Venues.MONZA and drive.paused, "Failed circuit wrap")
 
 
 func check_unplug():

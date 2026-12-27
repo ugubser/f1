@@ -17,10 +17,14 @@ static func icon(ui, at: Vector2, sky: Weather):
 		return
 	if sky.cloud < .85:
 		var p := at + Vector2(5, -5) if sky.cloud > .16 else at
-		ui.draw_circle(p, 6., ui.AMBER, true, -1., true)
-		for i in 8:
-			var d := Vector2.from_angle(i * TAU / 8.)
-			ui.draw_line(p + d * 8., p + d * 11., ui.AMBER, 1.6, true)
+		if ui.view.parent_view.venue.night:
+			ui.draw_arc(p, 7., .1, 1.45 * PI, 20, MIST, 4., true)
+			ui.draw_circle(p + Vector2(6, -6), 1.5, WATER, true, -1., true)
+		else:
+			ui.draw_circle(p, 6., ui.AMBER, true, -1., true)
+			for i in 8:
+				var d := Vector2.from_angle(i * TAU / 8.)
+				ui.draw_line(p + d * 8., p + d * 11., ui.AMBER, 1.6, true)
 	if sky.cloud > .16 or sky.rain > .015:
 		for q in [Vector3(-7, 0, 5), Vector3(-1, -3, 7), Vector3(6, -1, 6)]:
 			ui.draw_circle(at + Vector2(q.x, q.y), q.z, MIST, true, -1., true)

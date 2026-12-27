@@ -9,6 +9,7 @@ const Practice = preload("res://drive/corner_practice.gd")
 const Surface = preload("res://drive/surface.gd")
 const Lap = preload("res://drive/lap.gd")
 var pilot = load(get_script().resource_path.get_base_dir().path_join("pilot.gd"))
+var singapore := false
 var checks := 0
 var failures := 0
 var app
@@ -37,12 +38,12 @@ func capture(label: String):
 
 func run():
 	app = load("res://main.tscn").instantiate()
-	var path := "user://test-g52-%d.cfg" % Time.get_ticks_usec()
+	var path := "user://street-practice-%d.cfg" % Time.get_ticks_usec()
 	app.preferences = path
 	root.add_child(app)
 	app.set_process(false)
-	if not app.drive or app.race.circuit != V.MONACO:
-		push_error("Launch the test with -- --drive Monaco")
+	if not app.drive or app.race.circuit not in [V.MONACO, V.SINGAPORE]:
+		push_error("Launch the test with -- --drive Monaco or --drive Singapore")
 		quit(1)
 		return
 	app.set_quality(3)
@@ -50,8 +51,14 @@ func run():
 	drive.controls.select(-1)
 	track = drive.track
 	c = Car.new(track)
-	check(track.id == V.MONACO and track.vehicle.circuit == V.MONACO, "Wrong chassis or track")
-	check(track.length == 3277 and track.turns.size() == 19, "Incomplete course")
+	singapore = app.race.circuit == V.SINGAPORE
+	check(
+		track.id == app.race.circuit and track.vehicle.circuit == track.id, "Wrong chassis or track"
+	)
+	check(
+		track.length == (4864 if singapore else 3277) and track.turns.size() == 19,
+		"Incomplete course"
+	)
 	check(track.gantry < track.length, "No signal bridge")
 	await capture("setup")
 	check_walls()
@@ -65,15 +72,24 @@ func run():
 	for file in dir.get_files():
 		if file.begins_with(path.get_file().get_basename() + "-"):
 			dir.remove(file)
-	print("Monaco practice • %d checks • %d failures" % [checks, failures])
+	print("%s practice • %d checks • %d failures" % [track.event, checks, failures])
 	quit(int(failures > 0))
 
 
 func check_walls():
-	check(track.surface.kind(1211, -3.9) == Surface.Kind.KERB, "Missing hairpin kerb")
-	check(track.surface.kind(1211, 3.9) == Surface.Kind.ROAD, "False outside kerb")
-	check(track.surface.rise(1211, -4.41) > .08, "Fairmont wheel contact")
-	check(track.surface.barrier(47, true) < 1.6, "Divider left open")
+	if singapore:
+		var edge := track.surface.edges[340].x
+		check(track.surface.kind(340, -edge - .45) == Surface.Kind.KERB, "Missing Sheares kerb")
+		check(track.surface.kind(340, edge + .45) == Surface.Kind.ROAD, "False outside kerb")
+		check(absf(track.surface.rise(340, -edge - .45) - .037) < .001, "Kerb height")
+		check(track.surface.barrier(340, true) > 18., "Narrowed outside runoff")
+		check(track.surface.kind(400, track.surface.edges[400].y + .1) == Surface.Kind.KERB, "T2")
+		check_asymmetric_limits()
+	else:
+		check(track.surface.kind(1211, -3.9) == Surface.Kind.KERB, "Missing hairpin kerb")
+		check(track.surface.kind(1211, 3.9) == Surface.Kind.ROAD, "False outside kerb")
+		check(track.surface.rise(1211, -4.41) > .08, "Fairmont wheel contact")
+		check(track.surface.barrier(47, true) < 1.6, "Divider left open")
 	for i in track.length:
 		var axis := track.direction(i)
 		var center := track.points[i]
@@ -89,20 +105,42 @@ func check_walls():
 			c.advance(Car.STEP, Vector3.UP)
 			if c.stopped:
 				break
-		check(c.crashed and c.stopped and not c.lap.valid, "Failed tunnel impact")
+		check(c.crashed and c.stopped and not c.lap.valid, "Failed wall impact")
 		var elapsed := c.running_time
 		c.recover()
-		check(not c.stopped and c.running_time == elapsed and c.station == 1510, "Recovery")
+		check(
+			(
+				not c.stopped
+				and c.running_time == elapsed
+				and c.station == (1370 if singapore else 1510)
+			),
+			"Recovery"
+		)
 		check(c.lateral == 0. and not c.speed and not c.lap.valid, "Recovery gained speed or time")
+
+
+func check_asymmetric_limits():
+	# At Sheares the line sits four metres nearer the left edge. The same
+	# lateral travel crosses the paint on only one side.
+	var axis := track.direction(340)
+	var right := Vector2(-axis.y, axis.x)
+	var edges := track.surface.edges[340]
+	for offset: float in [-edges.x - 1.5, edges.x + 1.5, edges.y + .35, edges.y + 1.5]:
+		var point := track.points[340] + right * offset
+		c.tyres.sample(track, 340., point, axis, offset)
+		var off := offset < 0. or offset > edges.y + 1.
+		check(c.tyres.outside == off, "Incorrect track limits at %.2f m" % offset)
+		if offset > 0.:
+			check(not track.contact(point, axis, 340., offset).z, "Runoff blocked by inner wall")
 
 
 func check_starts():
 	var lap := Lap.new(track.gates, track.sectors)
 	lap.start_grid(true)
-	lap.advance(3276.7, .2, 3277, .01, true)
+	lap.advance(track.length - .3, .2, track.length, .01, true)
 	check(lap.valid and lap.number == 1 and lap.elapsed == .01, "Launch charged a lap")
-	lap.advance(.2, 3276.7, 3277, .01, false)
-	lap.advance(3276.7, .2, 3277, .01, true)
+	lap.advance(.2, track.length - .3, track.length, .01, false)
+	lap.advance(track.length - .3, .2, track.length, .01, true)
 	check(not lap.valid and lap.number == 1, "Rocking added a lap")
 	for i in track.checkpoints:
 		c.spawn(i)
@@ -117,6 +155,7 @@ func check_laps():
 	var rig := Rig.new()
 	rig.track = track
 	rig.settings.gap = 1200
+	var hairpin := 2920. if singapore else 1210.
 	var matrix := "--matrix" in OS.get_cmdline_user_args()
 	for level in [2, 1, 0]:
 		c.assist.steering = 2 if level else 0
@@ -134,7 +173,7 @@ func check_laps():
 					c.advance(1. / rate, command)
 					var s := c.station
 					topped = maxf(topped, c.speed)
-					if s > 1190. and s < 1230.:
+					if absf(s - hairpin) < 20.:
 						slowest = minf(slowest, c.speed)
 					if rate == 30:
 						rig.frame(camera, c.pose(), c.running_time, 1.6, false, s)
@@ -145,13 +184,15 @@ func check_laps():
 				var name := "%d Hz, brake %d, steering %.1f" % [rate, level, bias]
 				check(c.lap.last_valid and c.lap.completed == 1, "Invalid lap " + name)
 				check(c.lap.last_splits.size() == 3 and c.lap.sector == 1, "Sector timing " + name)
-				check(topped > 55. and slowest < 17., "Speed envelope " + name)
+				check(
+					topped > 55. and slowest < (18. if singapore else 17.), "Speed envelope " + name
+				)
 				check(not clipped, "Chase camera outside street %d frames " % clipped + name)
 				var ms := roundi(c.lap.last_time * 1000.)
 				if level and best > 0:
 					check(ms == best, "Physics depended on display rate " + name)
 				best = ms
-				print(name + " • %.3f s • Fairmont %.1f km/h" % [c.lap.last_time, slowest * 3.6])
+				print(name + " • %.3f s • hairpin %.1f km/h" % [c.lap.last_time, slowest * 3.6])
 	camera.free()
 
 
@@ -179,18 +220,22 @@ func check_sections():
 	check(covered == track.turns and records.size() == 14, "Missed or repeated bend")
 	app.drive.action("choose")
 	await capture("corner-menu")
-	app.drive.action("corner/2")
-	check(app.drive.practice.section.name == "Fairmont", "Wrong section")
+	app.drive.action("corner/3" if singapore else "corner/2")
+	check(
+		app.drive.practice.section.name == ("Anderson Bridge" if singapore else "Fairmont"),
+		"Wrong section"
+	)
 	app.drive.action("solo")
 
 
 func check_sessions():
 	var drive = app.drive
+	var marker := 2795 if singapore else 1209
 	drive.action("views")
 	drive.action("mark/1")
 	drive.action("store/0")
-	check(drive.views.bookmark(0).marker.z == 1209, "Missing hairpin view")
-	await capture("hairpin")
+	check(drive.views.bookmark(0).marker.z == marker, "Missing trackside view")
+	await capture("bookmark")
 	drive.action("views")
 	drive.action("trial")
 	drive.action("braking_help/1")
@@ -201,7 +246,7 @@ func check_sessions():
 		drive.advance(1. / 30., Vector3.UP, false)
 		if drive.trial.finished:
 			break
-	check(drive.trial.valid and drive.trial.saved, "Missing Monaco best")
+	check(drive.trial.valid and drive.trial.saved, "Missing street circuit best")
 	check(drive.trial.sections.size() == 7, "Missing corner review")
 	await capture("trial-finish")
 	var best: int = drive.trial.best.duration
@@ -210,15 +255,15 @@ func check_sessions():
 	drive.action("circuit/9590")
 	await process_frame
 	check(app.drive.track.id == V.MONZA and app.drive.trial, "Lost trial on switch")
-	check(not app.drive.views.bookmark(0), "Monaco camera leaked")
+	check(not app.drive.views.bookmark(0), "Camera leaked")
 	check(app.drive.controls.braking_help == 1, "Lost brake settings")
-	check(not app.drive.trial.best.duration and app.drive.trial.key != old, "Monaco PB at Monza")
+	check(not app.drive.trial.best.duration and app.drive.trial.key != old, "Crossed PBs at Monza")
 	check(app.drive.trial.key.begins_with("monza-9590-v2-"), "Changed legacy Monza keys")
-	app.drive.action("circuit/9523")
+	app.drive.action("circuit/%d" % track.id)
 	await process_frame
 	drive = app.drive
-	check(drive.trial.best.duration == best and best > 70000, "Lost saved Monaco ghost")
-	check(drive.views.bookmark(0).marker.z == 1209, "Lost camera preset")
+	check(drive.trial.best.duration == best and best > 70000, "Lost saved street circuit ghost")
+	check(drive.views.bookmark(0).marker.z == marker, "Lost camera preset")
 	drive.resume()
 	for frame in 360:
 		drive.advance(1. / 30., Vector3.UP, false)

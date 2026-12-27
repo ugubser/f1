@@ -55,6 +55,13 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
         self.assertEqual(self.launch("Drive Monza"), ["game 1/0/0 -- --drive monza"])
         self.assertEqual(self.launch("Drive Monaco"), ["game 1/0/0 -- --drive monaco"])
         self.assertEqual(
+            self.launch("Drive Singapore"), ["game 1/0/0 -- --drive singapore"]
+        )
+        self.assertEqual(
+            self.launch("Drive Singapore", "--wheel", "--sf1000"),
+            ["game 1/0/0 -- --drive singapore --wheel --sf1000"],
+        )
+        self.assertEqual(
             self.launch("Drive Monaco", "--standard"), ["game // -- --drive monaco"]
         )
 
@@ -98,6 +105,14 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
         self.assertEqual(
             self.launch("Drive with SF1000", "--standard"),
             ["game // -- --drive monaco --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Singapore with SF1000", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive singapore --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Singapore with SF1000", "--standard"),
+            ["game // -- --drive singapore --wheel --sf1000"],
         )
         # The former companion shortcut now forwards to the normal profile.
         name = "sf1000/Drive with SF1000"

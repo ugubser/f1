@@ -59,9 +59,10 @@ tyres and advice. Each action needs its own button.
 
 Start with Solo practice, Guided, Early and Smooth. Centre the wheel and
 release all pedals, then press Enter. Space pauses. Switch circuits in
-setup. Use the usual Drive Monza or Drive Monaco launcher for the Copilot.
+setup. Use the regular Drive Singapore, Drive Monza or Drive Monaco
+launcher for the Copilot.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.49.0 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.50.0 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the
@@ -75,9 +76,11 @@ Each mode keeps its own best laps. Restart a timed attempt to change mode.
 
 For a Wi-Fi SF1000, connect the wheel and Mac to the same local network.
 Enable UDP on the rim and select the F1 2020 option if prompted. Open
-Drive with SF1000.command or click SF1000 in setup. Enter the IP and MAC
-addresses on the wheel's Wi-Fi page. Click Pair & enable and allow Local
-Network access if macOS asks. A match lets Drive send data as you drive.
+Drive Singapore with SF1000.command for Marina Bay or Drive with
+SF1000.command for Monaco. You can also click SF1000 in setup. Enter
+the IP and MAC addresses shown on the wheel's Wi-Fi page. Click Pair &
+enable and allow Local Network access if macOS asks. A match lets Drive
+send data as you drive.
 The wheel does not acknowledge delivery. If its address changes, update
 the IP and pair again. Turn off stops sending. Forget removes the pairing.
 
@@ -85,6 +88,15 @@ The regular Drive shortcuts start with display output off. All use your
 usual calibration and records. SF1000 also shows the last three pauses,
 even without a display. Centre the wheel and release every pedal before
 resuming. The game never starts the base helper or sends force effects.
+
+SINGAPORE 2024
+
+Try Solo practice, Choose corner, Anderson Bridge. Shift+C shows the TV pod.
+For an offline night race, choose Interactive, 10 laps, Club and Showers.
+Watch the engineer's advice as the track gets wet. P requests a stop and
+T cycles the next tyre. The pit entry is on the left before turn 18.
+The guided lane crosses the timing stripe just after the Ferrari box.
+Release the brake on green and check the mirrors before rejoining at T3.
 
 Mac accessory approval  https://support.apple.com/en-us/102282
 Mac app approval  https://support.apple.com/en-us/102445

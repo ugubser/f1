@@ -4,7 +4,9 @@ extends Node3D
 const Track = preload("res://drive/track.gd")
 const Venues = preload("res://venues.gd")
 const CIRCUITS := {
-	Venues.MONZA: preload("res://drive/monza.gd"), Venues.MONACO: preload("res://drive/monaco.gd")
+	Venues.MONZA: preload("res://drive/monza.gd"),
+	Venues.MONACO: preload("res://drive/monaco.gd"),
+	Venues.SINGAPORE: preload("res://drive/singapore.gd"),
 }
 const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")
@@ -82,7 +84,7 @@ func setup(viewer, road, cam: Camera3D, preferences: String, existing: Controls 
 	sound.muted = controls.config.get_value("driver", "muted", false) == true
 	add_child(sound)
 	car = Car.new(track)
-	model = track.vehicle.make_car(16, "16-55", "16")
+	model = track.make_car(16, "16-55")
 	model.name = "Player"
 	model.material_override.set_shader_parameter("compound", MEDIUM)
 	add_child(model)

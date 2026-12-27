@@ -243,7 +243,9 @@ func packets(expected: Array, frame: int):
 			expect(data[43] == drive.car.gearbox.lights(), "Rim and HUD lights disagree")
 			expect(data[-1] == drive.car.gearbox.suggested(), "Shift cue on rim")
 		elif kind == 1:
-			expect(data[31] == (5 if drive.track.id == 9523 else 11), "Track ID")
+			expect(data[31] == {9523: 5, 9590: 11, 9606: 12}[drive.track.id], "Track ID")
+			expect(data.decode_u16(28) == drive.track.length, "Circuit length")
+			expect(data[37] == drive.track.pit_kmh, "Pit speed limit")
 		elif kind == 7 and drive.interactive:
 			expect(
 				data[54] == Dashboard.Display.RUBBER[drive.interactive.sim.player.stint.compound],
@@ -358,8 +360,8 @@ func run():
 	root.add_child(app)
 	app.set_process(false)
 	drive = app.drive
-	if not drive or drive.track.id != 9523 or rx.bind(0, "127.0.0.1") != OK:
-		push_error("Need -- --drive monaco and a loopback socket")
+	if not drive or drive.track.id not in [9523, 9590, 9606] or rx.bind(0, "127.0.0.1") != OK:
+		push_error("Need Drive and a loopback socket")
 		quit(1)
 		return
 	drive.controls.select(-1)

@@ -329,10 +329,14 @@ func run():
 	viewer.set_process(false)
 	viewer.set_quality(3)
 	drive = viewer.drive
-	if not drive or drive.track.id != drive.Venues.MONACO:
-		push_error("Run with -- --drive monaco --wheel")
+	if not drive or drive.track.id not in [drive.Venues.MONACO, drive.Venues.SINGAPORE]:
+		push_error("Run with --drive Monaco or --drive Singapore and --wheel")
 		quit(1)
 		return
+	if "--sf1000" in OS.get_cmdline_user_args():
+		check(drive.dash_menu.opened and not drive.dashboard.output, "Unpaired wheel sent data")
+		await click("dash_done")
+		check(not drive.dash_menu.opened, "Cannot continue with USB only")
 	c = drive.controls
 	if Input.get_connected_joypads().is_empty():
 		check(c.keyboard and c.waiting_for_wheel, "Wait for wheel at startup")

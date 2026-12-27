@@ -44,13 +44,19 @@ func run():
 		await paddle_test()
 		await timed_modes()
 		await laps()
-		await click("circuit/9590")
-		drive = viewer.drive
-		await process_frame
-		frames()
-		check(drive.track.id == drive.Venues.MONZA and c == drive.controls, "Circuit switch")
-		await laps()
+		for id in [drive.Venues.MONZA, drive.Venues.SINGAPORE]:
+			await click("circuit/%d" % id)
+			drive = viewer.drive
+			await process_frame
+			frames()
+			check(drive.track.id == id and c == drive.controls, "Circuit switch")
+			await laps()
 		await restart_game()
+		if "--singapore" in OS.get_cmdline_user_args():
+			viewer.open_drive(drive.Venues.SINGAPORE)
+			drive = viewer.drive
+			await process_frame
+			check(drive.controls == c and c.ready(), "Wheel lost after return")
 		await interactive_test()
 	check(not viewer.race.api.active and viewer.race.api.generation == 0, "Network used")
 	viewer.queue_free()
@@ -279,7 +285,7 @@ func restart_game():
 	idle()
 	frames()
 	check(c.transmission == Box.Mode.MANUAL and c.ready(), "Saved transmission")
-	for circuit in [drive.Venues.MONACO, drive.Venues.MONZA]:
+	for circuit in [drive.Venues.MONACO, drive.Venues.SINGAPORE, drive.Venues.MONZA]:
 		if drive.track.id != circuit:
 			viewer.open_drive(circuit)
 			drive = viewer.drive
@@ -293,7 +299,7 @@ func restart_game():
 				"Ghost " + trial.key
 			)
 		drive.action("solo")
-	check(bests.size() == 6 and drive.history.recent.size() == 3, "Lost records")
+	check(bests.size() == 9 and drive.history.recent.size() == 3, "Lost records")
 
 
 func interactive_test():
@@ -315,7 +321,7 @@ func interactive_test():
 	var lane_checked := false
 	var shifted_after_exit := false
 	var full := "--race" in OS.get_cmdline_user_args()
-	for i in 25000 if full else 5800:
+	for i in 32000 if full else 5800:
 		if pit.in_lane:
 			if pit.driver.stopped and not lane_checked:
 				check(b.guided and b.gear == 1 and not b.suggested(), "Guided service")

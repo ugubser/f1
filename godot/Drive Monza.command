@@ -3,10 +3,9 @@
 set -eu
 cd "$(dirname "$0")"
 circuit=monza
-if [ "${1:-}" = "--monaco" ]; then
-    circuit=monaco
-    shift
-fi
+case "${1:-}" in
+    --monaco|--singapore) circuit=${1#--}; shift ;;
+esac
 wheel=false
 if [ "${1:-}" = "--wheel" ]; then
     wheel=true
