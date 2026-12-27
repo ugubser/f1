@@ -1,0 +1,6 @@
+# Runtime state belongs to the local wheel and driver.
+/tools/wheel.local
+/tools/Godot.app/
+/Cache/
+*.pck
+*.log

@@ -12,6 +12,8 @@ Open [Review Visuals.command](Review%20Visuals.command) beside the Mac app or ru
 
 On the M3 MacBook Air, keep the extracted folder together. Read the [startup precautions](TS-XW.txt) before connecting power. Once the wheel has stopped moving, open [Check Wheel.command](Check%20Wheel.command) to test the base, Ferrari rim and pedals. Use **Open Drive** in the full download or [Drive TS-XW.command](Drive%20TS-XW.command) to start at Monaco. The [wheel guide](DRIVE.md#ts-xw-on-mac) covers calibration, shortcuts, switching to the Copilot and the optional startup helper.
 
+For a Wi-Fi SF1000, the [optional display and pause recorder](sf1000/README.md) works alongside the extracted game with a standard Godot 4.8 editor. It keeps its pairing file, pause history and shader cache local.
+
 ### Drive Monaco
 
 Open [Drive Monaco.command](Drive%20Monaco.command) in the extracted Mac folder. Keep the Drive launchers next to the app. From the checkout use `godot --path godot -- --drive Monaco`. Press **F3** from the opening Fairmont tour for the same setup. To switch tracks in setup or while paused, click the circuit name or press **[** or **]**. Confirm **End run?** to leave a run in progress.
@@ -480,6 +482,7 @@ godot --headless --path godot --script tests/drive_stick.gd -- --drive
 godot --headless --path godot --script tests/wheel_inputs.gd
 godot --headless --path godot --script tests/drive_wheel.gd -- --drive monaco --wheel
 python3 godot/tests/wheel_launchers.py
+python3 godot/tests/sf1000_launchers.py
 cargo test --locked --manifest-path godot/tools/tsxw/Cargo.toml
 godot --headless --path godot --script tests/driver_views.gd -- --drive
 godot --headless --path godot --script tests/racing.gd
