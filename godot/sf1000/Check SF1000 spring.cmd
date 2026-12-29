@@ -8,5 +8,6 @@ if not exist "build\sf-force.exe" (
 )
 set "mode="
 if "%~1"=="--bumps" set "mode=--bumps"
+if "%~1"=="--series" set "mode=--series"
 "%GODOT%" --path . --max-fps 60 --script res://sf1000/tools/check_force.gd -- %mode%
 if errorlevel 1 pause

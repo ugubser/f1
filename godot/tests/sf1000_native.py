@@ -1,5 +1,6 @@
 """Offline verification of the display encoders and read-only inspection tools."""
 
+import csv
 import io
 import os
 import plistlib
@@ -15,6 +16,102 @@ from unittest.mock import patch
 
 TOOL = Path(__file__).resolve().parents[1] / "sf1000/tools/inspect_native.py"
 inspect = runpy.run_path(str(TOOL))
+
+
+REFERENCE = TOOL.parents[1] / "reference"
+
+
+class WindowsEvidence(unittest.TestCase):
+    def test_isolated_effects(self):
+        phases = {}
+        last = -1
+        with (REFERENCE / "force.csv").open(newline="", encoding="ascii") as stream:
+            for row in csv.DictReader(stream):
+                timestamp = int(row["relative_us"])
+                self.assertGreater(timestamp, last)
+                last = timestamp
+                decoded = inspect["isolated_effect"](bytes.fromhex(row["report_hex"]))
+                self.assertIsNotNone(decoded)
+                phases.setdefault(row["phase"], []).append(decoded)
+        self.assertEqual(list(phases), ["startup", "spring", "damper", "sine", "exit"])
+        self.assertEqual([len(events) for events in phases.values()], [5, 103, 106, 47, 2])
+        session = ("session", (5,))
+        self.assertEqual(phases["startup"], [("session", (4,))] + [session] * 4)
+        self.assertEqual(phases["exit"], [session, ("session", (0,))])
+        for name in ("spring", "damper", "sine"):
+            self.assertEqual(phases[name][0], session)
+            self.assertEqual(phases[name][-3:], [("stop", ()), ("stop", ()), session])
+        for name, updates, starts, peak in (("spring", 28, 70, (12974, 2182)),
+                                             ("damper", 29, 72, (654, 655))):
+            create, *ramp = phases[name][1:-3]
+            self.assertEqual(create[0], name)
+            self.assertEqual(create[1][-1], 90)
+            self.assertEqual([kind for kind, _ in ramp],
+                             ["condition update"] * updates + ["start"] * starts)
+            previous = create[1][0]
+            for _, (left, right, a, b) in ramp[:updates]:
+                self.assertEqual((left, a), (right, b))
+                self.assertGreater(left, previous)
+                previous = left
+            self.assertEqual((left, a), peak)
+        sine = phases["sine"][1:-3]
+        self.assertEqual(sine[0], ("sine", (108, 70, 70)))
+        self.assertEqual(sine.count(("start", ())), 21)
+        self.assertEqual(sine.count(("stop", ())), 14)
+        commands = [333, 416, 500, 566, 650, 733, 800]
+        self.assertEqual([values[0] for kind, values in sine if kind == "magnitude update"],
+                         [command * 32767 // 10000 for command in commands])
+
+    def test_unrelated_reports_are_not_motor_evidence(self):
+        for data in ("600042", "60000189010001", "6000028901", "600001eb", "6000018e73"):
+            self.assertIsNone(inspect["isolated_effect"](bytes.fromhex(data).ljust(64, b"\0")))
+        self.assertIsNone(inspect["isolated_effect"](b"\x60\x00\x01\x89\x01"))
+
+    def test_both_testers_cover_the_classic_catalogue(self):
+        with (REFERENCE / "classic.csv").open(newline="", encoding="ascii") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual([int(row["id"]) for row in rows], list(range(5, 83)))
+        self.assertEqual(len({row["tester_label"] for row in rows if row["tester_label"]}), 77)
+        self.assertEqual(rows[0]["mapping"], "unknown")
+        for version, count in (("1.39", 2363), ("2.71", 3246)):
+            samples = (REFERENCE / f"sdk-{version}.hex").read_text().splitlines()
+            self.assertEqual(sum(int(row["count_" + version]) for row in rows), count)
+            seen = set()
+            for sample in samples:
+                message = bytes.fromhex(sample)
+                for key, tag, value in inspect["classic_fields"](message):
+                    self.assertIn(key, range(5, 83))
+                    row = rows[key - 5]
+                    self.assertEqual(tag, int(row["tag_hex"], 16))
+                    self.assertIn(str(len(value)), row["payload_bytes"].split("/"))
+                    self.assertGreater(int(row["count_" + version]), 0)
+                    if key == 35:
+                        self.assertEqual(value, b"C2")
+                    if key == 68:
+                        self.assertEqual(value, b"F1 2k023" if version == "1.39" else b"MyGameTitle")
+                    seen.add(key)
+            self.assertEqual(seen, set(range(5, 83)))
+
+    def test_malformed_classic_fields(self):
+        for body in ("43", "5401ff", "460100", "5006", "400800000000000100",
+                     "400a0001000100010000", "5008000000010000", "13"):
+            message = bytearray.fromhex("d06300000000" + body)
+            struct.pack_into("<H", message, 2, len(message))
+            struct.pack_into("<H", message, 4, inspect["display_checksum"](message))
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                inspect["classic_fields"](message)
+        valid = bytearray.fromhex((REFERENCE / "sdk-1.39.hex").read_text().splitlines()[0])
+        valid[-1] ^= 1
+        with self.assertRaises(ValueError):
+            inspect["classic_fields"](valid)
+
+    def test_v2_labels_retain_truncation(self):
+        labels = (REFERENCE / "v2.txt").read_text().splitlines()
+        self.assertEqual(len(set(labels)), 125)
+        self.assertEqual(sum(v.endswith(".") for v in labels), 18)
+        data = "".join(f"{v:<25}: \0" for v in labels).encode("utf-16le")
+        self.assertEqual(list(inspect["tester_labels"](data)), labels)
+        self.assertEqual(len(inspect["parameter_labels"](data)[1]), 107)
 
 
 class NativeEncoder(unittest.TestCase):

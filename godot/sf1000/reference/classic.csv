@@ -1,0 +1,79 @@
+id,tester_label,mapping,tag_hex,payload_bytes,count_1.39,count_2.71,drive_usb
+5,,unknown,46,4,1,112,no
+6,Gear,verified,43,1,22,112,yes
+7,Engine RPM,verified,54,2,147,112,yes
+8,Engine RPM Percent,verified,54,2,145,112,yes
+9,Speed,verified,54,2,143,112,yes
+10,Personnal Best Lap Time,verified,46,4,1,37,yes
+11,Current Lap Time,verified,46,4,148,112,yes
+12,Engine Mode,inferred,50,5,1,1,no
+13,Engine Status,inferred,43,1,1,37,no
+14,Engine State,inferred,54,2,49,37,no
+15,Engine Temperature,inferred,46,4,25,19,no
+16,ICE State,inferred,54,2,49,37,no
+17,GearBox State,inferred,54,2,49,37,no
+18,Turbo Charger State,inferred,54,2,49,37,no
+19,MotorGenUnit-Kin State,inferred,54,2,49,37,no
+20,MotorGenUnit-Heat State,inferred,54,2,49,37,no
+21,Control Electronic State,inferred,54,2,49,37,no
+22,Energy Storage State,inferred,54,2,49,37,no
+23,Battery Percent,inferred,54,2,148,112,no
+24,Harvesting Percent,inferred,54,2,49,37,no
+25,EnergyDeployement Percent,inferred,54,2,49,37,no
+26,EnergyDeployement Mode,inferred,43,1,15,37,no
+27,Throttle Will,inferred,54,2,49,37,yes
+28,Proposed Gear,inferred,43,1,1,82,no
+29,Brake Assistance,inferred,43,1,4,37,yes
+30,Brake Balance,inferred,54,2,1,37,no
+31,Brake Will,inferred,54,2,1,37,yes
+32,Brake Temperature,inferred,40,16,25,19,no
+33,Traction Assistance,inferred,43,1,4,37,no
+34,Traction Balance,inferred,54,2,1,37,no
+35,Tyre Compound,inferred,50,2,1,1,yes
+36,Tyre State,inferred,40,8,49,37,yes
+37,Tyre Inner Temperature,inferred,40,16,25,19,yes
+38,Tyre Outer Temperature,inferred,40,16,25,19,yes
+39,Fuel Percent,inferred,54,2,49,37,no
+40,Fuel Capacity,inferred,46,4,1,37,no
+41,Front Left Wing State,inferred,54,2,1,37,no
+42,Front Right Wing State,inferred,54,2,1,37,no
+43,Rear Wing State,inferred,54,2,1,37,no
+44,DRS (DragReductionSys),inferred,43,1,5,37,no
+45,ERS (EnergyRecoverySys),inferred,43,1,5,37,no
+46,G-Force Lateral,inferred,54,2,1,19,no
+47,G-Force Longitudinal,inferred,54,2,1,19,no
+48,Maximum Speed,inferred,54,2,1,112,yes
+49,Position,verified,54,2,25,37,yes
+50,Total Drivers Count,verified,54,2,1,37,yes
+51,Current Lap Number,verified,54,2,8,37,yes
+52,Laps Count,verified,54,2,1,37,yes
+53,Session Type,inferred,43,1,1,37,no
+54,Last Lap Time,inferred,46,4,1,37,yes
+55,Session Best Lap Time,inferred,46,4,1,37,no
+56,Sector Size,inferred,43,1,1,37,yes
+57,Sector Status,inferred,40,4,1,37,yes
+58,Sector Delta,inferred,40,16,1,37,yes
+59,Delta Personnal Best,verified,46,4,49,37,yes
+60,Delta Ahead,verified,46,4,49,37,yes
+61,Delta Behind,verified,46,4,49,37,yes
+62,Distance Driven Overall,inferred,46,4,49,37,yes
+63,Distance Driven CurLap,inferred,46,4,49,37,yes
+64,End Of Race,inferred,43,1,1,37,yes
+65,Team Order,inferred,50,6/11,5,5,no
+66,Team ID,inferred,50,4/6,6,5,no
+67,Driver ID,inferred,50,6/8,7,7,no
+68,Game ID,inferred,50,8/11,7,1,yes
+69,Car Brand ID,inferred,50,3/10,7,7,no
+70,Yellow Flag,verified,43,1,18,18,yes
+71,Red Flag,verified,43,1,71,35,yes
+72,Blue Flag,verified,43,1,71,35,yes
+73,Pit Status,inferred,43,1,8,112,yes
+74,Fuel Remaining In Laps,inferred,54,2,47,37,no
+75,HwLEDS.Eng%,verified,40,5,43,112,yes
+76,Brake State,inferred,40,8,49,37,no
+77,Tyre Wear,inferred,40,8,49,37,yes
+78,Fuel Delta,inferred,46,4,49,37,no
+79,Engine Temp. State,inferred,54,2,25,19,no
+80,Brake Temperature State,inferred,40,8,25,19,no
+81,Tyre Inner Temp. State,inferred,40,8,25,19,no
+82,Tyre Outer Temp. State,inferred,40,8,25,19,no

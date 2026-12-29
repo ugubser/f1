@@ -8,6 +8,9 @@ installed driver. Neither requires the SDK DLL or tester. The experimental
 [macOS USB launcher](README.md#experimental-macos-usb-port) is separate
 from the Wi-Fi companion. Only the built-in dashboard layouts are targeted.
 
+See the [Windows reference](reference/README.md) for the full observed
+field catalogue, synthetic SDK examples, force report layouts and Mac handoff.
+
 ## Live Drive telemetry
 
 The opt-in [launcher script](tools/live.gd) loads the regular game and

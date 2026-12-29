@@ -125,6 +125,10 @@ panel before starting Drive again.
 
 ## Experimental macOS USB port
 
+Start with the [Mac handoff](reference/README.md#continue-on-the-mac).
+The [Windows reference](reference/README.md) includes decoded field layouts,
+both SDK samples and isolated spring, damper and sine observations.
+
 Use a checkout, Godot 4.8 and Xcode Command Line Tools. First put the
 TS-XW into its working wheel mode and turn rim Wi-Fi off. From the repo
 root, build and run the read-only probe with

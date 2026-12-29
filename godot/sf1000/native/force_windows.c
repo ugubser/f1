@@ -23,7 +23,7 @@ static int stopping;
 static GUID found;
 static int matches;
 static int saturation;
-static int firm;
+static int firm, isolated;
 static unsigned samples, acquisitions, peak[2], playing[2];
 static FILE *trace;
 
@@ -146,6 +146,9 @@ static int condition_effect(unsigned index, unsigned strength, int play)
 
 static int apply(unsigned index, unsigned strength)
 {
+    /* In capture mode leave unused slots empty. Never skip a zero update
+     * to an already allocated condition. */
+    if (isolated && !strength && !effects[index]) return 1;
     if (!index) strength = spring_limit(strength, firm);
     if (!condition_effect(index, strength, 1)) return 0;
     if (strength > peak[index]) peak[index] = strength;
@@ -154,7 +157,7 @@ static int apply(unsigned index, unsigned strength)
         if (SUCCEEDED(IDirectInputEffect_GetEffectStatus(effects[index], &flags)))
             playing[index] = !!(flags & DIEGES_PLAYING);
     }
-    if (index && ++samples == 10) {
+    if ((index || isolated) && ++samples == 10) {
         fprintf(trace, "Driver playback spring=%u damper=%u\n", playing[0], playing[1]);
         state();
         fflush(trace);
@@ -242,7 +245,8 @@ int main(int argc, char **argv)
 {
     int probe = argc == 2 && !strcmp(argv[1], "--probe");
     firm = argc == 4 && !strcmp(argv[3], "--firm");
-    if (!probe && ((!firm && argc != 3) || strcmp(argv[1], "--force") || !pipe_ready() ||
+    isolated = argc == 4 && !strcmp(argv[3], "--isolated");
+    if (!probe && ((!firm && !isolated && argc != 3) || strcmp(argv[1], "--force") || !pipe_ready() ||
         strspn(argv[2], "0123456789") != strlen(argv[2]))) return 2;
     if (!probe) start_trace();
     if (!trace) trace = stderr;

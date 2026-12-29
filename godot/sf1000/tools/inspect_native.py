@@ -135,6 +135,33 @@ def usbpcap_reports(stream, bus, device):
         yield packet[header:]
 
 
+def isolated_effect(report):
+    """Identify only the measured single-slot B696 forms. Never send or replay them."""
+    if len(report) != 64 or report[0] != 0x60:
+        return None
+    if report[1] == 1 and report[2] in (0, 4, 5) and not any(report[3:]):
+        return "session", (report[2],)
+    if report[1:3] != b"\x00\x01":
+        return None
+    opcode = report[3]
+    if opcode == 0x89 and report[4] in (0, 1) and not any(report[5:]):
+        return ("start" if report[4] else "stop"), ()
+    if opcode == 0xE4 and report[28] in (6, 7) and report[29] == 0x4F:
+        if report[39] == 1 and not any(report[40:]):
+            return ("spring" if report[28] == 6 else "damper"), (
+                *struct.unpack_from("<HH", report, 4), *struct.unpack_from("<HH", report, 12),
+                struct.unpack_from("<H", report, 30)[0])
+    if opcode == 0xEB and report[22:24] == b"\x03\x4f":
+        if report[33] == 1 and not any(report[34:]):
+            return "sine", tuple(struct.unpack_from("<H", report, i)[0] for i in (4, 10, 24))
+    if opcode == 0x8E:
+        if report[4] == 0x73 and report[13] == 1 and not any(report[14:]):
+            return "condition update", struct.unpack_from("<4H", report, 5)
+        if report[4] == 1 and not any(report[7:]):
+            return "magnitude update", struct.unpack_from("<H", report, 5)
+    return None
+
+
 def display_messages(reports):
     """Reassemble consecutive pure display fragments on the B696 OUT endpoint.
 
@@ -166,12 +193,57 @@ def display_messages(reports):
         raise ValueError("Incomplete display message.")
 
 
+def classic_fields(message):
+    """Decode a complete classic message. Preserve raw bytes and avoid guessing scales."""
+    if (len(message) <= 6 or message[:2] != b"\xd0\x63" or
+            int.from_bytes(message[2:4], "little") != len(message) or
+            display_checksum(message) != int.from_bytes(message[4:6], "little")):
+        raise ValueError("Invalid classic message.")
+    widths = {0x43: 1, 0x54: 2, 0x46: 4}
+    fields = []
+    offset = 6
+    while offset < len(message):
+        tag = message[offset]
+        if tag in widths:
+            header = 2
+            size = header + widths[tag]
+        elif tag in (0x40, 0x50):
+            header = 9 if tag == 0x40 else 7
+            if offset + header > len(message):
+                raise ValueError("Incomplete classic header.")
+            size, capacity = struct.unpack_from("<HH", message, offset + 1)
+            if size < header or size - header > capacity:
+                raise ValueError("Invalid classic field size.")
+            if tag == 0x40 and (size - header != capacity or any(message[offset+5:offset+7])):
+                raise ValueError("Unexpected classic array layout.")
+        else:
+            raise ValueError("Unknown classic field tag.")
+        end = offset + size
+        if end > len(message):
+            raise ValueError("Truncated classic field.")
+        start = offset + header
+        key = int.from_bytes(message[start - (1 if header == 2 else 2):start], "little")
+        fields.append((key, tag, message[start:end]))
+        offset = end
+    return fields
+
+
+def field_summary(reports):
+    """Summarise only layouts and counts. Leave payloads and device data private."""
+    counts = collections.Counter()
+    for message in display_messages(reports):
+        if message_kind(message) == "classic field prefix":
+            for key, tag, value in classic_fields(message):
+                counts[key, tag, len(value)] += 1
+    return counts
+
+
 def message_kind(message):
     if message is None:
         return "other report"
     if len(message) == 6:
         return "idle"
-    if message[6] in (0x43, 0x54, 0x46):
+    if message[6] in (0x43, 0x54, 0x46, 0x40, 0x50):
         return "classic field prefix"
     if message[6] == 0x13:
         return "compact prefix"
@@ -220,19 +292,23 @@ def exports(headers):
     return re.findall(r"^[ \t]*\d+[ \t]+0x[\da-fA-F]+[ \t]+(\S+)", table, re.MULTILINE)
 
 
-def parameter_labels(data):
-    """Both testers pad names to 25 columns. Ignore abbreviated v2 names ending in a dot."""
-    basic, extended = set(), set()
+def tester_labels(data):
+    """Read the 25-column tester UI labels, retaining visible truncation marks."""
     for item in data.decode("utf-16le", "ignore").split("\0"):
         label = item.replace("%%", "%")
         if len(label) != 27 or not label.endswith(": "):
             continue
         name = label[:-2].rstrip()
         if re.fullmatch(r"[A-Z][A-Za-z0-9.() %/-]+", name):
-            basic.add(name)
-        elif re.fullmatch(r"[a-z][a-z0-9_]+", name):
-            extended.add(name)
-    return sorted(basic), sorted(extended)
+            yield name
+        elif re.fullmatch(r"[a-z][a-z0-9_]+\.?", name):
+            yield name
+
+
+def parameter_labels(data):
+    labels = set(tester_labels(data))
+    return (sorted(v for v in labels if v[0].isupper()),
+            sorted(v for v in labels if v[0].islower() and not v.endswith(".")))
 
 
 def show(title, values):
@@ -272,10 +348,14 @@ def inspect_sdk(folder):
         print(file.name)
         show("Named exports", exports(result.stdout))
         if "testapp" in file.name.lower():
-            basic, extended = parameter_labels(file.read_bytes())
+            data = file.read_bytes()
+            basic, extended = parameter_labels(data)
             print("  Test UI labels only. Support varies by device.")
             show("Basic labels", basic)
             show("Complete v2 labels", extended)
+            show("Abbreviated v2 labels", sorted(
+                v for v in set(tester_labels(data)) if v.endswith(".")
+            ))
 
 
 def main():
@@ -300,9 +380,16 @@ def main():
         "--usbpcap", type=Path,
         help="Inspect a classic Windows USBPcap capture. Requires --bus and --device.",
     )
+    detail = parser.add_mutually_exclusive_group()
+    detail.add_argument("--effects", action="store_true",
+                        help="With --usbpcap, count the isolated TS-XW report forms.")
+    detail.add_argument("--fields", action="store_true",
+                        help="With --usbpcap, count classic fields by ID, tag and payload length.")
     parser.add_argument("--bus", type=int, help="USBPcap bus number")
     parser.add_argument("--device", type=int, help="USB device address at capture time")
     args = parser.parse_args()
+    if (args.fields or args.effects) and not args.usbpcap:
+        parser.error("Use --fields or --effects with --usbpcap.")
     options = (args.usbpcap, args.bus, args.device)
     if 0 < options.count(None) < len(options):
         parser.error("Use --usbpcap, --bus and --device together.")
@@ -311,7 +398,20 @@ def main():
             inspect_reports(sys.stdin.buffer)
         elif args.usbpcap:
             with args.usbpcap.open("rb") as stream:
-                inspect_reports(stream, usbpcap=(args.bus, args.device))
+                if args.effects:
+                    counts = collections.Counter()
+                    for report in usbpcap_reports(stream, args.bus, args.device):
+                        decoded = isolated_effect(report)
+                        counts[decoded[0] if decoded else "other"] += 1
+                    for name, count in sorted(counts.items()):
+                        print(f"{name}: {count}")
+                elif args.fields:
+                    counts = field_summary(usbpcap_reports(stream, args.bus, args.device))
+                    print("id,tag_hex,payload_bytes,count")
+                    for (key, tag, size), count in sorted(counts.items()):
+                        print(f"{key},{tag:02X},{size},{count}")
+                else:
+                    inspect_reports(stream, usbpcap=(args.bus, args.device))
         elif args.qemu_pcap:
             with args.qemu_pcap.open("rb") as stream:
                 inspect_reports(stream, qemu=True)

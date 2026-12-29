@@ -7,6 +7,10 @@ const RAMP_MS := 800
 const BUMP_HOLD_MS := 2000
 const Surface = preload("res://drive/surface.gd")
 var bumps := false
+var series := false
+var stage := 0
+var available_at := 0
+const EFFECTS := ["Spring", "Damper", "Kerb rumble"]
 var off_text := "Spring off"
 var force = Force.new()
 var display
@@ -39,6 +43,9 @@ func line(y: float, size: int, message: String, color := Color.WHITE) -> Label:
 
 func _initialize():
 	bumps = "--bumps" in OS.get_cmdline_user_args()
+	series = "--series" in OS.get_cmdline_user_args()
+	if series:
+		bumps = false
 	off_text = "Rumble off" if bumps else "Spring off"
 	root.title = "Drive   /   TS-XW kerb check" if bumps else "Drive   /   TS-XW spring check"
 	root.content_scale_size = Vector2i(800, 490)
@@ -60,7 +67,11 @@ func _initialize():
 	bar.size = Vector2(5, 21)
 	bar.color = Color("#73f0bd")
 	root.add_child(bar)
-	if bumps:
+	if series:
+		root.title = "Drive   /   TS-XW isolated effects"
+		line(264, 19, "Centre the rim. Hold SPACE for 2 seconds per effect, then release.")
+		line(295, 19, "Wait for Ready before each hold. Each starts at zero.")
+	elif bumps:
 		line(264, 19, "Centre the rim. Hold SPACE for a simulated kerb at 58 km/h.")
 		line(295, 19, "Release SPACE to stop. Each hold lasts up to 2 seconds.")
 	else:
@@ -68,7 +79,11 @@ func _initialize():
 		line(295, 19, "Release SPACE to stop. Each hold lasts up to 5 seconds.")
 	line(326, 17, "Keep the base secure. Stop if it pulls away from centre.", Color("#ffd68a"))
 	screen_text = line(384, 17, "USB dashboard off", Color("#79c9f9"))
-	line(430, 17, "D    Toggle dashboard while released                     ESC    Exit")
+	if series:
+		screen_text.text = "1   Spring              2   Damper              3   Kerb rumble"
+		line(430, 17, "ESC    Exit")
+	else:
+		line(430, 17, "D    Toggle dashboard while released                     ESC    Exit")
 	diagnostic = "--probe-only" in OS.get_cmdline_user_args()
 	start.call_deferred()
 
@@ -100,7 +115,10 @@ func start():
 		quit(int(code != 0 or display.failed or not wheel_present()))
 		return
 	force.helper_name = "force feedback"
-	ready = force.start(path, PackedStringArray(["--force", str(OS.get_process_id())]))
+	var args := PackedStringArray(["--force", str(OS.get_process_id())])
+	if series:
+		args.append("--isolated")
+	ready = force.start(path, args)
 	if not ready:
 		heading.text = off_text
 		status.text = "Could not start sf-force.exe. Rebuild the Windows helpers."
@@ -154,10 +172,27 @@ static func bench_wave(elapsed_ms: int) -> Vector2i:
 	return wave if wave.x else Vector2i.ZERO
 
 
+static func series_request(index: int, elapsed: int) -> Vector4i:
+	var ramp := clampf(float(elapsed) / RAMP_MS, 0., 1.)
+	match index:
+		0: return Vector4i(roundi(800. * ramp), 0, 0, 0)
+		1: return Vector4i(0, roundi(200. * ramp), 0, 0)
+		2:
+			var wave := bench_wave(elapsed)
+			return Vector4i(0, 0, wave.x, wave.y)
+	return Vector4i.ZERO
+
+
 func reset_hold():
 	if started >= 0:
 		if not force.failed:
 			force.send_strengths(Vector2i.ZERO)
+		if series:
+			var now := Time.get_ticks_msec()
+			print("End ", EFFECTS[stage], " at ", Time.get_unix_time_from_system())
+			if last_send - started >= 1200:
+				stage += 1
+			available_at = now + 1600
 		print("Feedback released. Peak axis change from centre ", maximum)
 	started = -1
 
@@ -181,13 +216,21 @@ func _process(_delta):
 	var offset: float = axis - controls.binding.centre
 	var down := Input.is_physical_key_pressed(KEY_SPACE)
 	var focused := root.has_focus()
-	var duration := BUMP_HOLD_MS if bumps else HOLD_MS
+	var duration := BUMP_HOLD_MS if bumps or series else HOLD_MS
+	if series and (now < available_at or stage >= EFFECTS.size()):
+		previously_down = true
+		last_tick = now
+		heading.text = "All three holds complete" if stage >= EFFECTS.size() else "Release SPACE"
+		status.text = "Feedback off. Press Esc to exit." if stage >= EFFECTS.size() else "Feedback off. Waiting for the driver to release the wheel."
+		return false
 	var next := hold_start(started, now, now - last_tick, focused, down, previously_down, offset, duration)
 	if next < 0:
 		reset_hold()
 	elif started < 0:
 		started = next
 		maximum = 0.
+		if series:
+			print("Begin ", EFFECTS[stage], " at ", Time.get_unix_time_from_system())
 		print("Hold started. Kerb=", bumps, " dashboard=", display != null)
 	previously_down = down or not focused
 	last_tick = now
@@ -196,9 +239,12 @@ func _process(_delta):
 	if started >= 0:
 		maximum = maxf(maximum, absf(offset))
 		var ramp := clampf(float(now - started) / RAMP_MS, 0., 1.)
-		var strength := roundi(800. * ramp)
+		var strength := roundi(200. * ramp) if series and stage == 1 else roundi(800. * ramp)
 		if now - last_send >= 16:
-			if bumps:
+			if series:
+				var cmd := series_request(stage, now - started)
+				force.send_strengths(Vector2i(cmd.x, cmd.y), Vector2i(cmd.z, cmd.w))
+			elif bumps:
 				force.send_strengths(Vector2i.ZERO, bench_wave(now - started))
 			else:
 				force.send_strengths(Vector2i(strength, 0))
@@ -210,8 +256,10 @@ func _process(_delta):
 		heading.text = off_text
 		heading.modulate = Color.WHITE
 		status.text = "Release SPACE and centre the wheel to reset." if down or absf(offset) > .10 else "Ready. Hold SPACE to test."
-		if focused and not down and Input.is_physical_key_pressed(KEY_D) and not d_down:
+		if not series and focused and not down and Input.is_physical_key_pressed(KEY_D) and not d_down:
 			toggle_display()
+	if series and now >= available_at and stage < EFFECTS.size():
+		heading.text = "%d / 3    %s" % [stage + 1, EFFECTS[stage]]
 	d_down = Input.is_physical_key_pressed(KEY_D)
 	if display:
 		display.poll()
