@@ -99,26 +99,89 @@ def hex_reports(lines):
             yield None
 
 
-def qemu_reports(stream):
-    """Read QEMU's per-device PCAP (hw/usb/pcap.c). Ignore input and control data."""
+def pcap_packets(stream, link_type, minimum, max_snaplen):
+    """Iterate bounded little-endian classic PCAP records."""
     header = stream.read(24)
     if len(header) != 24:
         raise ValueError("Incomplete PCAP header.")
     magic, major, minor, _, _, snaplen, link = struct.unpack("<IHHIIII", header)
-    if (magic, major, minor, link) != (0xA1B2C3D4, 2, 4, 220):
-        raise ValueError("Expected a little-endian QEMU USB PCAP, link type 220.")
-    # QEMU 10.2 allows 4096 bytes of control data plus a 64-byte USB header.
-    if not 128 <= snaplen <= 4160:
-        raise ValueError("Unexpected QEMU capture size.")
+    if (magic, major, minor, link) != (0xA1B2C3D4, 2, 4, link_type):
+        raise ValueError(f"Expected little-endian PCAP 2.4 with link type {link_type}.")
+    if not minimum + 64 <= snaplen <= max_snaplen:
+        raise ValueError("Unexpected capture size.")
     while record := stream.read(16):
         if len(record) != 16:
             raise ValueError("Incomplete PCAP record header.")
         _, _, size, original = struct.unpack("<IIII", record)
-        if not 64 <= size <= snaplen or size > original:
+        if not minimum <= size <= snaplen or size > original:
             raise ValueError("Invalid USB record length.")
         packet = stream.read(size)
         if len(packet) != size:
             raise ValueError("Incomplete USB record.")
+        yield packet, original
+
+
+def usbpcap_reports(stream, bus, device):
+    """Filter Windows USBPcap submissions to a single wheel address."""
+    if not 1 <= bus <= 65535 or not 1 <= device <= 127:
+        raise ValueError("Invalid USB bus or device address.")
+    for packet, original in pcap_packets(stream, 249, 27, 262144):
+        header = int.from_bytes(packet[:2], "little")
+        info, hub, addr, ep, transfer, length = struct.unpack_from("<BHHBBI", packet, 16)
+        if (hub, addr) != (bus, device) or info & 1 or transfer != 1 or ep != 1:
+            continue
+        if header != 27 or original != header + length or len(packet) != original:
+            raise ValueError("Invalid USBPcap interrupt OUT record.")
+        yield packet[header:]
+
+
+def display_messages(reports):
+    """Reassemble consecutive pure display fragments on the B696 OUT endpoint.
+
+    Yield None for unrelated reports between messages. Never join across a
+    gap, mixed report, malformed fragment or checksum failure.
+    """
+    pending = bytearray()
+    for report in reports:
+        if len(report) != 64 or report[:3] != b"\x60\x00\x42":
+            if pending:
+                raise ValueError("Interrupted display message.")
+            yield None
+            continue
+        size = report[3]
+        if not 1 <= size <= 32 or any(report[4 + size:]):
+            raise ValueError("Invalid or mixed display fragment.")
+        pending.extend(report[4:4 + size])
+        if len(pending) < 4:
+            continue
+        length = int.from_bytes(pending[2:4], "little")
+        if pending[:2] != b"\xd0\x63" or length < 6 or len(pending) > length:
+            raise ValueError("Invalid display header or length.")
+        if len(pending) == length:
+            if display_checksum(pending) != int.from_bytes(pending[4:6], "little"):
+                raise ValueError("Invalid display checksum.")
+            yield bytes(pending)
+            pending.clear()
+    if pending:
+        raise ValueError("Incomplete display message.")
+
+
+def message_kind(message):
+    if message is None:
+        return "other report"
+    if len(message) == 6:
+        return "idle"
+    if message[6] in (0x43, 0x54, 0x46):
+        return "classic field prefix"
+    if message[6] == 0x13:
+        return "compact prefix"
+    return "other display message"
+
+
+def qemu_reports(stream):
+    """QEMU 10.2 allows 4096 bytes of control data plus its 64-byte header."""
+    for packet, original in pcap_packets(stream, 220, 64, 4160):
+        size = len(packet)
         # Only interrupt OUT submissions carry the display report. Do not
         # double count completions or inspect any controller input.
         if packet[8:10] != b"S\x01" or not 1 <= packet[10] <= 15:
@@ -130,14 +193,20 @@ def qemu_reports(stream):
             yield packet[64:]
 
 
-def inspect_reports(lines, *, qemu=False):
+def inspect_reports(lines, *, qemu=False, usbpcap=None):
     """Print only aggregate counts. Never print any captured bytes."""
-    reports = qemu_reports(lines) if qemu else hex_reports(lines)
-    counts = collections.Counter(
-        "invalid hex" if report is None else classify_report(report)
-        for report in reports
-    )
+    if usbpcap:
+        reports = usbpcap_reports(lines, *usbpcap)
+        counts = collections.Counter(map(message_kind, display_messages(reports)))
+    else:
+        reports = qemu_reports(lines) if qemu else hex_reports(lines)
+        counts = collections.Counter(
+            "invalid hex" if report is None else classify_report(report)
+            for report in reports
+        )
     if not counts:
+        if usbpcap:
+            raise ValueError("No interrupt OUT reports at this USB address.")
         if qemu:
             raise ValueError("No 64-byte interrupt OUT reports in this capture.")
         raise ValueError("No exported reports on standard input.")
@@ -227,10 +296,22 @@ def main():
         type=Path,
         help="Count 64-byte interrupt OUT messages in a QEMU wheel-only USB PCAP.",
     )
+    mode.add_argument(
+        "--usbpcap", type=Path,
+        help="Inspect a classic Windows USBPcap capture. Requires --bus and --device.",
+    )
+    parser.add_argument("--bus", type=int, help="USBPcap bus number")
+    parser.add_argument("--device", type=int, help="USB device address at capture time")
     args = parser.parse_args()
+    options = (args.usbpcap, args.bus, args.device)
+    if 0 < options.count(None) < len(options):
+        parser.error("Use --usbpcap, --bus and --device together.")
     try:
         if args.reports:
             inspect_reports(sys.stdin.buffer)
+        elif args.usbpcap:
+            with args.usbpcap.open("rb") as stream:
+                inspect_reports(stream, usbpcap=(args.bus, args.device))
         elif args.qemu_pcap:
             with args.qemu_pcap.open("rb") as stream:
                 inspect_reports(stream, qemu=True)

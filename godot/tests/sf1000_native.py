@@ -1,6 +1,7 @@
 """Offline verification of the display encoders and read-only inspection tools."""
 
 import io
+import os
 import plistlib
 import runpy
 import struct
@@ -20,23 +21,17 @@ class NativeEncoder(unittest.TestCase):
         source = TOOL.parents[1] / "native/telemetry.c"
         tests = Path(__file__).resolve().with_name("sf1000_telemetry.c")
         with tempfile.TemporaryDirectory(prefix="SF1000 test ") as tmp:
-            binary = Path(tmp) / "verify"
+            binary = Path(tmp) / ("verify.exe" if os.name == "nt" else "verify")
+            if os.name == "nt":
+                # Run in an x64 Visual Studio Developer shell.
+                command = ["cl", "/nologo", "/std:c11", "/W4", "/WX", f"/Fe{binary}"]
+            else:
+                command = [
+                    "cc", "-std=c99", "-Wall", "-Wextra", "-Wconversion",
+                    "-pedantic", "-Werror", "-o", str(binary),
+                ]
             subprocess.run(
-                [
-                    "cc",
-                    "-std=c99",
-                    "-Wall",
-                    "-Wextra",
-                    "-Wconversion",
-                    "-pedantic",
-                    "-Werror",
-                    str(source),
-                    str(tests),
-                    "-o",
-                    str(binary),
-                ],
-                check=True,
-                timeout=60,
+                [*command, str(source), str(tests)], cwd=tmp, check=True, timeout=60
             )
             subprocess.run([str(binary)], check=True, timeout=10)
 
@@ -159,6 +154,65 @@ class NativeInspection(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     inspect["inspect_reports"](io.BytesIO(malformed), qemu=True)
                 self.assertEqual(out.getvalue(), "")
+
+    windows_header = struct.pack("<IHHIIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 249)
+
+    @staticmethod
+    def usbpcap_record(report, bus=1, device=9, info=0, ep=1, transfer=1):
+        header = struct.pack(
+            "<HQIHBHHBBI", 27, 0, 0, 9, info, bus, device, ep, transfer, len(report)
+        )
+        size = len(header) + len(report)
+        return struct.pack("<IIII", 0, 0, size, size) + header + report
+
+    def test_usbpcap_filters_by_address_direction_and_transfer(self):
+        report = self.report(self.classic)
+        data = self.windows_header + b"".join(
+            self.usbpcap_record(report, **kwargs)
+            for kwargs in [
+                dict(bus=2), dict(device=3), dict(ep=0x81), dict(info=1),
+                dict(transfer=2), dict(transfer=3), dict(ep=0), dict(ep=2),
+            ]
+        )
+        read = inspect["usbpcap_reports"]
+        self.assertEqual(list(read(io.BytesIO(data), 1, 9)), [])
+        data += self.usbpcap_record(report) + self.usbpcap_record(bytes(8))
+        with redirect_stdout(io.StringIO()) as out:
+            inspect["inspect_reports"](io.BytesIO(data), usbpcap=(1, 9))
+        self.assertEqual(out.getvalue(), "     1  classic field prefix\n     1  other report\n")
+
+    def test_multi_report_messages(self):
+        read = inspect["display_messages"]
+        # Synthetic multi-report payload with a short final fragment.
+        message = bytearray(b"\xd0\x63\x46\x00\0\0" + b"\x54\x07\x01\x00" * 16)
+        struct.pack_into("<H", message, 4, inspect["display_checksum"](message))
+        for width in (8, 32):
+            parts = [self.report(message[i:i + width]) for i in range(0, len(message), width)]
+            self.assertEqual(list(read(parts * 2)), [message, message])
+            for invalid in [
+                parts[:-1], parts[1:], parts[:1] + [bytes(64)] + parts[1:],
+                parts[:-1] + [self.report(b"\xff" * 7)],
+                [parts[0][:-1] + b"x"] + parts[1:],
+                [self.report(message[:33])], [self.report(b"")],
+            ]:
+                with self.assertRaises(ValueError):
+                    list(read(invalid))
+        corrupted = bytearray(parts[-1])
+        corrupted[4] ^= 1
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            list(read(parts[:-1] + [corrupted]))
+
+    def test_usbpcap_invalid_records_produce_no_partial_output(self):
+        record = self.usbpcap_record(self.report(self.classic))
+        valid = self.windows_header + record
+        for data in [
+            self.pcap_header + record, valid + record[:-1],
+            valid + record[:16] + b"\x1c" + record[17:],
+            valid + record[:39] + struct.pack("<I", 32) + record[43:],
+        ]:
+            with redirect_stdout(io.StringIO()) as out, self.assertRaises(ValueError):
+                inspect["inspect_reports"](io.BytesIO(data), usbpcap=(1, 9))
+            self.assertEqual(out.getvalue(), "")
 
     def test_registry_only_reports_public_model_properties(self):
         wheel = {

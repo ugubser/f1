@@ -30,9 +30,20 @@ enum { SF_FRAME_MAX = 128 };
 /* Encode a single fresh snapshot. Returns bytes written, or zero on error
  * without changing dst. This inner message can exceed one USB report. */
 #ifdef __cplusplus
-extern "C"
+extern "C" {
 #endif
 size_t sf_encode(uint8_t *dst, size_t capacity, enum sf_format format,
                  const struct sf_sample *sample);
 
+enum { SF_REPORT_BYTES = 64, SF_FRAGMENT_BYTES = 32 };
+
+/* Offline B696 framing for classic telemetry after session setup. Returns
+ * bytes written (a multiple of SF_REPORT_BYTES), or zero without modifying
+ * dst. The buffers must not overlap. Checks framing and the first field tag,
+ * without interpreting the individual field values. */
+size_t sf_pack_classic(uint8_t *dst, size_t capacity,
+                       const uint8_t *frame, size_t length);
+#ifdef __cplusplus
+}
+#endif
 #endif

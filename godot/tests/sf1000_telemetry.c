@@ -8,7 +8,8 @@
 
 #include "../sf1000/native/telemetry.h"
 
-enum { TIMING = SF_BEST_DELTA | SF_AHEAD | SF_BEHIND, DASH = SF_ALL ^ TIMING };
+static const uint32_t TIMING = SF_BEST_DELTA | SF_AHEAD | SF_BEHIND;
+static const uint32_t DASH = SF_ALL ^ (SF_BEST_DELTA | SF_AHEAD | SF_BEHIND);
 static const struct sf_sample race = {
     SF_ALL, '4', 7723, 801, 1279, 98765, 263666, 3, 20, 2, 12, -325, 824, 1600
 };
@@ -107,9 +108,35 @@ static void invalid(void)
     for (size_t i = 0; i < sizeof frame; i++) assert(!frame[i]);
 }
 
+static void fragments(void)
+{
+    uint8_t frame[SF_FRAME_MAX], reports[3 * SF_REPORT_BYTES];
+    memset(reports, 0xaa, sizeof reports);
+    size_t n = sf_encode(frame, sizeof frame, SF_COMPACT, &race);
+    assert(!sf_pack_classic(reports, sizeof reports, frame, n));
+    n = sf_encode(frame, sizeof frame, SF_CLASSIC, &race);
+    assert(n == 67);
+    assert(!sf_pack_classic(reports, sizeof reports - 1, frame, n));
+    assert(!sf_pack_classic(reports, sizeof reports, frame, n - 1));
+    frame[8] ^= 1;
+    assert(!sf_pack_classic(reports, sizeof reports, frame, n));
+    frame[8] ^= 1;
+    for (size_t i = 0; i < sizeof reports; i++) assert(reports[i] == 0xaa);
+
+    assert(sf_pack_classic(reports, sizeof reports, frame, n) == sizeof reports);
+    for (size_t i = 0; i < 3; i++) {
+        const uint8_t *r = reports + 64 * i;
+        assert(r[0] == 0x60 && r[1] == 0 && r[2] == 0x42);
+        assert(r[3] == (i == 2 ? 3 : 32));
+        assert(!memcmp(r + 4, frame + 32 * i, r[3]));
+        for (size_t j = 4u + r[3]; j < 64; j++) assert(!r[j]);
+    }
+}
+
 int main(void)
 {
     examples();
+    fragments();
     all_subsets(SF_CLASSIC, 0x817d3513);
     all_subsets(SF_COMPACT, 0x7f43365e);
     invalid();

@@ -171,3 +171,28 @@ size_t sf_encode(uint8_t *dst, size_t capacity, enum sf_format format,
     memcpy(dst, p, size);
     return size;
 }
+
+size_t sf_pack_classic(uint8_t *dst, size_t capacity,
+                       const uint8_t *frame, size_t length)
+{
+    if (!dst || !frame || length < 9 || length > UINT16_MAX) return 0;
+    if (frame[0] != 0xd0 || frame[1] != 0x63 ||
+        length != (size_t)frame[2] + 256u * frame[3]) return 0;
+    if (frame[6] != 0x43 && frame[6] != 0x54 && frame[6] != 0x46) return 0;
+    if (checksum(frame, length) != frame[4] + 256u * frame[5]) return 0;
+
+    size_t count = (length + SF_FRAGMENT_BYTES - 1) / SF_FRAGMENT_BYTES;
+    if (count > capacity / SF_REPORT_BYTES) return 0;
+    for (size_t i = 0; i < count; i++) {
+        size_t n = length < SF_FRAGMENT_BYTES ? length : SF_FRAGMENT_BYTES;
+        memset(dst, 0, SF_REPORT_BYTES);
+        dst[0] = 0x60;
+        dst[2] = 0x42;
+        dst[3] = (uint8_t)n;
+        memcpy(dst + 4, frame, n);
+        dst += SF_REPORT_BYTES;
+        frame += n;
+        length -= n;
+    }
+    return count * SF_REPORT_BYTES;
+}

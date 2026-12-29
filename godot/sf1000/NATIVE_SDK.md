@@ -1,10 +1,10 @@
 # What can Drive put on the SF1000 display?
 
-*Wi-Fi SF1000 on a TS-XW, Apple silicon Mac, 27 December 2026*
+*Wi-Fi SF1000 on a TS-XW, Windows 11 x64 and Apple silicon Mac, December 2026*
 
-**Keep using [Drive with SF1000](README.md) over Wi-Fi.** The [portable C99 prototype](native/telemetry.h) reproduces two telemetry formats from Thrustmaster's Windows SDK 2.66 on macOS and Linux. It produces bytes in memory. It does not talk to USB, change wheel settings or replace the working Wi-Fi sender.
+**Keep using [Drive with SF1000](README.md) over Wi-Fi.** The native F5 tests worked on a physical Windows PC. The [portable prototype](native/telemetry.h) can encode a telemetry sample and split a classic message into the USB reports observed on that PC. It runs offline. It does not open the wheel or establish a native session.
 
-The missing step is to verify the conversation between the TS-XW and its Windows driver. Even with a working transport, a custom map would require a drawing interface. I found no public interface for sending a circuit, placing markers or streaming frames to the factory LCD.
+The next step is to verify session setup, device responses and shutdown for an independent sender. No interface for sending a circuit, placing markers or streaming frames to the factory LCD has been established.
 
 ## Try the built-in pages now
 
@@ -14,7 +14,7 @@ The [wheel manual](https://ts.thrustmaster.com/download/accessories/Manuals/SF10
 
 ## What the native path would add
 
-The [native connection](https://support.thrustmaster.com/en/kb/1899-en/) runs from a compatible game through the wheel base to the rim, with rim Wi-Fi off. On PC, Thrustmaster specifies Windows 10 or 11 and the TTRS driver for the TS-XW. The F5 test exercises the screen and LEDs with sample data. A successful test would establish that the native connection works on that PC.
+The [native connection](https://support.thrustmaster.com/en/kb/1899-en/) runs from a compatible game through the wheel base to the rim, with rim Wi-Fi off. On PC, Thrustmaster specifies Windows 10 or 11 and the TTRS driver for the TS-XW. The F5 test exercises the screen and LEDs with sample data. Both local testers drove the LCD and LEDs in the manual F5 tests.
 
 The [current Drive sender](tools/display.gd) already has speed, gear, revs, inputs, lap times, sectors, race position and distance. Interactive adds tyre condition, flags, pit status and penalties.
 
@@ -43,7 +43,7 @@ Both messages start with `D0 63`, a little-endian total length and a two-byte ch
 
 ### Reproduce the checks
 
-The offline suite runs from the repository root on macOS or Linux with Python 3 and a C99 compiler.
+Run the offline suite from the repository root with Python 3 and a C99 compiler on macOS or Linux. On Windows use an x64 Visual Studio Developer shell with MSVC and the Windows SDK, substituting `python` for `python3`.
 
 ```sh
 python3 godot/tests/sf1000_native.py
@@ -63,9 +63,62 @@ The Windows runtime uses Windows HID, DirectInput and the TTRS driver. [CrossOve
 
 The Mac's cached HID descriptor for `044f:b692` declares output report ID `0x0A` with 63 data bytes. The [community Linux TS-XW driver](https://github.com/Kimplul/hid-tmff2/blob/431d0b63e2b7bbd51251f07a5a65adb67b980564/src/tmtsxw/hid-tmtsxw.c) substitutes `0x60` in its descriptor. A Windows display path and the T248 recording also use `0x60`. The Windows driver handles the two models differently. Some reports can carry force feedback alongside telemetry.
 
-The best next evidence would be a device-specific, bidirectional trace of the [official Windows F5 test](https://support.thrustmaster.com/en/kb/1899-en/) on a TS-XW with this model of rim, from application startup to exit. The native test requires rim Wi-Fi off. Leave it on for the working Drive launcher. Check device identification, requested fields, format selection, update intervals, fragmentation and shutdown before considering an output transport. Official protocol documentation would also resolve these questions.
+### Physical Windows results, 29 December 2026
 
-### Next test on a Windows PC
+The installed TTRS 1.2024 driver (2.11.57.0) exposed Advanced Mode Racer
+`044f:b696`. After a reboot the same base appeared in minimal mode
+`044f:b65d`. The first two recordings contained repeating 8-byte OUT reports.
+Reconnecting the base restored Advanced Mode and assigned a new USB address.
+Check the active mode and address before each recording.
+
+With the wheel in Advanced Mode, each tester ran for about seven seconds
+after F5. Counts include startup and exit. Each recording also contained
+one non-display OUT report, excluded from the message counts below.
+
+| SDK | Checked messages | Classic telemetry | Idle | Other display | Telemetry reports |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.39 | 164 | 148 | 11 | 5 | 581 |
+| 2.71 | 130 | 112 | 13 | 5 | 686 |
+
+Every message passed its length and checksum checks. Each 64-byte interrupt
+OUT report on endpoint 1 containing only display data began with
+`60 00 42`, a one-byte fragment length, that many message bytes, then zeros.
+The first two 21-byte startup messages each used 8, 8 and 5 bytes.
+Classic telemetry used consecutive chunks of 32 bytes with a possibly
+shorter final chunk. The longest observed message was 233 bytes. No compact
+prefix appeared in these two sessions.
+
+Given the reassembled classic messages, `sf_pack_classic` reproduced all
+1,267 corresponding reports byte for byte. Separately, for each message we
+read consecutive numeric fields up to the first unsupported type and
+selected the IDs handled by `sf_encode`. All 1,630 selected field encodings
+matched. This checks a subset of the payload. It does not imply that the
+encoder generates the entire F5 demo or that the rim renders each field.
+
+A separate short 2.71 capture included wheel replies on endpoint 0x82.
+The first non-display OUT report preceded a report with ID 0x14, then
+display setup began. Input report 0x07 changed during setup and returned to
+its previous state after exit. The meaning of these changes, negotiated
+parameters and timing requirements remain unverified. Do not replay
+unidentified reports or assume a session is ready based on a fixed delay.
+
+### Inspect a Windows recording
+
+Keep raw files outside the checkout. Select only the wheel in USBPcap and
+record in classic PCAP format (link type 249). Substitute the recorded bus
+and device address, which can change on reconnection. The USB port number
+and the USB device address can differ.
+
+```powershell
+python godot/sf1000/tools/inspect_native.py --usbpcap wheel.pcap --bus 1 --device 9
+```
+
+The inspector ignores input, completions and other devices. It reassembles
+pure display fragments and prints counts by first tag. It rejects mixed,
+truncated or corrupt messages. Use a recording that starts and ends between
+messages. The older hex and QEMU modes still classify individual reports.
+
+### Repeating the test on a Windows PC
 
 Use a physical x64 Windows 11 PC with the [TS-XW driver](https://support.thrustmaster.com/en/product/ts-xw-racer-en/). Follow the installer's connection prompt and restart Windows after setup. Secure the base and keep clear of the rim and pedals during automatic calibration. Connect the base directly to the PC and leave the rim's firmware port unused.
 
