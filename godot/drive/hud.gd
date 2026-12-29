@@ -146,25 +146,25 @@ func setup_screen():
 		box(cause, DARK, 8)
 		caption(cause, "Paused    ·    " + view.history.cause, 14, AMBER)
 	box(Rect2(at, Vector2(480, 568)), PANEL, 18)
-	label(at + Vector2(26, 33), "2024", 13, MUTED, true)
 	if c.wizard:
+		label(at + Vector2(26, 33), "2024", 13, MUTED, true)
 		label(at + Vector2(108, 33), view.track.title, 13, PAPER, true)
 	else:
-		var left := 77.
+		var left := 20.
 		for id in view.CIRCUITS:
-			var title: String = view.Venues.RACES[id].slug.capitalize()
+			var title: String = view.Venues.RACES[id].title.capitalize()
 			if id == view.pending_circuit:
 				title = "End run?"
 			chip(
 				"circuit/%d" % id,
-				Rect2(at + Vector2(left, 11), Vector2(100, 33)),
+				Rect2(at + Vector2(left, 11), Vector2(89, 33)),
 				title,
 				view.track.id == id
 			)
-			left += 105.
+			left += 94.
 	draw_string(
 		font,
-		at + Vector2(340, 33),
+		at + Vector2(353, 33),
 		"v" + str(ProjectSettings.get_setting("application/config/version")),
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		112,

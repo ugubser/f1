@@ -39,6 +39,8 @@ class Table:
 		return a.road_place < b.road_place
 
 	static func on_road(a: Standings.Entry, b: Standings.Entry) -> bool:
+		if a.queued != b.queued:
+			return b.queued
 		if a.done and b.done:
 			if a.laps != b.laps:
 				return a.laps > b.laps

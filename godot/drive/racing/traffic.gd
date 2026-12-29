@@ -167,7 +167,7 @@ func overtake(driver: Entry, cars: Array[Entry], front: Entry, room: float, time
 
 func choose(driver: Entry, cars: Array[Entry], time: float):
 	var station := int(driver.station)
-	var entering := driver.pit_start - driver.row.progress < 195.
+	var entering := driver.pit_start - driver.row.progress < course.track.pit_approach_distance
 	var room := minf(course.track.widths[station] - 1.42, 4.85)
 	var band := course.track.lanes[station]
 	var queue := course.track.queue_zone
@@ -231,7 +231,10 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		driver.target = driver.lane
 		return
 	if entering:
-		driver.target = clampf(0., left, right) if left < right else driver.lane
+		# Take the approach line only if the space is clear. The same
+		# side-by-side and closing-speed guards apply through the fork.
+		var approach := course.track.pit_approach_lane
+		driver.target = clampf(approach, left, right) if left < right else driver.lane
 		return
 	if driver.protected:
 		driver.move = Entry.Move.LINE

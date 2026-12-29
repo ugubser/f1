@@ -4,60 +4,12 @@ extends "street_session.gd"
 
 
 func run():
-	viewer = load("res://main.tscn").instantiate()
-	viewer.preferences = ""
-	root.add_child(viewer)
-	viewer.set_process(false)
-	viewer.set_quality(3)
-	drive = viewer.drive
-	if not drive or drive.track.id != SINGAPORE:
-		push_error("Use -- --drive Singapore")
+	if not await night_grid(SINGAPORE, 62, 9, 31, 270):
 		quit(1)
 		return
-	drive.controls.select(-1)
-	if drive.sound.muted:
-		drive.action("mute")
-	await process_frame
-	original = viewer.env
-	energy = viewer.sun.light_energy
-	for node in viewer.city.get_children():
-		if node.name.begins_with("Boulevard"):
-			road = node
-			dry = road.material_override
-			break
-	film_start = Engine.get_process_frames()
-	var materials: int = viewer.scenery.materials.size()
-	await choose("interactive")
-	event = drive.interactive
-	check(event.paint.count == 20 and event.models.size() == 19, "Incomplete grid")
-	check(event.board.position == 9 and event.board.order[8].number == 16, "Player grid slot")
-	check(event.lights.screens.size() == 31, "Marshal panels")
-	check(viewer.venue.night and viewer.lights.get_child_count() >= 270, "Missing floodlights")
-	for car in event.models.values() + [drive.model]:
-		var shell: ShaderMaterial = car.material_override
-		check(
-			shell.get_shader_parameter("night") and shell.get_shader_parameter("bay"), "Day paint"
-		)
-		check(car.kit.parts[0].material_override.get_shader_parameter("night"), "Day cockpit")
-	await choose("distance/62")
-	drive.action("distance/78")
-	check(event.board.full == 62 and event.board.distance == 62, "Full Singapore distance")
-	await show("full")
-	await choose("distance/10")
-	await choose("plan/4")
-	check(event.sim.pit.requested == 4 and event.sim.player.stint.wear_rate == 6.2, "Strategy")
-	await show("strategy")
-	await choose("distance/3")
-	await choose("plan/1")
 	await service_lap()
 	if drive.paused:
-		await grid()
-		if not movie:
-			await controls_and_rain()
-			check(viewer.scenery.materials.size() == materials, "Weather material leaked")
-			await fog()
-			await choose("weather/0")
-			check_dry()
+		await next_weather()
 		await night_lap()
 	if not movie:
 		await release_circuit()
@@ -115,7 +67,7 @@ func night_lap():
 	await choose("weather/3")
 	var fx := event.weather_view
 	check(fx.night and fx.road and fx.depth and fx.asphalt.size() >= 62, "Missing wet boulevard")
-	var banks: ImageTexture = fx.road.get_shader_parameter("marina_lights")
+	var banks: ImageTexture = fx.road.get_shader_parameter("street_lights")
 	check(banks.get_width() == 4864, "LED positions")
 	if DisplayServer.get_name() != "headless":
 		var samples := banks.get_image()

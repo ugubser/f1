@@ -37,6 +37,8 @@ var pit_side := 1.
 var pit_in: int
 var pit_out: int
 var pit_kmh: int
+var pit_approach_distance := 195.
+var pit_approach_lane := 0.
 var shared_entry_end := -1.
 var entry_clearance := 0.
 var limit_start: float
@@ -100,6 +102,35 @@ func line_scale(i: int) -> float:
 
 func build_surface(_faces: Array):
 	assert(false, "Missing driving surface")
+
+
+func build_street_surface(faces: Array, strips: int):
+	var data: Dictionary = JSON.parse_string(
+		FileAccess.get_file_as_string(directory + "drive.json")
+	)
+	assert(data.walls_mm.size() == length)
+	# On a banked deck the first and last transverse strips provide
+	# the paint edges. Each strip contains two triangles per station.
+	var last := 2 * length * (strips - 1)
+	var edges := PackedVector2Array()
+	for i in length:
+		# Use the smaller half only for conservative broad-phase tests.
+		var a: Array = faces[2 * i][0]
+		var b: Array = faces[last + 2 * i][1]
+		var pair := Vector2(
+			points[i].distance_to(Vector2(a[0], a[2])), points[i].distance_to(Vector2(b[0], b[2]))
+		)
+		edges.append(pair)
+		widths.append(minf(pair.x, pair.y))
+	surface = Surface.new(widths)
+	surface.street = true
+	surface.edges = edges
+	for i in length:
+		var wall: Array = data.walls_mm[i]
+		surface.left.append(Vector4(wall[0] * .001, 25., 0., 0.))
+		surface.right.append(Vector4(wall[1] * .001, 25., 0., 0.))
+	surface.add_kerbs(data.kerbs)
+	surface.build_nearest()
 
 
 func make_car(number: int, pair: String) -> MeshInstance3D:

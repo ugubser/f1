@@ -24,7 +24,8 @@ func _init(route: Course, conditions: Weather):
 func prepare(driver: Entry):
 	# Never edit the strategy dictionaries from the recorded race.
 	driver.plan = []
-	driver.pit_start = INF
+	if not driver.row.pit_launch:
+		driver.pit_start = INF
 	driver.box = bays[driver.spec.chassis]
 	if weather.rain > .15:
 		driver.stint.fit("WET" if weather.rain > .62 else "INTERMEDIATE", true)

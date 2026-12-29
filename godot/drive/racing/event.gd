@@ -47,7 +47,14 @@ func setup(drive):
 		JSON.parse_string(FileAccess.get_file_as_string(track.directory + "grid.json"))
 		as Dictionary
 	)
-	paint.apply(drive.parent_view.city, mask, track.road, track.vehicle, sim.course.boxes, false)
+	paint.apply(
+		drive.parent_view.city,
+		mask,
+		track.road,
+		track.vehicle,
+		sim.course.boxes,
+		track.Venues.RACES[track.id].night
+	)
 	signals = Signals.new(track)
 	add_child(signals)
 	lights = Panels.new(track)

@@ -61,15 +61,16 @@ func prepare(viewer, conditions: Weather):
 	host.world.environment = env
 	if not weather.wet:
 		return
-	var batch := "Boulevard" if host.race.circuit == host.Venues.SINGAPORE else "Surfaces"
+	var batch := "Boulevard" if night else "Surfaces"
 	for mesh in host.city.get_children():
 		if mesh.name.begins_with(batch):
 			asphalt[mesh] = mesh.material_override
 			if not road:
 				road = mesh.material_override.duplicate()
 				if night:
-					var lights := preload("res://visuals/marina.gd").fixtures(host.race.road)
-					road.set_shader_parameter("marina_lights", lights)
+					preload("res://visuals/street_lights.gd").apply(
+						road, host.race.road, host.race.circuit
+					)
 					host.scenery.materials.append(road)
 				else:
 					road.set_shader_parameter("overcast", sky.get_shader_parameter("rain_sky"))

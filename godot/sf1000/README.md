@@ -1,12 +1,12 @@
 # SF1000 display and pause history
 
-**Drive 0.50.0 for Apple silicon** includes the dashboard. The game, display launcher and TS-XW launcher use the same saved controls, lap records and shader cache. The full download runs without a separate Godot editor. The dashboard needs a Wi-Fi SF1000. The SF1000 Edition-WO can still use the USB controls.
+**Drive 0.51.1 for Apple silicon** includes the dashboard. The game, display launcher and TS-XW launcher use the same saved controls, lap records and shader cache. The full download runs without a separate Godot editor. The dashboard needs a Wi-Fi SF1000. The SF1000 Edition-WO can still use the USB controls.
 
 ## Pair the Wi-Fi edition
 
 1. Set up the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac) in Drive. The display uses Wi-Fi independently of the USB steering, pedals and [paddle assignments](../DRIVE.md#gearbox-and-paddles).
 2. Connect the rim and the Mac to the same local network. On the rim enable UDP and select the F1 2020-compatible option if prompted. Note the IP and MAC addresses on its Wi-Fi page. See Thrustmaster's [telemetry modes](https://support.thrustmaster.com/en/kb/1899-en/) and [UDP settings](https://support.thrustmaster.com/en/kb/1786-en/).
-3. Open [Drive Singapore with SF1000.command](../Drive%20Singapore%20with%20SF1000.command) for Marina Bay or [Drive with SF1000.command](../Drive%20with%20SF1000.command) for Monaco. Keep the shortcuts beside the app. For an existing game, pause and click **SF1000** under the controls. Enter the two addresses and click **Pair & enable**. Allow Local Network access if macOS asks. Close the wheel menu to view telemetry.
+3. Open [Drive Las Vegas with SF1000.command](../Drive%20Las%20Vegas%20with%20SF1000.command) for the Strip, [Drive Singapore with SF1000.command](../Drive%20Singapore%20with%20SF1000.command) for Marina Bay or [Drive with SF1000.command](../Drive%20with%20SF1000.command) for Monaco. Keep the shortcuts beside the app. For an existing game, pause and click **SF1000** under the controls. Enter the two addresses and click **Pair & enable**. Allow Local Network access if macOS asks. Close the wheel menu to view telemetry.
 4. Look for **Matched**. Click **Done**, centre the wheel, release the pedals and press **Enter**. Drive a straight in Solo practice. Compare the speed, gear and rev lights on the dashboard with the HUD. Then try **Gears → Assisted manual**.
 
 Both display launchers recheck a saved pairing at startup. All other launchers begin with output off. **Turn off** retains the addresses. **Forget** clears the saved pairing and prevents reimport from an older file. Switching circuits keeps an enabled dashboard selected and checks the address again. Leaving Drive closes the sender.
@@ -45,7 +45,7 @@ godot --headless --path godot --script tests/gearbox.gd
 godot --headless --path godot --script tests/drive_gears.gd -- --drive monaco --race
 ```
 
-The owner verified speed, gear and rev lights on a physical Wi-Fi SF1000, TS-XW and M3 MacBook Air with the 0.48.0 companion. The integrated 0.49.0 and 0.50.0 apps have been checked in software on Linux. [Singapore](../SINGAPORE_DRIVE.md) uses [track ID 12](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#track-ids). The sender and packet checks cover all three circuits. Real macOS permission prompts, paddle assignments and rim behaviour need a Mac run.
+The owner verified speed, gear and rev lights on a physical Wi-Fi SF1000, TS-XW and M3 MacBook Air with the 0.48.0 companion. The integrated 0.49.0, 0.50.0 and 0.51.1 apps have been checked in software on Linux. [Singapore](../SINGAPORE_DRIVE.md) uses [track ID 12](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#track-ids). The sender and packet checks cover all four circuits. The [F1 2020 track list](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#track-ids) predates [Las Vegas](../LAS_VEGAS_DRIVE.md). Drive sends the specified unknown value (−1) with the 6,155 m model length and 80 km/h pit limit. The rim may leave the venue name blank. Real macOS permission prompts, paddle assignments and rim behaviour need a Mac run.
 
 ## Standalone 0.48.0 companion
 

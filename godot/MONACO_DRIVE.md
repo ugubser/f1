@@ -1,6 +1,6 @@
 # Monaco Drive · G52
 
-**0.50.0 · Monaco 2024 · Ferrari #16**
+**0.51.1 · Monaco 2024 · Ferrari #16**
 
 On Apple silicon, extract the zip and keep the whole folder together. For the [TS-XW wheel with pedals](DRIVE.md#ts-xw-on-mac), read [TS-XW.txt](TS-XW.txt) before connecting the base and start with [Check Wheel.command](Check%20Wheel.command). For the T.A320 Copilot, open [Drive Monaco.command](Drive%20Monaco.command) with the joystick connected. This launcher enables the Mac joystick driver for that process. The app opened directly in Finder may miss the Copilot. Check the version above the car number.
 
@@ -17,7 +17,7 @@ For an already calibrated TS-XW, open **Drive with SF1000.command** to [pair the
 
 ## Switch circuits
 
-**F3** opens Drive at the current Monaco, Monza or Singapore tour or replay. Other venues open Monza. In setup or while paused, select **Monaco**, **Monza** or [**Singapore**](SINGAPORE_DRIVE.md), or press **[** or **]**. Repeat the selection at **End run?** to abandon a run. Resume to keep it.
+**F3** opens Drive at the current Monaco, Monza, Singapore or Las Vegas tour or replay. Other venues open Monza. In setup or while paused, select **Monaco**, **Monza** or [**Singapore**](SINGAPORE_DRIVE.md), or press **[** or **]**. Repeat the selection at **End run?** to abandon a run. Resume to keep it.
 
 Calibration, driver aids and the active camera carry across. Saved camera slots and personal bests belong to each circuit. Switching from Interactive gives you a fresh grid. Time trial opens on your local best. Switching from Recorded GP closes the recording and returns to Solo. Only an explicit choice of a recorded challenge opens another private view.
 

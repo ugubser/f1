@@ -18,6 +18,8 @@ class Entry:
 	var done := false
 	var missing := false
 	var pit := false
+	var pit_launch: Dictionary
+	var queued := false
 
 	func _init(id: int, name: String, tint: Color):
 		number = id
@@ -105,6 +107,7 @@ func setup(cars: Dictionary, laps: int):
 				recorded.append(row)
 			continue
 		var target: Dictionary = course.targets[str(n)]
+		row.pit_launch = target.get("pitStart", {})
 		if laps == full:
 			row.laps = int(target.laps)
 			row.end_ms = int(target.end)
@@ -130,7 +133,10 @@ func setup(cars: Dictionary, laps: int):
 			if row.laps == laps and (not chequered_ms or row.score_ms < chequered_ms):
 				chequered_ms = row.score_ms
 	if laps == full:
-		recorded.sort_custom(func(a: Entry, b: Entry): return a.place < b.place)
+		recorded.sort_custom(
+			func(a: Entry, b: Entry):
+				return a.place < b.place if a.place != b.place else a.laps > b.laps
+		)
 	else:
 		recorded.sort_custom(ahead)
 
@@ -147,6 +153,8 @@ static func ahead(a: Entry, b: Entry) -> bool:
 
 
 static func running_ahead(a: Entry, b: Entry) -> bool:
+	if a.queued != b.queued:
+		return b.queued
 	if (a.done and a.retired) != (b.done and b.retired):
 		return b.done and b.retired
 	# A lapped finisher cannot jump in front of a car still on the lead lap.

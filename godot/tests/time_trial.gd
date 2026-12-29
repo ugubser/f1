@@ -264,12 +264,16 @@ func recorded():
 	check(trial.online and api.active and feed.verified, "Unchecked reference")
 	var monaco: bool = drive.track.id == 9523
 	var singapore: bool = drive.track.id == 9606
+	var vegas: bool = drive.track.id == 9644
 	var expected := [19719, 55220, 75162] if monaco else [27336, 55637, 83229]
 	if singapore:
 		expected = [28214, 68583, 95371]
+	elif vegas:
+		expected = [27381, 59635, 95674]
 	check(trial.target == PackedInt32Array(expected), "Reference splits")
 	check(
-		feed.reference.lap == (71 if monaco else (46 if singapore else 29)), "Wrong reference lap"
+		feed.reference.lap == (71 if monaco else (46 if singapore else (40 if vegas else 29))),
+		"Wrong reference lap"
 	)
 	check(api.motion.state.playback.time == feed.origin, "Wrong time origin")
 	check(not api.motion.state.settings.overlays.estimatedLines, "Using estimated line")
@@ -279,7 +283,7 @@ func recorded():
 	await start()
 	var previous := Time.get_ticks_usec()
 	var limit := Time.get_ticks_msec() + 140000
-	var after_finish := 99. if singapore else 85.
+	var after_finish := 99. if singapore or vegas else 85.
 	var checkpoints := [3., 12., 31., 60., after_finish]
 	var paused_once := false
 	var ticks := 0

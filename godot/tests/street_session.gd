@@ -3,6 +3,8 @@ extends "weather_session.gd"
 const MONACO := 9523
 const MONZA := 9590
 const SINGAPORE := 9606
+const VEGAS := 9644
+var dry_materials: int
 
 
 func section(label: String, seconds: float):
@@ -82,7 +84,10 @@ func visit_garage():
 					check(pit.requested == 1 and pit.next_tyre == "HARD", "Changed locked stop")
 		await step(live)
 	print("Pit views ", seen.keys(), " • peak ", top * 3.6, " km/h")
-	check(seen.size() == 7 and top <= 60.001 / 3.6 and top > 16., "Missing service phase")
+	check(
+		seen.size() == 7 and top <= sim.course.limit + .0003 and top > sim.course.limit - .67,
+		"Missing service phase"
+	)
 	check(sim.player.visits == 1 and sim.player.compound == "HARD", "Did not fit hards")
 	check(sim.board.player.laps == 1 and not sim.board.invalid_laps, "Incorrect pit crossing")
 
@@ -113,3 +118,73 @@ func release_circuit():
 	await choose("solo")
 	await show("dry-again")
 	check(not drive.interactive and not drive.model.has_node("WheelSpray"), "Leaked event")
+
+
+func night_grid(id: int, full: int, slot: int, panels: int, pools: int) -> bool:
+	viewer = load("res://main.tscn").instantiate()
+	viewer.preferences = ""
+	root.add_child(viewer)
+	viewer.set_process(false)
+	viewer.set_quality(3)
+	drive = viewer.drive
+	if not drive or drive.track.id != id:
+		push_error("Launch Drive on the test circuit")
+		return false
+	drive.controls.select(-1)
+	if drive.sound.muted:
+		drive.action("mute")
+	await process_frame
+	original = viewer.env
+	energy = viewer.sun.light_energy
+	for node in viewer.city.get_children():
+		if node.name.begins_with("Boulevard"):
+			road = node
+			dry = road.material_override
+			break
+	film_start = Engine.get_process_frames()
+	dry_materials = viewer.scenery.materials.size()
+	await choose("interactive")
+	event = drive.interactive
+	check(
+		event.paint.count == (19 if id == VEGAS else 20) and event.models.size() == 19,
+		"Incomplete grid"
+	)
+	check(
+		event.board.position == slot and event.board.order[slot - 1].number == 16,
+		"Player grid slot"
+	)
+	check(event.lights.screens.size() == panels, "Marshal panels")
+	check(viewer.venue.night and viewer.lights.get_child_count() >= pools, "Missing floodlights")
+	for car in event.models.values() + [drive.model]:
+		var shell: ShaderMaterial = car.material_override
+		check(
+			(
+				shell.get_shader_parameter("night")
+				and shell.get_shader_parameter("bay") == (id == SINGAPORE)
+			),
+			"Day paint"
+		)
+		check(car.kit.parts[0].material_override.get_shader_parameter("night"), "Day cockpit")
+	await choose("distance/%d" % full)
+	drive.action("distance/78")
+	check(event.board.full == full and event.board.distance == full, "Full race distance")
+	await show("full")
+	await choose("distance/10")
+	await choose("plan/4")
+	check(
+		event.sim.pit.requested == 4 and event.sim.player.stint.wear_rate == full * .1, "Strategy"
+	)
+	await show("strategy")
+	await choose("distance/3")
+	await choose("plan/1")
+	return true
+
+
+func next_weather():
+	await grid()
+	if not movie:
+		await controls_and_rain()
+		check(viewer.scenery.materials.size() == dry_materials, "Weather material leaked")
+		await fog()
+		await choose("weather/0")
+		check_dry()

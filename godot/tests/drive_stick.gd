@@ -94,7 +94,8 @@ func run():
 	root.add_child(viewer)
 	viewer.set_process(false)
 	viewer.set_quality(3)
-	viewer.open_drive()
+	# Start the baseline at Rettifilo even when the default tour is Monaco.
+	viewer.open_drive(viewer.Venues.MONZA)
 	drive = viewer.drive
 	controls = drive.controls
 	controls.select(-1)
@@ -811,28 +812,34 @@ func _check_circuits():
 	await process_frame
 	check(drive.track.id == drive.Venues.MONZA and drive.controls == controls, "Copilot in Monza")
 	check(controls.binding.save() == saved and drive.paused, "New track or profile mismatch")
-	# Wrap the selector in both directions and drive the night course.
-	tap(KEY_BRACKETLEFT)
+	# Cross both night circuits, then wrap to Monza with the same binding.
+	for circuit in [drive.Venues.VEGAS, drive.Venues.SINGAPORE]:
+		tap(KEY_BRACKETLEFT)
+		drive = viewer.drive
+		await process_frame
+		step()
+		check(drive.track.id == circuit and drive.controls == controls, "Night circuit")
+		check(controls.binding.save() == saved and drive.paused, "Lost throttle profile at night")
+		lever(IDLE)
+		step()
+		tap(KEY_ENTER)
+		lever(FULL)
+		step(100)
+		check(not drive.paused and drive.car.throttle > .9, "No night acceleration")
+		brake(true)
+		step(6)
+		check(drive.car.manual_brake and not drive.car.throttle, "No night brake priority")
+		await snapshot("vegas-b6" if circuit == drive.Venues.VEGAS else "singapore-b6")
+		brake(false)
+		step(65)
+		check(drive.car.throttle > .9 and not drive.car.manual_brake, "Power did not return")
+		tap(KEY_SPACE)
+		# Confirm the circuit change before the next iteration.
+		tap(KEY_BRACKETLEFT if circuit == drive.Venues.VEGAS else KEY_BRACKETRIGHT)
+	tap(KEY_BRACKETRIGHT)
 	drive = viewer.drive
 	await process_frame
-	step()
-	check(drive.track.id == drive.Venues.SINGAPORE and drive.controls == controls, "Marina Bay")
-	check(controls.binding.save() == saved and drive.paused, "Lost throttle profile at night")
-	lever(IDLE)
-	step()
-	tap(KEY_ENTER)
-	lever(FULL)
-	step(100)
-	check(not drive.paused and drive.car.throttle > .9, "No Singapore acceleration")
-	brake(true)
-	step(6)
-	check(drive.car.manual_brake and not drive.car.throttle, "No Singapore brake priority")
-	await snapshot("singapore-b6")
-	brake(false)
-	step(65)
-	check(drive.car.throttle > .9 and not drive.car.manual_brake, "Power did not return")
-	tap(KEY_SPACE)
-	tap(KEY_BRACKETRIGHT)
+	check(drive.track.id == drive.Venues.VEGAS and drive.paused, "Return to Las Vegas")
 	tap(KEY_BRACKETRIGHT)
 	drive = viewer.drive
 	await process_frame

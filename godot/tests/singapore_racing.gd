@@ -21,19 +21,12 @@ func _initialize():
 		car.assist.braking = 1 if level == 1 else 2
 		race(62, level, 36 if sky in [MODE.DRY, MODE.FOG] else 0, sky)
 	elif "--matrix" in args:
-		race(3, 0, 1, MODE.DRY, DRILL.VIRTUAL)
-		race(3, 0, 1, MODE.DRY, DRILL.ESCORT)
-		race(3, 0, 1, MODE.DRY, DRILL.SUSPEND)
-		race(3, 1, 1, MODE.RAIN)
-		race(3, 1, 1, MODE.STORM)
-		race(1, 2, 0, MODE.FOG)
-		race(10, 0, 0, MODE.SHOWERS)
-		race(10, 0, 4)
+		matrix()
 	else:
 		layout()
 		road_and_rain()
 		pit_clearance()
-		pit_priority()
+		pit_priority(729)
 		pit_contact()
 		grid_recovery()
 		start_rates()
@@ -99,23 +92,13 @@ func road_and_rain():
 		"Pit side"
 	)
 	lane_checks()
-	sim.restart(3)
-	sim.select_weather(MODE.RAIN)
-	var water := sim.weather.surface
-	var edges := track.surface.edges
-	for i in track.length:
-		check(is_zero_approx(water.column(i, -edges[i].x)), "Left UV")
-		check(is_equal_approx(water.column(i, edges[i].y), 14.), "Right UV")
-		check(is_equal_approx(water.column(i, (edges[i].y - edges[i].x) * .5), 7.), "Middle UV")
-		check(water.sample(i, 0.) > 0., "False rain shelter")
-	sim.select_weather(MODE.DRY)
+	rain_edges()
 
 
 func pit_clearance():
 	# Reconstruct the divider and both outside fences from the Blender
 	# marina_pits.exits and singapore_survey profiles. Compare the actual
 	# simulated chassis to the fences, including its yaw as it blends in.
-	var lane := track.pit_path
 	var divider := PackedVector2Array()
 	for station in range(4585, track.length + 392):
 		divider.append(left_wall(station % track.length))
@@ -126,75 +109,4 @@ func pit_clearance():
 	for j in range(552, 762):
 		exit.append(outer_fence(j, minf(15.34, 3.54 + maxi(0, j - 719) * .39)))
 	exit.append(left_wall(446))
-	sim.restart(3)
-	var car_in_lane := sim.player
-	car_in_lane.row.pit = true
-	car_in_lane.pit_start = track.pit_in
-	var profile := track.lanes[track.pit_in]
-	for offset: float in [-profile.x, 0., profile.y]:
-		car_in_lane.entry_lane = offset
-		for j in lane.points.size():
-			car_in_lane.row.progress = track.pit_in + lane.progress(lane.distance_at(j))
-			sim.course.sample(car_in_lane)
-			var clear := clears_fence(divider) and clears_fence(entrance if j < 200 else exit)
-			check(clear, "Hit the pit wall at %d from %.2f m" % [j, offset])
-	sim.restart(3)
-
-
-func left_wall(i: int) -> Vector2:
-	var axis := track.direction(i)
-	return track.points[i] + Vector2(axis.y, -axis.x) * track.surface.barrier(i, false)
-
-
-func outer_fence(j: int, offset: float) -> Vector2:
-	var points := track.pit_path.points
-	var axis := points[j - 1].direction_to(points[j + 1])
-	return points[j] + Vector2(axis.y, -axis.x) * offset
-
-
-func clears_fence(wall: PackedVector2Array) -> bool:
-	var centre := sim.player.position
-	var along := sim.player.axis * Contact.HALF_LENGTH
-	for i in range(1, wall.size()):
-		if wall[i].distance_squared_to(centre) > 36.:
-			continue
-		var nearest := Geometry2D.get_closest_points_between_segments(
-			centre - along, centre + along, wall[i - 1], wall[i]
-		)
-		if nearest[0].distance_to(nearest[1]) <= Contact.HALF_WIDTH:
-			return false
-	return true
-
-
-func pit_priority():
-	sim.restart(3)
-	var player := sim.player
-	var rival := sim.rivals[0]
-	var pair: Array[Race.Entry] = [player, rival]
-	# Allow a stranded car to be passed even in the approach to Turn 18.
-	# A left-side pass would block its committed turn into the pits.
-	player.pit_start = track.pit_in
-	player.row.progress = track.pit_in - 105.
-	player.lane = 0.
-	player.speed = 0.
-	rival.row.progress = player.row.progress - 19.
-	rival.lane = -.6
-	sim.course.sample(player)
-	sim.course.sample(rival)
-	sim.traffic.overtake(rival, pair, player, 4., 0.)
-	check(rival.target > 2.6, "Blocked the left-hand pit fork")
-	# A fast car catching the player on the left at the exit has priority.
-	# The same car on the far side should not hold us in the pit lane.
-	var path := track.pit_path
-	player.row.pit = true
-	player.speed = 29.
-	player.row.progress = track.pit_in + path.progress(path.distance_at(729))
-	rival.row.progress = player.row.progress - 12.
-	rival.speed = 45.
-	sim.course.sample(player)
-	for side in [-1., 1.]:
-		rival.lane = side * 2.
-		sim.course.sample(rival)
-		sim.traffic.lane_plan(player, pair)
-		check((player.limit < 50.) == (side < 0.), "Incorrect pit exit priority")
-	sim.restart(3)
+	check_route(divider, entrance, exit)

@@ -165,27 +165,5 @@ func _init(survey: Road):
 
 
 func build_surface(faces: Array):
-	var data: Dictionary = JSON.parse_string(
-		FileAccess.get_file_as_string(directory + "drive.json")
-	)
-	assert(length == 4864 and data.walls_mm.size() == length)
-	var edges := PackedVector2Array()
-	for i in length:
-		# The first two vertices of each road quad span the asphalt.
-		# Use the smaller half only for conservative broad-phase tests.
-		var a: Array = faces[2 * i][0]
-		var b: Array = faces[2 * i][1]
-		var pair := Vector2(
-			points[i].distance_to(Vector2(a[0], a[2])), points[i].distance_to(Vector2(b[0], b[2]))
-		)
-		edges.append(pair)
-		widths.append(minf(pair.x, pair.y))
-	surface = Surface.new(widths)
-	surface.street = true
-	surface.edges = edges
-	for i in length:
-		var wall: Array = data.walls_mm[i]
-		surface.left.append(Vector4(wall[0] * .001, 16., 0., 0.))
-		surface.right.append(Vector4(wall[1] * .001, 16., 0., 0.))
-	surface.add_kerbs(data.kerbs)
-	surface.build_nearest()
+	assert(length == 4864)
+	build_street_surface(faces, 1)

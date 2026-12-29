@@ -13,6 +13,8 @@ var checks := 0
 var failures := 0
 var monaco := false
 var singapore := false
+var vegas := false
+var original_session: int
 var slot := 4
 
 
@@ -216,7 +218,7 @@ func test_recovery():
 	check(gp.board.distance == 3 and not api.motion.state.playback.playing, "Lost distance")
 	drive.action("distance/%d" % gp.board.full)
 	check(
-		gp.board.distance == (76 if monaco else (62 if singapore else 53)),
+		gp.board.distance == (76 if monaco else (62 if singapore else (50 if vegas else 53))),
 		"Cannot select full distance"
 	)
 	print("Track recovery, restart and distance selection passed")
@@ -235,7 +237,7 @@ func checkpoint(seconds: float):
 	check(api.motion.state.playback.time == gp.feed.origin + roundi(seconds * 1000.), "Rejoin")
 
 
-func monza_stops():
+func _monza_stops():
 	await checkpoint(636.)
 	check(replay.models[22].visible and not gp.board.field[22].done, "Premature retirement")
 	await checkpoint(637.2)
@@ -261,7 +263,7 @@ func monza_stops():
 	print("Retirement, two McLaren services and both exits passed")
 
 
-func monaco_stops():
+func _monaco_stops():
 	# Observed stationary fixes on the post-flag race clock. These are
 	# independent of the team locations assigned in the offline game.
 	await check_stops(
@@ -277,7 +279,7 @@ func monaco_stops():
 	)
 
 
-func singapore_stops():
+func _singapore_stops():
 	# Show the player's optional recording too, including Ferrari's own service.
 	press(KEY_L)
 	await check_stops(
@@ -314,6 +316,77 @@ func singapore_stops():
 	check(not replay.models[23].visible and gp.board.field[23].done, "Williams retirement")
 
 
+func _vegas_stops():
+	# Colapinto's pre-start sample is on the other side of the city.
+	# Only a measured pit fix may make the pit starter visible.
+	await checkpoint(.7)
+	var col = gp.board.field[43]
+	check(col.queued and not replay.models[43].visible, "Invented pit starter")
+	for t in [1.1, 11.8]:
+		await checkpoint(t)
+		check(col.queued and col.pit and replay.models[43].visible, "Lost Colapinto in lane")
+		check(gp.board.order.back() == col, "Pit starter led before release")
+	await checkpoint(13.2)
+	check(not col.queued and col.pit, "Pit start release")
+	await checkpoint(22.)
+	check(not col.pit and col.progress > 416., "First pit exit")
+	# Ocon passes through the working lane on lap 11 without a service.
+	await checkpoint(1121.)
+	check(gp.board.field[31].pit and api.motion.cars[31].tire.compound == "MEDIUM", "Ocon transit")
+	await checkpoint(1136.)
+	check(not gp.board.field[31].pit, "Ocon transit exit")
+	press(KEY_L)
+	await check_stops(
+		[
+			[14, 427.202, 361],
+			[16, 913.981, 319],
+			[4, 916.341, 335],
+			[23, 930.181, 403],
+			[18, 936.331, 362],
+			[55, 1010.801, 319],
+			[10, 1021.901, 383],
+			[22, 1023.861, 425],
+			[81, 1024.022, 340],
+			[1, 1107.481, 261],
+			[24, 1130.720, 447],
+			[30, 1131.691, 425],
+			[63, 1198.741, 292],
+			[31, 1240.071, 383],
+			[44, 1312.901, 292],
+			[27, 1432.120, 467],
+			[43, 1643.181, 403],
+			[11, 1727.581, 272],
+			[20, 1748.051, 467],
+			[77, 1750.201, 447],
+			[14, 2441.081, 361],
+			[81, 2528.561, 339],
+			[43, 2648.251, 403],
+			[1, 2697.662, 267],
+			[44, 2703.031, 293],
+			[55, 2804.061, 317],
+			[18, 2847.910, 361],
+			[22, 2928.512, 420],
+			[4, 3011.221, 338],
+			[16, 3095.811, 318],
+			[63, 3175.352, 291],
+			[11, 3225.642, 271],
+			[27, 3326.201, 468],
+			[24, 3440.602, 447],
+			[77, 3564.971, 446],
+			[30, 3842.991, 426],
+			[31, 4532.591, 383],
+			[4, 4769.411, 338]
+		]
+	)
+	press(KEY_L)
+	for n in [10, 23]:
+		var end: float = gp.board.field[n].end_ms * .001
+		await checkpoint(end - .75)
+		check(replay.models[n].visible and not gp.board.field[n].done, "Early retirement #%d" % n)
+		await checkpoint(end + .25)
+		check(not replay.models[n].visible and gp.board.field[n].done, "Retirement #%d" % n)
+
+
 func check_stops(marks: Array):
 	for mark in marks:
 		var n: int = mark[0]
@@ -332,13 +405,15 @@ func check_stops(marks: Array):
 
 func test_recording():
 	if monaco:
-		await monaco_stops()
+		await _monaco_stops()
 	elif singapore:
-		await singapore_stops()
+		await _singapore_stops()
+	elif vegas:
+		await _vegas_stops()
 	else:
-		await monza_stops()
+		await _monza_stops()
 	await checkpoint(gp.board.last_ms * .001 - .65)
-	var last_car := 10 if monaco else (55 if singapore else 43)
+	var last_car := 10 if monaco else (55 if singapore else (30 if vegas else 43))
 	check(gp.opponents.visible_count == 1 and replay.models[last_car].visible, "Last recorded car")
 	drive.started = true
 	gp.countdown = 0.
@@ -378,10 +453,16 @@ func test_interaction():
 	drive.action("interactive")
 	var game = drive.interactive
 	check(not api.active and not drive.gp and not replay.models, "Recorded cars entered game")
-	check(not replay.starting_grid.count and game.paint.count == 20, "Mixed grids")
+	check(
+		not replay.starting_grid.count and game.paint.count == (19 if vegas else 20), "Mixed grids"
+	)
 	var sim = game.sim
-	var other: Racer = sim.rivals[0 if monaco else (4 if singapore else 1)]
-	check(other.number == 81, "Missing Piastri")
+	var other: Racer
+	for rival in sim.rivals:
+		if rival.number == 81:
+			other = rival
+			break
+	check(other != null, "Missing Piastri")
 	car.position = rear
 	car.station = drive.track.project(rear, station - 5.)
 	car.heading = axis.angle()
@@ -407,7 +488,10 @@ func test_interaction():
 	await until(ready, "return to recorded grid", 30000)
 	check(not is_instance_valid(old) and not drive.interactive, "Simulated car leaked")
 	check(
-		gp.board.position == slot and replay.starting_grid.count == (0 if monaco else 20),
+		(
+			gp.board.position == slot
+			and replay.starting_grid.count == (0 if monaco else (19 if vegas else 20))
+		),
 		"Did not restore recorded grid"
 	)
 	check_pose()
@@ -432,10 +516,7 @@ func test_leave():
 	await process_frame
 	drive = viewer.drive
 	check(drive and not drive.gp and not api.active, "Drive inherited a replay")
-	check(
-		drive.track.id == (9523 if monaco else (9606 if singapore else 9590)),
-		"Replay to Drive changed venue"
-	)
+	check(drive.track.id == original_session, "Replay to Drive changed venue")
 	drive.action("gp")
 	drive.action("solo")
 	await create_timer(.3).timeout
@@ -456,6 +537,8 @@ func run():
 	drive = viewer.drive
 	monaco = drive.track.id == 9523
 	singapore = drive.track.id == 9606
+	vegas = drive.track.id == 9644
+	original_session = drive.track.id
 	slot = 1 if monaco else (9 if singapore else 4)
 	drive.controls.select(-1)
 	replay = viewer.race

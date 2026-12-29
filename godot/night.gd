@@ -149,7 +149,8 @@ static func setup(view, animate: bool, data: Dictionary):
 				)
 				lamp(view, point + right * 11. + Vector3.UP * 4., hue, 3.55, 16.)
 			continue
-		lamp(view, point + Vector3.UP * 7.55, Color("f5f4ff"), 7.36, 23.)
+		point = view.race.road.line[i]
+		lamp(view, point + Vector3.UP * 8.73, Color("f5f4ff"), 7.36, 23.)
 		if i >= 3510 and i < 5070 and i % 48 == 0:
 			var side := 1 if i % 96 == 0 else -1
 			var hue := Color("ff4393") if side == 1 else Color("54bfff")

@@ -7,6 +7,7 @@ const CIRCUITS := {
 	Venues.MONZA: preload("res://drive/monza.gd"),
 	Venues.MONACO: preload("res://drive/monaco.gd"),
 	Venues.SINGAPORE: preload("res://drive/singapore.gd"),
+	Venues.VEGAS: preload("res://drive/vegas.gd"),
 }
 const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")
@@ -68,7 +69,7 @@ static func launch(args: PackedStringArray) -> int:
 	var i := args.find("--drive")
 	if i >= 0 and i + 1 < args.size():
 		for id in CIRCUITS:
-			if args[i + 1].to_lower() == Venues.RACES[id].slug:
+			if args[i + 1].to_lower() in [Venues.RACES[id].slug, Venues.RACES[id].title.to_lower()]:
 				return id
 	return Venues.MONZA
 

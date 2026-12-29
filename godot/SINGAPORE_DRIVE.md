@@ -1,6 +1,6 @@
 # Singapore Drive · Marina Bay 2024
 
-**Drive 0.50.0 · G54 · Ferrari #16**
+**Drive 0.51.1 · G54 · Ferrari #16**
 
 On Apple silicon, unzip the complete **F1-Drive** download and keep its contents together. For a paired Wi-Fi rim, open [Drive Singapore with SF1000.command](Drive%20Singapore%20with%20SF1000.command). For a joystick, keyboard or USB controls alone, use [Drive Singapore.command](Drive%20Singapore.command). The [wheel guide](DRIVE.md#ts-xw-on-mac) covers first connection, calibration and button assignments. Both shortcuts use your existing Drive settings.
 
@@ -30,7 +30,7 @@ The [driving profile](drive/singapore.gd) uses the [Marina Bay survey](../blende
 
 In **Interactive**, compare Dry with Rain, Showers, Storm and Fog. The latter changes visibility on a dry road. Watch the front tyres, the wet strip under the floodlights and the spray from traffic. Onboard and TV pod have lens droplets. Check the mirrors before changing lanes. If the frame rate is low, try **Balanced** or **Eco** with **G**.
 
-The road shader uses the local water grid and a [map of 1,624 light banks](visuals/marina.gd) from the Blender trusses. Even when the lamps are above the camera, their highlights follow the wet road. Look for the break in the overhead lights at Anderson Bridge. These are approximations of light reflected by the water. The weather scenarios are local driving exercises. Replay and the historical challenges keep their own conditions.
+The road shader uses the local water grid and a [map of 1,624 light banks](visuals/street_lights.gd) from the Blender trusses. Even when the lamps are above the camera, their highlights follow the wet road. Look for the break in the overhead lights at Anderson Bridge. These are approximations of light reflected by the water. The weather scenarios are local driving exercises. Replay and the historical challenges keep their own conditions.
 
 ## Time trial
 
@@ -63,7 +63,7 @@ On Standard or Strict, the 10- and 62-lap races require two dry compounds unless
 
 ## Verification
 
-The [practice test](tests/monaco_drive.gd) checks both street courses. Singapore covers every wall on both sides, resets, all 19 turns, all seven sections, rolling laps and switching circuits. Guided laps at 30, 60 and 144 Hz took **1:56.859** on Early and **1:39.248** on Light. These are repeatability checks with a centred input.
+The [practice test](tests/monaco_drive.gd) checks all three street courses. Singapore covers every wall on both sides, resets, all 19 turns, all seven sections, rolling laps and switching circuits. Guided laps at 30, 60 and 144 Hz took **1:56.859** on Early and **1:39.248** on Light. These are repeatability checks with a centred input.
 
 The [race test](tests/singapore_racing.gd) samples the car through all 763 pit points from three entry lines and checks clearance against the divider and the two exterior fences. The [rendered session](tests/singapore_session.gd) checks the lights, cameras, pit service, rain, spray, fog and cleanup when switching to a daytime venue. The [gearbox test](tests/drive_gears.gd) runs a ten-lap manual race with simulated paddles. SF1000 tests send to a loopback receiver.
 

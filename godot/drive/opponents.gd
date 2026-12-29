@@ -55,6 +55,10 @@ func load_grid() -> bool:
 		if board.skipped and m.cars[n].position != board.course.restart.find(float(n)) + 1:
 			return false
 		starters[n] = m.cars[n]
+		# The pit starter has no grid box. His first valid lane fix only
+		# becomes available after lights out. Never show it in advance.
+		if board.course.targets[str(n)].has("pitStart"):
+			continue
 		var sample: Dictionary = m.sample(n, board.course.start)
 		if not sample or sample.stale:
 			return false
@@ -120,11 +124,23 @@ func draw_field(car: Car, camera: Camera3D):
 		row.done = ms >= row.end_ms
 		row.pit = false
 		row.missing = false
+		if row.pit_launch:
+			row.queued = ms < row.pit_launch.releaseMs
+			if ms < row.pit_launch.firstFixMs:
+				row.pit = true
+				row.progress = -INF
+				model.visible = false
+				continue
 		if row.done:
 			model.visible = false
 			row.progress = row.laps * track.length
 			continue
 		var sample: Dictionary = motion.sample(n, at)
+		if row.queued and sample:
+			# No staggered grid offset in the working lane.
+			sample = sample.duplicate()
+			sample.lateral = 0.
+			sample.recorded_lateral = 0.
 		if sample.is_empty() or sample.stale or not replay.place_car(n, sample):
 			model.visible = false
 			row.missing = true

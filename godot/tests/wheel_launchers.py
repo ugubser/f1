@@ -1,10 +1,10 @@
 """Test Finder launchers in a directory with spaces. No real USB access."""
 
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,6 +62,13 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
             ["game 1/0/0 -- --drive singapore --wheel --sf1000"],
         )
         self.assertEqual(
+            self.launch("Drive Las Vegas"), ["game 1/0/0 -- --drive vegas"]
+        )
+        self.assertEqual(
+            self.launch("Drive Las Vegas", "--wheel"),
+            ["game 1/0/0 -- --drive vegas --wheel"],
+        )
+        self.assertEqual(
             self.launch("Drive Monaco", "--standard"), ["game // -- --drive monaco"]
         )
 
@@ -113,6 +120,14 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
         self.assertEqual(
             self.launch("Drive Singapore with SF1000", "--standard"),
             ["game // -- --drive singapore --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Las Vegas with SF1000", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive vegas --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Las Vegas with SF1000", "--standard"),
+            ["game // -- --drive vegas --wheel --sf1000"],
         )
         # The former companion shortcut now forwards to the normal profile.
         name = "sf1000/Drive with SF1000"

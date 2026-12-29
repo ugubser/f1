@@ -15,10 +15,14 @@ void sky() {
 		haze = mix(vec3(.018,.021,.034),vec3(.066,.038,.026),city);
 	}
 	COLOR = vec3(.0016,.0024,.009) + haze*horizon;
-	if (bay && cloud_cover > 0.) {
-		// Low cloud picks up the amber glow of the city over the bay.
+	if (!floodlit && cloud_cover > 0.) {
+		// Low cloud catches the city glow above the bay and the Strip.
 		float patch = .5 + .5 * sin(EYEDIR.x*13. + 3.*sin(8.*EYEDIR.z) + 22.*h);
 		vec3 cloud = mix(vec3(.022,.029,.052), vec3(.077,.071,.078), amber * exp(-h*3.));
+		if (!bay) {
+			float sector = smoothstep(-.7, .85, EYEDIR.z + .28 * EYEDIR.x);
+			cloud = mix(vec3(.026,.021,.057),mix(vec3(.051,.059,.11),vec3(.132,.045,.075),sector), exp(-h * 3.6));
+		}
 		COLOR = mix(COLOR,cloud * (.84 + .16*patch - .36*storm),cloud_cover);
 	}
 	// Distant windows reflected by glass and bodywork.

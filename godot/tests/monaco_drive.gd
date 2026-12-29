@@ -10,6 +10,7 @@ const Surface = preload("res://drive/surface.gd")
 const Lap = preload("res://drive/lap.gd")
 var pilot = load(get_script().resource_path.get_base_dir().path_join("pilot.gd"))
 var singapore := false
+var vegas := false
 var checks := 0
 var failures := 0
 var app
@@ -42,8 +43,8 @@ func run():
 	app.preferences = path
 	root.add_child(app)
 	app.set_process(false)
-	if not app.drive or app.race.circuit not in [V.MONACO, V.SINGAPORE]:
-		push_error("Launch the test with -- --drive Monaco or --drive Singapore")
+	if not app.drive or app.race.circuit not in [V.MONACO, V.SINGAPORE, V.VEGAS]:
+		push_error("Launch the test with -- --drive Monaco, Singapore or Vegas")
 		quit(1)
 		return
 	app.set_quality(3)
@@ -52,11 +53,15 @@ func run():
 	track = drive.track
 	c = Car.new(track)
 	singapore = app.race.circuit == V.SINGAPORE
+	vegas = app.race.circuit == V.VEGAS
 	check(
 		track.id == app.race.circuit and track.vehicle.circuit == track.id, "Wrong chassis or track"
 	)
 	check(
-		track.length == (4864 if singapore else 3277) and track.turns.size() == 19,
+		(
+			track.length == (6155 if vegas else (4864 if singapore else 3277))
+			and track.turns.size() == (17 if vegas else 19)
+		),
 		"Incomplete course"
 	)
 	check(track.gantry < track.length, "No signal bridge")
@@ -77,7 +82,17 @@ func run():
 
 
 func check_walls():
-	if singapore:
+	if vegas:
+		# Turn 1 has an inside kerb and a wide right-hand escape road.
+		# Using the first pair of deck vertices would hit a banking seam.
+		var edge := track.surface.edges[300]
+		check(absf(edge.x - 3.579) < .002 and absf(edge.y - 6.141) < .002, "Deck edges")
+		check(track.surface.kind(300, -edge.x - .45) == Surface.Kind.KERB, "T1 kerb")
+		check(track.surface.kind(300, 5.8) == Surface.Kind.ROAD, "Banking seam")
+		check(track.surface.kind(300, 19.) == Surface.Kind.APRON, "Asphalt runoff")
+		check(track.surface.barrier(300, true) > 24., "Plaza runoff")
+		check_asymmetric_limits(300)
+	elif singapore:
 		var edge := track.surface.edges[340].x
 		check(track.surface.kind(340, -edge - .45) == Surface.Kind.KERB, "Missing Sheares kerb")
 		check(track.surface.kind(340, edge + .45) == Surface.Kind.ROAD, "False outside kerb")
@@ -99,7 +114,7 @@ func check_walls():
 			var p: Vector2 = center + Vector2(-axis.y, axis.x) * side * wall
 			check(track.contact(p, axis, i, side * wall).z > 0., "Open wall %d/%d" % [i, side])
 	for side in [-1, 1]:
-		c.rolling_start(1550, 174.)
+		c.rolling_start(1450 if vegas else 1550, 174.)
 		c.heading += .55 * side
 		for tick in 90:
 			c.advance(Car.STEP, Vector3.UP)
@@ -112,26 +127,26 @@ func check_walls():
 			(
 				not c.stopped
 				and c.running_time == elapsed
-				and c.station == (1370 if singapore else 1510)
+				and c.station == (1420 if vegas else (1370 if singapore else 1510))
 			),
 			"Recovery"
 		)
 		check(c.lateral == 0. and not c.speed and not c.lap.valid, "Recovery gained speed or time")
 
 
-func check_asymmetric_limits():
-	# At Sheares the line sits four metres nearer the left edge. The same
+func check_asymmetric_limits(station := 340):
+	# At Turn 1 the line sits nearer the left edge. The same
 	# lateral travel crosses the paint on only one side.
-	var axis := track.direction(340)
+	var axis := track.direction(station)
 	var right := Vector2(-axis.y, axis.x)
-	var edges := track.surface.edges[340]
+	var edges := track.surface.edges[station]
 	for offset: float in [-edges.x - 1.5, edges.x + 1.5, edges.y + .35, edges.y + 1.5]:
-		var point := track.points[340] + right * offset
-		c.tyres.sample(track, 340., point, axis, offset)
+		var point := track.points[station] + right * offset
+		c.tyres.sample(track, station, point, axis, offset)
 		var off := offset < 0. or offset > edges.y + 1.
 		check(c.tyres.outside == off, "Incorrect track limits at %.2f m" % offset)
 		if offset > 0.:
-			check(not track.contact(point, axis, 340., offset).z, "Runoff blocked by inner wall")
+			check(not track.contact(point, axis, station, offset).z, "Runoff blocked by inner wall")
 
 
 func check_starts():
@@ -155,7 +170,7 @@ func check_laps():
 	var rig := Rig.new()
 	rig.track = track
 	rig.settings.gap = 1200
-	var hairpin := 2920. if singapore else 1210.
+	var hairpin := 3174. if vegas else (2920. if singapore else 1210.)
 	var matrix := "--matrix" in OS.get_cmdline_user_args()
 	for level in [2, 1, 0]:
 		c.assist.steering = 2 if level else 0
@@ -185,7 +200,11 @@ func check_laps():
 				check(c.lap.last_valid and c.lap.completed == 1, "Invalid lap " + name)
 				check(c.lap.last_splits.size() == 3 and c.lap.sector == 1, "Sector timing " + name)
 				check(
-					topped > 55. and slowest < (18. if singapore else 17.), "Speed envelope " + name
+					(
+						topped > (78. if vegas else 55.)
+						and slowest < (24. if vegas else (18. if singapore else 17.))
+					),
+					"Speed envelope " + name
 				)
 				check(not clipped, "Chase camera outside street %d frames " % clipped + name)
 				var ms := roundi(c.lap.last_time * 1000.)
@@ -220,9 +239,12 @@ func check_sections():
 	check(covered == track.turns and records.size() == 14, "Missed or repeated bend")
 	app.drive.action("choose")
 	await capture("corner-menu")
-	app.drive.action("corner/3" if singapore else "corner/2")
+	app.drive.action("corner/3" if singapore or vegas else "corner/2")
 	check(
-		app.drive.practice.section.name == ("Anderson Bridge" if singapore else "Fairmont"),
+		(
+			app.drive.practice.section.name
+			== ("Sphere" if vegas else ("Anderson Bridge" if singapore else "Fairmont"))
+		),
 		"Wrong section"
 	)
 	app.drive.action("solo")
@@ -230,7 +252,7 @@ func check_sections():
 
 func check_sessions():
 	var drive = app.drive
-	var marker := 2795 if singapore else 1209
+	var marker := 1512 if vegas else (2795 if singapore else 1209)
 	drive.action("views")
 	drive.action("mark/1")
 	drive.action("store/0")

@@ -3,12 +3,12 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GODOT = os.getenv("GODOT", "godot")
@@ -40,10 +40,12 @@ def build_check(work):
     settings = settings.replace("res://main.tscn", "res://tools/check_wheel.tscn")
     (project / "project.godot").write_text(settings)
     preset = (ROOT / "export_presets.cfg").read_text()
-    preset = re.sub(r"^((?:include|exclude)_filter)=.*$", r'\1=""', preset, flags=re.M)
+    preset = re.sub(
+        r"^((?:include|exclude)_filter)=.*$", r'\1=""', preset, flags=re.MULTILINE
+    )
     # Only the full game can send telemetry. The USB checker stays offline.
     preset = re.sub(
-        r"^application/additional_plist_content=.*$", "", preset, flags=re.M
+        r"^application/additional_plist_content=.*$", "", preset, flags=re.MULTILINE
     )
     preset = preset.replace("com.tribecans.f1.monaco", "com.tribecans.f1.wheel-check")
     (project / "export_presets.cfg").write_text(preset)
@@ -132,6 +134,8 @@ def main():
                     "Drive Monaco",
                     "Drive Singapore",
                     "Drive Singapore with SF1000",
+                    "Drive Las Vegas",
+                    "Drive Las Vegas with SF1000",
                     "Drive TS-XW",
                     "Drive with SF1000",
                     "Review Visuals",

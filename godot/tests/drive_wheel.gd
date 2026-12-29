@@ -329,8 +329,11 @@ func run():
 	viewer.set_process(false)
 	viewer.set_quality(3)
 	drive = viewer.drive
-	if not drive or drive.track.id not in [drive.Venues.MONACO, drive.Venues.SINGAPORE]:
-		push_error("Run with --drive Monaco or --drive Singapore and --wheel")
+	if (
+		not drive
+		or drive.track.id not in [drive.Venues.MONACO, drive.Venues.SINGAPORE, drive.Venues.VEGAS]
+	):
+		push_error("Run with --drive Monaco, Singapore or Vegas and --wheel")
 		quit(1)
 		return
 	if "--sf1000" in OS.get_cmdline_user_args():
