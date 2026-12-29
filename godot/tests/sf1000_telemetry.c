@@ -268,7 +268,15 @@ static int read_latest(uint8_t *data, size_t size)
 {
     memset(data, 0, size);
     step++;
-    if (scenario == 0) {
+    if (scenario == 7) {
+        /* If a busy host always delivers the same group number, the HID
+         * writer must still send wear and temperature once per four writes. */
+        if (step > 9) return -1;
+        assert(size == SF_DRIVE_BYTES);
+        memcpy(data, "DRV24", 5);
+        data[60] = 2;
+        data[62] = 112;
+    } else if (scenario == 0) {
         assert(size == SF_DRIVE_BYTES);
         if (step == 5) { now += 501; return 0; }
         if (step == 7) return -1;
@@ -342,6 +350,11 @@ static void sessions(void)
     assert(display_count == 14);
     assert(!memcmp(kinds, expected, sizeof expected));
     assert(kinds[12] == 33 && kinds[13] == 17);
+    scenario = 7;
+    step = display_count = 0;
+    memset(counts, 0, sizeof counts);
+    assert(live(1, counts));
+    for (unsigned i = 0; i < 4; i++) assert(counts[i] == 2);
     scenario = 1;
     step = 0;
     assert(spring_slope(800, 1) == 4000 && spring_slope(800, 0) == 800);

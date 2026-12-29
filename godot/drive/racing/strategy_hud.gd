@@ -141,7 +141,11 @@ static func running(ui, event: Event):
 	bar.size.x *= 1. - rubber.wear
 	if bar.size.x > .5:
 		ui.draw_rect(bar, color)
-	ui.label(at + Vector2(16, 73), "%d%% left" % rubber.remaining, 15, ui.PAPER, true)
+	ui.label(
+		at + Vector2(16, 73),
+		"%.1f%% left  ·  %.1f%% worn" % [(1. - rubber.wear) * 100., rubber.wear * 100.],
+		14, ui.PAPER, true
+	)
 	ui.draw_string(
 		ui.bold, at + Vector2(124, 73), rubber.state(), HORIZONTAL_ALIGNMENT_RIGHT, 122, 14, health
 	)

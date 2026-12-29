@@ -120,6 +120,27 @@ func update(d, now: int):
 	if not worker.is_started() or d == null or d.paused or not d.focused or d.controls.disconnected:
 		hold()
 		return
+	track_lap(d)
+	if refresh:
+		due = now
+	if now < due:
+		return
+	# Skip missed frames, never catch up in bursts.
+	due += INTERVAL
+	if due <= now:
+		due = now + INTERVAL
+	var batch := packets(d)
+	frame += 1
+	refresh = false
+	gate.lock()
+	var idle := latest.is_empty()
+	latest = batch
+	gate.unlock()
+	if idle:
+		wake.post()
+
+
+func track_lap(d):
 	var lap = d.car.lap
 	if lap_id != lap.get_instance_id():
 		lap_id = lap.get_instance_id()
@@ -130,14 +151,6 @@ func update(d, now: int):
 		best_lap = 0
 		best_splits.clear()
 		refresh = true
-	if refresh:
-		due = now
-	if now < due:
-		return
-	# Skip missed frames, never catch up in bursts.
-	due += INTERVAL
-	if due <= now:
-		due = now + INTERVAL
 	timestamp = d.car.running_time
 	if lap.number != last_lap:
 		if lap.last_valid and lap.last_time > 0. and (best == 0. or lap.last_time < best):
@@ -145,15 +158,6 @@ func update(d, now: int):
 			best_lap = lap.number - 1
 			best_splits = lap.last_splits.duplicate()
 		last_lap = lap.number
-	var batch := packets(d)
-	frame += 1
-	refresh = false
-	gate.lock()
-	var idle := latest.is_empty()
-	latest = batch
-	gate.unlock()
-	if idle:
-		wake.post()
 
 
 func packets(d) -> Array:
@@ -267,6 +271,16 @@ func flag(d) -> int:
 	return 1
 
 
+# The older standalone companion has no practice estimate. Recorded GP
+# supplies no comparable wear measurement for the player.
+static func displayed_set(d):
+	if d.interactive:
+		return d.interactive.sim.player.stint
+	if "practice_set" in d.car and (not "gp" in d or not d.gp):
+		return d.car.practice_set
+	return null
+
+
 func status(d) -> PackedByteArray:
 	var p := packet(7, 1344)
 	p.encode_u16(H + 17, 12300)
@@ -274,14 +288,14 @@ func status(d) -> PackedByteArray:
 	p[H + 21] = 8
 	p[H + 42] = 255
 	if d.interactive:
-		var sim = d.interactive.sim
-		var stint = sim.player.stint
-		p[H + 4] = int(sim.pit.limited)
+		p[H + 4] = int(d.interactive.sim.pit.limited)
+		p[H + 42] = flag(d)
+	var stint = displayed_set(d)
+	if stint:
 		for i in 4:
 			p[H + 25 + i] = clampi(roundi(100. * stint.wear), 0, 100)
 		p[H + 30] = RUBBER.get(stint.compound, 0)
 		p[H + 31] = clampi(floori(stint.distance / d.track.length), 0, 255)
-		p[H + 42] = flag(d)
 	return p
 
 
@@ -301,9 +315,10 @@ func telemetry(d) -> PackedByteArray:
 	else:
 		# The standalone 0.48.0 companion also uses this encoder.
 		p[H + 19] = clampi(roundi((car.rpm - 6300.) * 100. / 5460.), 0, 100)
-	if d.interactive:
+	var stint = displayed_set(d)
+	if stint:
 		# One aggregate set in Drive. No individual wheel or carcass sensors.
-		var temp := clampi(roundi(d.interactive.sim.player.stint.temperature), 0, 255)
+		var temp := clampi(roundi(stint.temperature), 0, 255)
 		for i in 8:
 			p[H + 28 + i] = temp
 	# Both multi-function display panels are closed.

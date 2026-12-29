@@ -1,4 +1,4 @@
-# F1 Replay in Godot · 0.51.1
+# F1 Replay in Godot · 0.51.2
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
 
@@ -12,7 +12,9 @@ Open [Review Visuals.command](Review%20Visuals.command) beside the Mac app or ru
 
 On the M3 MacBook Air, keep the extracted folder together. Read the [startup precautions](TS-XW.txt) before connecting power. Once the wheel has stopped moving, open [Check Wheel.command](Check%20Wheel.command) to test the base, Ferrari rim and pedals. Use **Open Drive** in the full download or [Drive TS-XW.command](Drive%20TS-XW.command) to start at Monaco. The [wheel guide](DRIVE.md#ts-xw-on-mac) covers calibration, shortcuts, switching to the Copilot and the optional startup helper.
 
-For a TS-XW with the original SF1000, turn off rim Wi-Fi and open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command). Monaco opens paused. All four circuits use the same dashboard. In a checkout the shortcut builds the helper with Xcode Command Line Tools. In the full download it uses the included `Wheel Tools/sf1000`.
+For a TS-XW with the original SF1000, turn off rim Wi-Fi and open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command). Monaco opens paused. All four circuits use the same dashboard. In a checkout the shortcut builds the helper with Xcode Command Line Tools. The full download includes both USB helpers in `Wheel Tools`.
+
+Open **SF1000** to see the compound, wear, remaining life and temperature. **Check tyres** compares two known sets on the rim while paused. For [experimental Mac racing feedback](sf1000/README.md#mac-racing-feedback), choose a circuit and mode first, then **SF1000 → Force feedback**. Feedback starts off and each pause disables it.
 
 For a Wi-Fi SF1000, open [Drive with SF1000.command](Drive%20with%20SF1000.command) or select **SF1000** while paused. The [display and pause history](sf1000/README.md) live in the regular app alongside your calibration and lap records. The screen shows the first cause of a pause and the last three stops. Display output is opt-in.
 
@@ -64,7 +66,7 @@ Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for 1, 3 or 53 laps agains
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.51.1** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.51.2** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -270,7 +272,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.51.1**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.51.2**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -516,6 +518,7 @@ godot --headless --path godot --script tests/drive_gears.gd -- --drive monaco --
 godot --headless --path godot --script tests/sf1000.gd -- --drive monaco
 python3 godot/tests/sf1000_native.py
 godot --headless --path godot --script tests/sf1000_usb.gd -- --drive monaco
+godot --headless --path godot --script tests/sf1000_race.gd -- --drive monaco
 godot --headless --path godot --script sf1000/tools/check_usb.gd -- --drive monaco
 godot --headless --path godot --script sf1000/tools/check_steering.gd -- --drive monaco --wheel
 cargo test --locked --manifest-path godot/tools/tsxw/Cargo.toml

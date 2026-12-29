@@ -499,10 +499,16 @@ func driving():
 		"Rear   Q" if view.views.rear else view.views.rig.title() + "   C"
 	)
 	chip("pause", Rect2(size.x - 152, 26, 124, 40), "Pause   Esc")
-	if view.dashboard.needs_attention:
+	var feedback_lost: bool = Time.get_ticks_msec() < view.dashboard.feedback_alert_until
+	if view.dashboard.needs_attention or feedback_lost:
 		var alert := Rect2(size.x - 417, 26, 117, 40)
 		box(alert, DARK, 7)
-		caption(alert, "SF1000 off", 14, AMBER)
+		caption(alert, "SF1000 off" if view.dashboard.needs_attention else "FFB off", 14, AMBER)
+	elif view.dashboard.feedback:
+		var status := Rect2(size.x - 417, 26, 117, 40)
+		box(status, DARK, 7)
+		var label: String = "FFB · " + view.dashboard.feedback.title
+		caption(status, label if view.dashboard.feedback.frame else "FFB starting", 13, GREEN)
 	if car.wrong_way or car.outside:
 		warning()
 	elif (

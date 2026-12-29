@@ -4,7 +4,7 @@
 #include "force.h"
 
 /* Model of the isolated B696 capture. This module has no transport, timer
- * or hardware handles. It is deliberately absent from the game build. */
+ * or hardware handles. The display-only helper does not link it. */
 struct tsxw_report { uint8_t bytes[64]; };
 enum tsxw_command {
     TSXW_SESSION_BEGIN, TSXW_SESSION_BOUNDARY, TSXW_SESSION_END,

@@ -137,6 +137,7 @@ def main():
             with zipfile.ZipFile(full, "a", zipfile.ZIP_DEFLATED) as package:
                 add_checks(package, check, helper, notices)
                 package.write(display, TOOLS + display.name)
+                package.write(work / "tsxw-race", TOOLS + "tsxw-race")
                 for name in (
                     "Drive Monza",
                     "Drive Monaco",

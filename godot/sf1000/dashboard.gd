@@ -5,12 +5,26 @@ enum State { OFF, UNPAIRED, CHECKING, READY, FAILED }
 const Pairing = preload("res://sf1000/pairing.gd")
 const Display = preload("res://sf1000/display.gd")
 const USB = preload("res://sf1000/usb.gd")
+const Racing = preload("res://sf1000/race_usb.gd")
 const RECHECK_MS := 60000
 var pair := Pairing.new()
 var state := State.OFF
 var note := ""
 var output: Display
+var _suspended: USB
 var usb := false
+var feedback: Racing
+var last_feedback := ""
+var feedback_alert_until := 0
+var running: bool:
+	get:
+		return feedback != null and not feedback.child.is_empty()
+var testing: bool:
+	get:
+		return output is USB and output.test_start >= 0
+var stopping: bool:
+	get:
+		return feedback != null and feedback.ending
 var locked := false
 var releasing_pid := 0
 var wanted := false
@@ -43,7 +57,45 @@ func _usb_path() -> String:
 	return base.path_join("../../../Wheel Tools/sf1000").simplify_path()
 
 
-# Checkout steering diagnostics can latch this for the rest of the run.
+func _race_path() -> String:
+	return _usb_path().get_base_dir().path_join("tsxw-race")
+
+
+func _wheel_ready(d) -> bool:
+	return Racing.selected(d.controls)
+
+
+func can_arm(d) -> bool:
+	return (
+		usb and not locked and not testing and state == State.READY and output is USB
+		and not feedback and "--ffb" not in OS.get_cmdline_user_args()
+		and d.paused and d.focused and d.dash_menu.opened and not d.controls.wizard
+		and not (d.force_tests and (d.force_tests.opened or d.force_tests.active))
+		and _wheel_ready(d) and FileAccess.file_exists(_race_path())
+	)
+
+
+func arm(d, choice: String):
+	if feedback or choice not in Racing.MODES or not can_arm(d):
+		return
+	feedback = Racing.new(output as USB)
+	feedback.mode = Racing.MODES.find(choice)
+	feedback.controller = d.controls.device
+	last_feedback = ""
+	feedback_alert_until = 0
+
+
+func tyre_check(d, now: int):
+	if testing:
+		output.stop_test()
+	elif (
+		not feedback and not locked and usb and state == State.READY and output is USB
+		and d.paused and d.focused and d.dash_menu.opened and not d.controls.disconnected
+	):
+		output.start_test(now)
+
+
+# Both the bench and the racing helper can latch this for the rest of the run.
 # A failed stop must also prevent manual restarts through the SF1000 menu.
 func lock_output():
 	if not locked:
@@ -52,7 +104,7 @@ func lock_output():
 
 
 func connect_usb():
-	if locked:
+	if locked or running:
 		return
 	disable()
 	usb = true
@@ -70,7 +122,8 @@ func _start_usb():
 	if not FileAccess.file_exists(binary):
 		_fail_usb("USB helper missing. Run the USB launcher or restore Wheel Tools.")
 		return
-	var sender := USB.new()
+	var sender := _suspended if _suspended else USB.new()
+	_suspended = null
 	if not sender.start(binary):
 		_fail_usb("Cannot start the USB helper. Check the launcher and try again.")
 		return
@@ -84,7 +137,7 @@ func _fail_usb(message: String):
 
 
 func connect_rim(address: String, hardware: String):
-	if locked:
+	if locked or running:
 		return
 	disable()
 	address = address.strip_edges()
@@ -146,6 +199,9 @@ func _fail(message: String):
 
 
 func disable():
+	hold()
+	if stopping:
+		return
 	_generation += 1
 	_pending_ip = ""
 	_pending_mac = ""
@@ -153,28 +209,92 @@ func disable():
 	note = ""
 	state = State.OFF
 	_last_result = 0
-	if output:
-		if output is USB and not output.failed:
-			releasing_pid = output.child.get("pid", 0)
-		output.stop()
-		output = null
+	_release_sender()
+	_suspended = null
 	usb = false
 
 
+func _release_sender(suspend := false):
+	if output:
+		if output is USB and not output.failed:
+			releasing_pid = output.child.get("pid", 0)
+		if suspend:
+			_suspended = output as USB
+			_suspended.suspend_output()
+		else:
+			output.stop()
+		output = null
+
+
 func forget():
+	if locked or running:
+		return
 	disable()
 	note = "Pairing cleared." if pair.store("", "") else "Could not clear the saved pairing."
 
 
 func hold():
+	if feedback:
+		if feedback.child.is_empty():
+			feedback = null
+		else:
+			feedback.cancel()
+	if testing:
+		output.stop_test()
 	if output:
 		output.hold()
 
 
 func close():
+	if feedback:
+		feedback.shutdown()
+		feedback = null
 	disable()
 	if _probe.is_started():
 		_probe.wait_to_finish()
+
+
+# Switch owners only after the previous process has exited. A new press
+# of Enable is required after any pause. A failed stop forbids all output.
+func _drive_feedback(d, now: int):
+	if feedback.child.is_empty():
+		if output:
+			_release_sender(true)
+			state = State.CHECKING
+			feedback.deadline = Time.get_ticks_msec() + 2000
+		if releasing_pid and OS.is_process_running(releasing_pid):
+			if Time.get_ticks_msec() >= feedback.deadline:
+				feedback = null
+				_fail_usb("Close other wheel tools and retry USB.")
+			return
+		releasing_pid = 0
+		if not feedback.launch(_race_path()):
+			feedback = null
+			last_feedback = "Feedback off   ·   Could not open the racing helper"
+			feedback_alert_until = Time.get_ticks_msec() + 5000
+			_start_usb()
+			return
+	feedback.tick(d, now)
+	if not feedback.finished:
+		if feedback.frame > 0:
+			state = State.READY
+		return
+	var unsafe := feedback.outcome == "unsafe"
+	last_feedback = feedback.summary()
+	if d and not d.paused:
+		feedback_alert_until = Time.get_ticks_msec() + 5000
+	print("TS-XW ", last_feedback, "   peak request ", feedback.peak_level, " / 10000")
+	releasing_pid = feedback.child.pid
+	feedback.shutdown()
+	feedback = null
+	if unsafe:
+		lock_output()
+		if d:
+			d.pause(note, "Steering stop unconfirmed")
+			d.dash_menu.open(d)
+	else:
+		state = State.CHECKING
+		_start_usb()
 
 
 func update(drive, now_usec: int) -> bool:
@@ -190,6 +310,15 @@ func update(drive, now_usec: int) -> bool:
 				_fail(result if result is String else "Could not check the wheel. Try again.")
 		elif state == State.CHECKING and not usb:
 			_start_check()
+	if feedback:
+		if (
+			not drive or not drive.focused or drive.controls.device != feedback.controller
+			or not _wheel_ready(drive) or (drive.paused and not feedback.child.is_empty())
+		):
+			hold()
+		if feedback and (stopping or (drive and not drive.paused)):
+			_drive_feedback(drive, now_usec)
+			return true
 	if usb:
 		if state == State.CHECKING:
 			_start_usb()
@@ -198,6 +327,15 @@ func update(drive, now_usec: int) -> bool:
 			sender.poll()
 			if sender.failed:
 				_fail_usb("Wheel unavailable. Check wheel mode and close other USB tests.")
+			elif testing:
+				if (
+					not drive or not drive.paused or not drive.focused or not drive.dash_menu.opened
+					or drive.controls.disconnected
+				):
+					sender.stop_test()
+				else:
+					sender.test_tick(now_usec)
+				return true
 			else:
 				sender.update(drive, now_usec)
 	elif output:
@@ -216,6 +354,12 @@ func status(paused: bool) -> String:
 	if locked:
 		return "Output locked"
 	if usb:
+		if testing:
+			return "USB · Tyre display check"
+		if stopping:
+			return "Stopping feedback…"
+		if feedback:
+			return "USB · " + feedback.title + (" on next start" if paused else "")
 		if state == State.CHECKING:
 			return "Opening USB…"
 		if state == State.READY:

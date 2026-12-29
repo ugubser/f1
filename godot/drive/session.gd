@@ -91,6 +91,7 @@ func setup(
 	sound.muted = controls.config.get_value("driver", "muted", false) == true
 	add_child(sound)
 	car = Car.new(track)
+	car.monitor_practice()
 	model = track.make_car(16, "16-55")
 	model.name = "Player"
 	model.material_override.set_shader_parameter("compound", MEDIUM)
@@ -168,7 +169,10 @@ func change_mode(mode: String):
 	started = false
 	reason = ""
 	history.cause = ""
+	car.practice_set = null
 	car.restart()
+	if mode not in ["gp", "interactive"]:
+		car.monitor_practice()
 	if mode == "gp":
 		gp = GrandPrix.new(parent_view.race, track)
 	elif mode == "interactive":
@@ -270,6 +274,8 @@ func pause(why := "", cause := "", before_speed := -1.):
 func resume():
 	if (
 		not focused
+		or dashboard.locked
+		or dashboard.stopping
 		or not controls.ready()
 		or car.stopped
 		or choosing
@@ -492,6 +498,8 @@ func action(key: String):
 			elif trial and trial.online and trial.feed.error:
 				trial.feed.open()
 		"tour", "race":
+			if dashboard.running or dashboard.locked:
+				return
 			parent_view.open_session(-1 if key == "tour" else track.id)
 			return
 		"pause", "confirm":

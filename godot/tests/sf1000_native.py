@@ -124,7 +124,7 @@ class NativeEncoder(unittest.TestCase):
                 self.assertEqual(struct.unpack_from("<Hi", p, 62), (wear, temp))
                 self.assertEqual(struct.unpack_from("<H", p, 8)[0] * 10, wear)
 
-    def run_portable(self, implementation, test, data=b""):
+    def run_portable(self, implementation, test, data=b"", extras=()):
         source = TOOL.parents[1] / "native" / implementation
         tests = Path(__file__).resolve().with_name(test)
         with tempfile.TemporaryDirectory(prefix="SF1000 test ") as tmp:
@@ -138,12 +138,36 @@ class NativeEncoder(unittest.TestCase):
                     "-pedantic", "-Werror", "-o", str(binary),
                 ]
             subprocess.run(
-                [*command, str(source), str(tests)], cwd=tmp, check=True, timeout=60
+                [*command, str(source), *(str(source.parent / x) for x in extras), str(tests)],
+                cwd=tmp, check=True, timeout=60
             )
             subprocess.run([str(binary)], input=data, check=True, timeout=10)
 
     def test_portable_c99(self):
         self.run_portable("telemetry.c", "sf1000_telemetry.c")
+
+    def test_racing_feedback(self):
+        self.run_portable("tsxw_effects.c", "sf1000_race.c", extras=("telemetry.c",))
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS HID")
+    def test_racing_requires_local_game(self):
+        with tempfile.TemporaryDirectory(prefix="SF1000 Race ") as tmp:
+            display = Path(tmp) / "sf1000"
+            subprocess.run(["sh", "sf1000/tools/build_display.sh", display],
+                           cwd=TOOL.parents[2], check=True, timeout=60)
+            race = display.with_name("tsxw-race")
+            for args in [[], ["--drive", "0", "spring"], ["--drive", str(os.getpid()), "firm"],
+                         ["--demo"], ["--live"], ["--drive", str(os.getpid()), "spring"]]:
+                with self.subTest(args=args):
+                    result = subprocess.run([race, *args], input=b"", capture_output=True, timeout=5)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(result.stdout, (b"", b"end focus 0 0 0\n"))
+            # The ordinary executable has no raw motor encoder or racing mode.
+            symbols = subprocess.check_output(["nm", display], text=True)
+            self.assertNotIn("_tsxw_encode", symbols)
+            result = subprocess.run([display, "--drive", str(os.getpid()), "spring"],
+                                    input=b"", capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 2)
 
     def test_isolated_force_encoder(self):
         # Expected bytes only. No transport code is linked into this executable.

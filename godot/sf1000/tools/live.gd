@@ -23,6 +23,9 @@ func start():
 				bench.show(viewer.drive)
 	if viewer.drive and not (bench and bench.opened):
 		viewer.drive.dashboard.connect_usb()
+		if mac and "--feedback-menu" in OS.get_cmdline_user_args():
+			viewer.drive.action("dashboard")
+			viewer.drive.action("race_force")
 	if "--ffb" in OS.get_cmdline_user_args():
 		force = load("res://sf1000/tools/force.gd").new()
 		force.helper_name = "force feedback"

@@ -5,6 +5,11 @@ extends "display.gd"
 var child: Dictionary
 var failed := false
 var helper_name := "display"
+const TEST_STEP_US := 8000000
+const TEST_LENGTH_US := 4 * TEST_STEP_US
+var test_start := -1
+var test_due := 0
+var test_index := 0
 
 
 func start(executable: String, arguments := PackedStringArray(["--live"])) -> bool:
@@ -50,6 +55,18 @@ func poll():
 		failed = true
 		push_warning("SF1000 %s helper exited. Check wheel mode and driver support." % helper_name)
 		stop()
+
+
+# The racing helper takes over the pipe while this object keeps tracking
+# laps, sector comparisons, crossing times and peak speed. The old worker
+# has joined before either the encoder or a new pipe can use this session.
+func suspend_output():
+	stop()
+	child.clear()
+	worker = Thread.new()
+	wake = Semaphore.new()
+	exiting = false
+	refresh = true
 
 
 var crossings := {}
@@ -109,6 +126,51 @@ func interval(front, back, clock: float, length: float) -> int:
 	return roundi((b[line] - a[line]) * 1000.)
 
 
+static func tyres(p: PackedByteArray, compound: int, wear: float, temperature: float):
+	p[60] = compound
+	p.encode_u16(62, clampi(roundi(wear * 10000.), 0, 10000))
+	p.encode_s32(64, roundi(temperature * 1000.))
+
+
+# Explicit display-only check. Keep the sample separate from the lap,
+# previous best and game clock. The native encoder is the same as in a race.
+static func test_sample(worn: bool, group: int) -> PackedByteArray:
+	var p := "DRV2".to_ascii_buffer()
+	p.resize(80)
+	p[4] = 55 if worn else 50
+	p[7] = group
+	p.encode_u16(8, 700 if worn else 200)
+	p.encode_s32(44, -1)
+	p.encode_s32(48, -1)
+	p.encode_s32(52, -2147483648)
+	tyres(p, 1 if worn else 2, .70 if worn else .20, 105. if worn else 80.)
+	return p
+
+
+func start_test(now: int):
+	test_start = now
+	test_due = now
+	test_index = 0
+
+
+func test_tick(now: int):
+	if now - test_start >= TEST_LENGTH_US or now < test_start:
+		stop_test()
+	elif now >= test_due:
+		var worn := ((now - test_start) / TEST_STEP_US) % 2 == 1
+		send_one(test_sample(worn, test_index % 4))
+		test_index += 1
+		test_due = now + INTERVAL
+
+
+func stop_test():
+	if test_start >= 0:
+		test_start = -1
+		gate.lock()
+		latest = []
+		gate.unlock()
+
+
 func packets(d) -> Array:
 	var car = d.car
 	var lap = car.lap
@@ -147,13 +209,12 @@ func packets(d) -> Array:
 			p.encode_s32(52, roundi(d.trial.gap_ms))
 	p.encode_u16(56, clampi(roundi(car.throttle * 10000.), 0, 10000))
 	p.encode_u16(58, clampi(roundi(car.brake * 10000.), 0, 10000))
+	var tyre = displayed_set(d)
+	if tyre:
+		var compound := 1 + ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"].find(tyre.compound)
+		tyres(p, compound, tyre.wear, tyre.temperature)
 	if d.interactive:
-		var sim = d.interactive.sim
-		var tyre = sim.player.stint
-		p[60] = 1 + ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"].find(tyre.compound)
-		p[61] = int(sim.pit.in_lane)
-		p.encode_u16(62, clampi(roundi(tyre.wear * 10000.), 0, 10000))
-		p.encode_s32(64, roundi(tyre.temperature * 1000.))
+		p[61] = int(d.interactive.sim.pit.in_lane)
 	if board and board.player.done:
 		p[61] |= 2
 	if car.assist.braking:

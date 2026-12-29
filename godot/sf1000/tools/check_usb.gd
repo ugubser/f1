@@ -16,11 +16,42 @@ func expect(ok: bool, label: String):
 		push_error(label)
 
 
+func check_practice(track):
+	var control := preload("res://drive/car.gd").new(track)
+	var measured := preload("res://drive/car.gd").new(track)
+	measured.monitor_practice()
+	for car in [control, measured]:
+		car.flying_start()
+	# Include braking, slip and varying render intervals. Even a worn, hot
+	# practice set must never be fed back into the physics or trial clock.
+	for i in 300:
+		if i == 150:
+			measured.practice_set.wear = .94
+			measured.practice_set.temperature = 126.
+		var command := Vector3(.2 * sin(i * .15), .9, .5 if i % 70 < 15 else 0.)
+		var dt := 1. / (60. if i % 2 else 45.)
+		control.advance(dt, command)
+		measured.advance(dt, command)
+		expect(
+			measured.position == control.position and measured.speed == control.speed
+			and measured.heading == control.heading and measured.gear == control.gear
+			and measured.lap.elapsed == control.lap.elapsed and measured.tyres.condition == 1.,
+			"Practice telemetry changed handling or timing"
+		)
+	expect(measured.practice_set.wear >= .94, "Practice set retained wear")
+	measured.restart()
+	expect(measured.practice_set.wear == 0., "Solo restart gives fresh tyres")
+	measured.practice_set.wear = .82
+	measured.flying_start()
+	expect(measured.practice_set.wear == 0., "New flying start gives fresh tyres")
+
+
 func exercise():
 	var viewer = load("res://main.tscn").instantiate()
 	root.add_child(viewer)
 	viewer.set_process(false)
 	var d = viewer.drive
+	check_practice(d.track)
 	d.sound.muted = true
 	d.controls.file = ""
 	d.controls.select(-1)
@@ -35,7 +66,9 @@ func exercise():
 	expect(p.decode_u16(10) == roundi(d.car.rpm) and p[5] in range(1, 16), "RPM and LEDs")
 	expect(p[6] == 0 and p.decode_u16(16) == 0, "solo flags and position")
 	expect(p.decode_u32(24) == 0, "no personal best yet")
-	expect(p[60] == 0 and p.decode_s32(44) == -1, "no Solo tyre or gaps")
+	expect(p[60] == 2 and p.decode_s32(44) == -1, "Solo estimates a Medium set, no gaps")
+	expect(p.decode_s32(64) > 0 and p.decode_u16(62) > 0, "Solo temperature and wear")
+	expect(d.car.tyres.condition == 1., "Practice estimate did not change grip")
 	var feedback = load("res://sf1000/tools/force.gd").new()
 	var check = load("res://sf1000/tools/check_force.gd")
 	expect(check.hold_start(-1, 100, 16, true, true, false, 0.) == 100, "centred press")
@@ -113,6 +146,11 @@ func exercise():
 	d.car.tyres.understeer = previous_slip
 	var wifi = load("res://sf1000/display.gd").new()
 	expect(wifi.packets(d).size() == 5, "Wi-Fi batch preserved")
+	expect(wifi.displayed_set(d) == d.car.practice_set, "Solo uses the practice estimate")
+	expect(wifi.displayed_set({"interactive": null, "gp": true, "car": d.car}) == null,
+		"Recorded GP never inherits a practice estimate")
+	expect(wifi.displayed_set({"interactive": null, "car": {}}) == null,
+		"Older companion has no simulated set")
 	d.pause()
 	d.change_mode("interactive")
 	d.resume()
@@ -130,6 +168,7 @@ func exercise():
 	var board = d.event_race.board
 	expect(p.decode_u16(18) == board.order.size() and p.decode_u16(28) == board.distance, "race counts")
 	var stint = d.interactive.sim.player.stint
+	expect(d.car.practice_set == null and wifi.displayed_set(d) == stint, "Only the real game stint")
 	expect(p[60] == 2 and p.decode_u16(62) == roundi(10000. * stint.wear), "medium wear")
 	expect(p.decode_s32(64) == roundi(1000. * stint.temperature), "tyre temperature")
 	expect(p.decode_u16(56) > 0 and p.decode_u16(58) == 0, "pedals")
@@ -178,8 +217,8 @@ func exercise():
 	d.change_mode("trial")
 	expect(d.trial != null and d.interactive == null, "left the Interactive tyre stint")
 	p = usb.packets(d)[0]
-	expect(p[60] == 0 and p.decode_u16(62) == 0 and p.decode_s32(64) == 0,
-		"Time Trial sends no previous tyre data")
+	expect(p[60] == 2 and p.decode_u16(62) == 0 and p.decode_s32(64) == 94000,
+		"Time Trial starts a new Medium estimate, never the previous race set")
 	expect(not viewer.race.api.active, "local trial stays offline")
 	d.close()
 	await create_timer(.12).timeout

@@ -44,12 +44,14 @@ Every update carries speed, gear, RPM, available lap and position data,
 rev lights and explicit marshal lights. Up to four fragments carry one
 message. The extra groups rotate between pedals and race data, compound
 and wear, temperature and game ID, then sectors and gaps. The CLI reports
-completed updates by group on exit. Successful writes establish driver
+completed updates by group on exit. Both USB helpers advance the group
+when the complete message is written, so dropping outdated game frames
+cannot starve the tyre fields. Successful writes establish driver
 acceptance only. Missing gaps use -1 and unavailable trial delta uses
 INT32_MIN. Both are omitted on the wire. The gap sampler interpolates
 crossings every 25 metres and discards discontinuities and lapped pairs.
 
-Feedback uses a separate process and pipe. Rebuild both helpers before
+Windows and legacy Apple API feedback use a separate process and pipe. Rebuild both helpers before
 updating a checkout. Each 12-byte FFB2 record has a four-byte ASCII tag
 and four little-endian unsigned 16-bit values for spring, damping, sine
 magnitude and period in ms. The limits are 800, 200 and 800 respectively.
@@ -249,8 +251,8 @@ access and sent the Windows display format (`60 00 42`) unchanged.
 Both 15-second runs completed including the end command. On the repeat,
 the operator confirmed changing gear and speed on the LCD and changing
 rev lights above it. The owner subsequently confirmed all three in Drive.
-Numeric RPM was sent but its visibility was not checked. Solo and Time Trial
-omit the Interactive tyre data. Neither display test requested motor effects.
+Numeric RPM was sent but its visibility was not checked. The earlier Solo and Time Trial builds
+omitted the Interactive tyre data. Neither display test requested motor effects.
 
 In a separate offline check, Godot 4.8 drove Monaco Solo and Interactive
 with scripted input. The Mac helper read the real Godot pipe and a test
@@ -274,6 +276,52 @@ The packaged launcher opened one display helper with a B692 attached and
 closed it on exit. The ordinary launcher left the display off. The
 [USB integration test](../tests/sf1000_usb.gd) also exercises loss of
 focus, a failed helper, retries and switching back to Wi-Fi.
+
+### Mac racing feedback
+
+In 0.51.2, [Drive](race_usb.gd) explicitly arms one run from the
+[SF1000 panel](README.md#mac-racing-feedback). On resume it closes the
+display-only writer and waits for its exit before opening
+[tsxw-race](native/race_macos.m). This helper holds the display and
+motor locks together. It accepts one B692 and a local, foreground Drive
+or Godot parent. It never switches modes or changes base gain.
+
+The helper asks for a new sample about every 16 ms, one question at a
+time. Each 92-byte answer has a 12-byte header and an ordinary DRV2
+snapshot. The header carries `RAC1`, a little-endian u32 sequence,
+a u16 strength, one profile byte (1 spring, 2 damper, 3 kerb) and a
+driving flag. The display encoder keeps the same best lap, sector
+references, peak speed and timing lines across both writer changes.
+The native [scheduler](native/race_feedback.h) requires
+two fresh moving samples, forward gear and at least 28.8 km/h. It
+accepts only one profile per process. Spring uses tyre grip, slip and
+lateral load. Damping responds to speed, grip and kerb contact. The
+measured ramp steps limit requests to 800 and 200 out of 10000
+respectively. These are driver units. A kerb entry requests one 70 ms
+cycle at 333 with a 400 ms cooldown. No slot mixing is inferred.
+
+A stale answer or renewal (80 ms), invalid report, missing steering
+input (325 ms), focus loss, cancellation or EOF ends the run. Shutdown
+attempts both stop reports and session cleanup even after a write error.
+The app requires a completion message and locks output if the stop is
+unconfirmed. This confirms host writes only. A successful stop lets
+Drive reopen display-only output. Each pause clears the selection.
+
+The [portable tests](../tests/sf1000_race.c) simulate time, HID traffic
+and failures. The [Godot test](../tests/sf1000_race.gd) exercises the
+menu and both pipes with inert processes. A separate M3 test read B692
+input with every output call replaced by a local counter. A 48-second
+spring run counted 13,237 input reports, 1,050 effect requests and 900
+complete display updates. Simultaneous motor feel and LCD behaviour
+on the physical base still need confirmation.
+
+A separate offline run used the exported game with assisted inputs for
+ten laps at Monaco and three each at Monza, Singapore and Las Vegas.
+The native scheduler accepted 123,894 samples across the three profiles.
+All 671 pit-lane samples per profile requested zero force. The Medium
+set changed to a fresh Hard set and wear returned to zero. The assisted
+line stayed off the kerbs, so the positive pulse checks used a separate
+contact fixture.
 
 ### TS-XW force feedback on Mac
 

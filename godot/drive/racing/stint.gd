@@ -1,5 +1,5 @@
 extends RefCounted
-## One tyre set in the offline race. Wear, temperatures and grip
+## One simulated tyre set. Wear, temperatures and grip
 ## are game estimates. Recorded tyre labels and timing never use this model.
 const Tyres = preload("res://drive/tyres.gd")
 const SLICKS := ["SOFT", "MEDIUM", "HARD"]
@@ -110,6 +110,11 @@ func update_grip():
 	var cold := .14 * (1. - smoothstep(warm - 38., warm, temperature))
 	var heat := .15 * smoothstep(hot, hot + 24., temperature)
 	grip = peak_grip * (1. - used) * (1. - cold - heat) * surface_grip
+
+
+func observe(dt: float, metres: float, speed: float, tyres: Tyres):
+	var slip := tyres.understeer + absf(tyres.rear_slip) * 4.
+	advance(dt, metres, speed, tyres.use_long, tyres.use_lat, slip)
 
 
 func advance(

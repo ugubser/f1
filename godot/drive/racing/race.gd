@@ -236,10 +236,7 @@ func advance(delta: float, input: Vector3, digital: bool):
 				control.incident(18., car.station, time)
 		if car.running_time > before:
 			var tyres := car.tyres
-			var slip := tyres.understeer + absf(tyres.rear_slip) * 4.
-			player.stint.advance(
-				Car.STEP, car.distance - previous, car.speed, tyres.use_long, tyres.use_lat, slip
-			)
+			player.stint.observe(Car.STEP, car.distance - previous, car.speed, tyres)
 			tyres.condition = player.stint.grip
 			update_field()
 		left -= step

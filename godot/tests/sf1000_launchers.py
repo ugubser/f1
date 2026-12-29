@@ -175,7 +175,7 @@ exit "${PROBE_RESULT:-0}"
                     arguments = prefix if terminal else prefix + args
                     expected = ["build", "helper " + " ".join(arguments)] if allowed else []
                     if name == "steering" and not args:
-                        expected = ["build", "build", "godot --path . --script res://sf1000/tools/live.gd"
+                        expected = ["build", "build", "build", "godot --path . --script res://sf1000/tools/live.gd"
                                     " -- --drive monaco --wheel --steering-check"]
                     self.assertEqual(self.calls.read_text().splitlines(), expected)
 
@@ -190,10 +190,12 @@ echo "godot $*" >> "$CALLS"
         ])
         (self.root / ".godot/imported").mkdir(parents=True)
         self.env["PROBE_RESULT"] = "1"
-        self.assertEqual(self.launch_usb(force=True, result=1), ["build", "helper --probe-force"])
+        self.assertEqual(self.launch_usb(force=True, result=1), ["build", "helper --probe"])
+        self.assertEqual(self.launch_usb("--ffb", result=1), ["build", "helper --probe-force"])
         self.assertEqual(self.launch_usb(result=1), ["build", "helper --probe"])
         del self.env["PROBE_RESULT"]
-        self.assertEqual(self.launch_usb(force=True), ["build", "helper --probe-force", live + " --ffb"])
+        self.assertEqual(self.launch_usb(force=True), ["build", "helper --probe", live + " --feedback-menu"])
+        self.assertEqual(self.launch_usb("--ffb"), ["build", "helper --probe-force", live + " --ffb"])
         del self.env["GODOT"]
         engine = self.kit / "tools/Godot.app/Contents/MacOS/Godot"
         engine.parent.mkdir(parents=True)

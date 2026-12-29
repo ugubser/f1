@@ -64,7 +64,7 @@ release all pedals, then press Enter. Space pauses. Switch circuits in
 setup. For the Copilot use a regular launcher such as Drive Las Vegas.command
 or Drive Singapore.command.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.1 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.2 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the
@@ -98,7 +98,24 @@ the IP and pair again. Turn off stops sending. Forget removes the pairing.
 The regular Drive shortcuts start with display output off. All use your
 usual calibration and records. SF1000 also shows the last three pauses,
 even without a display. Centre the wheel and release every pedal before
-resuming. The game never starts the base helper or sends force effects.
+resuming. The game never starts the base mode helper.
+
+TYRES AND EXPERIMENTAL MAC FEEDBACK   /   TS-XW B692 OVER USB
+
+Pause and open SF1000. Check tyres alternates between 20 and 70 km/h
+for 32 seconds. Look for 20% and 70% wear, or 80% and 30% life left.
+Interactive uses your actual simulated racing set. The Medium readings
+in Solo, corner practice and Time Trial are estimates with no grip effect.
+
+Feedback starts off. Secure the base. Stay clear during calibration.
+Keep the power plug within reach. Choose a circuit and mode first.
+Select SF1000, Force feedback, Enable spring, then Done. Centre the wheel
+and release the pedals. Resume with Return. Keep both hands on the grips.
+Feedback starts around 29 km/h. Spring pulls toward centre. Damping
+resists turning. Kerbs gives one short buzz per contact. Choose only one.
+Space pauses and turns feedback off until you enable it again.
+If the rim pulls away, oscillates or continues moving, cut base power.
+If Drive cannot confirm a stop, disconnect base power and quit Drive.
 
 LAS VEGAS 2024
 

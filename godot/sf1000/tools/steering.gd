@@ -38,7 +38,7 @@ var active: bool:
 func show(d):
 	if not d or not d.paused or d.controls.wizard or d.wheel_buttons.opened or d.views.editing:
 		return
-	if d.dash_menu.opened:
+	if d.dash_menu.opened or d.dashboard.locked or d.dashboard.stopping:
 		return
 	if d.interactive:
 		d.interactive.buttons.release()

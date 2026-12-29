@@ -7,6 +7,7 @@ const Trace = preload("res://drive/lap_trace.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
 const Assistance = preload("res://drive/assistance.gd")
 const Tyres = preload("res://drive/tyres.gd")
+const Stint = preload("res://drive/racing/stint.gd")
 const Gearbox = preload("res://drive/gearbox.gd")
 const STEP := 1.0 / 120.
 
@@ -15,6 +16,9 @@ var lap: Lap
 var trace: Trace
 var assist: Assistance
 var tyres := Tyres.new()
+# A telemetry estimate for the player's Medium set in practice and time
+# trials. Its grip never enters the integrator or recorded comparisons.
+var practice_set: Stint
 var crashed := false
 var impact_time := 0.
 var manual_brake := false
@@ -60,13 +64,20 @@ func _init(course: Track):
 	restart()
 
 
+func monitor_practice():
+	practice_set = Stint.new(track.length, track.full_laps, "MEDIUM", track.full_laps)
+
+
 func restart():
+	if practice_set:
+		practice_set.fit("MEDIUM", true)
 	lap = Lap.new(track.gates, track.sectors)
 	running_time = 0.
 	spawn(track.approach)
 
 
 func grid_start(slot: Transform3D, index: int):
+	practice_set = null
 	lap = Lap.new(track.gates, track.sectors)
 	running_time = 0.
 	spawn(index)
@@ -83,6 +94,8 @@ func flying_start():
 
 
 func rolling_start(at: int, kmh: float):
+	if practice_set:
+		practice_set.fit("MEDIUM", true)
 	lap = Lap.new(track.gates, track.sectors)
 	running_time = 0.
 	spawn(at)
@@ -281,6 +294,8 @@ func tick(commands: Vector3, digital: bool):
 	yaw -= rotation
 	distance += travel
 	running_time += STEP
+	if practice_set:
+		practice_set.observe(STEP, travel, speed, tyres)
 	lateral = offset
 	tyres.sample(track, next_station, position, axis, lateral)
 	outside = tyres.outside

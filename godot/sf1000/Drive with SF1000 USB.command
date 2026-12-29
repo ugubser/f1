@@ -2,8 +2,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 case "$#:${1:-}" in
-    0:|1:--probe|1:--demo|1:--ffb|1:--steering-check) ;;
-    *) echo 'Usage: Drive with SF1000 USB.command [--probe | --demo | --ffb | --steering-check]' >&2; exit 2 ;;
+    0:|1:--probe|1:--demo|1:--feedback-menu|1:--ffb|1:--steering-check) ;;
+    *) echo 'Usage: Drive with SF1000 USB.command [--probe | --demo | --feedback-menu | --ffb | --steering-check]' >&2; exit 2 ;;
 esac
 sh "sf1000/Build USB.command"
 case "${1:-}" in

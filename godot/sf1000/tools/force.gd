@@ -1,5 +1,6 @@
 extends "res://sf1000/usb.gd"
 ## An independent latest-only pipe. No raw force direction or device commands.
+const Racing = preload("res://sf1000/race_usb.gd")
 const Surface = preload("res://drive/surface.gd")
 var active := false
 var bump_requests := 0
@@ -71,15 +72,9 @@ func clear_contact():
 
 
 func coefficients(car, dt: float) -> Vector2i:
-	var tyres = car.tyres
-	var moving := smoothstep(0.5, 12., car.speed)
-	var grip := clampf(tyres.grip * tyres.condition, 0., 1.)
-	var load := clampf(absf(tyres.use_lat), 0., 1.)
-	var slip := clampf(tyres.understeer + absf(tyres.rear_slip) * 3., 0., .85)
-	var align := moving * grip * (1. - slip) * (420. + 360. * load)
-	var drag := moving * (80. + 80. * (1. - grip) + (40. if tyres.on_kerb else 0.))
-	strength = move_toward(strength, align, 1400. * dt)
-	damping = move_toward(damping, drag, 600. * dt)
+	var desired := Racing.targets(car)
+	strength = move_toward(strength, desired.x, 1400. * dt)
+	damping = move_toward(damping, desired.y, 600. * dt)
 	return Vector2i(roundi(strength), roundi(damping))
 
 

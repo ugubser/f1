@@ -1,6 +1,6 @@
 # Drive at Las Vegas, Singapore, Monaco and Monza
 
-**Drive 0.51.1 · 29 December 2026**
+**Drive 0.51.2 · 29 December 2026**
 
 Open [Drive Las Vegas.command](Drive%20Las%20Vegas.command), [Drive Singapore.command](Drive%20Singapore.command), [Drive Monaco.command](Drive%20Monaco.command) or [Drive Monza.command](Drive%20Monza.command) beside the app. For the [TS-XW wheel](#ts-xw-on-mac), start with **Check Wheel.command**. Keep the extracted folder together. The four tracks share the [G51b graphics](REFRESH.md). Press **Shift+C** in the car to see the TV pod. Open **Review Visuals.command** for the [offline comparison](VISUALS.md).
 
@@ -30,7 +30,11 @@ For the original SF1000 on a TS-XW in wheel mode, turn rim Wi-Fi off. Open [Driv
 
 For wireless display output, select **Turn off USB** first, then follow the [Wi-Fi pairing guide](sf1000/README.md#pair-the-wi-fi-edition). [Drive with SF1000.command](Drive%20with%20SF1000.command) requests Wi-Fi at startup. Both display routes share your calibration, assignments and lap records. Ordinary launches leave display output off.
 
-The packaged game sends display data only. The checkout also has [separate steering tests](sf1000/README.md#spring-and-damping-on-mac) and a [read-only USB probe](sf1000/README.md#experimental-macos-usb-port).
+**SF1000 → Check tyres** sends two known sets while the car stays paused. Compare wear and remaining life separately. **Interactive** uses the racing set. Solo, corner practice and Time Trial estimate a Medium set without changing grip or timing. [Tyre page guide](sf1000/README.md#checking-the-native-dashboard)
+
+**Mac racing feedback is experimental and starts off.** After selecting your circuit and mode, secure the base and wait for calibration to finish. Select **SF1000 → Force feedback → Enable spring → Done**, then resume. Hold both grips. Feedback begins around 29 km/h. **Space** pauses and disarms it. Disconnect base power for unexpected or continuing movement. Read the [safety and setup guide](sf1000/README.md#mac-racing-feedback) before trying it.
+
+The checkout also has [separate steering tests](sf1000/README.md#spring-and-damping-on-mac) and a [read-only USB probe](sf1000/README.md#experimental-macos-usb-port).
 
 The banner above setup shows the first cause of a pause. The prompt below the pedals tells you how to resume. **SF1000 → Recent pauses** lists the last three stops even without a paired display. A display error leaves the car running. Pause, check the connection and select **Retry USB** or verify both Wi-Fi addresses and select **Pair & enable**. Losing the steering controller itself still pauses the race.
 
@@ -52,7 +56,7 @@ Each controller remembers its choice. Wheel and stick profiles are independent. 
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **v0.51.1** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **v0.51.2** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
