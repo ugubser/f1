@@ -64,6 +64,9 @@ func clock(seconds: float) -> String:
 
 func _draw():
 	buttons.clear()
+	if view.force_tests and view.force_tests.opened:
+		view.force_tests.draw(self)
+		return
 	if view.wheel_buttons.opened:
 		WheelHUD.buttons(self, view.wheel_buttons)
 		return

@@ -124,9 +124,9 @@ class NativeEncoder(unittest.TestCase):
                 self.assertEqual(struct.unpack_from("<Hi", p, 62), (wear, temp))
                 self.assertEqual(struct.unpack_from("<H", p, 8)[0] * 10, wear)
 
-    def test_portable_c99(self):
-        source = TOOL.parents[1] / "native/telemetry.c"
-        tests = Path(__file__).resolve().with_name("sf1000_telemetry.c")
+    def run_portable(self, implementation, test, data=b""):
+        source = TOOL.parents[1] / "native" / implementation
+        tests = Path(__file__).resolve().with_name(test)
         with tempfile.TemporaryDirectory(prefix="SF1000 test ") as tmp:
             binary = Path(tmp) / ("verify.exe" if os.name == "nt" else "verify")
             if os.name == "nt":
@@ -140,8 +140,16 @@ class NativeEncoder(unittest.TestCase):
             subprocess.run(
                 [*command, str(source), str(tests)], cwd=tmp, check=True, timeout=60
             )
-            subprocess.run([str(binary)], check=True, timeout=10)
+            subprocess.run([str(binary)], input=data, check=True, timeout=10)
 
+    def test_portable_c99(self):
+        self.run_portable("telemetry.c", "sf1000_telemetry.c")
+
+    def test_isolated_force_encoder(self):
+        # Expected bytes only. No transport code is linked into this executable.
+        with (REFERENCE / "force.csv").open(newline="", encoding="ascii") as stream:
+            reports = "".join(row["report_hex"] + "\n" for row in csv.DictReader(stream))
+        self.run_portable("tsxw_effects.c", "sf1000_effects.c", reports.encode("ascii"))
 
     @unittest.skipUnless(os.name == "nt", "Windows HID executable")
     def test_windows_invalid_arguments_before_device_access(self):
@@ -211,8 +219,38 @@ class NativeEncoder(unittest.TestCase):
                  "-framework", "CoreFoundation", "-framework", "IOKit",
                  "-framework", "ForceFeedback"], cwd=tmp, check=True, timeout=60,
             )
-            for args in [[], ["--force", "0"], ["--live", "extra"]]:
-                self.assertEqual(subprocess.run([binary, *args], timeout=5).returncode, 2)
+            for args in [[], ["--force", "0"], ["--live", "extra"], ["--demo", "extra"],
+                         ["--probe", "--demo"], ["--probe-force", "--live"], ["--dem"]]:
+                with self.subTest(args=args):
+                    result = subprocess.run([binary, *args], capture_output=True, timeout=5)
+                    self.assertEqual(result.returncode, 2)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS HID standalone experiment")
+    def test_bench_helper_rejects_unattended_launch(self):
+        native = TOOL.parents[1] / "native"
+        with tempfile.TemporaryDirectory(prefix="TS-XW offline ") as tmp:
+            binary = Path(tmp) / "tsxw-kerb"
+            subprocess.run(
+                ["xcrun", "clang", "-std=gnu11", "-Wall", "-Wextra", "-Werror",
+                 "-Wno-deprecated-declarations", str(native / "bench_macos.m"),
+                 str(native / "tsxw_effects.c"), "-o", str(binary), "-framework", "AppKit",
+                 "-framework", "CoreFoundation", "-framework", "IOKit"],
+                cwd=tmp, check=True, timeout=60,
+            )
+            for args in [[], ["--run"], ["--demo"], ["--force"], ["--probe", "extra"],
+                         ["--steering"], ["--steering", "--spring"], ["--steering", "DAMPER"],
+                         ["--steering", "--probe", "--force"], ["--steering", "--steering"]]:
+                with self.subTest(args=args):
+                    result = subprocess.run(
+                        [binary, *args], input=b"SPRING\n", capture_output=True, timeout=5
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(b"local Terminal", result.stderr)
+            for pid in ["0", "-1", "1234s", "invalid"]:
+                with self.subTest(pid=pid):
+                    result = subprocess.run([binary, "--drive", pid], input=b"S", capture_output=True, timeout=5)
+                    self.assertEqual(result.returncode, 2)
+            self.assertFalse(list(Path(tmp).glob("*.log")))
 
 
 class NativeInspection(unittest.TestCase):

@@ -1,3 +1,21 @@
+# The USB checkout can also use an editor from a local TS-XW companion.
+find_drive_engine() {
+    engine=${GODOT:-}
+    if [ -z "$engine" ]; then
+        for dir in "$base/tools" /Applications "$HOME/Applications" "$@"; do
+            if [ -x "$dir/Godot.app/Contents/MacOS/Godot" ]; then
+                engine="$dir/Godot.app/Contents/MacOS/Godot"
+                break
+            fi
+        done
+    fi
+    if [ -z "$engine" ]; then engine=$(command -v godot || true); fi
+    if [ ! -x "$engine" ]; then
+        echo "Install standard Godot 4.8 in Applications or set GODOT to the executable." >&2
+        exit 1
+    fi
+}
+
 # Resolve the engine and game pack before switching HOME. A standalone
 # copy of this folder can travel with an extracted macOS download.
 find_drive() {
@@ -6,24 +24,11 @@ find_drive() {
     if [ -z "${DRIVE_PACK:-}" ] && [ -f "$base/../$resource" ]; then
         pack="$base/../$resource"
     fi
-    engine=${GODOT:-}
-    if [ -z "$engine" ]; then
-        for dir in "$base/tools" /Applications "$HOME/Applications"; do
-            if [ -x "$dir/Godot.app/Contents/MacOS/Godot" ]; then
-                engine="$dir/Godot.app/Contents/MacOS/Godot"
-                break
-            fi
-        done
-    fi
-    if [ -z "$engine" ]; then engine=$(command -v godot || true); fi
     if [ ! -f "$pack" ] || [ ! -r "$pack" ]; then
         echo "Keep the extracted Drive 0.48.0 game in Downloads or set DRIVE_PACK to its .pck file." >&2
         exit 1
     fi
-    if [ ! -x "$engine" ]; then
-        echo "Install standard Godot 4.8 in Applications or set GODOT to the executable." >&2
-        exit 1
-    fi
+    find_drive_engine
 }
 
 # Source from the launcher and offline checks. The caller supplies umask 077.

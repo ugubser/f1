@@ -1,4 +1,4 @@
-"""Exercise both SF1000 shortcuts with fake Godot, ping and ARP on a private HOME."""
+"""Exercise the Mac shortcuts with a fake engine, USB helper and network on a private HOME."""
 
 import shutil
 import subprocess
@@ -16,7 +16,7 @@ class Companion(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix="Drive SF1000 ")
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
-        self.kit = self.root / "companion"
+        self.kit = self.root / "sf1000"
         self.home = self.root / "normal home"
         (self.kit / "tools").mkdir(parents=True)
         (self.home / PROFILE).mkdir(parents=True)
@@ -128,6 +128,77 @@ exit "${RESULT:-0}"
     def test_profile_cleaned_after_engine_failure(self):
         self.env["RESULT"] = "17"
         self.assertEqual(self.launch(), ["test off 1"])
+
+    def launch_usb(self, *args, force=False, result=0):
+        (self.kit / "Build USB.command").write_text('echo build >> "$CALLS"\n')
+        (self.root / "build").mkdir(exist_ok=True)
+        self.executable("build/sf1000", """
+echo "helper $*" >> "$CALLS"
+exit "${PROBE_RESULT:-0}"
+""")
+        self.calls.write_text("")
+        name = "Drive with SF1000 Force.command" if force else "Drive with SF1000 USB.command"
+        run = subprocess.run(
+            [self.kit / name, *args], cwd=self.home, env=self.env, input="\n",
+            capture_output=True, text=True, timeout=5,
+        )
+        self.assertEqual(run.returncode, result, run.stderr)
+        return self.calls.read_text().splitlines()
+
+    def test_usb_probe_and_demo_are_standalone(self):
+        self.env["GODOT"] = "/absent"
+        for flag in ("--probe", "--demo"):
+            self.assertEqual(self.launch_usb(flag), ["build", f"helper {flag}"])
+        for args in [("--dem",), ("--probe", "--ffb"), ("--demo", "extra"), ("--live",)]:
+            self.assertEqual(self.launch_usb(*args, result=2), [])
+        self.assertEqual(self.launch_usb("--probe", force=True, result=2), [])
+
+    def test_bench_launchers_keep_modes_separate(self):
+        self.executable("xcrun", 'echo build >> "$CALLS"')
+        self.executable("editor", 'echo "godot $*" >> "$CALLS"')
+        (self.root / "build").mkdir()
+        (self.root / ".godot/imported").mkdir(parents=True)
+        for name, prefix in (("kerb", []), ("steering", ["--steering"])):
+            self.executable(f"build/tsxw-{name}", 'echo "helper $*" >> "$CALLS"')
+            for args in ([], ["--terminal"], ["--probe"], ["--probe", "extra"], ["--steering"],
+                         ["SPRING"], ["--run"], ["--drive", "123"]):
+                with self.subTest(name=name, args=args):
+                    self.calls.write_text("")
+                    run = subprocess.run(
+                        [self.kit / f"Check TS-XW {name}.command", *args],
+                        cwd=self.home, env=self.env, stdin=subprocess.DEVNULL,
+                        capture_output=True, timeout=5,
+                    )
+                    terminal = name == "steering" and args == ["--terminal"]
+                    allowed = not args or args == ["--probe"] or terminal
+                    self.assertEqual(run.returncode, 0 if allowed else 2)
+                    arguments = prefix if terminal else prefix + args
+                    expected = ["build", "helper " + " ".join(arguments)] if allowed else []
+                    if name == "steering" and not args:
+                        expected = ["build", "build", "godot --path . --script res://sf1000/tools/live.gd"
+                                    " -- --drive monaco --wheel --steering-check"]
+                    self.assertEqual(self.calls.read_text().splitlines(), expected)
+
+    def test_usb_launch_and_force_preflight(self):
+        self.executable("editor", """
+test "$SDL_JOYSTICK_IOKIT:$SDL_JOYSTICK_MFI:$SDL_JOYSTICK_HIDAPI" = 1:0:0
+echo "godot $*" >> "$CALLS"
+""")
+        live = "godot --path . --script res://sf1000/tools/live.gd -- --drive monaco --wheel"
+        self.assertEqual(self.launch_usb(), [
+            "build", "helper --probe", "godot --headless --editor --path . --import", live,
+        ])
+        (self.root / ".godot/imported").mkdir(parents=True)
+        self.env["PROBE_RESULT"] = "1"
+        self.assertEqual(self.launch_usb(force=True, result=1), ["build", "helper --probe-force"])
+        self.assertEqual(self.launch_usb(result=1), ["build", "helper --probe"])
+        del self.env["PROBE_RESULT"]
+        self.assertEqual(self.launch_usb(force=True), ["build", "helper --probe-force", live + " --ffb"])
+        del self.env["GODOT"]
+        engine = self.kit / "tools/Godot.app/Contents/MacOS/Godot"
+        engine.parent.mkdir(parents=True)
+        (self.root / "editor").rename(engine)
+        self.assertEqual(self.launch_usb(), ["build", "helper --probe", live])
 
 
 if __name__ == "__main__":

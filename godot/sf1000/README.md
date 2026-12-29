@@ -36,7 +36,8 @@ the compound, temperature and remaining life with Drive. A fresh Medium
 set starts near 94 degrees Celsius. Temperature changes much sooner than
 the rounded wear percentage. Drive models a single set, so all four
 positions and both temperature readings use the same simulation value.
-Solo has no tyre stint. No fuel, ERS, DRS, component damage, pressure
+Solo and Time Trial have no tyre stint and omit these fields. No fuel,
+ERS, DRS, component damage, pressure
 or brake temperature model is available to this sender.
 
 The additional fields include pedals, peak speed, distances, race size,
@@ -62,11 +63,16 @@ against both columns before interpreting a zero on a fresh set.
 ## Optional steering feedback
 
 Use **Drive with SF1000 Force.cmd** on Windows or **Drive with SF1000
-Force.command** on Mac to request both USB and feedback. Secure the base,
-keep the rim clear during startup, then begin at low speed with room to
+Force.command** on a Mac with a working Apple ForceFeedback interface to
+request both USB and feedback. On the tested Mac, the Apple interface
+was unavailable. The [separate Mac kerb check](#one-kerb-vibration-on-mac)
+produced a physical vibration over USB. It runs independently of Drive.
+The [Mac steering panel](#spring-and-damping-on-mac) tests one condition
+at a time while Drive is paused and the dashboard is closed.
+Secure the base, keep the rim clear during startup, then begin at low speed with room to
 pause. Stop if the wheel pulls away from centre, oscillates, or interferes
-with steering. Test pause and focus loss before driving a lap. The normal
-USB shortcuts never request an effect.
+with steering. Test pause and focus loss before driving a lap. The USB launchers leave steering
+feedback off while driving.
 
 The centring spring follows speed, cornering load and grip. Drive uses
 the roughest contact under the four tyres to add individual sine cycles.
@@ -129,28 +135,163 @@ Start with the [Mac handoff](reference/README.md#continue-on-the-mac).
 The [Windows reference](reference/README.md) includes decoded field layouts,
 both SDK samples and isolated spring, damper and sine observations.
 
-Use a checkout, Godot 4.8 and Xcode Command Line Tools. First put the
-TS-XW into its working wheel mode and turn rim Wi-Fi off. From the repo
-root, build and run the read-only probe with
+On an M3 Mac with the original SF1000 and a TS-XW in wheel mode
+(`044F:B692`), the standalone USB test showed **gear, speed and rev lights**
+with rim Wi-Fi off. No VM, SDK DLL or firmware change was used.
+
+Close other wheel clients, follow the [TS-XW setup](../DRIVE.md#ts-xw-on-mac)
+and turn off rim Wi-Fi. From the checkout root, run the read-only probe.
+It builds the helper with Xcode Command Line Tools. The probe can identify
+the base but cannot tell which rim is attached.
 
 ```sh
 sh "godot/sf1000/Drive with SF1000 USB.command" --probe
 ```
 
-Then run the same command without `--probe` to try Monaco. Set `GODOT`
-if the editor is outside `/Applications/Godot.app`. Verify steering and
-pedals, gear, LEDs, tyres, pause, resume and exit before trying feedback.
-If USB fails, keep the probe output and check the Godot console. The
-existing Wi-Fi launcher below remains available separately.
+To check just the display, close the wheel menu and run the following
+command. Watch for **3 / 123** and **5 / 205** alternating every three
+seconds, with the rev lights sweeping above the LCD. It stops after
+15 seconds or on Ctrl+C. Both checks work without Godot.
 
-The [Mac adapter](native/macos.m) uses shared IOKit HID access. The probe
-recognises one B692 or B696 controller. It cannot establish that macOS
-will accept the 64-byte output with report ID `0x60`. The previous B692
-descriptor listed `0x0A`. The adapter never rewrites the ID or changes
-base mode. Feedback also needs an [Apple Force Feedback](https://developer.apple.com/documentation/forcefeedback)
-interface with a steering axis, spring, damper and sine support. If the probe reports
-`unavailable`, this backend cannot produce feedback on that configuration.
-Mac compilation and hardware behaviour are unverified.
+```sh
+sh "godot/sf1000/Drive with SF1000 USB.command" --demo
+```
+
+To drive, open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command)
+without arguments. It uses the current checkout and regular Drive settings.
+The launcher looks for Godot 4.8 in `sf1000/tools`, Applications, the local
+`build/TS-XW/tools` companion and PATH. Set `GODOT` to override discovery.
+Monaco starts paused. Check the wheel and pedals, release the pedals and
+press Return. Use Interactive for position, flags and tyre data. Pause for
+at least half a second and resume to check the dashboard reconnects.
+Gear, speed and rev lights were also confirmed in-game on this Mac.
+The Interactive tyre page, flags and pause behaviour need a physical check.
+
+The [Mac adapter](native/macos.m) shares HID access with Drive and never
+changes base mode. It accepts one B692 or B696 controller. The tested
+B692 advertised output ID `0x0A` and accepted the same 64-byte `0x60`
+display reports as Windows. **Apple ForceFeedback was unavailable** on that Mac.
+The force shortcut checks for an [Apple Force Feedback](https://developer.apple.com/documentation/forcefeedback)
+interface before starting the game. The USB shortcut offers separate
+[Force tests](#spring-and-damping-on-mac) while paused. The [physical test notes](NATIVE_SDK.md#physical-mac-results-29-december-2026)
+separate the visible results from the offline tests.
+
+### One kerb vibration on Mac
+
+The operator [confirmed a vibration on the M3 Mac](NATIVE_SDK.md#ts-xw-force-feedback-on-mac)
+using this standalone check. Simultaneous dashboard and motor output
+remain unverified on macOS.
+
+[Check TS-XW kerb.command](Check%20TS-XW%20kerb.command) is a separate,
+experimental check for the original SF1000 mounted on the TS-XW Racer in
+USB wheel mode (`044F:B692`). It uses Xcode Command Line Tools and bypasses
+the unavailable Apple ForceFeedback interface. **The wheel could move
+unexpectedly.** Read the [manufacturer's precautions](https://ts.thrustmaster.com/download/accessories/Manuals/TSXWRacer/TSXWRacer_User_Manual.pdf#page=5)
+before testing. The actual torque and duration on this base are unknown.
+
+1. Close Drive and other wheel apps. Leave the rim fitted, secure the base
+   and wait for calibration to finish. Centre the rim. Keep people, hands,
+   feet and cables clear of the rim and pedals. Keep the mains plug accessible.
+2. Open **Check TS-XW kerb.command** in Apple Terminal. The first check
+   only reads steering. Leave the rim untouched. Wait for **Ready** and
+   type **KERB** and press Return within 60 seconds if the area is clear.
+   Anything else cancels. Keep Terminal in front. Ctrl+C requests
+   cancellation. The helper requires fresh stable readings again before
+   sending the first command.
+3. Watch and listen for one brief vibration. Keep clear until all movement
+   stops. **If motion continues or seems abnormal, disconnect mains power
+   immediately.** If the helper reports failed cleanup, disconnect power.
+
+The helper checks that steering is stable near centre. It requests a single
+70 ms sine cycle at 333/10000 in driver units, then attempts two stops and
+closes the session. There is no automatic retry or adjustable intensity.
+A successful exit confirms the Mac accepted the commands. Record whether
+there was movement and whether it stopped. No movement is also useful
+evidence. This shortcut does not enable in-game feedback.
+
+If you see **No commands sent**, the motor test never started. The helper
+reports off-centre or moving steering, unexpected reports, timing gaps
+and stale or missing data separately. Each launch requires a new local
+confirmation. The last local result is saved in `godot/build/tsxw-kerb.log`
+with the write counts, start and stop outcome and a summary of steering
+changes where available. A small steering change can be sensor noise.
+The read-only probe leaves that file intact.
+
+For the steering and device checks alone, run this from the repository root.
+It sends no output.
+
+```sh
+sh "godot/sf1000/Check TS-XW kerb.command" --probe
+```
+
+### Spring and damping on Mac
+
+Open [Check TS-XW steering.command](Check%20TS-XW%20steering.command) to
+go straight to **Steering feedback** in paused Drive. If you already launched
+**Drive with SF1000 USB.command**, pause, select **Wheel + pedals** and click
+**Force tests**. Both routes use the same experimental panel for a TS-XW
+Racer in USB wheel mode (`044F:B692`) with the original SF1000 fitted.
+
+**The wheel can move unexpectedly.** Follow the
+[TS-XW safety instructions](https://ts.thrustmaster.com/download/accessories/Manuals/TSXWRacer/TSXWRacer_User_Manual.pdf#page=5).
+Secure the base, keep the mains plug accessible and keep others clear.
+Wait clear of the rim and pedals until calibration finishes. Close other
+wheel apps and leave rim Wi-Fi off.
+
+1. Start with **Baseline → Start baseline**. Drive suspends the dashboard.
+   Put both hands on the grips during the two-second lead-in. No paddle is
+   needed. Turn gently to one side, hold slightly off centre, then guide
+   the wheel back. This five-second guide sends no force commands. Notice
+   how much the wheel resists and how much it helps you return.
+2. Select **Centring spring** and click **Prepare spring**. Keep Drive
+   in front. With both hands on the grips, tap and release one digital
+   gear paddle when prompted. This first tap identifies the switch without force.
+3. Bring the wheel into the green centre band and **hold the same paddle**
+   when asked. If you turn too far before starting, release the paddle,
+   ease back towards centre and follow the prompts. You can move the rim
+   during preparation without restarting the test.
+4. Follow the same cues as Baseline. A spring should continue pulling
+   towards centre **while you hold still** and help you return. **Release the
+   paddle to stop**, or use **Stop test**, **Esc** or **Space**. Each hold
+   lasts at most five seconds by the host clock. Check that force ends.
+5. If the first test ended normally, choose **Damping**, click **Prepare
+   damping** and repeat. Damping should resist **both directions** and
+   ease while you hold still. **Back to setup** leaves Drive paused. The
+   dashboard can resume when you drive.
+
+Use a similar small turn and pace each time. The cues are guidance and
+never trigger force or require a target angle. Both effects may resist
+the outward turn. The hold and return are more useful for telling them
+apart. If all three feel the same, treat the result as inconclusive.
+
+**If the wheel pulls away from centre, oscillates, continues to exert force
+or shows an unconfirmed stop, release the paddle and disconnect mains power
+immediately.** Stop testing. A software stop cannot guarantee a physical
+cutoff.
+
+The gauge shows wheel position, the requested level and elapsed time.
+Spring ramps to an 8% limit and damping to 2% in driver units. Spring
+can feel subtle near centre because the pull depends on displacement.
+Neither the level nor the USB stop count measures torque.
+Each powered test requires a fresh tap, release and hold. Losing focus,
+disconnection, a different button during playback, excessive movement or
+stale input stops the test. A gap of 250 ms at rest is normal on this base.
+
+On the M3 Mac, [the operator felt extra centring with Spring](NATIVE_SDK.md#ts-xw-force-feedback-on-mac)
+while holding the rim still off centre. Both full tests ran for about
+4.96 seconds. The distinct feel of damping remains unconfirmed.
+Each powered test replaces its local summary in `godot/build/tsxw-spring.log` or
+`godot/build/tsxw-damper.log`. Early failures can use `tsxw-steering.log`.
+For a read-only input check, run the following from the repository root.
+
+```sh
+sh "godot/sf1000/Check TS-XW steering.command" --probe
+```
+
+For the standalone version, close Drive and pass `--terminal` in place of
+`--probe` in a local Apple Terminal. Follow the same precautions. Enter
+`SPRING` or `DAMPER` at **Ready**, then follow the paddle prompts. Release
+the paddle or press Ctrl+C to stop.
 
 ## Drive on macOS over Wi-Fi
 
@@ -197,6 +338,15 @@ Look above the setup panel. The observer preserves the first detected cause whil
 The observer samples at frame boundaries. Simultaneous events can be ambiguous. **Unclassified pause** means there was insufficient evidence to infer the cause.
 
 ## Reproduce the checks
+
+The native tests compare output against the Windows reference. The panel
+test uses a synthetic controller and a child process with no hardware
+access. Run these from the repository root on a Mac with Godot 4.8.
+
+```sh
+python3 godot/tests/sf1000_native.py
+godot --headless --path godot --script res://sf1000/tools/check_steering.gd -- --drive monaco --wheel
+```
 
 From the repository root, run the launcher tests and the game-pack check. They use mock network commands and a UDP receiver bound only to loopback. No paired rim or live account is required.
 

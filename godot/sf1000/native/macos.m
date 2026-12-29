@@ -1,6 +1,8 @@
 /* Experimental macOS TS-XW adapter. Never seize HID input or switch modes. */
 #import <AppKit/AppKit.h>
 #include <ForceFeedback/ForceFeedback.h>
+#include <ForceFeedback/IOForceFeedbackLib.h>
+#include <IOKit/IOKitKeys.h>
 #include <IOKit/hid/IOHIDManager.h>
 #include <IOKit/hid/IOHIDKeys.h>
 #include <errno.h>
@@ -16,6 +18,7 @@
 #include <unistd.h>
 #include "telemetry.h"
 #include "force.h"
+#include "macos_lock.h"
 
 typedef IOHIDDeviceRef DisplayDevice;
 static volatile sig_atomic_t stopping;
@@ -96,6 +99,7 @@ static int transmit(DisplayDevice dev, const uint8_t *reports, size_t bytes)
 }
 
 #include "live.h"
+#include "display_test.h"
 
 static int foreground(void)
 {
@@ -212,46 +216,133 @@ static void select_device(const void *value, void *context)
     match->count++;
 }
 
-static int run(DisplayDevice dev, int probe, int force)
+/* The B692 descriptor advertises 0x0A, but the SF1000 receives 0x60.
+ * Print the advertised IDs for comparison only. */
+static void print_output_ids(DisplayDevice dev)
+{
+    CFArrayRef elements = IOHIDDeviceCopyMatchingElements(dev, NULL, kIOHIDOptionsTypeNone);
+    if (!elements) return;
+    uint8_t seen[256] = {0};
+    for (CFIndex i = 0; i < CFArrayGetCount(elements); i++) {
+        IOHIDElementRef e = (IOHIDElementRef)CFArrayGetValueAtIndex(elements, i);
+        if (IOHIDElementGetType(e) != kIOHIDElementTypeOutput) continue;
+        uint32_t id = IOHIDElementGetReportID(e);
+        if (id < sizeof seen && !seen[id]) {
+            printf(", advertised output ID 0x%02X", (unsigned)id);
+            seen[id] = 1;
+        }
+    }
+    CFRelease(elements);
+}
+
+enum operation { OP_PROBE, OP_PROBE_FORCE, OP_DEMO, OP_LIVE, OP_FORCE };
+
+/* Only FF_OK permits the Apple backend. An unsuccessful API call is
+ * different from FFERR_NOINTERFACE. Show the independent registry evidence
+ * without opening a device or loading a plug-in. */
+static int probe_feedback(io_service_t hid)
+{
+    if (!hid) {
+        puts(", no HID service for the Apple ForceFeedback check.");
+        return 0;
+    }
+    HRESULT result = FFIsForceFeedback(hid);
+    if (result == FF_OK) {
+        puts(", Apple ForceFeedback interface present.");
+        return 1;
+    }
+    const char *reason = result == FFERR_NOINTERFACE ? "FFERR_NOINTERFACE" :
+        result == FFERR_INVALIDPARAM ? "FFERR_INVALIDPARAM" : "unexpected result";
+    printf(", Apple ForceFeedback unavailable (%s, 0x%08X)", reason, (unsigned)result);
+    CFTypeRef plugins = IORegistryEntryCreateCFProperty(hid, CFSTR(kIOCFPlugInTypesKey),
+        kCFAllocatorDefault, 0);
+    if (plugins && CFGetTypeID(plugins) == CFDictionaryGetTypeID()) {
+        CFStringRef uuid = CFUUIDCreateString(NULL, kIOForceFeedbackLibTypeID);
+        if (uuid) {
+            int found = 0;
+            for (id key in (__bridge NSDictionary *)plugins) {
+                if ([key isKindOfClass:[NSString class]] &&
+                    [key caseInsensitiveCompare:(__bridge NSString *)uuid] == NSOrderedSame)
+                    found = 1;
+            }
+            printf(", force plug-in %s", found ? "listed" : "not listed");
+            CFRelease(uuid);
+        }
+    }
+    if (plugins) CFRelease(plugins);
+    puts(".");
+    return 0;
+}
+
+static int run(DisplayDevice dev, enum operation op)
 {
     int output = property(dev, CFSTR(kIOHIDMaxOutputReportSizeKey));
     service = IOHIDDeviceGetService(dev);
-    if (probe || force) {
-        int ff = service && FFIsForceFeedback(service) == FF_OK;
-        printf("044F:%04X, maximum output %d bytes, ForceFeedback interface %s.\n",
-            property(dev, CFSTR(kIOHIDProductIDKey)), output, ff ? "present" : "unavailable");
-        if (probe) return 1;
-        return ff && feedback();
+    if (op == OP_PROBE || op == OP_PROBE_FORCE || op == OP_FORCE) {
+        printf("044F:%04X, maximum output %d bytes",
+            property(dev, CFSTR(kIOHIDProductIDKey)), output);
+        print_output_ids(dev);
+        int ff = probe_feedback(service);
+        if (op == OP_FORCE) return ff && feedback();
+        if (op == OP_PROBE_FORCE && !ff) {
+            fputs("Apple force feedback is unavailable. Use Drive with SF1000 USB.command for the display alone.\n", stderr);
+            return 0;
+        }
     }
-    if (output < 63 || IOHIDDeviceOpen(dev, kIOHIDOptionsTypeNone) != kIOReturnSuccess)
+    if (output < SF_REPORT_BYTES - 1) {
+        fprintf(stderr, "SF1000 output too small (%d bytes).\n", output);
         return 0;
-    unsigned counts[4] = {0};
-    int ok = live(dev, counts);
-    printf("Display updates per group: %u %u %u %u\n",
-        counts[0], counts[1], counts[2], counts[3]);
+    }
+    if (op == OP_PROBE || op == OP_PROBE_FORCE) return 1;
+    IOReturn rc = IOHIDDeviceOpen(dev, kIOHIDOptionsTypeNone);
+    if (rc != kIOReturnSuccess) {
+        fprintf(stderr, "SF1000 shared HID open failed (0x%08x).\n", (unsigned)rc);
+        return 0;
+    }
+    int ok;
+    if (op == OP_DEMO) {
+        struct sf_sample sample = {0};
+        puts("SF1000 display only, 15 seconds. Watch for 3 / 123 and 5 / 205 with rev lights. Ctrl+C stops early.");
+        fflush(stdout);
+        ok = display_test(dev, 1, sample, 0);
+        if (ok && !stopping) puts("macOS accepted the display writes. Check the rim for visible output.");
+    } else {
+        unsigned counts[4] = {0};
+        ok = live(dev, counts);
+        printf("Display updates per group: %u %u %u %u\n",
+            counts[0], counts[1], counts[2], counts[3]);
+    }
     IOHIDDeviceClose(dev, kIOHIDOptionsTypeNone);
     return ok;
 }
 
 int main(int argc, char **argv)
 {
-    int probe = argc == 2 && !strcmp(argv[1], "--probe");
-    int force = argc == 3 && !strcmp(argv[1], "--force");
-    if (force) {
+    enum operation op;
+    if (argc == 2 && !strcmp(argv[1], "--probe")) op = OP_PROBE;
+    else if (argc == 2 && !strcmp(argv[1], "--probe-force")) op = OP_PROBE_FORCE;
+    else if (argc == 2 && !strcmp(argv[1], "--demo")) op = OP_DEMO;
+    else if (argc == 2 && !strcmp(argv[1], "--live")) op = OP_LIVE;
+    else if (argc == 3 && !strcmp(argv[1], "--force")) {
         char *end;
         long pid = strtol(argv[2], &end, 10);
         if (*end || pid <= 0 || pid != getppid()) return 2;
         owner = (pid_t)pid;
-    } else if (!probe && (argc != 2 || strcmp(argv[1], "--live"))) return 2;
+        op = OP_FORCE;
+    } else {
+        fputs("Use --probe for read-only detection or --demo for the 15-second display test.\n", stderr);
+        return 2;
+    }
     signal(SIGPIPE, SIG_IGN);
     signal(SIGINT, stop);
     signal(SIGTERM, stop);
     @autoreleasepool {
         /* One lock per role and user, released by the OS on exit. */
-        NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
-            force ? @"drive-sf1000-force.lock" : @"drive-sf1000-display.lock"];
-        int lock = open(path.fileSystemRepresentation, O_CREAT | O_NOFOLLOW | O_RDWR, 0600);
-        if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB)) return 1;
+        int lock = lock_helper(op == OP_FORCE);
+        if (lock < 0) {
+            perror("Cannot lock the SF1000 helper. Close other Drive sessions");
+            return 1;
+        }
         IOHIDManagerRef manager = IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);
         if (!manager) return 1;
         NSDictionary *match = @{ @kIOHIDVendorIDKey: @(0x044f) };
@@ -260,7 +351,7 @@ int main(int argc, char **argv)
         struct selection selected = {0};
         if (devices) CFSetApplyFunction(devices, select_device, &selected);
         if (selected.count != 1) fputs("Expected one TS-XW in B692 or B696 mode.\n", stderr);
-        int ok = selected.count == 1 && run(selected.dev, probe, force);
+        int ok = selected.count == 1 && run(selected.dev, op);
         if (devices) CFRelease(devices);
         CFRelease(manager);
         close(lock);

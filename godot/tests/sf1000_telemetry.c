@@ -204,6 +204,7 @@ typedef int DisplayDevice;
 static int stopping, scenario, step, has_focus, opened, updates, closed, display_count;
 static uint64_t now;
 static unsigned kinds[14];
+static unsigned demo_frames, demo_ended, demo_levels;
 
 static uint64_t clock_ms(void) { return now; }
 static void delay_ms(unsigned ms) { now += ms; }
@@ -237,7 +238,28 @@ static int apply(unsigned axis, unsigned value)
 
 static int transmit(DisplayDevice dev, const uint8_t *r, size_t bytes)
 {
-    assert(dev && bytes && bytes % 64 == 0 && display_count < 14);
+    assert(dev && bytes && bytes % SF_REPORT_BYTES == 0);
+    for (size_t i = 0; i < bytes; i += SF_REPORT_BYTES)
+        assert(!memcmp(r + i, "\x60\x00\x42", 3) && r[i+3] && r[i+3] <= SF_FRAGMENT_BYTES);
+    if (dev == 2) {
+        if (r[10] == 0x11) demo_ended++;
+        else if (r[10] == 0x43) {
+            assert(bytes == 128 && r[3] == 32 && r[67] == 3);
+            assert(r[32] == 75 && r[34] == 15);
+            unsigned mask = r[35] + 256u * r[68];
+            assert(mask && mask <= 0x7fff && !(mask & (mask + 1u)));
+            if (mask == 1) demo_levels |= 1;
+            if (mask == 0x7fff) demo_levels |= 2;
+            int high = (int)((demo_frames * 80u / 3000u) % 2u);
+            assert(r[12] == (high ? '5' : '3'));
+            assert(r[23] + 256 * r[24] == (high ? 2050 : 1230));
+            demo_frames++;
+            if (scenario == 5) return 0; /* failed write */
+            if (scenario == 6) stopping = 1;
+        } else assert(r[10] == 0x1f || r[10] == 0x21);
+        return 1;
+    }
+    assert(display_count < 14);
     kinds[display_count++] = r[10];
     return 1;
 }
@@ -291,7 +313,26 @@ static int read_latest(uint8_t *data, size_t size)
 }
 
 #include "../sf1000/native/live.h"
+#include "../sf1000/native/display_test.h"
 #include "../sf1000/native/feedback.h"
+
+static void demo(void)
+{
+    struct sf_sample sample = {0};
+    assert(!display_test(2, 0, sample, 16) && !demo_ended);
+    assert(display_test(2, 1, sample, 0));
+    assert(demo_frames == 188 && demo_levels == 3 && demo_ended == 1);
+    scenario = 5;
+    demo_frames = 0;
+    assert(!display_test(2, 1, sample, 0) && demo_frames == 1 && demo_ended == 2);
+    scenario = 6;
+    demo_frames = 0;
+    sample.gear = '3';
+    sample.speed_kmh_x10 = 1230;
+    assert(display_test(2, 0, sample, 7) && demo_frames == 1 && demo_ended == 3);
+    assert(!opened && !updates);
+    scenario = stopping = 0;
+}
 
 static void sessions(void)
 {
@@ -414,6 +455,7 @@ int main(void)
     session();
     drive();
     extended();
+    demo();
     sessions();
     all_subsets(SF_CLASSIC, 0x817d3513);
     all_subsets(SF_COMPACT, 0x7f43365e);

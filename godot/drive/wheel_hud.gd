@@ -24,10 +24,18 @@ static func inputs(ui, at: Vector2, c: Controls):
 		ui.axes(at + Vector2(28, 287), c)
 		ui.label(at + Vector2(28, 364), "The pedals should each move a bar.", 15, ui.PAPER)
 		ui.label(at + Vector2(28, 392), "No movement? Open Check Wheel.command.", 15, ui.MUTED)
+		if ui.view.force_tests:
+			ui.chip("force_tests", Rect2(at + Vector2(324, 194), Vector2(128, 35)), "Force tests   ›")
 		return
-	ui.chip("calibrate", Rect2(at + Vector2(28, 194), Vector2(133, 35)), "Recalibrate")
-	ui.chip("recentre", Rect2(at + Vector2(169, 194), Vector2(105, 35)), "Recentre")
-	ui.chip("wheel_buttons", Rect2(at + Vector2(282, 194), Vector2(170, 35)), "Wheel buttons   ›")
+	if ui.view.force_tests:
+		ui.chip("calibrate", Rect2(at + Vector2(28, 194), Vector2(104, 35)), "Recalibrate")
+		ui.chip("recentre", Rect2(at + Vector2(140, 194), Vector2(87, 35)), "Recentre")
+		ui.chip("wheel_buttons", Rect2(at + Vector2(235, 194), Vector2(93, 35)), "Buttons   ›")
+		ui.chip("force_tests", Rect2(at + Vector2(336, 194), Vector2(116, 35)), "Force tests   ›")
+	else:
+		ui.chip("calibrate", Rect2(at + Vector2(28, 194), Vector2(133, 35)), "Recalibrate")
+		ui.chip("recentre", Rect2(at + Vector2(169, 194), Vector2(105, 35)), "Recentre")
+		ui.chip("wheel_buttons", Rect2(at + Vector2(282, 194), Vector2(170, 35)), "Wheel buttons   ›")
 	var channels := [b.steering, b.throttle, b.pedals.brake, b.pedals.clutch]
 	var amounts := [c.value.x, c.lever_demand, c.value.z, c.clutch]
 	var colors := [ui.PAPER, ui.GREEN, ui.RED, ui.AMBER]

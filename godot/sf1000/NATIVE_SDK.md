@@ -132,6 +132,11 @@ opening a controller for output.
 
 ## Run the standalone display test
 
+On macOS use the [USB launcher with `--demo`](README.md#experimental-macos-usb-port).
+It uses the same [15-second diagnostic](native/display_test.h) as Windows.
+
+### Windows
+
 Tested on one original SF1000 with a TS-XW in Advanced Mode (`044f:b696`).
 That device ID is shared by other wheels. The probe checks the HID interface
 and cannot identify the attached rim. Use only the tested combination.
@@ -229,9 +234,166 @@ For independent verification I ran only the numeric conversion and message forma
 
 ## Native USB test
 
-The Windows runtime uses Windows HID, DirectInput and the TTRS driver. [CrossOver's USB guidance](https://support.codeweavers.com/using-usb-devices-with-crossover) gives no assurance for this device-specific path. A port can share the encoder and later use [HIDAPI](https://github.com/libusb/hidapi) or [Linux hidraw](https://docs.kernel.org/hid/hidraw.html) once we know the reports that the base accepts.
+The Windows runtime uses Windows HID, DirectInput and the TTRS driver. The Mac helper uses IOKit and shares the encoder, display session and diagnostic with Windows.
 
 The Mac's cached HID descriptor for `044f:b692` declares output report ID `0x0A` with 63 data bytes. The [community Linux TS-XW driver](https://github.com/Kimplul/hid-tmff2/blob/431d0b63e2b7bbd51251f07a5a65adb67b980564/src/tmtsxw/hid-tmtsxw.c) substitutes `0x60` in its descriptor. A Windows display path and the T248 recording also use `0x60`. The Windows driver handles the two models differently. Some reports can carry force feedback alongside telemetry.
+
+### Physical Mac results, 29 December 2026
+
+The M3 Mac detected a TS-XW in wheel mode (`044F:B692`) with 64-byte
+maximum output and advertised output ID `0x0A`. The original SF1000 had
+Wi-Fi switched off. The [Mac helper](native/macos.m) opened shared HID
+access and sent the Windows display format (`60 00 42`) unchanged.
+Both 15-second runs completed including the end command. On the repeat,
+the operator confirmed changing gear and speed on the LCD and changing
+rev lights above it. The owner subsequently confirmed all three in Drive.
+Numeric RPM was sent but its visibility was not checked. Solo and Time Trial
+omit the Interactive tyre data. Neither display test requested motor effects.
+
+In a separate offline check, Godot 4.8 drove Monaco Solo and Interactive
+with scripted input. The Mac helper read the real Godot pipe and a test
+sink recorded its output in place of HID writes. The decoder verified 136
+reports carrying 40 dashboard updates and eight session messages. Both
+driving intervals started a fresh session and ended on pause. All four
+telemetry groups appeared. The tyre and marshal light pages still need a
+physical Mac check in Interactive.
+
+### TS-XW force feedback on Mac
+
+The TS-XW base drives the motor. The SF1000 display and the USB steering
+axis work independently of Apple's [ForceFeedback interface](https://developer.apple.com/documentation/forcefeedback/ffisforcefeedback%28_%3A%29).
+On the tested Mac the HID Manager and I/O Registry identified the same
+IOHIDDevice service. Both queries returned `FFERR_INVALIDPARAM`
+(`0x80000003`). The service did not list the force plug-in UUID in
+`IOCFPlugInTypes`. GameController reported zero racing wheels. The exact
+cause of the Apple error is unknown. The probe now reports the API result
+and the plug-in registration separately. The Apple backend requires `FF_OK`.
+
+[Thrustmaster lists Windows and Xbox](https://support.thrustmaster.com/en/kb/1801-en/)
+for the TS-XW. The independent [Linux TS-XW implementation](https://github.com/Kimplul/hid-tmff2/blob/431d0b63e2b7bbd51251f07a5a65adb67b980564/src/tmtsxw/hid-tmtsxw.c)
+supports condition and periodic effects experimentally. It includes setup
+traffic absent from our PC recording. No Linux initialization, gain,
+rotation, firmware or auto-centre changes are part of this test.
+
+The [portable encoder](native/tsxw_effects.c) models our own
+[isolated Windows recording](reference/README.md#offline-force-model).
+The [Mac helper](native/bench_macos.m) uses it for the standalone
+[kerb check](README.md#one-kerb-vibration-on-mac) and the
+[steering checks](README.md#spring-and-damping-on-mac) in paused Drive or
+Apple Terminal. It requires one USB B692 and confirms the same device is
+still present after local input. It holds both the display and force locks.
+
+B692 input report 7 carried the steering axis. At rest the interval sometimes
+reached 250 ms. The first reported kerb attempt stopped at the steering
+check before any output. The original error grouped multiple causes together,
+so its exact cause is unknown. The revised kerb helper checks stability
+before and after local confirmation and preserves the first steering failure.
+
+**Physical kerb check, 29 December 2026.** The operator felt a vibration
+on the TS-XW in B692 mode with the SF1000 fitted. The Mac requested one
+70 ms sine cycle at 333/10000 in driver units. All ten USB writes
+completed successfully, including one start and both subsequent stops.
+The helper received 49 steering samples after start, with a peak change
+of five axis counts. These are position readings. They cannot establish
+torque, actual pulse duration or whether either stop cut the effect short.
+The check used direct HID output with the USB dashboard closed.
+
+**First physical steering checks, 29 December 2026.** The operator was
+unsure about spring and felt something during damping on the original
+1.6 s tests. The spring run stopped after eight ramp writes, 162 ms from
+definition to first stop, before any explicit start refresh. Its stale
+input warning could mean a gap between reports or a delayed HID timestamp.
+Damping reached its old limit of 150/10000 with 18 ramp writes and 34
+refreshes over 1,564 ms. macOS accepted 15/15 and 59/59 writes respectively,
+including two stops per run. These observations leave direction and
+strength unverified.
+
+**Revised steering checks.** The [Drive panel](tools/steering.gd) pauses
+the dashboard, waits for the previous helper to exit and launches the
+test helper only on **Prepare**. The [pipe](native/bench_pipe.h) accepts a
+single effect selection repeated as a heartbeat. It cancels on EOF, a
+change of selection, invalid input or 160 ms of silence. The helper also
+checks the foreground application and parent PID. A missing or failed stop
+confirmation blocks further effects and display output for the session.
+
+The 15-byte B692 steering report has 13 digital button bits at offsets 11
+and 12, counting the report ID as byte zero. The
+[steering test](native/condition_test.h) learns a single switch from a tap
+and release. The same switch must be held across fresh reports spanning at
+least 180 ms within 3,276 counts of centre. Turning during preparation is
+allowed. A press outside the band requires a fresh release and hold.
+During playback a release, another button, a jump over 4,096 counts or
+travel beyond 8,192 counts from centre ends the test. A gap over 325 ms
+and a delayed HID timestamp have distinct diagnostics.
+
+One request follows the full isolated ramp of 29 spring levels up to
+800/10000 or 30 damping levels up to 200/10000. The helper paces updates
+at 20 ms and renewals at 32 ms, reserving the last 90 ms request inside
+a five-second window. A missed 80 ms renewal deadline aborts the run.
+The helper never catches up with a burst. It attempts two stops and closes
+the session even after a failed write. A logged release-to-stop interval
+measures host timing only.
+
+Offline checks cover every ramp level, release at each millisecond with
+several write delays, failure at each write and the paused Godot panel
+with a simulated child. The simulated dashboard released the device before
+the check and restarted when the operator returned to setup.
+
+**Physical Drive panel, 29 December 2026.** The first five runs reached
+the last level in their respective ramps. macOS accepted both stops in
+each run. The interval below runs from definition to the first stop request.
+
+| Effect | Peak request | Ramp writes | Refreshes | Accepted writes | Interval | Steering samples | Peak offset from centre |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Spring | 8% | 29 | 130 | 166/166 | 4,963 ms | 1,760 | 2,713 counts |
+| Damping | 2% | 30 | 126 | 163/163 | 4,965 ms | 1,941 | 2,325 counts |
+| Spring repeat | 8% | 29 | 128 | 164/164 | 4,965 ms | 2,107 | 3,386 counts |
+| Spring | 8% | 29 | 129 | 165/165 | 4,967 ms | 772 | 1,127 counts |
+| Damping | 2% | 30 | 130 | 167/167 | 4,965 ms | 1,193 | 2,183 counts |
+
+The first spring repeat passed the original 3,276-count steering limit
+without interrupting the test. The operator felt resistance in both modes
+but initially found little additional centring with spring and suspected
+some with damping.
+
+The revised panel adds a [baseline and matched movement cues](README.md#spring-and-damping-on-mac).
+Baseline runs a local timer without creating a helper or changing any base
+settings. It retains normal mechanical resistance and any firmware centring.
+When holding the rim still, slightly off centre, **the operator felt more
+pull with Spring than with Baseline**. This supports physical centring on
+the Mac. Damping still needs confirmation of extra drag in both directions
+that fades at rest. The steering sensor measures position. It cannot
+determine torque.
+
+| Guided run | Ramp writes | Refreshes | Accepted writes | Definition to first stop | Peak offset from centre |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Spring | 29 | 131 | 167/167 | 4,964 ms | 1,454 counts |
+| Damping, input interruption | 27 | 0 | 34/34 | 590 ms | 8 counts |
+| Damping, repeat | 30 | 131 | 168/168 | 4,963 ms | 1,325 counts |
+
+Both stops were accepted in each run. Exclude the interrupted run from
+the comparison. The old diagnostic combined a gap longer than 325 ms and
+an out-of-order report. A subsequent 16-second read-only check at rest
+received 64 reports with a maximum interval of 250.1 ms. It did not
+reproduce the fault. The helper now logs the longest interval between
+reports and distinguishes silence at cancellation from a report that
+arrived late or with an invalid timestamp. The 325 ms cutoff is unchanged.
+
+**Why spring can feel subtle.** The DirectInput spring request used an
+8% [saturation limit](https://learn.microsoft.com/en-us/previous-versions/windows/desktop/ee416335%28v%3Dvs.85%29)
+and a 40% slope at the top of the ramp. At displacement `x` counts the
+nominal full-ramp magnitude is `min(8, 40 × abs(x) / 32768)` percent.
+The guided run peaked at 4.44% of travel to one side. That corresponds
+to about 1.8% in this model, even at full ramp. The peak displacement
+and peak request may occur at different times. The Mac uses the captured
+reports directly and the B692 response curve remains unmeasured.
+[Thrustmaster's guide](https://support.thrustmaster.com/en/kb/107-en/)
+explains why a steady offset isolates the spring and movement tests damping.
+
+Physical dashboard handoff, direct steering output during a race,
+simultaneous effects and concurrent dashboard traffic still need verification.
+A bounded request and explicit stops cannot guarantee a physical cutoff if
+the OS, USB link or firmware fails.
 
 ### Physical Windows results, 29 December 2026
 

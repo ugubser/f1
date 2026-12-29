@@ -52,7 +52,7 @@ Offsets are decimal from the report ID at byte zero. Byte values below are hexad
 
 - Session reports begin with `60 01`. Byte 2 was `04` at startup, `05` around each acquisition and release, and `00` at exit. Their exact functions remain unverified.
 - Effect reports begin with `60 00 01`. All three effects used the same apparent slot in separate acquisitions. The capture does not establish multi-slot addressing, mixing or coexistence with dashboard fragments.
-- `E4` at byte 3 introduces a condition. Byte 28 was `06` for spring and `07` for damper. Bytes 30?31 matched the requested 90 ms. At offsets 4 and 12 there were two pairs of equal little-endian 16-bit words.
+- `E4` at byte 3 introduces a condition. Byte 28 was `06` for spring and `07` for damper. Bytes 30–31 matched the requested 90 ms. At offsets 4 and 12 there were two pairs of equal little-endian 16-bit words.
 - `8E 73` at offset 3 changed those pairs at offsets 5 and 9. Final pairs were 12974 and 2182 for spring, 654 and 655 for damper. These are measured integers. Do not assume a simple linear conversion from DirectInput conditions.
 - `EB` at byte 3 introduced the sine. Byte 22 was `03`. The words at 10 and 24 both read 70. The period and duration were equal, so their locations cannot be distinguished from this sample. The initial magnitude at offset 4 was 108. Changes used `8E 01` at offset 3 and a word at 5. All eight observed values match truncating the requested magnitude multiplied by 32767 and divided by 10000. Other waveforms, signs and scales remain untested.
 - `89 01` and `89 00` at offset 3 correlate with start and stop. The first sine definition and 21 explicit starts line up with 22 logged cycles. Some changes replace a stop/start pair with an update/start pair. All three phases end with two stops and a session report, consistent with immediate cancellation and later release.
@@ -65,9 +65,48 @@ call "godot\sf1000\Check SF1000 spring.cmd" --series
 python godot\sf1000\tools\inspect_native.py --usbpcap SAMPLE.pcap --bus 1 --device 9 --effects
 ```
 
+### Offline force model
+
+The [C encoder](../native/tsxw_effects.c) reproduces the 263 reports from
+the isolated recording, including padding. Run `python3 godot/tests/sf1000_native.py`
+from the repository root to compare every byte without opening a device.
+The [fixtures](../../tests/sf1000_effects.c) reconstruct the intermediate
+levels from the ramps and use the recorded command order. The CSV does
+not include the corresponding DirectInput request at each instant. This
+is a fit to one recording. It needs independent paired observations.
+
+For a nominal strength `s`, the two equal left/right pairs are consistent
+with the following integer model. Each division discards the remainder.
+
+| Effect | Slope input `c` | Level input `t` |
+| --- | --- | --- |
+| Spring | `(5 * s * 99 + 50) / 100` | `5 * s / 6` |
+| Damper | `s` | `s` |
+
+The first pair is `(c + 10000) * 65535 / 20001 - 32767`. The second is
+`t * 32768 / 10001`. These values match both plateaus and all 57
+condition changes. Sine magnitude follows the separate rule above. Other
+scales can agree at the sampled points. No physical torque follows from
+these conversion factors.
+
+The [single-cycle check](../native/bench_test.h) uses only the recorded
+sine definition at 33, the first magnitude update to 333, and one start.
+It also issues session and stop commands. It has no capture reader and
+never loads a spring or damper. Drive does not start this experiment.
+The [physical Mac check](../NATIVE_SDK.md#ts-xw-force-feedback-on-mac)
+confirmed a vibration on B692 using this sequence with the display closed.
+
+The [Mac steering check](../README.md#spring-and-damping-on-mac) selects
+one condition per paddle hold. It follows all 29 spring or 30 damping
+levels from the corresponding PC ramp. The Mac schedules renewals using
+live steering and paddle input for up to five seconds. The helper never
+loads the recording or mixes effects. Drive suspends dashboard output
+during the test. The offline tests compare both ramps against the recording
+and exercise cancellation with a simulated clock.
+
 ## Continue on the Mac
 
 1. Pull the `SF1000-Display` branch. From the repo root, run `python3 godot/tests/sf1000_native.py` with Xcode Command Line Tools installed. These tests use the committed samples without a connected wheel.
 2. Prepare the TS-XW in [wheel mode](../../DRIVE.md#ts-xw-on-mac), switch off rim Wi-Fi and run `sh "godot/sf1000/Drive with SF1000 USB.command" --probe`. Save the product ID, output size and ForceFeedback status. This step sends no display or motor commands.
-3. Follow the [macOS USB checklist](../README.md#experimental-macos-usb-port). Verify the display first. B692 previously advertised output ID `0A` while the Windows reports use `60`. Probe success alone cannot confirm USB output. Keep the existing report IDs until there is direct evidence for a change.
-4. Test physical feedback separately if Apple exposes the required interface. If unavailable, the current adapter cannot drive the motor. A new transport would need independent checks for device mode, slot management, effect cancellation and watchdog behaviour before combining it with live telemetry. The reference data does not establish that raw Windows reports are safe or supported on the Mac.
+3. Follow the [macOS USB checklist](../README.md#experimental-macos-usb-port). With Drive closed, use `--demo` for a 15-second display test. On the [tested M3 Mac](../NATIVE_SDK.md#physical-mac-results-29-december-2026), B692 advertised output ID `0A` and the unchanged Windows `60` reports produced visible gear, speed and rev lights. Use the launcher without arguments for the in-game check.
+4. The standalone Mac kerb check worked without Apple's ForceFeedback interface. See the [Mac findings](../NATIVE_SDK.md#ts-xw-force-feedback-on-mac), [kerb check](../README.md#one-kerb-vibration-on-mac) and [separate spring and damper checks](../README.md#spring-and-damping-on-mac). Slot management and coexistence with the display still need separate verification on the Mac.

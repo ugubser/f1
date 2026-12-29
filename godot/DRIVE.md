@@ -26,6 +26,10 @@ The [wheel input checks](tests/wheel_inputs.gd) exercise alternate layouts, rest
 
 ### SF1000 dashboard and pause diagnostics
 
+From a checkout, open [Drive with SF1000 USB.command](sf1000/Drive%20with%20SF1000%20USB.command) with rim Wi-Fi off to use the native dashboard alongside the usual wheel input. The [Mac USB instructions](sf1000/README.md#experimental-macos-usb-port) include a read-only probe and a 15-second display test. Gear, speed and rev lights worked on the original SF1000 with a TS-XW in B692 mode.
+
+For a TS-XW in B692 mode, pause the Mac USB version and select **Wheel + pedals → Force tests**. [Check TS-XW steering.command](sf1000/Check%20TS-XW%20steering.command) opens the same panel directly. Read the [spring and damping instructions](sf1000/README.md#spring-and-damping-on-mac) before testing. Each effect requires a physical paddle hold. The dashboard pauses during the checks and the game stays paused afterward.
+
 The [optional Mac companion](sf1000/README.md) runs the 0.48.0 game pack with a temporary copy of your calibration. Use **Trace Drive.command** for the pause reason and local log. **Drive with SF1000.command** adds 20 Hz telemetry for the paired Wi-Fi rim. Speed, gear and rev lights were confirmed on the physical wheel. The usual launchers keep saving your settings and leave telemetry off.
 
 ## First lap

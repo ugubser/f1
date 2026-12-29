@@ -173,6 +173,12 @@ func exercise():
 	expect(usb.gaps(timing, .2, 3000.).x == 50, "gap at a common line")
 	expect(usb.gaps(timing, 0., 3000.).x == -1, "reset drops stale gaps")
 	d.pause()
+	d.change_mode("trial")
+	expect(d.trial != null and d.interactive == null, "left the Interactive tyre stint")
+	p = usb.packets(d)[0]
+	expect(p[60] == 0 and p.decode_u16(62) == 0 and p.decode_s32(64) == 0,
+		"Time Trial sends no previous tyre data")
+	expect(not viewer.race.api.active, "local trial stays offline")
 	d.close()
 	await create_timer(.12).timeout
 	viewer.queue_free()

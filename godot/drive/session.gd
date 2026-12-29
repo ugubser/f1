@@ -18,6 +18,7 @@ var track: Track
 var car: Car
 var controls: Controls
 var wheel_buttons := preload("res://drive/wheel_buttons.gd").new()
+var force_tests  # Optional panel provided by the Mac SF1000 launcher.
 var model: MeshInstance3D
 var camera: Camera3D
 var panel := preload("res://drive/hud.gd").new()
@@ -90,6 +91,9 @@ func setup(viewer, road, cam: Camera3D, preferences: String, existing: Controls 
 
 
 func close():
+	if force_tests and force_tests.opened:
+		force_tests.cancel()
+		force_tests.opened = false
 	if views.editing:
 		views.close()
 	views.release()
@@ -194,6 +198,8 @@ func _connection_changed(id: int, connected: bool):
 
 func pause(why := ""):
 	paused = true
+	if force_tests:
+		force_tests.cancel()
 	wheel_buttons.close()
 	views.release()
 	if views.editing:
@@ -216,6 +222,8 @@ func pause(why := ""):
 
 
 func resume():
+	if force_tests and (force_tests.opened or force_tests.active):
+		return
 	if not focused or not controls.ready() or car.stopped or choosing or views.editing:
 		return
 	if (event_race and event_race.finished) or (gp and not gp.ready):
@@ -358,6 +366,9 @@ func setup_option(key: String) -> bool:
 
 
 func action(key: String):
+	if force_tests and (force_tests.opened or key == "force_tests"):
+		force_tests.action(self, key)
+		return
 	if wheel_buttons.action(self, key):
 		return
 	if key.begins_with("circuit/"):
@@ -482,6 +493,17 @@ func action(key: String):
 
 
 func handle(event: InputEvent):
+	# A paddle can also be mapped to pause, camera or pit request. Consume
+	# every shortcut while testing, even before the first paddle press.
+	if force_tests and force_tests.opened:
+		if event is InputEventKey and event.pressed and not event.echo:
+			if event.keycode == KEY_ESCAPE:
+				action("bench_back")
+			elif event.keycode == KEY_SPACE:
+				action("bench_stop")
+		elif event is InputEventMouseButton or event is InputEventMouseMotion:
+			panel_pointer(event)
+		return
 	if views.handle(event):
 		return
 	if interactive and interactive.buttons.handle(self, event):
@@ -550,19 +572,23 @@ func handle(event: InputEvent):
 			KEY_F11:
 				action("fullscreen")
 	elif event is InputEventMouseButton or event is InputEventMouseMotion:
-		var hit := panel.hit_test(event.position)
-		if hit != panel.hover:
-			panel.hover = hit
-			if choosing and hit.begins_with("corner/"):
-				selected_corner = int(hit.get_slice("/", 1))
-			panel.queue_redraw()
-		if (
-			hit
-			and event is InputEventMouseButton
-			and event.pressed
-			and event.button_index == MOUSE_BUTTON_LEFT
-		):
-			action(hit)
+		panel_pointer(event)
+
+
+func panel_pointer(event: InputEvent):
+	var hit := panel.hit_test(event.position)
+	if hit != panel.hover:
+		panel.hover = hit
+		if choosing and hit.begins_with("corner/"):
+			selected_corner = int(hit.get_slice("/", 1))
+		panel.queue_redraw()
+	if (
+		hit
+		and event is InputEventMouseButton
+		and event.pressed
+		and event.button_index == MOUSE_BUTTON_LEFT
+	):
+		action(hit)
 
 
 func update(delta: float):

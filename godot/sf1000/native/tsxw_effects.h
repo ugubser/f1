@@ -1,0 +1,19 @@
+#ifndef DRIVE_TSXW_EFFECTS_H
+#define DRIVE_TSXW_EFFECTS_H
+
+#include "force.h"
+
+/* Model of the isolated B696 capture. This module has no transport, timer
+ * or hardware handles. It is deliberately absent from the game build. */
+struct tsxw_report { uint8_t bytes[64]; };
+enum tsxw_command {
+    TSXW_SESSION_BEGIN, TSXW_SESSION_BOUNDARY, TSXW_SESSION_END,
+    TSXW_DEFINE, TSXW_UPDATE, TSXW_START, TSXW_STOP
+};
+
+/* DEFINE and UPDATE take a single nonzero FFB2 effect. All other commands
+ * require NULL. On error, return zero and leave the destination untouched. */
+int tsxw_encode(struct tsxw_report *out, enum tsxw_command cmd,
+                const struct force_sample *effect);
+
+#endif
