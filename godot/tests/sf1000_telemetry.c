@@ -198,12 +198,223 @@ static void drive(void)
     assert(!sf_drive_reports(r, sizeof r, packet));
 }
 
+/* Exercise the real session loops with a scripted clock and fake endpoints. */
+#include "../sf1000/native/force.h"
+typedef int DisplayDevice;
+static int stopping, scenario, step, has_focus, opened, updates, closed, display_count;
+static uint64_t now;
+static unsigned kinds[14];
+
+static uint64_t clock_ms(void) { return now; }
+static void delay_ms(unsigned ms) { now += ms; }
+static int session_id(uint32_t *id) { *id = 1; return 1; }
+static int pipe_ready(void) { return 1; }
+static int foreground(void) { return has_focus; }
+static int open_wheel(void) { opened++; return 1; }
+static void release(void) { closed++; }
+static unsigned bumps, stops, muted;
+static int quiet(void) { muted++; return 1; }
+static int play_bump(unsigned strength, unsigned period)
+{
+    assert(has_focus && strength == 600 && period == 70);
+    bumps++;
+    return 1;
+}
+
+static int stop_bump(void)
+{
+    stops++;
+    return 1;
+}
+
+static int apply(unsigned axis, unsigned value)
+{
+    unsigned spring = scenario == 3 && step < 6 ? 200 : SPRING_LIMIT;
+    assert(has_focus && axis < 2 && value == (axis ? (unsigned)DAMPER_LIMIT : spring));
+    updates++;
+    return 1;
+}
+
+static int transmit(DisplayDevice dev, const uint8_t *r, size_t bytes)
+{
+    assert(dev && bytes && bytes % 64 == 0 && display_count < 14);
+    kinds[display_count++] = r[10];
+    return 1;
+}
+
+static int read_latest(uint8_t *data, size_t size)
+{
+    memset(data, 0, size);
+    step++;
+    if (scenario == 0) {
+        assert(size == SF_DRIVE_BYTES);
+        if (step == 5) { now += 501; return 0; }
+        if (step == 7) return -1;
+        memcpy(data, "DRV2N", 5);
+        data[78] = (uint8_t)(step >= 3);
+    } else {
+        assert(size == FORCE_BYTES);
+        if (scenario == 4) {
+            has_focus = 1;
+            if (step == 3) { now += 90; return 0; }
+            if (step == 4) assert(muted == 1 && closed == 0);
+            if (step == 5) assert(updates == 2);
+            if (step == 6) { memcpy(data, "FFB2", 4); return 1; } /* explicit zero, stop immediately */
+            if (step == 7) { assert(muted == 2); now += 501; return 0; }
+            if (step == 8) { assert(closed == 1); return -1; }
+            memcpy(data, "FFB2\x20\x03\xc8\x00", 8);
+            return 1;
+        }
+        if (scenario == 3) {
+            /* Start on step 2, sustain through 3-4, renew at 5, road at 6. */
+            if (step == 7) return -1;
+            has_focus = 1;
+            now += 25;
+            memcpy(data, "FFB2\x20\x03\xc8\x00", 8);
+            if (step < 6) {
+                data[8] = 88;
+                data[9] = 2;
+                data[10] = 70;
+            }
+            return 1;
+        }
+        if (step == 7) {
+            if (scenario == 1) assert(closed == 1 && muted == 1);
+            return -1;
+        }
+        has_focus = step != 3;
+        if (step == 6) { now += 80; return 0; }
+        memcpy(data, "FFB2\x20\x03\xc8\x00", 8);
+        if (scenario == 2 && step == 2) data[6]++;
+    }
+    return 1;
+}
+
+#include "../sf1000/native/live.h"
+#include "../sf1000/native/feedback.h"
+
+static void sessions(void)
+{
+    const unsigned expected[] = {31,31,33,67,17,31,31,33,67,17,31,31};
+    unsigned counts[4] = {0};
+    assert(live(1, counts) && counts[0] == 2);
+    assert(display_count == 14);
+    assert(!memcmp(kinds, expected, sizeof expected));
+    assert(kinds[12] == 33 && kinds[13] == 17);
+    scenario = 1;
+    step = 0;
+    assert(spring_slope(800, 1) == 4000 && spring_slope(800, 0) == 800);
+    assert(!spring_slope(0, 1));
+    assert(spring_limit(420, 0) == 420 && spring_limit(420, 1) == 840);
+    assert(spring_limit(800, 1) == 1600 && spring_slope(spring_limit(800, 1), 1) == 8000);
+    assert(!spring_limit(0, 1) && !spring_limit(801, 1));
+    assert(feedback());
+    assert(opened == 2 && updates == 4 && closed >= 2);
+    scenario = 2;
+    step = updates = 0;
+    assert(!feedback() && !updates);
+    scenario = 3;
+    step = updates = 0;
+    assert(feedback() && bumps == 2 && stops == 2 && updates == 10);
+    scenario = 4;
+    step = updates = closed = opened = 0;
+    muted = 0;
+    assert(feedback() && opened == 1 && updates == 4 && muted == 2);
+    struct force_sample request;
+    uint8_t packet[FORCE_BYTES] = {'F','F','B','2',0x21,3,0,0};
+    assert(!decode_force(packet, &request));
+    packet[4] = 0;
+    packet[0] = 'X';
+    assert(!decode_force(packet, &request));
+}
+
+static void extended(void)
+{
+    uint8_t p[SF_DRIVE_BYTES] = {'D','R','V','2','5',12,1,0};
+    uint8_t r[SF_DISPLAY_BYTES], m[SF_FRAME_MAX];
+    p[14] = 2;
+    p[16] = 4;
+    p[18] = 20;
+    p[24] = 1;
+    p[28] = 10;
+    p[40] = 1;
+    p[56] = 0x10;
+    p[57] = 0x27;
+    p[60] = 4;
+    p[61] = 7;
+    p[62] = 0xc4;
+    p[63] = 9; /* 25% */
+    p[64] = 0x90;
+    p[65] = 0x5f;
+    p[66] = 1; /* 90000 */
+    p[68] = 3;
+    p[69] = 2;
+    p[72] = 0xfe;
+    p[73] = 0xff;
+    for (p[7] = 0; p[7] < 4; p[7]++) {
+        size_t n = sf_drive_reports(r, sizeof r, p);
+        assert(n == 256 && !sf_drive_reports(r, n - 1, p));
+        size_t len = 0;
+        for (size_t i = 0; i < n; i += 64) {
+            assert(r[i + 3] <= 32);
+            memcpy(m + len, r + i + 4, r[i + 3]);
+            len += r[i + 3];
+        }
+        assert(len == m[2] && m[8] == '5' && m[len - 7] == 75);
+        const uint8_t *a = m + 41;
+        switch (p[7]) {
+        case 0:
+            assert(!memcmp(a, "\x54\x1b\x10\x27", 4));
+            assert(!memcmp(m + len - 32, "\x43\x1d\x01\x43\x40\x01\x43\x49\x01", 9));
+            break;
+        case 1:
+            assert(!memcmp(a, "\x50\x13\x00\x20\x00\x23\x00" "INTERMEDIATE", 19));
+            assert(a[26] == 36 && a[43] == 77);
+            for (size_t i = 0; i < 4; i++) {
+                assert(!memcmp(a + 28 + 2 * i, "\x98\x3a", 2));
+                assert(!memcmp(a + 45 + 2 * i, "\x88\x13", 2));
+            }
+            break;
+        case 2:
+            assert(a[19] == 37 && a[44] == 38);
+            assert(!memcmp(a + 21, "\x90\x5f\x01\x00", 4));
+            break;
+        case 3:
+            assert(a[2] == 3 && a[10] == 57 && a[12] == 2 && a[23] == 58);
+            assert(!memcmp(a + 25, "\xfe\xff\xff\xff", 4));
+            break;
+        }
+    }
+    assert(!sf_drive_reports(r, sizeof r, p));
+    p[7] = 1;
+    for (unsigned pct = 0; pct <= 100; pct += 10) {
+        unsigned basis_points = pct * 100;
+        p[62] = (uint8_t)basis_points;
+        p[63] = (uint8_t)(basis_points >> 8);
+        assert(sf_drive_reports(r, sizeof r, p) == 256);
+        for (size_t j = 0; j < 4; j++) memcpy(m + j * 32, r + j * 64 + 4, 32);
+        for (size_t j = 0; j < 4; j++) {
+            const uint8_t *life = m + 41 + 28 + j * 2;
+            const uint8_t *wear = m + 41 + 45 + j * 2;
+            assert(life[0] + 256u * life[1] == (100 - pct) * 200);
+            assert(wear[0] + 256u * wear[1] == pct * 200);
+        }
+    }
+    p[60] = 6;
+    assert(!sf_drive_reports(r, sizeof r, p));
+    p[60] = 1;
+    p[63] = 40;
+    assert(!sf_drive_reports(r, sizeof r, p));
+}
+
 int main(void)
 {
     examples();
     fragments();
     session();
     drive();
+    extended();
+    sessions();
     all_subsets(SF_CLASSIC, 0x817d3513);
     all_subsets(SF_COMPACT, 0x7f43365e);
     invalid();

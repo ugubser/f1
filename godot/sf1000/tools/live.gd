@@ -1,7 +1,8 @@
 extends SceneTree
-## Opt-in Windows launcher for a Drive checkout. Normal launches are unchanged.
+## Opt-in checkout launcher. Normal launches are unchanged.
 var viewer
 var display
+var force
 
 
 func _initialize():
@@ -12,20 +13,44 @@ func start():
 	viewer = load("res://main.tscn").instantiate()
 	root.add_child(viewer)
 	current_scene = viewer
+	var mac := OS.get_name() == "macOS"
+	var binary := ProjectSettings.globalize_path("res://build/sf1000" + ("" if mac else ".exe"))
 	display = load("res://sf1000/tools/usb.gd").new()
-	if display.start(ProjectSettings.globalize_path("res://build/sf1000.exe")):
+	if display.start(binary):
 		print("SF1000 USB enabled. Telemetry starts when you drive.")
-		process_frame.connect(sample)
 	else:
 		push_warning("Could not start SF1000 USB helper. Driving continues.")
+		display = null
+	if "--ffb" in OS.get_cmdline_user_args():
+		force = load("res://sf1000/tools/force.gd").new()
+		force.helper_name = "force feedback"
+		var helper := binary if mac else ProjectSettings.globalize_path("res://build/sf-force.exe")
+		var args := PackedStringArray(["--force", str(OS.get_process_id())])
+		if not mac and "--firm" in OS.get_cmdline_user_args():
+			args.append("--firm")
+			print("Firm spring selected. Maximum spring request 16%, damping 2%.")
+		if force.start(helper, args):
+			print("Force feedback requested. Requires a supported driver and a moving car.")
+		else:
+			push_warning("Could not start force feedback. Driving continues.")
+			force = null
+	if viewer.drive:
+		print("Drive initial pause state: ", viewer.drive.paused)
+	process_frame.connect(sample)
 
 
 func sample():
-	display.poll()
-	if not display.failed:
-		display.update(viewer.drive if is_instance_valid(viewer) else null, Time.get_ticks_usec())
+	var d = viewer.drive if is_instance_valid(viewer) else null
+	var now := Time.get_ticks_usec()
+	for output in [display, force]:
+		if output:
+			output.poll()
+			if not output.failed:
+				output.update(d, now)
 
 
 func _finalize():
+	if force:
+		force.stop()
 	if display:
 		display.stop()

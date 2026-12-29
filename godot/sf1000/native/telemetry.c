@@ -227,8 +227,103 @@ size_t sf_session_reports(uint8_t *dst, size_t capacity, enum sf_command command
     return fragments(dst, capacity, msg, msg[2], 8);
 }
 
+static uint32_t read16(const uint8_t *p)
+{
+    return p[0] | ((uint32_t)p[1] << 8);
+}
+
+static uint32_t read32(const uint8_t *p)
+{
+    return read16(p) | (read16(p + 2) << 16);
+}
+
+/* DRV2 always carries the complete snapshot. Rotate slower fields so the
+ * largest dashboard still fits four 32-byte fragments. */
+static size_t scalar(uint8_t *p, uint8_t id, unsigned width, uint32_t value)
+{
+    p[0] = width == 1 ? 0x43 : width == 2 ? 0x54 : 0x46;
+    p[1] = id;
+    little_endian(p + 2, value, width);
+    return 2 + width;
+}
+
+static size_t array4(uint8_t *p, uint8_t id, unsigned width, uint32_t value)
+{
+    unsigned bytes = 4 * width;
+    p[0] = 0x40;
+    little_endian(p + 1, bytes + 9, 2);
+    little_endian(p + 3, bytes, 4);
+    little_endian(p + 7, id, 2);
+    for (unsigned i = 0; i < 4; i++) little_endian(p + 9 + width * i, value, width);
+    return 9 + bytes;
+}
+
+static size_t extras(uint8_t *p, const uint8_t *in)
+{
+    uint8_t *start = p;
+    switch (in[7]) {
+    case 0:
+        p += scalar(p, 27, 2, read16(in + 56));
+        p += scalar(p, 31, 2, read16(in + 58));
+        p += scalar(p, 48, 2, read16(in + 30));
+        if (read16(in + 18)) p += scalar(p, 50, 2, read16(in + 18));
+        if (read16(in + 28)) p += scalar(p, 52, 2, read16(in + 28));
+        if (read32(in + 40)) p += scalar(p, 54, 4, read32(in + 40));
+        p += scalar(p, 62, 4, read32(in + 32));
+        p += scalar(p, 63, 4, read32(in + 36));
+        p += scalar(p, 29, 1, (in[61] >> 2) & 1u);
+        p += scalar(p, 64, 1, (in[61] >> 1) & 1u);
+        p += scalar(p, 73, 1, in[61] & 1u);
+        break;
+    case 1:
+        if (in[60]) {
+            static const char *const compounds[] = {"", "SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"};
+            const char *name = compounds[in[60]];
+            unsigned len = (unsigned)strlen(name);
+            p[0] = 0x50;
+            little_endian(p + 1, 7 + len, 2);
+            little_endian(p + 3, 32, 2);
+            little_endian(p + 5, 35, 2);
+            memcpy(p + 7, name, len);
+            p += 7 + len;
+            /* DRV2 uses basis points. The SF1000 appears to use 200
+             * units per percentage point for these two tyre fields. */
+            uint32_t wear = 2u * read16(in + 62);
+            p += array4(p, 36, 2, 20000u - wear);
+            p += array4(p, 77, 2, wear);
+        }
+        break;
+    case 2:
+        /* The game ID is a text field with space for 64 bytes. */
+        memcpy(p, "\x50\x0c\x00\x40\x00\x44\x00" "Drive", 12);
+        p += 12;
+        if (in[60]) {
+            /* Drive has one thermal estimate for the set. */
+            p += array4(p, 37, 4, read32(in + 64));
+            p += array4(p, 38, 4, read32(in + 64));
+        }
+        break;
+    case 3:
+        p += scalar(p, 56, 1, in[68]);
+        if (in[69] || in[70] || in[71]) {
+            p += array4(p, 57, 1, 0);
+            memcpy(p - 4, in + 69, 3);
+            p += array4(p, 58, 4, 0);
+            for (unsigned i = 0; i < 3; i++) {
+                int32_t ms = (int16_t)read16(in + 72 + 2 * i);
+                little_endian(p - 16 + 4 * i, (uint32_t)ms, 4);
+            }
+        }
+        if (read32(in + 52) != 0x80000000u) p += scalar(p, 59, 4, read32(in + 52));
+        if (read32(in + 44) < INT32_MAX) p += scalar(p, 60, 4, read32(in + 44));
+        if (read32(in + 48) < INT32_MAX) p += scalar(p, 61, 4, read32(in + 48));
+        break;
+    }
+    return (size_t)(p - start);
+}
+
 static size_t dashboard(uint8_t *dst, size_t capacity, const struct sf_sample *sample,
-                        uint16_t leds, int flag)
+                        uint16_t leds, int flag, const uint8_t *in)
 {
     /* Classic property 75 carries the length and bit mask of the LED row. */
     static const uint8_t bar[] = {0x40, 14, 0, 5, 0, 0, 0, 75, 0, 15};
@@ -236,6 +331,13 @@ static size_t dashboard(uint8_t *dst, size_t capacity, const struct sf_sample *s
     if (!sample || !sample->present || leds > 0x7fff) return 0;
     size_t n = sf_encode(msg, sizeof msg - sizeof bar - 4 - 9, SF_CLASSIC, sample);
     if (!n) return 0;
+    if (in) {
+        uint8_t extra[64];
+        size_t add = extras(extra, in);
+        if (n + add + 9 + sizeof bar + 4 > sizeof msg) return 0;
+        memcpy(msg + n, extra, add);
+        n += add;
+    }
     /* Send explicit off values so a previous marshal flag cannot stick. */
     if (flag >= 0) {
         for (uint8_t i = 1; i <= 3; i++) {
@@ -255,24 +357,19 @@ static size_t dashboard(uint8_t *dst, size_t capacity, const struct sf_sample *s
 size_t sf_dashboard_reports(uint8_t *dst, size_t capacity,
                             const struct sf_sample *sample, uint16_t leds)
 {
-    return dashboard(dst, capacity, sample, leds, -1);
-}
-
-static uint32_t read16(const uint8_t *p)
-{
-    return p[0] | ((uint32_t)p[1] << 8);
-}
-
-static uint32_t read32(const uint8_t *p)
-{
-    return read16(p) | (read16(p + 2) << 16);
+    return dashboard(dst, capacity, sample, leds, -1, NULL);
 }
 
 size_t sf_drive_reports(uint8_t *dst, size_t capacity,
                         const uint8_t input[SF_DRIVE_BYTES])
 {
-    if (!input || memcmp(input, "DRV1", 4) || input[5] > 15 ||
-        input[6] > 3 || input[7] || read16(input + 18)) return 0;
+    if (!input || input[5] > 15 || input[6] > 3) return 0;
+    int live = !memcmp(input, "DRV2", 4);
+    if (!live && (memcmp(input, "DRV1", 4) || input[7] || read16(input + 18))) return 0;
+    if (live && (input[7] > 3 || input[60] > 5 || input[61] > 7 ||
+                 read16(input + 56) > 10000 || read16(input + 58) > 10000 ||
+                 read16(input + 62) > 10000 || input[68] > 4 ||
+                 input[69] > 2 || input[70] > 2 || input[71] > 2)) return 0;
     struct sf_sample s = {0};
     s.present = SF_GEAR | SF_SPEED | SF_RPM | SF_RPM_PERCENT | SF_ELAPSED;
     s.gear = input[4];
@@ -286,5 +383,5 @@ size_t sf_drive_reports(uint8_t *dst, size_t capacity,
     if (s.lap) s.present |= SF_LAP;
     if (s.position) s.present |= SF_POSITION;
     if (s.best_ms) s.present |= SF_BEST;
-    return dashboard(dst, capacity, &s, (uint16_t)((1u << input[5]) - 1), input[6]);
+    return dashboard(dst, capacity, &s, (uint16_t)((1u << input[5]) - 1), input[6], live ? input : NULL);
 }

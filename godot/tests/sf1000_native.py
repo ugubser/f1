@@ -6,6 +6,7 @@ import plistlib
 import runpy
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -17,6 +18,15 @@ inspect = runpy.run_path(str(TOOL))
 
 
 class NativeEncoder(unittest.TestCase):
+    def test_tyre_display_fixtures(self):
+        sample = runpy.run_path(str(TOOL.with_name("check_tyres.py")))["tyre_sample"]
+        for phase, wear, temp, compound in [(0, 2000, 80000, 2), (1, 7000, 105000, 1)]:
+            for group in range(4):
+                p = sample(phase, group)
+                self.assertEqual((len(p), p[:4], p[7], p[60]), (80, b"DRV2", group, compound))
+                self.assertEqual(struct.unpack_from("<Hi", p, 62), (wear, temp))
+                self.assertEqual(struct.unpack_from("<H", p, 8)[0] * 10, wear)
+
     def test_portable_c99(self):
         source = TOOL.parents[1] / "native/telemetry.c"
         tests = Path(__file__).resolve().with_name("sf1000_telemetry.c")
@@ -58,6 +68,54 @@ class NativeEncoder(unittest.TestCase):
                     )
                     self.assertEqual(result.returncode, 2)
                     self.assertIn(b"--show", result.stderr)
+
+
+    @unittest.skipUnless(os.name == "nt", "DirectInput helper")
+    def test_windows_force_rejects_invalid_commands(self):
+        source = TOOL.parents[1] / "native/force_windows.c"
+        with tempfile.TemporaryDirectory(prefix="SF1000 FFB ") as tmp:
+            binary = Path(tmp) / "sf-force.exe"
+            subprocess.run(
+                ["cl", "/nologo", "/std:c11", "/W4", "/WX", str(source),
+                 f"/Fe{binary}", "dinput8.lib", "dxguid.lib", "user32.lib"],
+                cwd=tmp, check=True, timeout=60,
+            )
+            # No valid nonzero command is ever offered to a physical device.
+            for spring, damper, bump, period, status in [
+                (0, 0, 0, 0, 0), (801, 0, 0, 0, 1), (0, 201, 0, 0, 1),
+                (0, 0, 801, 70, 1), (0, 0, 100, 49, 1), (0, 0, 100, 81, 1),
+                (0, 0, 0, 70, 1),
+            ]:
+                result = subprocess.run(
+                    [binary, "--force", str(os.getpid())],
+                    input=struct.pack("<4s4H", b"FFB2", spring, damper, bump, period), timeout=5,
+                )
+                self.assertEqual(result.returncode, status)
+                trace = binary.with_suffix(".log").read_text()
+                self.assertIn("Acquisitions=0 updates=0", trace)
+
+            result = subprocess.run(
+                [binary, "--force", str(os.getpid()), "--firm"], input=b"FFB2" + bytes(8), timeout=5
+            )
+            self.assertEqual(result.returncode, 0)
+            trace = binary.with_suffix(".log").read_text()
+            self.assertIn("profile=firm limit=1600 damper limit=200", trace)
+            self.assertIn("Acquisitions=0 updates=0", trace)
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS HID and ForceFeedback")
+    def test_macos_build_and_reject_invalid_args(self):
+        native = TOOL.parents[1] / "native"
+        with tempfile.TemporaryDirectory(prefix="SF1000 Mac ") as tmp:
+            binary = Path(tmp) / "sf1000"
+            subprocess.run(
+                ["xcrun", "clang", "-std=gnu11", "-Wall", "-Wextra",
+                 "-Wno-deprecated-declarations", str(native / "macos.m"),
+                 str(native / "telemetry.c"), "-o", str(binary), "-framework", "AppKit",
+                 "-framework", "CoreFoundation", "-framework", "IOKit",
+                 "-framework", "ForceFeedback"], cwd=tmp, check=True, timeout=60,
+            )
+            for args in [[], ["--force", "0"], ["--live", "extra"]]:
+                self.assertEqual(subprocess.run([binary, *args], timeout=5).returncode, 2)
 
 
 class NativeInspection(unittest.TestCase):

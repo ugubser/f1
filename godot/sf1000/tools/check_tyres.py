@@ -1,0 +1,47 @@
+"""Opt-in native display test. No motor helper, controller input or game state."""
+import os
+import struct
+import subprocess
+import time
+from pathlib import Path
+
+
+def tyre_sample(worn, group):
+    """Use speed as an easy visual reference for the requested wear percentage."""
+    packet = bytearray(80)
+    percent, temperature, compound = (70, 105, 1) if worn else (20, 80, 2)
+    struct.pack_into("<4scBBBH", packet, 0, b"DRV2", b"7" if worn else b"2",
+                     0, 0, group, percent * 10)
+    struct.pack_into("<iii", packet, 44, -1, -1, -(1 << 31))
+    struct.pack_into("<BBHi", packet, 60, compound, 0, percent * 100, temperature * 1000)
+    return packet
+
+
+def main():
+    helper = Path(__file__).resolve().parents[2] / "build" / ("sf1000.exe" if os.name == "nt" else "sf1000")
+    subprocess.run([helper, "--probe"], check=True)
+    print("Display only. Select the tyre page with E5/E6. Ctrl+C stops the test.")
+    with subprocess.Popen([helper, "--live"], stdin=subprocess.PIPE) as process:
+        start = time.monotonic()
+        previous = -1
+        group = 0
+        try:
+            while (elapsed := time.monotonic() - start) < 60:
+                phase = int(elapsed // 10) % 2
+                if phase != previous:
+                    print("70 km/h   SOFT     105 C   70% worn   30% left" if phase else
+                          "20 km/h   MEDIUM    80 C   20% worn   80% left", flush=True)
+                    previous = phase
+                process.stdin.write(tyre_sample(phase, group))
+                process.stdin.flush()
+                group = (group + 1) % 4
+                time.sleep(.05)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            process.stdin.close()
+    return process.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

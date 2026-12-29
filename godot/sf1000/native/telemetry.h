@@ -53,7 +53,7 @@ size_t sf_session_reports(uint8_t *dst, size_t capacity, enum sf_command command
 size_t sf_dashboard_reports(uint8_t *dst, size_t capacity,
                             const struct sf_sample *sample, uint16_t leds);
 /* Fixed little-endian Drive record. No raw HID commands cross the pipe. */
-enum { SF_DRIVE_BYTES = 28 };
+enum { SF_DRIVE_BYTES = 80, SF_DISPLAY_BYTES = 4 * SF_REPORT_BYTES };
 size_t sf_drive_reports(uint8_t *dst, size_t capacity,
                         const uint8_t input[SF_DRIVE_BYTES]);
 #ifdef __cplusplus

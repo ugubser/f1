@@ -106,13 +106,6 @@ static int transmit(HANDLE dev, const uint8_t *reports, size_t bytes)
     return 1;
 }
 
-static int control(HANDLE dev, enum sf_command cmd, uint32_t id)
-{
-    uint8_t reports[3 * SF_REPORT_BYTES];
-    size_t n = sf_session_reports(reports, sizeof reports, cmd, id);
-    return transmit(dev, reports, n);
-}
-
 static int number(const char *text, unsigned limit, unsigned *out)
 {
     if (!*text || strspn(text, "0123456789") != strlen(text)) return 0;
@@ -122,69 +115,17 @@ static int number(const char *text, unsigned limit, unsigned *out)
     return 1;
 }
 
-static int begin_session(HANDLE dev)
+typedef HANDLE DisplayDevice;
+#define delay_ms Sleep
+#define clock_ms GetTickCount64
+
+static int session_id(uint32_t *id)
 {
-    uint32_t id;
-    if (BCryptGenRandom(NULL, (PUCHAR)&id, sizeof id, BCRYPT_USE_SYSTEM_PREFERRED_RNG))
-        return 0;
-    int ok = control(dev, SF_HELLO, id);
-    Sleep(17);
-    if (ok && !stopping) ok = control(dev, SF_HELLO, id);
-    Sleep(26);
-    if (ok && !stopping) ok = control(dev, SF_ACTIVATE, id);
-    Sleep(480);
-    return ok;
+    return !BCryptGenRandom(NULL, (PUCHAR)id, sizeof *id, BCRYPT_USE_SYSTEM_PREFERRED_RNG);
 }
 
-/* Godot owns the write end. Discard superseded frames during setup or
- * stalls, close on EOF and stop displaying stale data after half a second. */
-static int live(HANDLE dev)
-{
-    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
-    if (GetFileType(input) != FILE_TYPE_PIPE) return 0;
-    int active = 0, ok = 1;
-    ULONGLONG last = 0;
-    while (ok && !stopping) {
-        DWORD available;
-        if (!PeekNamedPipe(input, NULL, 0, NULL, &available, NULL)) {
-            ok = GetLastError() == ERROR_BROKEN_PIPE;
-            break;
-        }
-        if (available < SF_DRIVE_BYTES) {
-            if (active && GetTickCount64() - last >= 500) {
-                ok = control(dev, SF_END, 0);
-                active = 0;
-            }
-            Sleep(4);
-            continue;
-        }
-        uint8_t frame[SF_DRIVE_BYTES], reports[3 * SF_REPORT_BYTES];
-        while (available >= sizeof frame) {
-            DWORD n;
-            if (!ReadFile(input, frame, sizeof frame, &n, NULL) || n != sizeof frame) {
-                ok = 0;
-                break;
-            }
-            available -= SF_DRIVE_BYTES;
-        }
-        if (!ok) break;
-        size_t bytes = sf_drive_reports(reports, sizeof reports, frame);
-        if (!bytes) {
-            ok = 0;
-            break;
-        }
-        last = GetTickCount64();
-        if (!active) {
-            active = 1;
-            ok = begin_session(dev);
-            /* Wait for a fresh sample after the startup delay. */
-            continue;
-        }
-        ok = transmit(dev, reports, bytes);
-    }
-    if (active && !control(dev, SF_END, 0)) ok = 0;
-    return ok;
-}
+#include "windows_pipe.h"
+#include "live.h"
 
 static int run(HANDLE dev, int demo, struct sf_sample sample, unsigned lights)
 {
@@ -249,7 +190,10 @@ int main(int argc, char **argv)
     } else {
         puts("Found 044F:B696 with 64-byte display output.");
         if (stream) {
-            ok = SetConsoleCtrlHandler(stop, TRUE) && live(dev);
+            unsigned counts[4] = {0};
+            ok = SetConsoleCtrlHandler(stop, TRUE) && live(dev, counts);
+            printf("Display updates per group: %u %u %u %u\n",
+                counts[0], counts[1], counts[2], counts[3]);
         } else if (!probe) {
             puts("Sending a 15-second SF1000 display test. Press Ctrl+C to stop.");
             ok = SetConsoleCtrlHandler(stop, TRUE) && run(dev, demo, sample, lights);

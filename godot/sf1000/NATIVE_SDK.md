@@ -4,8 +4,9 @@
 
 [Drive on Windows](README.md#drive-on-windows-over-usb) and the
 [standalone test](native/windows.c) use the TS-XW HID interface with the
-installed driver. Neither requires the SDK DLL or tester. The macOS launcher
-uses Wi-Fi. Custom graphics remain unverified.
+installed driver. Neither requires the SDK DLL or tester. The experimental
+[macOS USB launcher](README.md#experimental-macos-usb-port) is separate
+from the Wi-Fi companion. Only the built-in dashboard layouts are targeted.
 
 ## Live Drive telemetry
 
@@ -13,18 +14,102 @@ The opt-in [launcher script](tools/live.gd) loads the regular game and
 samples its current Drive session on the main thread at up to 20 Hz. The
 [USB sender](tools/usb.gd) shares the Wi-Fi sender's pause, focus, controller
 and personal-best handling. A worker sends the latest snapshot through the
-child process's stdin. There is no network listener. The Windows helper
+child process's stdin. There is no network listener. The native helper
 accepts typed telemetry only, discards superseded snapshots and starts a
 display session on demand. It sends the end command on pipe closure or after
 500 ms without fresh data.
 
-A record is 28 bytes, little-endian. Bytes 0-3 are ASCII `DRV1`. Bytes
-4-7 hold ASCII gear, LED count, marshal flag and a reserved zero. Six
-unsigned 16-bit values follow for speed in tenths of km/h, RPM, tenths of
-RPM percent, lap number, race position and a reserved zero. Two unsigned
-32-bit values give elapsed and best lap time in milliseconds. Missing lap,
-position and best values are zero and omitted on USB. The helper explicitly
-clears inactive flag fields on every sample.
+The current pipe record is 80 bytes, little-endian. Only the offline
+encoder still accepts the earlier `DRV1` vectors. Rebuild the helper after
+updating a checkout.
+
+| Bytes | DRV2 content |
+| --- | --- |
+| 0-7 | ASCII `DRV2`, gear, lit LED count, flag, rotating group 0-3 |
+| 8-19 | Six u16 values for tenths of km/h, RPM, tenths of RPM percent, lap, position and field size |
+| 20-27 | Elapsed and best times in ms (u32) |
+| 28-39 | Race laps and peak speed (u16), total and lap distance in metres (u32) |
+| 40-55 | Last valid lap (u32), gaps ahead and behind and local trial delta (i32 ms) |
+| 56-59 | Throttle and brake from 0 to 10000 (u16) |
+| 60-67 | Compound, flags (pit, finished, brake assist), wear from 0 to 10000 (u16), temperature in thousandths of a degree Celsius (i32) |
+| 68-77 | Sector count, three comparison codes, three sector differences in ms (i16) |
+| 78-79 | Session marker for restarting the display when Drive resets |
+
+Every update carries speed, gear, RPM, available lap and position data,
+rev lights and explicit marshal lights. Up to four fragments carry one
+message. The extra groups rotate between pedals and race data, compound
+and wear, temperature and game ID, then sectors and gaps. The CLI reports
+completed updates by group on exit. Successful writes establish driver
+acceptance only. Missing gaps use -1 and unavailable trial delta uses
+INT32_MIN. Both are omitted on the wire. The gap sampler interpolates
+crossings every 25 metres and discards discontinuities and lapped pairs.
+
+Feedback uses a separate process and pipe. Rebuild both helpers before
+updating a checkout. Each 12-byte FFB2 record has a four-byte ASCII tag
+and four little-endian unsigned 16-bit values for spring, damping, sine
+magnitude and period in ms. The limits are 800, 200 and 800 respectively.
+A zero sine magnitude requires a zero period. Active periods range from
+50 to 80 ms. The helper reserves the playing magnitude from the spring
+budget until the cycle ends. A short kerb contact is held for 360 ms in
+the Godot sender. The helper explicitly stops all effects on a zero
+sample or 80 ms of stale input. It retains stopped effects until 500 ms
+of inactivity to avoid repeatedly allocating them on a slow driver.
+Rearming requires a second fresh nonzero sample. Focus loss and EOF
+release the device immediately.
+
+The stationary Windows kerb test uses the live kerb profile at 16 m/s
+with no spring or damper. Two operator-controlled holds produced 42
+cycles with a 70 ms period and peak magnitude 800. Repeated bumps were
+felt at the rim. The automated checks use a fake device and clock for
+positive forces, including renewal and cancellation of cycles.
+
+In the first Monaco session, 249 game samples requesting vibration led
+to only ten cycle starts, with 45 acquisitions overall. One sample is
+not one cycle. With the revised helper, the operator felt both paused
+comparisons in Monaco, with and without the display stream. The first
+pair logged 20 and 21 cycle starts. The operator then confirmed the bumps
+while driving Monaco with the standard profile. A live kerb contact at
+184 km/h logged six consecutive 70 ms cycles at magnitude 800. This is
+a perceived response on the Windows TS-XW, not a measurement of torque
+or verification on other platforms.
+
+### Tyre percentage calibration
+
+The original 65-second exercise used less than 0.6% of a Medium set.
+A separate test kept the compound and temperature fixed while independently
+varying the four identical slots in each property.
+
+| Speed marker | Raw property 36 | Raw property 77 | Reported page |
+| --- | ---: | ---: | ---: |
+| 10 | 8000 | 2000 | 10% |
+| 20 | 3000 | 2000 | 10% |
+| 30 | 3000 | 7000 | 15% |
+| 40 | 8000 | 7000 | 35% |
+
+Three readings agree with wear divided by 200, and the third agrees
+with state divided by 200. Both properties reached 20000 in the older
+tester recording. The provisional encoder now uses 20000 for a full
+scale on USB and retains 10000 in the Drive record. The page mapping
+and revised scale need another visual check. The comparison script
+uses the production encoder and does not alter the simulated tyres.
+
+### Windows feedback diagnostics
+
+The TS-XW probe reported support for condition saturation, DirectInput
+gain 10000/10000 and flags 0x813 before playback. During a brief test it
+returned 0x811 and marked both effects as playing. Both values include
+ACTUATORSON and USERFFSWITCHOFF. The latter normally indicates disabled
+feedback according to the [DirectInput state flags](https://learn.microsoft.com/windows/win32/api/dinputd/ns-dinputd-didevicestate).
+A small single pulse produced no visible response. The manufacturer's
+[Test Forces procedure](https://support.thrustmaster.com/en/kb/1800-en/)
+worked. In the [stationary spring check](tools/check_force.gd) the driver
+felt centring resistance both with and without native dashboard output.
+No switch override or gain change was needed. On this setup the flag
+alone cannot establish whether the wheel produces resistance. The check
+ramps the same DirectInput spring used in Drive while requesting zero
+damper. It does not measure the strength of the damper or validate macOS.
+
+### Marshal flags
 
 | Drive warning | Pipe flag | Classic property | Physical side lights |
 | --- | ---: | ---: | --- |
@@ -32,7 +117,7 @@ clears inactive flag fields on every sample.
 | Stopping or red | 2 | 71 | Red |
 | Blue | 3 | 72 | Blue |
 
-Each color was confirmed on the physical rim with an isolated test. A
+Each color was confirmed on the physical rim with an isolated test. An earlier DRV1
 headless Godot 4.8 Monaco run used scripted throttle input and the real
 Drive simulation. Two driving intervals produced 82 checked dashboard
 messages across gears 1-5 and all 15 rev-light counts. The USB capture
@@ -95,19 +180,18 @@ Once Drive is unpaused and the wheel shows live speed or gear, close the wheel m
 
 The [wheel manual](https://ts.thrustmaster.com/download/accessories/Manuals/SF1000/FWheel_Add-On_Ferrari_SF1000Edition_User_Manual.pdf#page=14) marks all six example Developer Mode pages as available over UDP and native. They display diagnostics. The illustrated F1 tyre and component diagrams are native-only examples. Actual pages depend on firmware, game and data supplied. Speed, gear, rev lights and access to the diagnostics were confirmed on this rim with Drive.
 
-## What the native path would add
+## Built-in dashboard coverage
 
 The [native connection](https://support.thrustmaster.com/en/kb/1899-en/) runs from a compatible game through the wheel base to the rim, with rim Wi-Fi off. On PC, Thrustmaster specifies Windows 10 or 11 and the TTRS driver for the TS-XW. The F5 test exercises the screen and LEDs with sample data. Both local testers drove the LCD and LEDs in the manual F5 tests.
 
 The [Wi-Fi Drive sender](tools/display.gd) already has speed, gear, revs, inputs, lap times, sectors, race position and distance. Interactive adds tyre condition, flags, pit status and penalties.
 
-| Goal | Evidence and remaining question |
-| --- | --- |
-| Racing dashboard | Test pages include personal best delta, gaps to the cars ahead and behind, and sector status. Confirm which fields the rim renders. Supply only values available in the active Drive mode. |
-| Map and nearby cars | The newer tester has coordinates, turn instructions and a proximity indicator. These are generic SDK fields shared across products. No SF1000 page or interface for uploading a track outline, placing markers or rotating a layer was documented. |
-| Whole game | A video or bitmap interface and a known update rate would be needed. Neither appears in the public material. [Counter-rotation](FIRMWARE.md#what-drive-could-supply) would be possible on the Mac if the wheel could receive the result. |
-
-The SDK tester formats the three deltas in milliseconds. [Time Trial](../drive/trial.gd#L236) calculates elapsed time minus the player's best passage time at the same station. Check the sign convention on the rim before using it. Omit the field if the reference is a recorded opponent or the delta is unavailable. The [race standings](../drive/race_hud.gd#L102) give gaps in metres or laps. Timed gaps need passage times at the same point. Similarly, the [minimap](../drive/hud.gd#L619) uses local circuit coordinates. They cannot be sent as latitude and longitude.
+The native sender now supplies the personal best delta in local Time
+Trial, timed intervals between adjacent cars, and sector comparisons
+when a reference exists. The temperature and wear scales, comparison
+colours and delta signs still need verification against the wheel.
+The underlying SDK samples establish field IDs and widths. They do
+not establish which pages render every property.
 
 ## Portable encoder
 

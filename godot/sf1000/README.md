@@ -28,6 +28,126 @@ For the diagnostic commands and implementation notes see
 [Native Windows display](NATIVE_SDK.md). The normal game launcher does not
 start a USB display session.
 
+## Checking the native dashboard
+
+For tyre data, start **Interactive**. With the wheel menu closed, use E5
+to select a circuit or Developer layout and E6 to change pages. Compare
+the compound, temperature and remaining life with Drive. A fresh Medium
+set starts near 94 degrees Celsius. Temperature changes much sooner than
+the rounded wear percentage. Drive models a single set, so all four
+positions and both temperature readings use the same simulation value.
+Solo has no tyre stint. No fuel, ERS, DRS, component damage, pressure
+or brake temperature model is available to this sender.
+
+The additional fields include pedals, peak speed, distances, race size,
+last valid lap, sector comparisons, adjacent gaps, pit and finish status.
+A timed gap needs both drivers to cross the same timing line. Local Time
+Trial provides the personal best delta. Field availability and scaling
+still need confirmation on the different factory layouts.
+
+### Identifying the tyre percentage
+
+With Drive closed, run `python godot/sf1000/tools/check_tyres.py` from
+the checkout root after building the helper. This 60-second display-only
+fixture changes every 10 seconds. It sends no steering effects.
+
+| Speed marker | Compound | Temperature | Wear | Life remaining |
+| --- | --- | ---: | ---: | ---: |
+| 20 km/h | Medium | 80 C | 20% | 80% |
+| 70 km/h | Soft | 105 C | 70% | 30% |
+
+The two percentages travel in separate fields. Check the actual page
+against both columns before interpreting a zero on a fresh set.
+
+## Optional steering feedback
+
+Use **Drive with SF1000 Force.cmd** on Windows or **Drive with SF1000
+Force.command** on Mac to request both USB and feedback. Secure the base,
+keep the rim clear during startup, then begin at low speed with room to
+pause. Stop if the wheel pulls away from centre, oscillates, or interferes
+with steering. Test pause and focus loss before driving a lap. The normal
+USB shortcuts never request an effect.
+
+The centring spring follows speed, cornering load and grip. Drive uses
+the roughest contact under the four tyres to add individual sine cycles.
+A single tyre on a kerb can trigger the effect. Paved runoff, grass and
+gravel have distinct strengths and periods. A kerb strike starts a 70 ms
+waveform with a minimum 360 ms burst for very short contacts. The burst
+can finish on smooth road, but stops at or below 2 m/s, on pause, lost
+focus or stale input. No handling parameters change.
+
+The standard setting shares an 8% limit between the spring and vibration,
+plus up to 2% damping. [Drive with SF1000 Firm.cmd](Drive%20with%20SF1000%20Firm.cmd)
+doubles the Windows spring and vibration budget to 16%, keeping the 2%
+damping cap. Both profiles start paused. These numbers are driver requests,
+not measured torque. For a circuit with more runoff use
+[Drive Monza with SF1000 Force.cmd](Drive%20Monza%20with%20SF1000%20Force.cmd).
+
+On Windows, a driver that supports spring saturation reaches the cap
+at one fifth of the distance from centre to lock. The helper explicitly
+stops all effects after 80 ms without a fresh request. Physical torque
+still needs a hands-on check.
+
+[Check SF1000 bumps.cmd](Check%20SF1000%20bumps.cmd) runs a stationary
+kerb test on Windows. Close Drive and the Thrustmaster panel first. Centre
+the rim, then hold Space for a simulated kerb at about 58 km/h. Release it
+to stop. Each hold lasts at most two seconds and uses the standard profile.
+Esc exits. The same safety conditions apply to the spring test below.
+
+On Windows, use [Check SF1000 spring.cmd](Check%20SF1000%20spring.cmd)
+with Drive and the Thrustmaster Control Panel closed. It uses Drive's
+saved steering calibration. Start near centre and hold Space to ramp
+the spring to the same 8% limit over 0.8 seconds. Gently turn the rim
+a little to compare resistance. Release Space to stop. The test cuts
+off after five seconds, on loss of focus or input, or if the steering
+offset exceeds 42% of one side of the input range. Re-centre and press
+Space again to repeat. Press D while released to compare with the USB
+dashboard running. Esc exits. The window shows requests, not measured
+torque.
+
+[Check SF1000 in Monaco.cmd](Check%20SF1000%20in%20Monaco.cmd) starts
+a special diagnostic session with the standard profile. While paused
+with a calibrated and centred wheel, hold F8 to replay the stationary
+kerb check, then release. Allow a second for the display to settle. Hold
+F9 to repeat with dashboard telemetry. Each hold ends on release or after
+two seconds. Enter resumes driving and disables the test keys. Ordinary
+launchers leave motor output off while paused.
+
+With Drive closed, `godot/build/sf-force.exe --probe` on Windows checks
+device acquisition, driver gain, switch flags, and creation of zero-strength
+spring, damper and sine effects. It never starts playback. During an opt-in drive, the
+Godot log records whether a calibrated wheel is selected at first motion
+and the number of nonzero requests. The Windows helper writes its own
+diagnostics beside the binary in `godot/build/sf-force.log`. A playback
+flag only tells us what the driver reports. Check the Thrustmaster Control
+Panel's Test Forces tab separately if there is no resistance. Close the
+panel before starting Drive again.
+
+## Experimental macOS USB port
+
+Use a checkout, Godot 4.8 and Xcode Command Line Tools. First put the
+TS-XW into its working wheel mode and turn rim Wi-Fi off. From the repo
+root, build and run the read-only probe with
+
+```sh
+sh "godot/sf1000/Drive with SF1000 USB.command" --probe
+```
+
+Then run the same command without `--probe` to try Monaco. Set `GODOT`
+if the editor is outside `/Applications/Godot.app`. Verify steering and
+pedals, gear, LEDs, tyres, pause, resume and exit before trying feedback.
+If USB fails, keep the probe output and check the Godot console. The
+existing Wi-Fi launcher below remains available separately.
+
+The [Mac adapter](native/macos.m) uses shared IOKit HID access. The probe
+recognises one B692 or B696 controller. It cannot establish that macOS
+will accept the 64-byte output with report ID `0x60`. The previous B692
+descriptor listed `0x0A`. The adapter never rewrites the ID or changes
+base mode. Feedback also needs an [Apple Force Feedback](https://developer.apple.com/documentation/forcefeedback)
+interface with a steering axis, spring, damper and sine support. If the probe reports
+`unavailable`, this backend cannot produce feedback on that configuration.
+Mac compilation and hardware behaviour are unverified.
+
 ## Drive on macOS over Wi-Fi
 
 These optional Mac launchers run the **Drive 0.48.0** game pack with a temporary copy of your wheel calibration. The usual Drive shortcuts and the downloaded app are unchanged. Neither launcher prepares the TS-XW base, sends force effects or updates firmware.

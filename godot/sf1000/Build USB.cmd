@@ -12,6 +12,11 @@ if errorlevel 1 exit /b 1
 if not exist build mkdir build
 pushd build
 cl /nologo /std:c11 /W4 /WX /O2 ..\sf1000\native\windows.c ..\sf1000\native\telemetry.c /Fe:sf1000.exe hid.lib cfgmgr32.lib bcrypt.lib
+if errorlevel 1 (
+    popd
+    exit /b 1
+)
+cl /nologo /std:c11 /W4 /WX /O2 ..\sf1000\native\force_windows.c /Fe:sf-force.exe dinput8.lib dxguid.lib user32.lib
 set "result=%errorlevel%"
 popd
 exit /b %result%
