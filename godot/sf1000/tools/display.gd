@@ -131,14 +131,7 @@ func update(d, now: int):
 			best_lap = lap.number - 1
 			best_splits = lap.last_splits.duplicate()
 		last_lap = lap.number
-	var batch: Array = []
-	if refresh or frame % 10 == 0:
-		batch.append(session(d))
-	if refresh or frame % 100 == 0:
-		batch.append(participant())
-	batch.append(laps(d))
-	batch.append(status(d))
-	batch.append(telemetry(d))
+	var batch := packets(d)
 	frame += 1
 	refresh = false
 	gate.lock()
@@ -147,6 +140,18 @@ func update(d, now: int):
 	gate.unlock()
 	if idle:
 		wake.post()
+
+
+func packets(d) -> Array:
+	var batch: Array = []
+	if refresh or frame % 10 == 0:
+		batch.append(session(d))
+	if refresh or frame % 100 == 0:
+		batch.append(participant())
+	batch.append(laps(d))
+	batch.append(status(d))
+	batch.append(telemetry(d))
+	return batch
 
 
 func packet(kind: int, size: int) -> PackedByteArray:

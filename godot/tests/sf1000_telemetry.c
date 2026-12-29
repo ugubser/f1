@@ -133,10 +133,77 @@ static void fragments(void)
     }
 }
 
+static void session(void)
+{
+    uint8_t reports[3 * SF_REPORT_BYTES];
+    const uint32_t id = 0x04030201;
+    memset(reports, 0xaa, sizeof reports);
+    assert(!sf_session_reports(reports, sizeof reports - 1, SF_HELLO, id));
+    assert(!sf_session_reports(reports, sizeof reports, (enum sf_command)99, id));
+    assert(!sf_session_reports(NULL, sizeof reports, SF_ACTIVATE, id));
+    for (size_t i = 0; i < sizeof reports; i++) assert(reports[i] == 0xaa);
+    assert(sf_session_reports(reports, sizeof reports, SF_HELLO, id) == 192);
+    assert(!memcmp(reports, "\x60\x00\x42\x08\xd0\x63\x15\x00\x20\xc2\x1f\x01", 12));
+    assert(!memcmp(reports + 64, "\x60\x00\x42\x08\xf4\x65\x00\x0a\x71\x02\x71\x02", 12));
+    assert(!memcmp(reports + 128, "\x60\x00\x42\x05\x01\x02\x03\x04\x03", 9));
+    assert(sf_session_reports(reports, 64, SF_ACTIVATE, id) == 64);
+    assert(!memcmp(reports, "\x60\x00\x42\x07\xd0\x63\x07\x00\x71\x55\x21", 11));
+    assert(sf_session_reports(reports, 64, SF_END, id) == 64);
+    assert(!memcmp(reports, "\x60\x00\x42\x07\xd0\x63\x07\x00\x74\xc5\x11", 11));
+
+    const struct sf_sample s = {.present = SF_GEAR | SF_RPM | SF_RPM_PERCENT | SF_SPEED,
+        .gear = '3', .rpm = 7800, .rpm_percent_x10 = 520, .speed_kmh_x10 = 1230};
+    assert(!sf_dashboard_reports(reports, 127, &s, 1));
+    assert(!sf_dashboard_reports(reports, sizeof reports, &s, 0x8000));
+    assert(!sf_dashboard_reports(reports, sizeof reports, NULL, 0));
+    assert(sf_dashboard_reports(reports, sizeof reports, &s, 0x7fff) == 128);
+    assert(!memcmp(reports, "\x60\x00\x42\x20\xd0\x63\x23\x00\x75\x42\x43\x06\x33"
+                   "\x54\x07\x78\x1e\x54\x08\x08\x02\x54\x09\xce\x04\x40\x0e\x00"
+                   "\x05\x00\x00\x00\x4b\x00\x0f\xff", 36));
+    assert(!memcmp(reports + 64, "\x60\x00\x42\x03\x7f\x00\x00", 7));
+    assert(sf_dashboard_reports(reports, sizeof reports, &s, 0) == 128);
+    assert(!reports[35] && !reports[68]);
+    assert(sf_dashboard_reports(reports, sizeof reports, &race, 1) == 192);
+}
+
+static void drive(void)
+{
+    uint8_t packet[SF_DRIVE_BYTES] = {'D', 'R', 'V', '1', '3', 15, 0, 0,
+        0xce, 4, 0x78, 0x1e, 8, 2};
+    uint8_t r[3 * SF_REPORT_BYTES], m[96];
+    for (uint8_t flag = 0; flag <= 3; flag++) {
+        packet[6] = flag;
+        assert(sf_drive_reports(r, sizeof r, packet) == 128);
+        memcpy(m, r + 4, 32);
+        memcpy(m + 32, r + 68, 18);
+        assert(m[2] == 50 && m[8] == '3' && m[19] == 0xce && m[20] == 4);
+        for (int i = 0; i < 3; i++) {
+            assert(m[27 + i * 3] == 0x43 && m[28 + i * 3] == 70 + i);
+            assert(m[29 + i * 3] == (flag == i + 1));
+        }
+        assert(m[46] == 0xff && m[47] == 0x7f);
+    }
+    packet[14] = 2;
+    packet[16] = 4;
+    packet[24] = 1;
+    assert(sf_drive_reports(r, sizeof r, packet) == 128);
+    assert(r[67] == 32);
+    packet[6] = 4;
+    assert(!sf_drive_reports(r, sizeof r, packet));
+    packet[6] = 0;
+    packet[5] = 16;
+    assert(!sf_drive_reports(r, sizeof r, packet));
+    packet[5] = 0;
+    packet[0] = 0;
+    assert(!sf_drive_reports(r, sizeof r, packet));
+}
+
 int main(void)
 {
     examples();
     fragments();
+    session();
+    drive();
     all_subsets(SF_CLASSIC, 0x817d3513);
     all_subsets(SF_COMPACT, 0x7f43365e);
     invalid();

@@ -2,9 +2,92 @@
 
 *Wi-Fi SF1000 on a TS-XW, Windows 11 x64 and Apple silicon Mac, December 2026*
 
-**Keep using [Drive with SF1000](README.md) over Wi-Fi.** The native F5 tests worked on a physical Windows PC. The [portable prototype](native/telemetry.h) can encode a telemetry sample and split a classic message into the USB reports observed on that PC. It runs offline. It does not open the wheel or establish a native session.
+[Drive on Windows](README.md#drive-on-windows-over-usb) and the
+[standalone test](native/windows.c) use the TS-XW HID interface with the
+installed driver. Neither requires the SDK DLL or tester. The macOS launcher
+uses Wi-Fi. Custom graphics remain unverified.
 
-The next step is to verify session setup, device responses and shutdown for an independent sender. No interface for sending a circuit, placing markers or streaming frames to the factory LCD has been established.
+## Live Drive telemetry
+
+The opt-in [launcher script](tools/live.gd) loads the regular game and
+samples its current Drive session on the main thread at up to 20 Hz. The
+[USB sender](tools/usb.gd) shares the Wi-Fi sender's pause, focus, controller
+and personal-best handling. A worker sends the latest snapshot through the
+child process's stdin. There is no network listener. The Windows helper
+accepts typed telemetry only, discards superseded snapshots and starts a
+display session on demand. It sends the end command on pipe closure or after
+500 ms without fresh data.
+
+A record is 28 bytes, little-endian. Bytes 0-3 are ASCII `DRV1`. Bytes
+4-7 hold ASCII gear, LED count, marshal flag and a reserved zero. Six
+unsigned 16-bit values follow for speed in tenths of km/h, RPM, tenths of
+RPM percent, lap number, race position and a reserved zero. Two unsigned
+32-bit values give elapsed and best lap time in milliseconds. Missing lap,
+position and best values are zero and omitted on USB. The helper explicitly
+clears inactive flag fields on every sample.
+
+| Drive warning | Pipe flag | Classic property | Physical side lights |
+| --- | ---: | ---: | --- |
+| Local yellow, safety car, VSC or restart | 1 | 70 | Yellow |
+| Stopping or red | 2 | 71 | Red |
+| Blue | 3 | 72 | Blue |
+
+Each color was confirmed on the physical rim with an isolated test. A
+headless Godot 4.8 Monaco run used scripted throttle input and the real
+Drive simulation. Two driving intervals produced 82 checked dashboard
+messages across gears 1-5 and all 15 rev-light counts. The USB capture
+showed session shutdown at pause and exit, and a fresh activation on resume.
+Test the game-to-pipe mapping offline from the repository root with
+`godot --headless --path godot --script res://sf1000/tools/check_usb.gd -- --drive monaco`.
+This test also exercises Interactive flag priority and clearing without
+opening a controller for output.
+
+## Run the standalone display test
+
+Tested on one original SF1000 with a TS-XW in Advanced Mode (`044f:b696`).
+That device ID is shared by other wheels. The probe checks the HID interface
+and cannot identify the attached rim. Use only the tested combination.
+Close other wheel clients and both SDK testers. Turn off rim Wi-Fi for native
+telemetry and restore it afterwards for the Wi-Fi launcher.
+
+Build from the repository root in an x64 Visual Studio Developer Command
+Prompt with the C++ workload and Windows SDK installed.
+
+```bat
+if not exist godot\build mkdir godot\build
+pushd godot\build
+cl /nologo /std:c11 /W4 /WX /O2 ..\sf1000\native\windows.c ..\sf1000\native\telemetry.c /Fe:sf1000.exe hid.lib cfgmgr32.lib bcrypt.lib
+sf1000.exe --probe
+sf1000.exe --demo
+sf1000.exe --show 4 164 10800 72 9
+popd
+```
+
+- `--probe` checks the interface without writing to the wheel.
+- `--demo` alternates 3rd gear at 123 km/h and 5th gear at 205 km/h. The LED row fills and empties independently.
+- `--show` takes gear (R, N or 1–8), integer km/h (0–999), RPM (0–65535), RPM percentage (0–100) and LED count (0–15).
+
+Both display tests use diagnostic values for 15 seconds. Ctrl+C requests
+early shutdown. The program sends display reports only. A successful exit
+confirms writes to the driver. Check the physical display for acceptance.
+
+### Session observations
+
+A lone telemetry report left the wheel idle. The successful prototype sent
+the same 21-byte startup message twice with an independently generated
+four-byte value per session, followed by command `21` (hex). It omitted
+the tester's preceding non-display report and clock message. The tester's
+fixed profile bytes and short delays are empirical. Their individual
+meanings and portability to different drivers or firmware remain unknown.
+
+Gear and speed appeared on the LCD. RPM percentage alone left the rev
+lights off. Adding classic property 75 with a count of 15 and a 32-bit
+little-endian mask produced the full visible sweep. The low 15 bits select
+the lights. The compiled demo's USB capture contained 155 complete
+dashboard messages, all 15 LED counts, and the `11` end command. The wheel
+returned to its original idle status afterwards. The driver filters the
+status bytes seen in USBPcap, so the current sender relies on timing and
+does not acknowledge a session from HID input.
 
 ## Try the built-in pages now
 
@@ -16,7 +99,7 @@ The [wheel manual](https://ts.thrustmaster.com/download/accessories/Manuals/SF10
 
 The [native connection](https://support.thrustmaster.com/en/kb/1899-en/) runs from a compatible game through the wheel base to the rim, with rim Wi-Fi off. On PC, Thrustmaster specifies Windows 10 or 11 and the TTRS driver for the TS-XW. The F5 test exercises the screen and LEDs with sample data. Both local testers drove the LCD and LEDs in the manual F5 tests.
 
-The [current Drive sender](tools/display.gd) already has speed, gear, revs, inputs, lap times, sectors, race position and distance. Interactive adds tyre condition, flags, pit status and penalties.
+The [Wi-Fi Drive sender](tools/display.gd) already has speed, gear, revs, inputs, lap times, sectors, race position and distance. Interactive adds tyre condition, flags, pit status and penalties.
 
 | Goal | Evidence and remaining question |
 | --- | --- |
@@ -98,9 +181,8 @@ encoder generates the entire F5 demo or that the rim renders each field.
 A separate short 2.71 capture included wheel replies on endpoint 0x82.
 The first non-display OUT report preceded a report with ID 0x14, then
 display setup began. Input report 0x07 changed during setup and returned to
-its previous state after exit. The meaning of these changes, negotiated
-parameters and timing requirements remain unverified. Do not replay
-unidentified reports or assume a session is ready based on a fixed delay.
+its previous state after exit. The standalone test above reproduced these display state changes without
+sending the non-display report. The exact negotiation remains undocumented.
 
 ### Inspect a Windows recording
 

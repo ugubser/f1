@@ -36,6 +36,30 @@ class NativeEncoder(unittest.TestCase):
             subprocess.run([str(binary)], check=True, timeout=10)
 
 
+    @unittest.skipUnless(os.name == "nt", "Windows HID executable")
+    def test_windows_invalid_arguments_before_device_access(self):
+        native = TOOL.parents[1] / "native"
+        with tempfile.TemporaryDirectory(prefix="SF1000 CLI ") as tmp:
+            binary = Path(tmp) / "sf1000.exe"
+            subprocess.run(
+                ["cl", "/nologo", "/std:c11", "/W4", "/WX", "/O2",
+                 str(native / "windows.c"), str(native / "telemetry.c"),
+                 f"/Fe{binary}", "hid.lib", "cfgmgr32.lib", "bcrypt.lib"],
+                cwd=tmp, check=True, timeout=60,
+            )
+            for args in [
+                "", "--demo extra", "--show 9 100 5000 50 7",
+                "--show 3 -1 5000 50 7", "--show 3 123 65536 50 7",
+                "--show 3 123 5000 101 7", "--show 3 123 5000 50 16",
+            ]:
+                with self.subTest(args=args):
+                    result = subprocess.run(
+                        [str(binary), *args.split()], capture_output=True, timeout=5
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(b"--show", result.stderr)
+
+
 class NativeInspection(unittest.TestCase):
     # Only the first display message is from a published T248 recording.
     # The compact format comes from the SDK formatter with a test profile.

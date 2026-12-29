@@ -172,19 +172,13 @@ size_t sf_encode(uint8_t *dst, size_t capacity, enum sf_format format,
     return size;
 }
 
-size_t sf_pack_classic(uint8_t *dst, size_t capacity,
-                       const uint8_t *frame, size_t length)
+static size_t fragments(uint8_t *dst, size_t capacity, const uint8_t *frame,
+                        size_t length, size_t width)
 {
-    if (!dst || !frame || length < 9 || length > UINT16_MAX) return 0;
-    if (frame[0] != 0xd0 || frame[1] != 0x63 ||
-        length != (size_t)frame[2] + 256u * frame[3]) return 0;
-    if (frame[6] != 0x43 && frame[6] != 0x54 && frame[6] != 0x46) return 0;
-    if (checksum(frame, length) != frame[4] + 256u * frame[5]) return 0;
-
-    size_t count = (length + SF_FRAGMENT_BYTES - 1) / SF_FRAGMENT_BYTES;
+    size_t count = (length + width - 1) / width;
     if (count > capacity / SF_REPORT_BYTES) return 0;
     for (size_t i = 0; i < count; i++) {
-        size_t n = length < SF_FRAGMENT_BYTES ? length : SF_FRAGMENT_BYTES;
+        size_t n = length < width ? length : width;
         memset(dst, 0, SF_REPORT_BYTES);
         dst[0] = 0x60;
         dst[2] = 0x42;
@@ -195,4 +189,102 @@ size_t sf_pack_classic(uint8_t *dst, size_t capacity,
         length -= n;
     }
     return count * SF_REPORT_BYTES;
+}
+
+size_t sf_pack_classic(uint8_t *dst, size_t capacity,
+                       const uint8_t *frame, size_t length)
+{
+    if (!dst || !frame || length < 9 || length > UINT16_MAX) return 0;
+    if (frame[0] != 0xd0 || frame[1] != 0x63 ||
+        length != (size_t)frame[2] + 256u * frame[3]) return 0;
+    if (frame[6] != 0x43 && frame[6] != 0x54 && frame[6] != 0x46) return 0;
+    if (checksum(frame, length) != frame[4] + 256u * frame[5]) return 0;
+
+    return fragments(dst, capacity, frame, length, SF_FRAGMENT_BYTES);
+}
+
+size_t sf_session_reports(uint8_t *dst, size_t capacity, enum sf_command command,
+                          uint32_t session_id)
+{
+    /* Observed 2.71 display profile. No base configuration or clock writes. */
+    uint8_t msg[] = {0xd0, 0x63, 0, 0, 0, 0, 0x1f, 1, 0xf4, 0x65, 0, 0x0a,
+                     0x71, 2, 0x71, 2, 0, 0, 0, 0, 3};
+    if (!dst) return 0;
+    switch (command) {
+    case SF_HELLO:
+        msg[2] = sizeof msg;
+        little_endian(msg + 16, session_id, 4);
+        break;
+    case SF_ACTIVATE:
+    case SF_END:
+        msg[2] = 7;
+        msg[6] = command == SF_ACTIVATE ? 0x21 : 0x11;
+        break;
+    default:
+        return 0;
+    }
+    little_endian(msg + 4, checksum(msg, msg[2]), 2);
+    return fragments(dst, capacity, msg, msg[2], 8);
+}
+
+static size_t dashboard(uint8_t *dst, size_t capacity, const struct sf_sample *sample,
+                        uint16_t leds, int flag)
+{
+    /* Classic property 75 carries the length and bit mask of the LED row. */
+    static const uint8_t bar[] = {0x40, 14, 0, 5, 0, 0, 0, 75, 0, 15};
+    uint8_t msg[SF_FRAME_MAX];
+    if (!sample || !sample->present || leds > 0x7fff) return 0;
+    size_t n = sf_encode(msg, sizeof msg - sizeof bar - 4 - 9, SF_CLASSIC, sample);
+    if (!n) return 0;
+    /* Send explicit off values so a previous marshal flag cannot stick. */
+    if (flag >= 0) {
+        for (uint8_t i = 1; i <= 3; i++) {
+            msg[n++] = 0x43;
+            msg[n++] = (uint8_t)(69 + i);
+            msg[n++] = (uint8_t)(flag == i);
+        }
+    }
+    memcpy(msg + n, bar, sizeof bar);
+    little_endian(msg + n + sizeof bar, leds, 4);
+    n += sizeof bar + 4;
+    little_endian(msg + 2, (uint32_t)n, 2);
+    little_endian(msg + 4, checksum(msg, n), 2);
+    return sf_pack_classic(dst, capacity, msg, n);
+}
+
+size_t sf_dashboard_reports(uint8_t *dst, size_t capacity,
+                            const struct sf_sample *sample, uint16_t leds)
+{
+    return dashboard(dst, capacity, sample, leds, -1);
+}
+
+static uint32_t read16(const uint8_t *p)
+{
+    return p[0] | ((uint32_t)p[1] << 8);
+}
+
+static uint32_t read32(const uint8_t *p)
+{
+    return read16(p) | (read16(p + 2) << 16);
+}
+
+size_t sf_drive_reports(uint8_t *dst, size_t capacity,
+                        const uint8_t input[SF_DRIVE_BYTES])
+{
+    if (!input || memcmp(input, "DRV1", 4) || input[5] > 15 ||
+        input[6] > 3 || input[7] || read16(input + 18)) return 0;
+    struct sf_sample s = {0};
+    s.present = SF_GEAR | SF_SPEED | SF_RPM | SF_RPM_PERCENT | SF_ELAPSED;
+    s.gear = input[4];
+    s.speed_kmh_x10 = read16(input + 8);
+    s.rpm = read16(input + 10);
+    s.rpm_percent_x10 = read16(input + 12);
+    s.lap = read16(input + 14);
+    s.position = read16(input + 16);
+    s.elapsed_ms = read32(input + 20);
+    s.best_ms = read32(input + 24);
+    if (s.lap) s.present |= SF_LAP;
+    if (s.position) s.present |= SF_POSITION;
+    if (s.best_ms) s.present |= SF_BEST;
+    return dashboard(dst, capacity, &s, (uint16_t)((1u << input[5]) - 1), input[6]);
 }

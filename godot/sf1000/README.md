@@ -1,5 +1,35 @@
 # SF1000 display and pause recorder
 
+## Drive on Windows over USB
+
+Use [Drive with SF1000 USB.cmd](Drive%20with%20SF1000%20USB.cmd) from a
+checkout with a TS-XW and the original SF1000 in Advanced Mode. Close both
+SDK testers and other wheel clients. Turn rim Wi-Fi off. Leave the USB base
+connected. If the read-only probe reports no suitable wheel, check the
+[Windows mode notes](NATIVE_SDK.md#physical-windows-results-29-december-2026).
+
+The launcher uses Godot 4.8 from
+`%LOCALAPPDATA%\Programs\Godot-4.8\Godot_v4.8-stable_win64.exe`.
+Set `GODOT` to a different full executable path if needed. The first build
+requires Visual Studio Build Tools with Desktop development with C++ and
+a Windows SDK. Run [Build USB.cmd](Build%20USB.cmd) after native code changes
+with the game closed. The executable stays in the ignored Godot build directory.
+
+Monaco opens paused. Select and calibrate the wheel if prompted, release
+the pedals and press Enter. Choose Interactive for race position and
+[marshal flag lights](https://www.thrustmaster.com/news/own-the-race/).
+Yellow indicates a local caution, safety car, VSC or restart. Red indicates
+a stoppage. Blue comes from the game's blue flag warning. The vertical
+lights clear when there is no flag. The 15 rev lights follow engine speed
+in every mode. The dashboard stops after half a second without fresh data,
+including when paused or unfocused. Resume to reconnect.
+
+For the diagnostic commands and implementation notes see
+[Native Windows display](NATIVE_SDK.md). The normal game launcher does not
+start a USB display session.
+
+## Drive on macOS over Wi-Fi
+
 These optional Mac launchers run the **Drive 0.48.0** game pack with a temporary copy of your wheel calibration. The usual Drive shortcuts and the downloaded app are unchanged. Neither launcher prepares the TS-XW base, sends force effects or updates firmware.
 
 ## Start a session

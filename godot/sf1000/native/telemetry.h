@@ -43,6 +43,19 @@ enum { SF_REPORT_BYTES = 64, SF_FRAGMENT_BYTES = 32 };
  * without interpreting the individual field values. */
 size_t sf_pack_classic(uint8_t *dst, size_t capacity,
                        const uint8_t *frame, size_t length);
+/* B696 display session. Generate a fresh session ID for each opening,
+ * send the three hello reports twice, then activate. End on every exit. */
+enum sf_command { SF_HELLO, SF_ACTIVATE, SF_END };
+size_t sf_session_reports(uint8_t *dst, size_t capacity, enum sf_command command,
+                          uint32_t session_id);
+
+/* Encode a classic sample and a 15-bit shift light mask into USB reports. */
+size_t sf_dashboard_reports(uint8_t *dst, size_t capacity,
+                            const struct sf_sample *sample, uint16_t leds);
+/* Fixed little-endian Drive record. No raw HID commands cross the pipe. */
+enum { SF_DRIVE_BYTES = 28 };
+size_t sf_drive_reports(uint8_t *dst, size_t capacity,
+                        const uint8_t input[SF_DRIVE_BYTES]);
 #ifdef __cplusplus
 }
 #endif
