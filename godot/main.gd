@@ -466,6 +466,7 @@ func open_drive(id := -1):
 	# Carry the controller and local game choice across a circuit change.
 	# A recorded challenge is opened only on an explicit selection.
 	var controls = drive.controls if drive else null
+	var dashboard = drive.take_dashboard() if drive else null
 	var mode := "solo"
 	if drive and drive.interactive:
 		mode = "interactive"
@@ -484,7 +485,7 @@ func open_drive(id := -1):
 	hud.hide()
 	drive = Drive.new()
 	add_child(drive)
-	drive.setup(self, race.road, tour_camera, preferences, controls)
+	drive.setup(self, race.road, tour_camera, preferences, controls, dashboard)
 	if mode != "solo":
 		drive.change_mode(mode)
 	apply_quality()

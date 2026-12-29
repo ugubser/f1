@@ -12,7 +12,7 @@ const HINTS := [
 	"Dry start    ·    Showers, heavy rain, then drying",
 	"Steady rain    ·    Start on intermediates",
 	"Cloudburst    ·    Red flag risk, then clearing",
-	"Morning mist    ·    Reduced visibility on a dry track"
+	"Mist    ·    Reduced visibility on a dry track"
 ]
 var mode: Mode
 var laps: int

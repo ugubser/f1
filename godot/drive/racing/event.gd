@@ -47,7 +47,14 @@ func setup(drive):
 		JSON.parse_string(FileAccess.get_file_as_string(track.directory + "grid.json"))
 		as Dictionary
 	)
-	paint.apply(drive.parent_view.city, mask, track.road, track.vehicle, sim.course.boxes, false)
+	paint.apply(
+		drive.parent_view.city,
+		mask,
+		track.road,
+		track.vehicle,
+		sim.course.boxes,
+		track.Venues.RACES[track.id].night
+	)
 	signals = Signals.new(track)
 	add_child(signals)
 	lights = Panels.new(track)
@@ -60,7 +67,7 @@ func setup(drive):
 	add_child(tools)
 	add_child(engineer)
 	for rival in sim.rivals:
-		var car := track.vehicle.make_car(rival.number, rival.spec.chassis, str(rival.number))
+		var car := track.make_car(rival.number, rival.spec.chassis)
 		car.name = "Rival_%s" % rival.row.code
 		models[rival.number] = car
 		add_child(car)

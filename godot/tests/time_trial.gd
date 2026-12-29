@@ -1,5 +1,5 @@
 extends SceneTree
-## Both real circuits and ordinary Drive actions, with an isolated
+## Recorded challenges and ordinary Drive actions, with an isolated
 ## record file. Run locally or through grand_prix.mjs --trial for #16.
 var viewer
 var drive
@@ -263,9 +263,18 @@ func recorded():
 	var feed = trial.feed
 	check(trial.online and api.active and feed.verified, "Unchecked reference")
 	var monaco: bool = drive.track.id == 9523
+	var singapore: bool = drive.track.id == 9606
+	var vegas: bool = drive.track.id == 9644
 	var expected := [19719, 55220, 75162] if monaco else [27336, 55637, 83229]
+	if singapore:
+		expected = [28214, 68583, 95371]
+	elif vegas:
+		expected = [27381, 59635, 95674]
 	check(trial.target == PackedInt32Array(expected), "Reference splits")
-	check(feed.reference.lap == (71 if monaco else 29), "Wrong reference lap")
+	check(
+		feed.reference.lap == (71 if monaco else (46 if singapore else (40 if vegas else 29))),
+		"Wrong reference lap"
+	)
 	check(api.motion.state.playback.time == feed.origin, "Wrong time origin")
 	check(not api.motion.state.settings.overlays.estimatedLines, "Using estimated line")
 	await capture("trial-leclerc")
@@ -274,7 +283,8 @@ func recorded():
 	await start()
 	var previous := Time.get_ticks_usec()
 	var limit := Time.get_ticks_msec() + 140000
-	var checkpoints := [3., 12., 31., 60., 85.]
+	var after_finish := 99. if singapore or vegas else 85.
+	var checkpoints := [3., 12., 31., 60., after_finish]
 	var paused_once := false
 	var ticks := 0
 	var gaps := 0
@@ -307,7 +317,7 @@ func recorded():
 				trial.ghost.visible
 			)
 			await capture("lec-%02d" % int(when))
-			if when == 85.:
+			if when == after_finish:
 				check(
 					is_finite(trial.gap_ms) and trial.gap_ms > 10000.,
 					"Delta reset after #16 finished"

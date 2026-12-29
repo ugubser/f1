@@ -77,8 +77,13 @@ func lane_plan(driver: Entry, cars: Array[Entry]):
 			if j < approach and j > 100.:
 				continue
 			# Slow while we still have room on the exit road. Give cars
-			# approaching on the right time to clear the blend line.
-			if j > approach and d <= 0. and other.lane > .6 and other.speed > driver.speed + 2.:
+			# approaching on the pit side time to clear the blend line.
+			if (
+				j > approach
+				and d <= 0.
+				and other.lane * course.track.pit_side > .6
+				and other.speed > driver.speed + 2.
+			):
 				if -d < 12. + 2.1 * (other.speed - driver.speed):
 					driver.limit = minf(driver.limit, 38.)
 			if absf(other.lane - driver.lane) > CLEAR:
@@ -140,9 +145,12 @@ func overtake(driver: Entry, cars: Array[Entry], front: Entry, room: float, time
 	if absf(driver.lane - front.lane) > .45:
 		sign_side = signf(driver.lane - front.lane)
 	for direction in [sign_side, -sign_side]:
-		# The pit branch sweeps right across the approach. Leave it clear
+		# Leave the pit side clear on the approach
 		# when passing a car that has committed to a stop.
-		if direction > 0. and absf(front.pit_start - front.row.progress) < 210.:
+		if (
+			direction * course.track.pit_side > 0.
+			and absf(front.pit_start - front.row.progress) < 210.
+		):
 			continue
 		var desired: float = clampf(front.lane + direction * 3.25, -room, room)
 		if course.track.surface.street:
@@ -159,7 +167,7 @@ func overtake(driver: Entry, cars: Array[Entry], front: Entry, room: float, time
 
 func choose(driver: Entry, cars: Array[Entry], time: float):
 	var station := int(driver.station)
-	var entering := driver.pit_start - driver.row.progress < 195.
+	var entering := driver.pit_start - driver.row.progress < course.track.pit_approach_distance
 	var room := minf(course.track.widths[station] - 1.42, 4.85)
 	var band := course.track.lanes[station]
 	var queue := course.track.queue_zone
@@ -183,8 +191,11 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 				continue
 		var lateral := other.lane - driver.lane
 		if absf(other.pit_start - other.row.progress) < 170. and d > -15. and d < 100.:
-			if driver.pit_start - driver.row.progress > 230. and driver.lane < other.lane + CLEAR:
-				right = minf(right, maxf(-room, other.lane - CLEAR))
+			if driver.pit_start - driver.row.progress > 230.:
+				if course.track.pit_side < 0. and driver.lane > other.lane - CLEAR:
+					left = maxf(left, minf(room, other.lane + CLEAR))
+				elif course.track.pit_side > 0. and driver.lane < other.lane + CLEAR:
+					right = minf(right, maxf(-room, other.lane - CLEAR))
 		# Keep a clear corridor when a faster car will draw alongside
 		# during our lane change, including when giving up a defence.
 		var closing_fast := d < -9.6 and absf(lateral) > 1.5 and other.speed > driver.speed + 3.
@@ -193,10 +204,13 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 				right = minf(right, other.lane - CLEAR)
 			elif lateral < -.2:
 				left = maxf(left, other.lane + CLEAR)
-		# A pass on the left would put the other car across our path
-		# when we branch right for the pits. Fall in behind it while
-		# both cars can still choose a line on the main straight.
-		var crossing := entering and not other.row.pit and lateral > 0. and other.speed > 3.
+		# Stay behind traffic occupying the side we need to cross to pit.
+		var crossing := (
+			entering
+			and not other.row.pit
+			and lateral * course.track.pit_side > 0.
+			and other.speed > 3.
+		)
 		if d > 0. and (absf(lateral) < CLEAR or crossing or (narrow and other.speed > 1.)):
 			var buffer := LENGTH + minf(6., .067 * driver.speed)
 			if narrow:
@@ -217,7 +231,10 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		driver.target = driver.lane
 		return
 	if entering:
-		driver.target = clampf(0., left, right) if left < right else driver.lane
+		# Take the approach line only if the space is clear. The same
+		# side-by-side and closing-speed guards apply through the fork.
+		var approach := course.track.pit_approach_lane
+		driver.target = clampf(approach, left, right) if left < right else driver.lane
 		return
 	if driver.protected:
 		driver.move = Entry.Move.LINE

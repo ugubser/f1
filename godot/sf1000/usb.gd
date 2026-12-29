@@ -116,12 +116,12 @@ func packets(d) -> Array:
 	p.resize(80)
 	p.encode_u16(78, lap.get_instance_id() & 0xffff)
 	p[4] = 48 + car.gear if car.gear > 0 else (82 if car.gear < 0 else 78)
-	p[5] = clampi(roundi((car.rpm - 6300.) * 15. / 5460.), 0, 15)
+	p[5] = roundi(car.gearbox.lights() * .15)
 	p[6] = {3: 1, 4: 2, 2: 3}.get(flag(d), 0) if d.interactive else 0
 	p[7] = frame % 4
 	p.encode_u16(8, clampi(roundi(car.speed * 36.), 0, 9990))
 	p.encode_u16(10, roundi(car.rpm))
-	p.encode_u16(12, clampi(roundi(car.rpm * 1000. / 12300.), 0, 1000))
+	p.encode_u16(12, clampi(roundi(car.rpm * 1000. / car.gearbox.REDLINE), 0, 1000))
 	p.encode_u16(14, maxi(0, lap.number))
 	var board = d.event_race.board if d.event_race else null
 	var timed := gaps(board, car.running_time, d.track.length)

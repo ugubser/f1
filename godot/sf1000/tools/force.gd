@@ -1,4 +1,4 @@
-extends "usb.gd"
+extends "res://sf1000/usb.gd"
 ## An independent latest-only pipe. No raw force direction or device commands.
 const Surface = preload("res://drive/surface.gd")
 var active := false

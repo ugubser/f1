@@ -1,5 +1,5 @@
 extends Node3D
-## Match the baked signal bridges from palazzina.py and riviera.py.
+## Match the lens centres on each baked signal bridge.
 ## The original lenses stay dark when each temporary pair goes out.
 const Track = preload("res://drive/track.gd")
 var lit := 0
@@ -12,7 +12,7 @@ func _init(track: Track):
 	var forward := Vector3(axis.x, 0., axis.y)
 	var right := forward.cross(Vector3.UP)
 	var base := track.road.line[track.gantry]
-	var c := base - forward * (2.465 if street else .545) + Vector3.UP * (4.91 if street else 6.226)
+	var c := base - forward * (2.465 if street else .545) + Vector3.UP * track.gantry_height
 	var lens := CylinderMesh.new()
 	lens.top_radius = .194 if street else .171
 	lens.bottom_radius = lens.top_radius

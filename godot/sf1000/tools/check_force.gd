@@ -139,7 +139,7 @@ func toggle_display():
 		display = null
 		screen_text.text = "USB dashboard off"
 		return
-	var usb = preload("usb.gd").new()
+	var usb = preload("res://sf1000/usb.gd").new()
 	if usb.start(ProjectSettings.globalize_path("res://build/sf1000.exe")):
 		display = usb
 		screen_text.text = "USB dashboard on    /    Stationary test in neutral"

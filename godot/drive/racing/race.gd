@@ -39,6 +39,8 @@ class Table:
 		return a.road_place < b.road_place
 
 	static func on_road(a: Standings.Entry, b: Standings.Entry) -> bool:
+		if a.queued != b.queued:
+			return b.queued
 		if a.done and b.done:
 			if a.laps != b.laps:
 				return a.laps > b.laps
@@ -108,6 +110,8 @@ func restart(laps: int):
 	board.full = course.track.full_laps
 	var drill := control.drill if control else Director.Drill.OFF
 	weather = Weather.new(preset, laps, course.track.widths, course.track.tunnel)
+	if weather.wet:
+		weather.surface.edges = course.track.surface.edges
 	strategy = WeatherStrategy.new(course, weather) if weather.wet else null
 	control = Director.new(course, car.assist.pace, drill, weather)
 	traffic = Traffic.new(course)

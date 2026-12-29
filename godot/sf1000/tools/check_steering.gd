@@ -10,7 +10,21 @@ var errors := 0
 var capture := OS.get_environment("F1_GP_CAPTURE")
 
 
+class TestDashboard:
+	extends "res://sf1000/dashboard.gd"
+
+	func _usb_path() -> String:
+		return ProjectSettings.globalize_path("res://tests/sf1000_usb_fixture.py")
+
+	func _verify(_address: String, _hardware: String) -> String:
+		return "Unexpected pairing attempt"
+
+
 func _initialize():
+	if "--sf1000" in OS.get_cmdline_user_args() or "--sf1000-usb" in OS.get_cmdline_user_args():
+		quit(1)
+		return
+	OS.set_environment("SF1000_TEST_RECORDS", "/dev/null")
 	bench.helper = ProjectSettings.globalize_path("res://tests/sf1000_panel_fixture.py")
 	run.call_deferred()
 
@@ -63,6 +77,14 @@ func wait_for(stage := ""):
 	expect(not stage and not bench.active, "Waiting for " + stage + ", got " + bench.stage)
 
 
+func wait_for_display_exit():
+	var deadline := Time.get_ticks_msec() + 2000
+	while bench.waiting_display and Time.get_ticks_msec() < deadline:
+		await process_frame
+		bench.tick(d, Time.get_ticks_msec())
+	expect(not bench.waiting_display, "Display helper did not release its pipe")
+
+
 func run():
 	if 11 in Input.get_connected_joypads():
 		push_error("The test needs an unused device ID 11")
@@ -76,6 +98,7 @@ func run():
 	viewer.set_quality(3)
 	d = viewer.drive
 	d.force_tests = bench
+	d.dashboard = TestDashboard.new()
 	# Drain window creation notifications before driving the synthetic
 	# focus transitions. These tests never run the real USB executable.
 	for i in 10:
@@ -95,8 +118,13 @@ func run():
 	c.binding.pedals.brake = 2
 	c.binding.pedals.pressed = 1.
 	expect(c.binding.valid() and c.assign("pause_button", 12).is_empty(), "Synthetic wheel")
+	d.dashboard.connect_usb()
+	expect(d.dashboard.output and d.dashboard.usb, "Inert display unavailable")
+	var first_pid: int = d.dashboard.output.child.pid
 	await shot("setup")
 	await click("force_tests")
+	expect(not d.dashboard.output and bench.waiting_display == first_pid, "Display suspended")
+	await wait_for_display_exit()
 	expect(d.paused and bench.opened and not bench.active, "Opening without output")
 	await shot("spring")
 	key(KEY_ENTER)
@@ -173,6 +201,9 @@ func run():
 	d._connection_changed(11, true)
 	key(KEY_ESCAPE)
 	expect(not bench.opened and d.paused, "Back to setup")
+	bench.tick(d, Time.get_ticks_msec())
+	expect(d.dashboard.usb and d.dashboard.output and d.dashboard.output.child.pid != first_pid,
+		"Restore display after confirmed stop")
 	var invalid = Steering.new()
 	expect(not invalid.consume("test active 32768 801 12 0"), "Impossible request")
 	expect(not invalid.consume("end unexpected 32768 0 0 0"), "Unexpected terminal message")
@@ -189,6 +220,7 @@ func run():
 	c.select(11, true)
 	c.name = "Thrustmaster TS-XW Racer"
 	d.action("force_tests")
+	await wait_for_display_exit()
 	OS.set_environment("F1_TEST_STALLED_STOP", "1")
 	d.action("bench_prepare")
 	OS.unset_environment("F1_TEST_STALLED_STOP")
@@ -200,6 +232,17 @@ func run():
 	d.action("bench_prepare")
 	expect(bench.locked and bench.stage == "cut_power" and not bench.active, "Locked after failed stop")
 	await shot("unconfirmed")
+	key(KEY_ESCAPE)
+	bench.tick(d, Time.get_ticks_msec())
+	expect(d.dashboard.locked and not d.dashboard.output, "Failed stop restarted dashboard")
+	d.action("dashboard")
+	d.action("usb")
+	d.action("pair")
+	expect(not d.dashboard.output and not d.dashboard._probe.is_started(), "Manual restart after failed stop")
+	expect(d.dash_menu.opened and not d.dash_menu.address.visible, "Locked routes still visible")
+	await shot("display-locked")
+	d.action("dash_done")
+	OS.unset_environment("SF1000_TEST_RECORDS")
 	expect(not viewer.race.api.active, "No network")
 	print("Steering panel · ", checks, " checks · ", errors, " failures")
 	bench.shutdown()

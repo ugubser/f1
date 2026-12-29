@@ -86,17 +86,31 @@ func _init(source: Dictionary, track: Track, start: Transform3D, index: int, lap
 		plan = sprint_plan() if laps == Stint.SHORT else spec.strategy
 	position = Track.flat(start.origin)
 	axis = Track.flat(start.basis.x).normalized()
-	station = track.project(position, index)
-	tangent = track.direction(int(station))
-	lane = tangent.cross(position - track.point(station))
-	target = lane
-	row.progress = track.grid_progress(station)
-	previous = row.progress
 	# Preserve differences in clean-lap pace without scripting an order.
 	pace = track.pace_ms / spec.median
 	launch = .14 + .013 * (number % 11) + .006 * spec.slot
 	commit_until = 3.3 + .07 * spec.slot
 	line_bias = ((number * 7) % 9 - 4) * .105
+	if index >= lap_length:
+		assert(not human and spec.box.has("pitIndex"))
+		row.pit_launch = spec.box
+		row.queued = true
+		row.pit = true
+		move = Move.PIT
+		launch = spec.box.releaseMs * .001
+		pit_start = track.pit_in - lap_length
+		var metres := track.pit_path.distance_at(index - lap_length)
+		row.progress = pit_start + track.pit_path.progress(metres)
+		station = fposmod(row.progress, lap_length)
+		tangent = axis
+		pit_y = start.origin.y
+	else:
+		station = track.project(position, index)
+		tangent = track.direction(int(station))
+		row.progress = track.grid_progress(station)
+	lane = track.direction(int(station)).cross(position - track.point(station))
+	target = lane
+	previous = row.progress
 
 
 func set_rules(level: int, laps: int, grid: Array):

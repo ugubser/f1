@@ -20,6 +20,7 @@ var stops := 0
 var helper := ProjectSettings.globalize_path("res://build/tsxw-steering")
 var child: Dictionary
 var waiting_display := 0
+var restore_usb := false
 var locked := false
 var ending := false
 var stop_deadline := 0
@@ -37,8 +38,17 @@ var active: bool:
 func show(d):
 	if not d or not d.paused or d.controls.wizard or d.wheel_buttons.opened or d.views.editing:
 		return
+	if d.dash_menu.opened:
+		return
 	if d.interactive:
 		d.interactive.buttons.release()
+	# Suspend the one HID writer before exposing Prepare. The display
+	# helper may still be finishing its shutdown report after pipe EOF.
+	var dash = d.dashboard
+	if dash.usb and dash.state in [dash.State.READY, dash.State.CHECKING]:
+		dash.disable()
+		restore_usb = true
+	waiting_display = dash.releasing_pid
 	opened = true
 	d.panel.hover = ""
 	d.panel.queue_redraw()
@@ -184,6 +194,18 @@ func consume(line: String) -> bool:
 
 
 func tick(d, now: int):
+	_update_test(d, now)
+	if not d:
+		return
+	if locked:
+		restore_usb = false
+		d.dashboard.lock_output()
+	elif restore_usb and not (opened or active or waiting_display):
+		restore_usb = false
+		d.dashboard.connect_usb()
+
+
+func _update_test(d, now: int):
 	if waiting_display and not OS.is_process_running(waiting_display):
 		waiting_display = 0
 	if not active:

@@ -3,15 +3,18 @@
 set -eu
 cd "$(dirname "$0")"
 circuit=monza
-if [ "${1:-}" = "--monaco" ]; then
-    circuit=monaco
-    shift
-fi
+case "${1:-}" in
+    --monaco|--singapore|--vegas) circuit=${1#--}; shift ;;
+esac
 wheel=false
 if [ "${1:-}" = "--wheel" ]; then
     wheel=true
     shift
 fi
+dashboard=
+case "${1:-}" in
+    --sf1000|--sf1000-usb) dashboard=$1; shift ;;
+esac
 if [ "${1:-}" = "--standard" ]; then
     shift
 elif [ "$(uname -s)" = "Darwin" ]; then
@@ -23,7 +26,14 @@ set -- "$@" -- --drive "$circuit"
 if [ "$wheel" = true ]; then
     set -- "$@" --wheel
 fi
+if [ -n "$dashboard" ]; then
+    set -- "$@" "$dashboard"
+fi
 if [ -f "./Run Monaco.command" ]; then
+    if [ "$dashboard" = "--sf1000-usb" ]; then
+        mkdir -p build
+        sh "sf1000/tools/build_display.sh" build/sf1000
+    fi
     exec sh "./Run Monaco.command" "$@"
 fi
 app="./F1 Replay - Monaco.app/Contents/MacOS/F1 Replay - Monaco"

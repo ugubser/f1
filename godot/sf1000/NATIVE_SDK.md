@@ -4,18 +4,20 @@
 
 [Drive on Windows](README.md#drive-on-windows-over-usb) and the
 [standalone test](native/windows.c) use the TS-XW HID interface with the
-installed driver. Neither requires the SDK DLL or tester. The experimental
-[macOS USB launcher](README.md#experimental-macos-usb-port) is separate
-from the Wi-Fi companion. Only the built-in dashboard layouts are targeted.
+installed driver. Neither requires the SDK DLL or tester. The [macOS game](README.md#race-on-a-mac-with-usb) offers USB and Wi-Fi
+in the same setup panel. Both use the built-in dashboard layouts.
 
 See the [Windows reference](reference/README.md) for the full observed
 field catalogue, synthetic SDK examples, force report layouts and Mac handoff.
 
 ## Live Drive telemetry
 
-The opt-in [launcher script](tools/live.gd) loads the regular game and
-samples its current Drive session on the main thread at up to 20 Hz. The
-[USB sender](tools/usb.gd) shares the Wi-Fi sender's pause, focus, controller
+The [dashboard](dashboard.gd) owns a single output worker. The game samples
+the current Drive session on the main thread at up to 20 Hz. A circuit
+switch reuses the connection and starts a new lap and timing history.
+The [checkout launcher](tools/live.gd) attaches the optional steering
+checks to this same session. The
+[USB sender](usb.gd) shares the Wi-Fi sender's pause, focus, controller
 and personal-best handling. A worker sends the latest snapshot through the
 child process's stdin. There is no network listener. The native helper
 accepts typed telemetry only, discards superseded snapshots and starts a
@@ -192,7 +194,7 @@ The [wheel manual](https://ts.thrustmaster.com/download/accessories/Manuals/SF10
 
 The [native connection](https://support.thrustmaster.com/en/kb/1899-en/) runs from a compatible game through the wheel base to the rim, with rim Wi-Fi off. On PC, Thrustmaster specifies Windows 10 or 11 and the TTRS driver for the TS-XW. The F5 test exercises the screen and LEDs with sample data. Both local testers drove the LCD and LEDs in the manual F5 tests.
 
-The [Wi-Fi Drive sender](tools/display.gd) already has speed, gear, revs, inputs, lap times, sectors, race position and distance. Interactive adds tyre condition, flags, pit status and penalties.
+The [Wi-Fi Drive sender](display.gd) already has speed, gear, revs, inputs, lap times, sectors, race position and distance. Interactive adds tyre condition, flags, pit status and penalties.
 
 The native sender now supplies the personal best delta in local Time
 Trial, timed intervals between adjacent cars, and sector comparisons
@@ -257,6 +259,21 @@ reports carrying 40 dashboard updates and eight session messages. Both
 driving intervals started a fresh session and ended on pause. All four
 telemetry groups appeared. The tyre and marshal light pages still need a
 physical Mac check in Interactive.
+
+### G55 integration check
+
+On Apple silicon, the 0.51.1 game pack completed a three-lap manual
+Interactive race at each of Monaco, Monza, Singapore and Las Vegas with
+one pit stop in each race. A local test receiver read the game's pipe
+and used `sf_drive_reports` in [telemetry.c](native/telemetry.c) to encode
+28,630 samples. All four rotating groups and all eight gears appeared,
+including 2,873 pit-lane samples. No records failed validation. This
+check used automated inputs and did not send output to a physical rim.
+
+The packaged launcher opened one display helper with a B692 attached and
+closed it on exit. The ordinary launcher left the display off. The
+[USB integration test](../tests/sf1000_usb.gd) also exercises loss of
+focus, a failed helper, retries and switching back to Wi-Fi.
 
 ### TS-XW force feedback on Mac
 

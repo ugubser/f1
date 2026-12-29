@@ -99,7 +99,6 @@ func _init(survey: Road):
 		2679,
 		2874
 	]
-	grid_before = true
 	recorded_slot = 1
 	grid_range = Vector2i(3060, 3254)
 	full_laps = 78
@@ -112,6 +111,7 @@ func _init(survey: Road):
 	]
 	queue_zone = Vector2i(940, 1420)
 	gantry = 3257
+	gantry_height = 4.91
 	panels = [
 		107,
 		237,

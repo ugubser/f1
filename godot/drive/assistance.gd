@@ -109,7 +109,7 @@ func turn(car, stick: float, max_curve: float, dt: float) -> float:
 		# steering through the bends and give extra room near the verges.
 		var axis := track.direction(int(s))
 		var error := forward.angle_to(axis)
-		var edge := track.widths[int(s)] - .6
+		var edge := track.surface.edge(int(s), car.lateral) - .6
 		if track.surface.street:
 			edge = minf(edge, track.lanes[int(s)][int(car.lateral > 0.)] + .25)
 		var out := smoothstep(minf(2.4, edge * .7), edge, absf(car.lateral))
@@ -117,7 +117,7 @@ func turn(car, stick: float, max_curve: float, dt: float) -> float:
 		return clampf(stick + clampf(trim, -.38, .38) * (1. - absf(stick)), -1., 1.)
 	# Guided steering treats sideways travel as the desired line through
 	# a turn. Slew the aim point so a short twist cannot flick the car.
-	var room := minf(4.2, track.widths[int(s)] - 2.1)
+	var room := minf(4.2, track.surface.edge(int(s), stick) - 2.1)
 	var light := braking == 1
 	room *= lerpf(.36 if light else .48, 1., smoothstep(15., 52., speed_at(s)))
 	var rate := 1. + speed * .085 if light else 1.8 + speed * .10
@@ -125,7 +125,7 @@ func turn(car, stick: float, max_curve: float, dt: float) -> float:
 	if track.surface.street:
 		var band := track.lanes[int(s + look) % track.length]
 		# The pursuit point is ahead of the driver's rear axle. Reserve
-		# space for the tail as the right-hand pit wall closes in.
+		# space for the tail as the pit wall closes in.
 		var room_now := track.lanes[int(s)]
 		band = band.min(room_now)
 		var extra := .46 * smoothstep(35., 63., speed)

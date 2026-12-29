@@ -1,6 +1,6 @@
 extends RefCounted
-## The stripe is station zero. Monaco starts just before the stripe and
-## Monza starts beyond it. A standing lap always needs all of its gates.
+## A grid may straddle station zero. A standing lap always needs all of
+## its timing gates, including when the car starts behind the stripe.
 var gates: Array
 var sectors: Array
 var opening := false

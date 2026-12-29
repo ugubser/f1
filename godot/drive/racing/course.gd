@@ -54,16 +54,7 @@ func _init(car: Car):
 		line.append(clampf(target, -2., 2.) * track.line_scale(i))
 		inside.append(side if side != 0. else 1.)
 	for spec in grid:
-		var point := Road.RoadSample.new()
-		var box: Dictionary = spec.box
-		if box.has("station"):
-			var xy := track.road.session_point(track.road.line[int(box.station)])
-			box = {"x": xy.x, "y": xy.y, "offset": box.offset}
-		var pose := track.road.pose(Vector2(box.x, box.y), box.offset, point)
-		assert(track.on_grid(point.station))
-		slots.append(pose)
-		boxes.append(box)
-		indices.append(point.station)
+		place_start(spec.box)
 		for visit in spec.strategy:
 			if visit.has("bay"):
 				assert(
@@ -84,6 +75,29 @@ func _init(car: Car):
 	set_level(car, 0)
 	if track.surface.street:
 		plan_lane(car)
+
+
+func place_start(box: Dictionary):
+	# Each entrant needs a transform. Only cars on the straight
+	# contribute to the painted grid, even with twenty cars in the race.
+	if box.has("pitIndex"):
+		var j := int(box.pitIndex)
+		assert(j >= track.limit_end and j < track.pit_path.last and box.releaseMs > 0)
+		var axis := track.pit_path.axis_at(j)
+		var forward := Vector3(axis.x, 0., axis.y)
+		var basis := Basis(forward, Vector3.UP, forward.cross(Vector3.UP))
+		slots.append(Transform3D(basis, track.road.line[length + j]))
+		indices.append(length + j)
+		return
+	var point := Road.RoadSample.new()
+	if box.has("station"):
+		var xy := track.road.session_point(track.road.line[int(box.station)])
+		box = {"x": xy.x, "y": xy.y, "offset": box.offset}
+	var pose := track.road.pose(Vector2(box.x, box.y), box.offset, point)
+	assert(track.on_grid(point.station))
+	slots.append(pose)
+	boxes.append(box)
+	indices.append(point.station)
 
 
 func plan_lane(car: Car):
@@ -138,6 +152,8 @@ func set_level(car: Car, selection: int):
 
 
 func schedule(driver: Entry, distance: int):
+	if driver.row.pit_launch:
+		return
 	driver.pit_start = INF
 	if driver.human or driver.stop_index >= driver.plan.size():
 		return
@@ -210,7 +226,7 @@ func plan_stop(driver: Entry, time: float):
 
 func pit_offset(driver: Entry, j: float) -> float:
 	# Ease in from the approach lane. At the other end the survey returns
-	# to centre. Stay right until the car is clear to join race traffic.
+	# to centre. Stay on the pit side until clear of race traffic.
 	if j < 90.:
 		return driver.entry_lane * (1. - smoothstep(0., 70., j))
 	if j > track.merge_start:
@@ -263,7 +279,10 @@ func move(driver: Entry, time: float, distance: int):
 	if not driver.on_track or time < driver.launch:
 		return
 	driver.requested = profile[int(driver.station)] * driver.pace * sqrt(driver.stint.grip)
-	if driver.row.progress >= driver.pit_start:
+	if driver.row.pit_launch:
+		driver.row.queued = false
+		driver.requested = minf(driver.requested, pit_speed(pit_index(driver)))
+	elif driver.row.progress >= driver.pit_start:
 		plan_stop(driver, time)
 	elif driver.pit_start - driver.row.progress < 275.:
 		# Slow enough to reach the lane speed before the garages.
@@ -291,7 +310,11 @@ func move(driver: Entry, time: float, distance: int):
 		driver.row.pit = false
 		driver.move = Entry.Move.YIELD
 		driver.commit_until = time + 1.
-		driver.stop_index += 1
+		if driver.row.pit_launch:
+			# Leaving the starting queue does not consume a scheduled stop.
+			driver.row.pit_launch = {}
+		else:
+			driver.stop_index += 1
 		driver.lane = track.merge_lane + driver.side_push
 		driver.target = track.merge_lane
 		driver.side_speed = 0.

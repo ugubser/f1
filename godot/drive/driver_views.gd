@@ -147,7 +147,7 @@ func open():
 	if drive.event_race and drive.event_race.finished:
 		return
 	if not drive.paused:
-		drive.pause()
+		drive.pause("", "Driver views")
 	release()
 	editing = true
 	hidden = false

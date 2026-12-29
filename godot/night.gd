@@ -138,7 +138,10 @@ static func setup(view, animate: bool, data: Dictionary):
 	for i in range(0, view.path.size(), 18 if bay else 24):
 		var point: Vector3 = view.path[i]
 		if bay:
-			lamp(view, point + Vector3.UP * 8.78, Color("fffdf6"), 7.55, 23.)
+			# The tour path is at eye height. Both the Blender light pools
+			# and the reflected trusses are measured from the road surface.
+			point = view.race.road.line[i]
+			lamp(view, point + Vector3.UP * 8.78, Color("fffdf6"), 6.85, 23.)
 			if i < 340 or (i >= 2770 and i < 3010) or i >= 4280:
 				var hue := Color("ffc370") if i < 3010 else Color("61dfff")
 				var right: Vector3 = (
@@ -146,7 +149,8 @@ static func setup(view, animate: bool, data: Dictionary):
 				)
 				lamp(view, point + right * 11. + Vector3.UP * 4., hue, 3.55, 16.)
 			continue
-		lamp(view, point + Vector3.UP * 7.55, Color("f5f4ff"), 7.36, 23.)
+		point = view.race.road.line[i]
+		lamp(view, point + Vector3.UP * 8.73, Color("f5f4ff"), 7.36, 23.)
 		if i >= 3510 and i < 5070 and i % 48 == 0:
 			var side := 1 if i % 96 == 0 else -1
 			var hue := Color("ff4393") if side == 1 else Color("54bfff")

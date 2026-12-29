@@ -3,7 +3,8 @@
 set -eu
 cd "$(dirname "$0")"
 if [ -z "${GODOT:-}" ]; then
-    for candidate in /Applications/Godot.app/Contents/MacOS/Godot "$HOME/Applications/Godot.app/Contents/MacOS/Godot"; do
+    for candidate in /Applications/Godot.app/Contents/MacOS/Godot "$HOME/Applications/Godot.app/Contents/MacOS/Godot" \
+        "$PWD/build/TS-XW/tools/Godot.app/Contents/MacOS/Godot" "$PWD/sf1000/tools/Godot.app/Contents/MacOS/Godot"; do
         if [ -x "$candidate" ]; then
             GODOT=$candidate
             break

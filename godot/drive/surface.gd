@@ -15,11 +15,13 @@ var kerbs := PackedVector2Array()
 var widths: PackedFloat32Array
 var length: int
 var street := false
+# Independent distances to the two painted edges on asymmetric decks.
+var edges := PackedVector2Array()
 var nearest := PackedVector2Array()
 
 
-func _init(edges: PackedFloat32Array, data: Dictionary = {}):
-	widths = edges
+func _init(half_widths: PackedFloat32Array, data: Dictionary = {}):
+	widths = half_widths
 	length = widths.size()
 	kerbs.resize(length)
 	if not data:
@@ -29,14 +31,18 @@ func _init(edges: PackedFloat32Array, data: Dictionary = {}):
 		left.append(Vector4(edge[0], edge[1], edge[2], edge[3]) * .1)
 	for edge in data.right:
 		right.append(Vector4(edge[0], edge[1], edge[2], edge[3]) * .1)
-	for strip in data.kerbs:
+	add_kerbs(data.kerbs)
+	build_nearest()
+
+
+func add_kerbs(strips: Array):
+	for strip in strips:
 		for i in range(strip[0], strip[1]):
 			# Match the tapered ends of trackside.Road.kerbs.
 			var taper := minf(1., minf(i - strip[0] + 1., strip[1] - i + 1.) * .23)
 			var pair := kerbs[i]
 			pair[int(strip[2] > 0)] = strip[3] * taper
 			kerbs[i] = pair
-	build_nearest()
 
 
 func build_nearest():
@@ -49,13 +55,17 @@ func build_nearest():
 		nearest.append(pair)
 
 
+func edge(i: int, lateral: float) -> float:
+	return widths[i] if edges.is_empty() else edges[i][int(lateral > 0.)]
+
+
 func kind(i: int, lateral: float) -> int:
 	var distance := absf(lateral)
-	if street:
+	if street and edges.is_empty():
 		var start := kerbs[i][int(lateral > 0.)]
 		if start and distance >= start:
 			return Kind.KERB
-	var beyond := distance - widths[i]
+	var beyond := distance - edge(i, lateral)
 	if beyond <= 0.:
 		return Kind.ROAD
 	if beyond <= kerbs[i][int(lateral > 0.)]:
@@ -81,16 +91,17 @@ func kerb_height(i: int, lateral: float) -> float:
 
 
 func rise(i: int, lateral: float) -> float:
-	if street:
+	if street and edges.is_empty():
 		return kerb_height(i, lateral)
-	var beyond := absf(lateral) - widths[i]
+	var width := edge(i, lateral)
+	var beyond := absf(lateral) - width
 	if beyond <= 0.:
 		return 0.
 	var span := kerbs[i][int(lateral > 0.)]
 	if beyond <= span:
 		return lerpf(.017, .062, beyond / span)
 	var wall := right[i].x if lateral > 0. else left[i].x
-	return -.009 - .068 * clampf(beyond / maxf(.1, wall - widths[i]), 0., 1.)
+	return -.009 - .068 * clampf(beyond / maxf(.1, wall - width), 0., 1.)
 
 
 func barrier(i: int, positive: bool) -> float:

@@ -7,6 +7,7 @@ const PRODUCTS := [0xb691, 0xb692, 0xb693, 0xb696]
 # intended steering lock without asking for a turn to the mechanical stop.
 const STEERING_TRAVEL := .15
 const PEDAL_TRAVEL := .30
+const REST_MARGIN := .07
 const DEAD_ZONES := [.01, .02, .03, .05, .08]
 var brake := -1
 var released := 0.
@@ -96,6 +97,6 @@ func clutch_in(axes: PackedFloat32Array) -> float:
 func at_rest(axes: PackedFloat32Array) -> bool:
 	# A missing or unprimed axis can be on the wrong side of the rest
 	# position. Require a real idle sample even when demand clamps to zero.
-	if absf(axes[brake] - released) > .07:
+	if absf(axes[brake] - released) > REST_MARGIN:
 		return false
-	return clutch < 0 or absf(axes[clutch] - engaged) <= .07
+	return clutch < 0 or absf(axes[clutch] - engaged) <= REST_MARGIN

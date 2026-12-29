@@ -47,7 +47,9 @@ func check_pedals():
 	c.device = 8
 	c.identity = "test"
 	c.copilot = true
-	c.load_binding()
+	# The real device selected at startup may be a wheel. This fixture
+	# needs the Mac Copilot lever and button brake, regardless of USB input.
+	c.choose_profile(Controls.Bindings.LEVER)
 	var times := []
 	for setting in Controls.RETURNS:
 		car.flying_start()

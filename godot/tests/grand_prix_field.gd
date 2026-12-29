@@ -4,9 +4,11 @@ extends SceneTree
 const Standings = preload("res://drive/standings.gd")
 const Opponents = preload("res://drive/opponents.gd")
 
+const Car = preload("res://drive/car.gd")
 var viewer
 var board: Standings
 var field: Opponents
+var driver: Car
 var elapsed := 0
 var duration := 0
 var frames := 0
@@ -60,6 +62,10 @@ func accept_window(window: Variant) -> String:
 		if not board.matches(motion.state, motion.cars) or not field.load_grid():
 			return "Wrong grid"
 		board.setup(motion.cars, board.full)
+		driver = viewer.drive.car
+		driver.assist.steering = 2
+		driver.assist.braking = 2
+		driver.grid_start(field.grid, field.station)
 		duration = int(motion.state.playback.end - board.course.start)
 	if window.until <= elapsed or window.until > duration:
 		return "Invalid window"
@@ -90,7 +96,51 @@ func inspect_field() -> String:
 	# A one-place difference near a pass or a pit stop is expected.
 	if checked < 40000 or close < .99 * checked or not pit_samples:
 		return "Insufficient coverage or inaccurate running order"
+	return check_finish()
+
+
+func check_finish() -> String:
+	# A lapped driver might still need part of a lap after the final
+	# recorded sample. Continue only the player's own local physics.
+	for i in 1800:
+		if board.player.done:
+			break
+		advance_player(.1)
+	if not board.player.done or board.invalid_laps or board.interrupted:
+		return "No clean player finish"
+	if not board.player.laps < board.full or board.player.score_ms < board.chequered_ms:
+		return "Wrong lapped finish"
+	print(
+		(
+			"Guided driver • %d laps • P%d • %d ms"
+			% [board.player.laps, board.position, board.player.score_ms]
+		)
+	)
+	return check_results()
+
+
+func check_results() -> String:
+	if board.course.session == 9644:
+		if board.position != 18 or not board.field[23].retired or not board.field[10].retired:
+			return "Incorrect Vegas classification"
+		if board.recorded[0].score_ms != 4925969 or board.recorded[3].score_ms != 4940252:
+			return "Changed Vegas results"
+		if board.recorded[13].number != 43 or board.recorded[16].laps != 49:
+			return "Pit starter or lapped finisher missing"
+	if board.course.session == 9606:
+		if board.position != 19 or not board.field[23].retired or board.field[20].retired:
+			return "Incorrect Singapore classification"
+		if board.recorded[0].score_ms != 6052571 or board.recorded[4].score_ms != 6115001:
+			return "Changed historical results"
 	return ""
+
+
+func advance_player(dt: float):
+	var before := driver.lap.number
+	driver.advance(dt, Vector3.UP)
+	if before != driver.lap.number:
+		var finish := roundi(1000. * (driver.running_time - driver.lap.elapsed))
+		board.crossing(before, finish, driver.lap.last_valid)
 
 
 func sample_frame(compare: bool) -> String:
@@ -98,6 +148,13 @@ func sample_frame(compare: bool) -> String:
 	var drive = viewer.drive
 	if replay.motion.time_ms(elapsed) != board.course.start + elapsed:
 		return "Missing coordinate coverage"
+	# The test service advances in 100 ms intervals. Feed the driver's
+	# normal 120 Hz physics up to each inspection, then sample the
+	# recording at the exact service instant, even after the player's flag.
+	if not board.player.done:
+		advance_player(elapsed * .001 - driver.running_time)
+		if driver.stopped:
+			return "Stopped on track"
 	drive.car.running_time = elapsed * .001
 	field.draw_field(drive.car, drive.camera)
 	frames += 1
@@ -116,6 +173,12 @@ func sample_frame(compare: bool) -> String:
 				crossings += 1
 				last.erase(n)
 			continue
+		if row.pit_launch:
+			var failure := check_pit_launch(row)
+			if failure:
+				return failure
+			if elapsed < row.pit_launch.firstFixMs:
+				continue
 		if row.missing:
 			return "Missing pose for " + row.code
 		poses += 1
@@ -134,4 +197,16 @@ func sample_frame(compare: bool) -> String:
 				checked += 1
 				exact += int(rank == recorded.position)
 				close += int(absf(rank - recorded.position) <= 1.)
+	return ""
+
+
+func check_pit_launch(row: Standings.Entry) -> String:
+	if row.queued != (elapsed < row.pit_launch.releaseMs):
+		return "Incorrect pit release"
+	if elapsed < row.pit_launch.firstFixMs:
+		var car: MeshInstance3D = viewer.race.models[row.number]
+		if car.visible or is_finite(row.progress) or not row.pit:
+			return "Showing the old Sands fix before car 43 reaches the pit lane"
+	elif elapsed < 18000 and not row.pit:
+		return "Pit start came from main road"
 	return ""

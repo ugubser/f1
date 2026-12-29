@@ -184,6 +184,13 @@ static func running(ui, event: Event):
 		ui.caption(lane, "PIT    " + "   ".join(names.slice(0, 4)), 14, ui.AMBER)
 
 
+static func exit_instruction(pit: Pit) -> String:
+	if pit.driver.limit < 50.:
+		return "Giving way to traffic"
+	var side := "left" if pit.course.track.pit_side < 0. else "right"
+	return "Stay %s    ·    Steering returns at merge" % side
+
+
 static func guidance(ui, pit: Pit):
 	var at := Vector2(ui.size.x * .5 - 190., 26.)
 	var title := "PIT ENTRY"
@@ -225,9 +232,7 @@ static func guidance(ui, pit: Pit):
 			)
 		else:
 			title = "PIT EXIT   /   %d m" % ceili(path.length - metres)
-			info = "Stay right    ·    Steering returns at merge"
-			if pit.driver.limit < 50.:
-				info = "Giving way to traffic"
+			info = exit_instruction(pit)
 		if not pit.driver.stopped and pit.car.speed < 1. and pit.driver.limit > 1.:
 			info = "Release brake and apply throttle"
 	ui.box(Rect2(at, Vector2(380, 78)), ui.DARK, 12)

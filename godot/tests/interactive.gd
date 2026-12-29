@@ -33,6 +33,9 @@ func choose(id: String):
 		return
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
+	# Synthetic clicks skip the desktop window activation that accompanies
+	# a real click. Keep the production focus guard in place.
+	drive._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
 	click.position = drive.panel.buttons[id].get_center()
 	click.pressed = true
 	viewer._unhandled_input(click)

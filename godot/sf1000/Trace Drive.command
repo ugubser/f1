@@ -1,8 +1,12 @@
 #!/bin/sh
-# Run an isolated profile against the unmodified Drive 0.48.0 game data.
+# Modern Drive includes the pause history. Keep the isolated 0.48.0
+# observer available for a standalone copy or an explicit old game pack.
 set -eu
 umask 077
 cd "$(dirname "$0")"
+if [ -z "${DRIVE_PACK:-}" ] && [ -f "../Drive with SF1000.command" ]; then
+    exec /bin/sh "../Drive TS-XW.command" "$@"
+fi
 base=$(pwd -P)
 . "$base/tools/profile.sh"
 find_drive

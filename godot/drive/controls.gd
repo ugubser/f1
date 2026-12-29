@@ -4,6 +4,7 @@ extends RefCounted
 const Bindings = preload("res://drive/bindings.gd")
 const Calibration = preload("res://drive/calibration.gd")
 const Wheel = preload("res://drive/wheel.gd")
+const Gearbox = preload("res://drive/gearbox.gd")
 const DEAD_ZONES := [.03, .06, .09, .12, .16]
 const RESPONSES := [1.95, 1.45, 1.0]
 const FEELS := ["Gentle", "Balanced", "Direct"]
@@ -11,6 +12,8 @@ const PRESSURES := [.08, .14, .22, .32]
 const RETURNS := [1.05, .65, .20]
 const RETURN_NAMES := ["Gentle", "Smooth", "Quick"]
 const BUTTONS := {
+	"down_button": "Downshift",
+	"up_button": "Upshift",
 	"pause_button": "Start / pause",
 	"camera_button": "Camera",
 	"rear_button": "Rear look",
@@ -39,11 +42,25 @@ var clutch := 0.
 var sideways := false
 var steering_help := 2
 var braking_help := 2
+var preferred_transmission := Gearbox.Mode.AUTOMATIC
+var locked_transmission := -1
+var transmission: int:
+	get:
+		return locked_transmission if locked_transmission >= 0 else preferred_transmission
+	set(value):
+		if locked_transmission < 0 and value >= 0 and value < Gearbox.NAMES.size():
+			preferred_transmission = value as Gearbox.Mode
+			config.set_value(identity, _setting_key("transmission"), value)
+			flush()
+var transmission_key: String:
+	get:
+		return Gearbox.record_suffix(transmission)
 var power_return := 1
 var lever_demand := 0.
 var binding: Bindings
 var wizard: Calibration
 var axes := PackedFloat32Array()
+var _seen_axes := 0
 var buttons: Array[int] = []
 var value := Vector3.ZERO
 var dead := 1
@@ -126,6 +143,7 @@ func select(id: int, prefer_wheel := false):
 	identity = "keyboard" if id < 0 else _device_key(id)
 	sideways = config.get_value(identity, "sideways", false) == true
 	axes.fill(0.)
+	_seen_axes = 0
 	buttons.clear()
 	var saved = config.get_value(identity, "mode", "")
 	mode = Bindings.STICK if saved == Bindings.STICK else Bindings.LEVER
@@ -136,6 +154,7 @@ func select(id: int, prefer_wheel := false):
 
 
 func _load_tuning():
+	preferred_transmission = saved_index("transmission", Gearbox.NAMES.size(), 0) as Gearbox.Mode
 	dead = saved_index("dead", dead_zones.size())
 	response = saved_index("response", RESPONSES.size(), 2 if wheel else 1)
 	pressure = saved_index("pressure", PRESSURES.size(), 0 if wheel else 1)
@@ -337,6 +356,12 @@ static func key(a: Key, b: Key) -> bool:
 	return Input.is_physical_key_pressed(a) or Input.is_key_pressed(b)
 
 
+# Some macOS axes stay at zero until moved. Avoid showing a nearly full
+# pedal bar for that startup value. Never infer idle or weaken neutral().
+func awaiting_pedal(axis: int, rest: float) -> bool:
+	return axis >= 0 and absf(rest) > Wheel.REST_MARGIN and (_seen_axes & (1 << axis)) == 0
+
+
 func poll(delta: float):
 	if disconnected:
 		return
@@ -348,6 +373,8 @@ func poll(delta: float):
 		return
 	for i in axes.size():
 		axes[i] = Input.get_joy_axis(device, i)
+		if axes[i] != 0.:
+			_seen_axes |= 1 << i
 	if wizard:
 		buttons.clear()
 		for button in JOY_BUTTON_MAX:

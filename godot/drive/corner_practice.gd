@@ -53,8 +53,11 @@ func reset(car):
 
 static func record_key(which: int, controls) -> String:
 	return (
-		"%d-%d-%d-%d"
-		% [which, controls.steering_help, controls.braking_help, controls.power_return]
+		(
+			"%d-%d-%d-%d"
+			% [which, controls.steering_help, controls.braking_help, controls.power_return]
+		)
+		+ controls.transmission_key
 	)
 
 

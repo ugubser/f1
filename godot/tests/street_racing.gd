@@ -1,0 +1,392 @@
+extends SceneTree
+## Street race test driver shared across pit lanes with different limits.
+const V = preload("res://venues.gd")
+const Road = preload("res://replay/road.gd")
+const Track = preload("res://drive/track.gd")
+const Car = preload("res://drive/car.gd")
+const Race = preload("res://drive/racing/race.gd")
+const Contact = preload("res://drive/racing/contact.gd")
+const Director = preload("res://drive/racing/director.gd")
+const Weather = preload("res://drive/racing/weather.gd")
+const StrategyHUD = preload("res://drive/racing/strategy_hud.gd")
+const MODE = Weather.Mode
+const DRILL = Director.Drill
+var track: Track
+var car: Car
+var sim: Race
+var checks := 0
+var failures := 0
+
+
+func check(ok: bool, label: String):
+	checks += 1
+	if not ok:
+		failures += 1
+		if failures <= 15:
+			push_error(label)
+
+
+func lane_checks():
+	var lane := track.pit_path
+	check(is_equal_approx(lane.progress(lane.stripe) + track.pit_in, float(track.length)), "Stripe")
+	check(absf(lane.advance(lane.span - .01, .3) - lane.span - .29) < .002, "Lost merge tick")
+	check(
+		is_equal_approx(sim.course.limit * 3.6, track.pit_kmh) and track.service_offset < 0.,
+		"Limiter or garage side"
+	)
+	# Start just shy of the speed line. A pre-step-only check used to
+	# admit a one-tick overspeed when rivals entered in a close group.
+	var course := sim.course
+	var side := "left" if track.pit_side < 0. else "right"
+	check(StrategyHUD.exit_instruction(sim.pit).begins_with("Stay " + side), "Wrong merge advice")
+	var free := sim.player.limit
+	sim.player.limit = 0.
+	check(StrategyHUD.exit_instruction(sim.pit) == "Giving way to traffic", "Ignored traffic")
+	sim.player.limit = free
+	var cut := course.limit_start
+	var cap := course.limit
+	check(course.regulated(cut - .05, cap + .1, cap + .04) == cap, "Late limiter")
+	check(course.regulated(cut - .25, cap + .1, cap + .04) > cap, "Early limiter")
+	check(course.regulated(cut, cap - 1., cap - 2.) == cap - 2., "Limiter added speed")
+	check(course.regulated(course.limit_end, cap, cap + .07) > cap, "Limiter after release")
+	for i in lane.points.size():
+		var m := lane.distance_at(i)
+		check(absf(lane.index_at(m) - i) < .0001, "Lost pit sample")
+		check(absf(lane.distance_for(lane.progress(m)) - m) < .0001, "Distance conversion")
+		if i:
+			check(m > lane.distance_at(i - 1), "Non-monotonic pit distance")
+
+
+func pit_contact():
+	# The pit entry turns away from the main road before the final bends. A push
+	# across the lane must not move the car along the race clock's axis.
+	sim.restart(10)
+	var driver := sim.rivals[0]
+	driver.row.pit = true
+	driver.pit_start = track.pit_in
+	driver.entry_lane = 0.
+	var path := track.pit_path
+	for j in [36, 119, 313, 463, 606]:
+		var s := path.distance_at(j)
+		driver.row.progress = track.pit_in + path.progress(s)
+		driver.side_push = 0.
+		sim.course.sample(driver)
+		var before := driver.position
+		var axis := path.points[j - 3].direction_to(path.points[j + 3])
+		var across := Vector2(-axis.y, axis.x) * .45
+		sim.contact.displace(driver, across)
+		check(driver.position.distance_to(before + across) < .001, "Side push at pit %d" % j)
+		sim.contact.displace(driver, axis * .37)
+		var travel := sim.course.pit_metres(driver) - s
+		check(absf(travel - .37) < .0001, "Lengthwise push at pit %d" % j)
+
+
+func grid_recovery():
+	sim.restart(3)
+	sim.pit.book(1)
+	# Singapore's P9 is only six metres behind the stripe.
+	for i in 60 if track.id == V.SINGAPORE else 120:
+		sim.advance(Car.STEP, Vector3.UP, false)
+	if track.id == V.VEGAS:
+		# The Ferrari starts beyond the stripe. The back half of the
+		# grid occupies its recovery point until those cars have passed.
+		check(not sim.recover() and car.lap.valid, "Reset into moving traffic")
+		for i in 480:
+			sim.advance(Car.STEP, Vector3.UP, false)
+	var start := sim.player.row.progress
+	var opening := track.grid_progress(sim.course.indices[track.recorded_slot - 1]) < 0.
+	check((start < 0.) == opening and car.lap.opening == opening, "Opening stripe")
+	check(sim.recover(), "Grid recovery")
+	check(sim.player.row.progress <= start and not sim.pit.requested, "Reset gained distance")
+	check(
+		car.lap.opening == opening and not car.lap.valid and car.lap.number == 1,
+		"Reset earned a lap"
+	)
+	for other in sim.rivals:
+		check(car.position.distance_to(other.position) >= 10., "Recovered onto a rival")
+
+
+func start_rates():
+	var expected := []
+	for hz in [24, 30, 60, 120, 144]:
+		sim.restart(3)
+		var worst := 0.
+		for i in 8 * hz:
+			sim.advance(1. / hz, Vector3.UP, false)
+			for driver in sim.rivals:
+				if driver.row.pit:
+					continue
+				var wall := track.contact(driver.position, driver.axis, driver.station, driver.lane)
+				worst = maxf(worst, wall.z)
+		check(not car.lap.opening and car.lap.number == 1 and car.lap.valid, "Opening lap")
+		check(worst < .001, "Clipped starting divider at %d Hz" % hz)
+		var state := [sim.tick, sim.board.position]
+		for driver in sim.cars:
+			state.append(driver.position)
+		if expected.is_empty():
+			expected = state
+		check(state == expected, "Launch changed at %d Hz" % hz)
+
+
+func brake_for_traffic() -> float:
+	# Guided steering and corner braking leave traffic to the driver.
+	# Keep watching for a slower car through the braking zone even when
+	# the passing straight has ended. A lap boundary can also split a pair.
+	var zone := track.queue_zone
+	var narrow := car.station >= zone.x and car.station <= zone.y
+	if sim.player.protected or sim.player.row.pit:
+		return 0.
+	for other in sim.rivals:
+		var gap := sim.traffic.gap(sim.player, other)
+		if gap <= 0. or gap > 80. or not other.on_track:
+			continue
+		if other.row.pit:
+			var j := sim.course.pit_index(other)
+			if j > track.shared_entry_end and j < track.merge_start:
+				continue
+		var closing := car.speed - other.speed
+		if not narrow and (closing < 12. or absf(other.lane - car.lateral) > 2.3):
+			continue
+		if closing > .5 and gap < 10. + .2 * car.speed + closing * closing / 20.:
+			return 1.
+	return 0.
+
+
+func race(laps: int, level: int, box: int, sky := MODE.DRY, drill := DRILL.OFF):
+	sim.course.set_level(car, level)
+	sim.restart(laps)
+	sim.select_weather(sky)
+	sim.control.drill = drill
+	sim.pit.book(box)
+	var speed := 0.
+	var wall := 0.
+	var overlap := 0.
+	var slip := 0.
+	var pit_tick := -1
+	var box_tick := -1
+	var merge_tick := -1
+	var calls := 0
+	var input := Vector3.UP
+	var frozen := false
+	var next := 0
+	var player := sim.player
+	for i in (160 * laps + 120) * 120:
+		if car.stopped or player.row.done:
+			break
+		if sim.control.suspended:
+			frozen = true
+		if sim.weather.wet and not box and i % 60 == 0 and not sim.pit.requested:
+			calls += int(sim.accept_advice())
+		var before := car.position
+		var old := car.lap.number
+		var gates := car.lap.next
+		var valid := car.lap.valid
+		var pit := sim.pit
+		var was_in := pit.in_lane
+		if laps == track.full_laps and i % 12 == 0:
+			input.z = brake_for_traffic()
+		sim.advance(Car.STEP, input, false)
+		if car.lap.number > old:
+			check(gates == track.gates.size(), "Lap %d missed a timing gate" % old)
+		if valid and not car.lap.valid:
+			check(false, "Lap %d invalid at station %.1f" % [old, car.station])
+		if pit.in_lane:
+			if not was_in:
+				pit_tick = sim.tick
+				check(pit.locked and not sim.recover(), "Reset in the pit lane")
+			if pit.limited:
+				speed = maxf(speed, car.speed)
+			if player.stopped and box_tick < pit_tick:
+				box_tick = sim.tick
+				check(
+					not car.speed and absf(player.offset - track.service_offset) < .01,
+					"Stopped off the apron"
+				)
+				check(absf(pit.index - player.box) < .001, "Wrong bay")
+			if car.lap.number > old:
+				check(
+					absf(sim.course.pit_metres(player) - track.pit_path.stripe) < .35, "Pit timing"
+				)
+		if was_in and not pit.in_lane:
+			merge_tick = sim.tick
+			check(
+				car.lap.next == track.gates.bsearch(track.pit_out) and not pit.locked,
+				"Wrong gate at pit exit"
+			)
+		if was_in or pit.in_lane:
+			slip = maxf(slip, car.position.distance_to(before))
+		for entry in sim.rivals:
+			if i % 4 == 0 and entry.on_track and not entry.row.pit:
+				var hit := track.contact(entry.position, entry.axis, entry.station, entry.lane)
+				wall = maxf(wall, hit.z)
+			elif entry.row.pit:
+				var j := sim.course.pit_index(entry)
+				if j >= track.limit_start and j < track.limit_end:
+					speed = maxf(speed, entry.speed)
+		var pairs := sim.traffic.pairs
+		for k in range(0, pairs.size(), 2):
+			if pairs[k].on_track and pairs[k + 1].on_track:
+				overlap = maxf(overlap, Contact.overlap(pairs[k], pairs[k + 1]).z)
+		if laps == track.full_laps and player.row.laps >= next:
+			next += 10
+			print(
+				"Lap ",
+				player.row.laps + 1,
+				" • P",
+				sim.board.position,
+				" • ",
+				player.visits,
+				" visits"
+			)
+	check(player.row.done and not car.stopped, "Driver never reached the flag")
+	check(not sim.board.invalid_laps and not sim.board.recoveries, "Unclean assisted race")
+	if player.row.done:
+		sim.complete(240 * 120)
+	check(sim.finished and sim.board.classified == 20, "Incomplete classification")
+	check(not player.row.ruling.disqualified, "Incorrect strategy")
+	check(wall < .002 and overlap < .01, "Wall %.3f m or overlapping cars %.3f m" % [wall, overlap])
+	check(
+		speed * 3.6 <= track.pit_kmh + .001 and slip < .7,
+		"Limiter %.3f km/h, step %.3f m" % [speed * 3.6, slip]
+	)
+	if box or calls:
+		check(box_tick > pit_tick and merge_tick > box_tick and speed > 15., "Incomplete visit")
+		check(player.visits > 0 and not sim.pit.in_lane and sim.pit.visit.fitted, "Missing tyres")
+	if sky == MODE.SHOWERS:
+		check(calls > 0 and player.row.ruling.used_rain_tyres, "No change in showers")
+	if sky == MODE.STORM or drill == DRILL.SUSPEND:
+		check(frozen and not sim.control.suspended, "No red flag and restart")
+	if drill != DRILL.OFF:
+		check(sim.control.rehearsed and sim.control.history.size() >= 3, "Skipped flag drill")
+	if laps >= 10 and sky == MODE.DRY:
+		for rival in sim.rivals:
+			check(
+				(
+					rival.visits == rival.plan.size()
+					and rival.visits > 0
+					and not rival.row.ruling.disqualified
+				),
+				"Strategy " + rival.row.code
+			)
+	print(
+		(
+			(
+				"%d lap(s) • pace %d • weather %d • drill %d • P%d "
+				+ "• stops %d • attempts %d • contacts %d • peak %.3f km/h • flags "
+			)
+			% [
+				laps,
+				level,
+				sky,
+				drill,
+				sim.board.position,
+				player.visits,
+				sim.traffic.passes,
+				sim.contact.count,
+				speed * 3.6
+			]
+		),
+		sim.control.history
+	)
+
+
+func rain_edges():
+	sim.restart(3)
+	sim.select_weather(MODE.RAIN)
+	var water := sim.weather.surface
+	var edges := track.surface.edges
+	for i in track.length:
+		check(is_zero_approx(water.column(i, -edges[i].x)), "Left UV")
+		check(is_equal_approx(water.column(i, edges[i].y), 14.), "Right UV")
+		check(is_equal_approx(water.column(i, (edges[i].y - edges[i].x) * .5), 7.), "Middle UV")
+		check(water.sample(i, 0.) > 0., "False rain shelter")
+	sim.select_weather(MODE.DRY)
+
+
+func check_route(
+	divider: PackedVector2Array, entrance: PackedVector2Array, exit: PackedVector2Array
+):
+	var lane := track.pit_path
+	sim.restart(3)
+	var car_in_lane := sim.player
+	car_in_lane.row.pit = true
+	car_in_lane.pit_start = track.pit_in
+	var profile := track.lanes[track.pit_in]
+	for offset: float in [-profile.x, 0., profile.y]:
+		car_in_lane.entry_lane = offset
+		for j in lane.points.size():
+			car_in_lane.row.progress = track.pit_in + lane.progress(lane.distance_at(j))
+			sim.course.sample(car_in_lane)
+			var clear := clears_fence(divider) and clears_fence(entrance if j < 200 else exit)
+			check(clear, "Hit the pit wall at %d from %.2f m" % [j, offset])
+	sim.restart(3)
+
+
+func left_wall(i: int) -> Vector2:
+	var axis := track.direction(i)
+	return track.points[i] + Vector2(axis.y, -axis.x) * track.surface.barrier(i, false)
+
+
+func outer_fence(j: int, offset: float) -> Vector2:
+	var points := track.pit_path.points
+	var axis := points[j - 1].direction_to(points[j + 1])
+	return points[j] + Vector2(axis.y, -axis.x) * offset
+
+
+func clears_fence(wall: PackedVector2Array) -> bool:
+	var centre := sim.player.position
+	var along := sim.player.axis * Contact.HALF_LENGTH
+	for i in range(1, wall.size()):
+		if wall[i].distance_squared_to(centre) > 36.:
+			continue
+		var nearest := Geometry2D.get_closest_points_between_segments(
+			centre - along, centre + along, wall[i - 1], wall[i]
+		)
+		if nearest[0].distance_to(nearest[1]) <= Contact.HALF_WIDTH:
+			return false
+	return true
+
+
+func pit_priority(merge: int):
+	sim.restart(3)
+	var player := sim.player
+	var rival := sim.rivals[0]
+	var pair: Array[Race.Entry] = [player, rival]
+	# Allow a stranded car to be passed even on the pit approach.
+	# A left-side pass would block its committed turn into the pits.
+	player.pit_start = track.pit_in
+	player.row.progress = track.pit_in - 105.
+	player.lane = 0.
+	player.speed = 0.
+	rival.row.progress = player.row.progress - 19.
+	rival.lane = -.6
+	sim.course.sample(player)
+	sim.course.sample(rival)
+	sim.traffic.overtake(rival, pair, player, 4., 0.)
+	check(rival.target > 2.6, "Blocked the left-hand pit fork")
+	# A fast car catching the player on the left at the exit has priority.
+	# The same car on the far side should not hold us in the pit lane.
+	var path := track.pit_path
+	player.row.pit = true
+	player.speed = 29.
+	player.row.progress = track.pit_in + path.progress(path.distance_at(merge))
+	rival.row.progress = player.row.progress - 12.
+	rival.speed = 45.
+	sim.course.sample(player)
+	for side in [-1., 1.]:
+		rival.lane = side * 2.
+		sim.course.sample(rival)
+		sim.traffic.lane_plan(player, pair)
+		check((player.limit < 50.) == (side < 0.), "Incorrect pit exit priority")
+	sim.restart(3)
+
+
+func matrix():
+	race(3, 0, 1, MODE.DRY, DRILL.VIRTUAL)
+	race(3, 0, 1, MODE.DRY, DRILL.ESCORT)
+	race(3, 0, 1, MODE.DRY, DRILL.SUSPEND)
+	race(3, 1, 1, MODE.RAIN)
+	race(3, 1, 1, MODE.STORM)
+	race(1, 2, 0, MODE.FOG)
+	race(10, 0, 0, MODE.SHOWERS)
+	race(10, 0, 4)

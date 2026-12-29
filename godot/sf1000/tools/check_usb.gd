@@ -1,5 +1,6 @@
 extends SceneTree
 ## Offline Drive integration checks. No child process, USB or network.
+const Venues = preload("res://venues.gd")
 const Surface = preload("res://drive/surface.gd")
 const Force = preload("force.gd")
 var failures := 0
@@ -20,9 +21,10 @@ func exercise():
 	root.add_child(viewer)
 	viewer.set_process(false)
 	var d = viewer.drive
+	d.sound.muted = true
 	d.controls.file = ""
 	d.controls.select(-1)
-	var usb = load("res://sf1000/tools/usb.gd").new()
+	var usb = load("res://sf1000/usb.gd").new()
 	d.resume()
 	for i in 150:
 		d.advance(1. / 60., Vector3(0, 1, 0), false)
@@ -83,14 +85,14 @@ func exercise():
 			else:
 				expect(wave.x in range(1, 801) and wave.y in range(50, 81), "bounded vibration")
 	var tyres = preload("res://drive/tyres.gd").new()
-	if d.track.surface.street:
+	if d.track.id == Venues.MONACO:
 		var axis: Vector2 = d.track.direction(166)
 		for lateral in [0., 3.6, 0.]:
 			var point: Vector2 = d.track.point(166) + Vector2(-axis.y, axis.x) * lateral
 			tyres.sample(d.track, 166, point, axis, lateral)
 			var wave := Force.surface_bump(tyres.kind, 16.)
 			expect(wave == (bump if lateral else Vector2i.ZERO), "Sainte Devote kerb entry and exit")
-	else:
+	elif d.track.id == Venues.MONZA:
 		var edge: float = d.track.widths[2510]
 		for lateral in [0., edge, -edge - 4.8, 0.]:
 			var axis: Vector2 = d.track.direction(2510)
@@ -109,7 +111,7 @@ func exercise():
 	d.car.tyres.understeer = 1.
 	expect(feedback.coefficients(d.car, 1.).x < normal.x, "understeer lightens wheel")
 	d.car.tyres.understeer = previous_slip
-	var wifi = load("res://sf1000/tools/display.gd").new()
+	var wifi = load("res://sf1000/display.gd").new()
 	expect(wifi.packets(d).size() == 5, "Wi-Fi batch preserved")
 	d.pause()
 	d.change_mode("interactive")

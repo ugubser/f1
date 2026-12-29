@@ -38,6 +38,12 @@ static func inputs(ui, at: Vector2, c: Controls):
 		ui.chip("wheel_buttons", Rect2(at + Vector2(282, 194), Vector2(170, 35)), "Wheel buttons   ›")
 	var channels := [b.steering, b.throttle, b.pedals.brake, b.pedals.clutch]
 	var amounts := [c.value.x, c.lever_demand, c.value.z, c.clutch]
+	var waiting := [
+		false,
+		c.awaiting_pedal(b.throttle, b.idle),
+		c.awaiting_pedal(b.pedals.brake, b.pedals.released),
+		c.awaiting_pedal(b.pedals.clutch, b.pedals.engaged)
+	]
 	var colors := [ui.PAPER, ui.GREEN, ui.RED, ui.AMBER]
 	for i in 4:
 		var axis: int = channels[i]
@@ -48,6 +54,11 @@ static func inputs(ui, at: Vector2, c: Controls):
 		ui.label(pos + Vector2(93, 0), "A%d" % axis if axis >= 0 else "—", 13, ui.MUTED)
 		var rail := Rect2(pos + Vector2(130, -9), Vector2(228, 7))
 		ui.draw_rect(rail, ui.RAIL)
+		if waiting[i]:
+			ui.draw_string(
+				ui.bold, pos + Vector2(360, 0), "Press", HORIZONTAL_ALIGNMENT_RIGHT, 64, 14, ui.AMBER
+			)
+			continue
 		var start := 114. if i == 0 else 0.
 		var width := (228. - start) * amount
 		var origin := rail.position + Vector2(start + minf(0., width), 0.)
@@ -62,7 +73,10 @@ static func inputs(ui, at: Vector2, c: Controls):
 		)
 	var message := c.notice
 	var tint: Color = ui.GREEN
-	if c.value.z > 0.:
+	if true in waiting:
+		message = "Press and release each marked pedal once."
+		tint = ui.AMBER
+	elif c.value.z > 0.:
 		message = "Braking   ·   Engine power cut"
 		tint = ui.RED
 	elif c.clutch > 0.:
@@ -72,7 +86,7 @@ static func inputs(ui, at: Vector2, c: Controls):
 		message = "Shared pedal axis   ·   One pedal at a time"
 		tint = ui.AMBER
 	elif not message:
-		message = "Automatic gears   ·   Check all inputs before driving."
+		message = Controls.Gearbox.NAMES[c.transmission] + "   ·   Check all inputs before driving."
 	ui.label(at + Vector2(28, 357), message, 14, tint)
 
 
@@ -125,45 +139,88 @@ static func calibration(ui, at: Vector2, c: Controls):
 
 static func buttons(ui, editor: WheelButtons):
 	var c: Controls = ui.view.controls
-	ui.draw_rect(Rect2(Vector2.ZERO, ui.size), Color(0., .018, .05, .55))
-	var at: Vector2 = (ui.size - Vector2(558, 580)) * .5
-	ui.box(Rect2(at, Vector2(558, 580)), ui.PANEL, 18)
-	ui.label(at + Vector2(30, 39), "WHEEL BUTTONS     /     AUTOMATIC GEARS", 14, ui.GREEN, true)
+	var bindable := c.ready() and not c.keyboard
+	var actions := Controls.BUTTONS.keys() if c.wheel else WheelButtons.PADDLES.keys()
+	var size := Vector2(680, 334 + 47 * actions.size() if bindable else 326)
+	var at: Vector2 = (ui.size - size) * .5
+	ui.draw_rect(Rect2(Vector2.ZERO, ui.size), Color(.01, .02, .05, .6))
+	ui.box(Rect2(at, size), ui.PANEL, 18)
+	ui.label(at + Vector2(32, 38), "DRIVE     /     CONTROLS", 14, ui.GREEN, true)
 	ui.draw_string(
-		ui.bold, at + Vector2(28, 79), c.name, HORIZONTAL_ALIGNMENT_LEFT, 502, 23, ui.PAPER
+		ui.bold, at + Vector2(250, 38), c.name, HORIZONTAL_ALIGNMENT_RIGHT, 398, 15, ui.MUTED
 	)
-	ui.label(
-		at + Vector2(30, 110), "Choose an action, then press a button or paddle.", 16, ui.MUTED
-	)
-	var index := 0
-	for key in Controls.BUTTONS:
-		var origin := at + Vector2(30, 135 + 53 * index)
-		var id := c.auxiliary(key)
-		var active: bool = key == editor.listening
-		var down := id >= 0 and Input.is_joy_button_pressed(c.device, id)
-		var name: String = Controls.BUTTONS[key]
-		if key == "rear_button":
-			name += "   ·   hold"
-		ui.label(origin + Vector2(0, 26), name, 17, ui.GREEN if down else ui.PAPER, true)
+	ui.label(at + Vector2(31, 79), "Gearbox", 29, ui.PAPER, true)
+	var locked: bool = ui.view.aids_locked
+	if locked:
 		ui.label(
-			origin + Vector2(177, 26), "Interactive" if index >= 3 else "All modes", 14, ui.MUTED
+			at + Vector2(206, 77), "Restart this attempt to change gearbox mode.", 15, ui.AMBER
 		)
-		var label := "Button %d" % id if id >= 0 else "Assign   +"
+	for i in Controls.Gearbox.NAMES.size():
+		var rect := Rect2(at + Vector2(32 + i * 208, 99), Vector2(200, 44))
+		var name: String = Controls.Gearbox.NAMES[i]
+		if locked:
+			ui.box(rect, ui.SURFACE, 8)
+			ui.caption(rect, name, 15, ui.GREEN if i == c.transmission else ui.MUTED)
+		else:
+			ui.chip("transmission/%d" % i, rect, name, i == c.transmission)
+	var description: String = [
+		"The car shifts both ways. Manual shifting is off.",
+		"Shift up when the lights fill. The car downshifts and shifts up at the limit.",
+		"You choose each gear. Unsafe downshifts are blocked."
+	][c.transmission]
+	ui.label(at + Vector2(32, 176), description, 16, ui.PAPER)
+	var hint := "Z   Downshift        X   Upshift        ·        Available in both manual modes"
+	if bindable:
+		var control := "a paddle or button" if c.wheel else "a spare button"
+		ui.label(at + Vector2(32, 211), "Choose an action, then press %s." % control, 15, ui.MUTED)
+		_mappings(ui, at + Vector2(32, 232), editor, c, actions)
+		hint = "Press a mapped button to test it here."
+		if editor.listening:
+			hint = "Esc cancels this assignment."
+		if editor.note:
+			hint = editor.note
+	elif not c.keyboard:
+		hint = "Calibrate the controller to assign shift buttons. Z and X also work."
+	ui.label(at + Vector2(32, size.y - 88), hint, 15, ui.AMBER if editor.note else ui.MUTED)
+	if editor.listening:
+		ui.chip(
+			"wheel_clear",
+			Rect2(at + Vector2(32, size.y - 70), Vector2(212, 44)),
+			"Clear assignment"
+		)
+	ui.chip(
+		"wheel_done",
+		Rect2(at + Vector2(448, size.y - 70), Vector2(200, 44)),
+		"Done   ·   Esc",
+		true
+	)
+
+
+static func _mappings(ui, at: Vector2, editor: WheelButtons, c: Controls, keys: Array):
+	var hints := {
+		"down_button": "Z  ·  Left paddle" if c.wheel else "Z",
+		"up_button": "X  ·  Right paddle" if c.wheel else "X",
+		"pause_button": "Space",
+		"camera_button": "C",
+		"rear_button": "Hold Q",
+		"pit_button": "P  ·  Interactive",
+		"tyre_button": "T  ·  Interactive",
+		"advice_button": "B  ·  Interactive"
+	}
+	for i in keys.size():
+		var key: String = keys[i]
+		var origin := at + Vector2(0, 47 * i)
+		var id := c.auxiliary(key)
+		var active := key == editor.listening
+		var down := id >= 0 and Input.is_joy_button_pressed(c.device, id)
+		ui.label(
+			origin + Vector2(0, 26), Controls.BUTTONS[key], 17, ui.GREEN if down else ui.PAPER, true
+		)
+		ui.label(origin + Vector2(202, 26), hints[key], 15, ui.MUTED)
+		var title := "Button %d" % id if id >= 0 else "Assign   +"
 		ui.chip(
 			key,
-			Rect2(origin + Vector2(301, 0), Vector2(197, 40)),
-			"Press on wheel…" if active else label,
+			Rect2(origin + Vector2(416, 0), Vector2(200, 39)),
+			"Press a button…" if active else title,
 			active
 		)
-		index += 1
-	var hint := editor.note
-	if not hint:
-		hint = (
-			"Esc cancels this assignment."
-			if editor.listening
-			else "Press a mapped button to check it here."
-		)
-	ui.label(at + Vector2(30, 479), hint, 15, ui.AMBER if editor.note else ui.MUTED)
-	if editor.listening:
-		ui.chip("wheel_clear", Rect2(at + Vector2(30, 503), Vector2(212, 46)), "Clear assignment")
-	ui.chip("wheel_done", Rect2(at + Vector2(315, 503), Vector2(213, 46)), "Done", true)

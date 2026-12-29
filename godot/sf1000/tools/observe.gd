@@ -65,7 +65,9 @@ func start_check():
 func start_display():
 	var ip := OS.get_environment("DRIVE_DISPLAY")
 	if ip:
-		var script = load(get_script().resource_path.get_base_dir().path_join("display.gd"))
+		var script = load(
+			get_script().resource_path.get_base_dir().get_base_dir().path_join("display.gd")
+		)
 		if script and script.can_instantiate():
 			display = script.new()
 		if display and display.open(ip):

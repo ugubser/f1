@@ -45,7 +45,7 @@ func uses_copilot_stops() -> bool:
 
 
 func at_idle(raw: float) -> bool:
-	return copilot_idle(raw) if uses_copilot_stops() else absf(raw - idle) <= .07
+	return copilot_idle(raw) if uses_copilot_stops() else absf(raw - idle) <= Wheel.REST_MARGIN
 
 
 func valid() -> bool:

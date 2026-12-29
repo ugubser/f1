@@ -64,6 +64,7 @@ func sample():
 	var offset := INF
 	if ok:
 		offset = Input.get_joy_axis(c.device, c.binding.steering) - c.binding.centre
+	var display = d.dashboard.output if d.dashboard.usb else null
 	var available: bool = display != null and not display.failed
 	var pressed := a != b and (not b or available) and (since < 0 or b == with_display)
 	var next := Check.hold_start(since, now, gap, ok, pressed, held, offset, Check.BUMP_HOLD_MS)

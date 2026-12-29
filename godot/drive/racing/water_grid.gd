@@ -6,6 +6,7 @@ const BANDS := 15
 const CENTRE := (BANDS - 1) / 2
 var length: float
 var widths: PackedFloat32Array
+var edges := PackedVector2Array()
 var water := PackedFloat32Array()
 var collection := PackedFloat32Array()
 var mean := 0.
@@ -61,6 +62,11 @@ func fall(rain: float, dt: float):
 
 
 func column(station: float, lane: float) -> float:
+	if not edges.is_empty():
+		# Match the full-width UVs of the Blender road, including the
+		# asymmetric deck through the Sheares complex and on the grid.
+		var edge := edges[int(station)]
+		return (BANDS - 1) * clampf((edge.x + lane) / (edge.x + edge.y), 0., 1.)
 	return CENTRE * (1. + clampf(lane / widths[int(station)], -1., 1.))
 
 

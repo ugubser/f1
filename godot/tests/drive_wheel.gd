@@ -314,6 +314,25 @@ func race():
 	tap(12)
 	check(not drive.paused, "Reconnect and neutral")
 	tap(12)
+	# A genuine zero after movement must still show a pedal reading.
+	axis(THROTTLE, 0.)
+	frames()
+	check(not c.awaiting_pedal(THROTTLE, c.binding.idle), "Zero after sampled movement")
+	drive._connection_changed(ID, false)
+	axis(BRAKE, 0.)
+	axis(CLUTCH, 0.)
+	drive._connection_changed(ID, true)
+	frames()
+	check(c.awaiting_pedal(THROTTLE, c.binding.idle), "Missing throttle sample")
+	check(c.awaiting_pedal(BRAKE, c.binding.pedals.released), "Missing brake sample")
+	check(c.awaiting_pedal(CLUTCH, c.binding.pedals.engaged), "Missing clutch sample")
+	check(not c.awaiting_pedal(BRAKE, 0.) and not c.awaiting_pedal(-1, 1.), "Shared or absent pedal")
+	tap(12)
+	check(drive.paused and not c.neutral(), "Assumed idle before pedals reported")
+	await shot("wheel-awaiting-pedals")
+	idle()
+	frames()
+	check(c.neutral() and not c.awaiting_pedal(THROTTLE, c.binding.idle), "Pedals at rest")
 	drive._connection_changed(ID, false)
 	await click("device")
 	check(c.keyboard and drive.paused, "Keyboard fallback")
@@ -329,10 +348,17 @@ func run():
 	viewer.set_process(false)
 	viewer.set_quality(3)
 	drive = viewer.drive
-	if not drive or drive.track.id != drive.Venues.MONACO:
-		push_error("Run with -- --drive monaco --wheel")
+	if (
+		not drive
+		or drive.track.id not in [drive.Venues.MONACO, drive.Venues.SINGAPORE, drive.Venues.VEGAS]
+	):
+		push_error("Run with --drive Monaco, Singapore or Vegas and --wheel")
 		quit(1)
 		return
+	if "--sf1000" in OS.get_cmdline_user_args():
+		check(drive.dash_menu.opened and not drive.dashboard.output, "Unpaired wheel sent data")
+		await click("dash_done")
+		check(not drive.dash_menu.opened, "Cannot continue with USB only")
 	c = drive.controls
 	if Input.get_connected_joypads().is_empty():
 		check(c.keyboard and c.waiting_for_wheel, "Wait for wheel at startup")

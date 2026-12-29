@@ -134,7 +134,9 @@ func visibility(station: float, time: float):
 func leader(field: Array[Entry]) -> Entry:
 	var first: Entry
 	for driver in field:
-		if not driver.row.done and (not first or driver.row.progress > first.row.progress):
+		if driver.row.done or driver.row.queued:
+			continue
+		if not first or driver.row.progress > first.row.progress:
 			first = driver
 	return first
 

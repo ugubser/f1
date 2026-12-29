@@ -44,7 +44,7 @@ func sample(track: Track, station: float, position: Vector2, axis: Vector2, late
 		resistance += Surface.RESISTANCE[ground] * .25
 		on_kerb = on_kerb or ground == Surface.Kind.KERB
 		# A tyre touching the painted edge keeps the lap legal.
-		touching += int(absf(offset) <= track.widths[int(s)] + .15)
+		touching += int(absf(offset) <= track.surface.edge(int(s), offset) + .15)
 	outside = touching == 0
 
 
@@ -93,8 +93,8 @@ func corner_brake(v2: float, curve: float) -> float:
 	return sqrt(1. - side * side) * traction(v2) * mu / brake_force(v2)
 
 
-static func drag(v2: float, throttle: float) -> float:
-	return .33 + .00101 * v2 + (1. - throttle) * 1.15
+static func drag(v2: float, throttle: float, coupling := 1.) -> float:
+	return .33 + .00101 * v2 + (1. - throttle) * 1.15 * coupling
 
 
 func wet_stopping(speed: float, target: float) -> float:

@@ -106,7 +106,9 @@ and exercise cancellation with a simulated clock.
 
 ## Continue on the Mac
 
-1. Pull the `SF1000-Display` branch. From the repo root, run `python3 godot/tests/sf1000_native.py` with Xcode Command Line Tools installed. These tests use the committed samples without a connected wheel.
+For the combined G55 game and USB dashboard, start with the [Mac launch guide](../README.md#race-on-a-mac-with-usb). For diagnostics, use the following checks on the same checkout.
+
+1. From the repo root, run `python3 godot/tests/sf1000_native.py` with Xcode Command Line Tools installed. These tests use the committed samples without a connected wheel.
 2. Prepare the TS-XW in [wheel mode](../../DRIVE.md#ts-xw-on-mac), switch off rim Wi-Fi and run `sh "godot/sf1000/Drive with SF1000 USB.command" --probe`. Save the product ID, output size and ForceFeedback status. This step sends no display or motor commands.
 3. Follow the [macOS USB checklist](../README.md#experimental-macos-usb-port). With Drive closed, use `--demo` for a 15-second display test. On the [tested M3 Mac](../NATIVE_SDK.md#physical-mac-results-29-december-2026), B692 advertised output ID `0A` and the unchanged Windows `60` reports produced visible gear, speed and rev lights. Use the launcher without arguments for the in-game check.
 4. The standalone Mac kerb check worked without Apple's ForceFeedback interface. See the [Mac findings](../NATIVE_SDK.md#ts-xw-force-feedback-on-mac), [kerb check](../README.md#one-kerb-vibration-on-mac) and [separate spring and damper checks](../README.md#spring-and-damping-on-mac). Slot management and coexistence with the display still need separate verification on the Mac.

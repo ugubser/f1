@@ -2,8 +2,12 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 #include "res://visuals/asphalt.gdshaderinc"
+#include "res://visuals/water.gdshaderinc"
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float scene_seconds = 0.;
+// The light bake takes a second exposure of the globe to record which
+// parts of its shell are visible through the nearby bridges and stands.
+uniform float sphere_power = 1.;
 uniform bool bay = false;
 uniform bool floodlit = false;
 uniform bool island = false;
@@ -82,7 +86,8 @@ vec3 racing_globe(vec2 p, float t, float fine) {
 	vec2 angles = vec2(p.x, p.y);
 	float stripe = p.y*3.4 + .74*sin(3.*p.x-.67*t);
 	vec2 cell = vec2(p.x*12./3.14159265 - t*1.46, stripe*2.);
-	float check = mod(floor(cell.x)+floor(cell.y),2.);
+	vec2 squares = smoothstep(vec2(-.12),vec2(.12),sin(cell*3.14159265));
+	float check = abs(squares.x-squares.y);
 	float band = 1.-smoothstep(1.47,1.53,abs(stripe));
 	vec3 checker = mix(vec3(.013,.012,.044),vec3(.91,.78,.67),check);
 	vec3 display = mix(vec3(.032,.003,.24),vec3(.91,.019,.094),smoothstep(-1.9,1.9,stripe));
@@ -91,12 +96,22 @@ vec3 racing_globe(vec2 p, float t, float fine) {
 	display += vec3(.12,.5,.83) * exp(-26.*abs(abs(stripe)-1.68))*(.27+runner);
 	float show = smoothstep(.05,.72,cos(.39*t));
 	vec3 color = mix(ribbons(angles,t),display,show);
+	// A moving violet and gold crown follows the chequered wave.
+	// Integer harmonics keep the two sides of the LED seam together.
+	float pulse = 6.*p.x - t*.83;
+	float line = abs(p.y - .24 - .21*cos(pulse) - .08*sin(2.*pulse+t*1.8));
+	vec3 gold = mix(vec3(.76,.12,.012),vec3(1.,.85,.32),exp(-21.*line));
+	vec3 crown = mix(vec3(.067,.001,.24),gold,exp(-9.*line));
+	crown += vec3(.68,.09,.38)*exp(-38.*abs(line-.15));
+	color = mix(color,crown,smoothstep(.34,.76,cos(.196*t-2.75)));
 	// A 20 cm LED pitch must converge to one surface at the end of Koval.
 	vec2 lamp = vec2(angles.x*392.,angles.y*391.);
 	float dot_mask = smoothstep(.18,.51,length(fract(lamp)-.5));
 	return color*(1.31+(.68-dot_mask)*fine*.74);
 }
 
+
+#include "res://visuals/night_water.gdshaderinc"
 
 float rubber(vec2 uv) {
 	float k = uv.y;
@@ -136,7 +151,11 @@ void fragment() {
 	SPECULAR = .24;
 	if (road_style != 0 && abs(COLOR.a-.1) < .01) {
 		Pavement road = road_finish(UV, world, vec3(1.));
+		if ((bay || road_style == STRIP) && water_uv.x > 0.) {
+			night_finish(road, UV, world, mat3(INV_VIEW_MATRIX)*(-VIEW), mat3(INV_VIEW_MATRIX)*NORMAL, t);
+		}
 		ALBEDO = road.paint;
+		EMISSION = road.glow;
 		ROUGHNESS = road.roughness;
 		SPECULAR = road.specular;
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX)*vec3(-road.bump.x,0.,road.bump.y));
@@ -282,6 +301,15 @@ void fragment() {
 			vec3 room = hue*(finish==3 ? smoothstep(.66,.95,light)*.26 : .063);
 			float fade = 1.-smoothstep(360.,1450.,distance(world,CAMERA_POSITION_WORLD));
 			EMISSION = (paint*dim + room)*mix(.54,.16+.84*window,fade);
+			if (!floodlit && world.y > 17.) {
+				// Lit rooms in warm and cool groups, with a few unlit floors.
+				// Position and the wall normal keep them fixed across cameras.
+				float floor_light = hash(vec2(floor(grid.y), floor(world.x*.003)));
+				float suite = hash(floor(grid*vec2(.333,1.)));
+				vec3 tint = mix(vec3(1.,.51,.18),vec3(.4,.69,1.),smoothstep(.63,.8,suite));
+				float glow = .25*smoothstep(.56,.93,light)*smoothstep(.14,.33,floor_light);
+				EMISSION += (1.-abs(n.y))*tint*glow*mix(.52,window,fade);
+			}
 			ALBEDO *= .44+.46*window;
 			if (island) {
 				vec3 ray = reflect(normalize(world-CAMERA_POSITION_WORLD), n);
@@ -305,7 +333,7 @@ void fragment() {
 		vec2 angles = vec2(atan(direction.z,direction.x),asin(clamp(direction.y,-1.,1.)));
 		vec3 color = racing_globe(angles,t,1.-smoothstep(.071,.22,length(fwidth(world))));
 		ALBEDO = vec3(.003);
-		EMISSION = color;
+		EMISSION = color * sphere_power;
 	} else if (finish == 8 && corniche) {
 		// Distant windows share the orientation of each individual wall.
 		// Integrate down to the average light of a pane at aerial distances.

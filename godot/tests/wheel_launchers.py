@@ -1,10 +1,10 @@
 """Test Finder launchers in a directory with spaces. No real USB access."""
 
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,6 +55,20 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
         self.assertEqual(self.launch("Drive Monza"), ["game 1/0/0 -- --drive monza"])
         self.assertEqual(self.launch("Drive Monaco"), ["game 1/0/0 -- --drive monaco"])
         self.assertEqual(
+            self.launch("Drive Singapore"), ["game 1/0/0 -- --drive singapore"]
+        )
+        self.assertEqual(
+            self.launch("Drive Singapore", "--wheel", "--sf1000"),
+            ["game 1/0/0 -- --drive singapore --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Las Vegas"), ["game 1/0/0 -- --drive vegas"]
+        )
+        self.assertEqual(
+            self.launch("Drive Las Vegas", "--wheel"),
+            ["game 1/0/0 -- --drive vegas --wheel"],
+        )
+        self.assertEqual(
             self.launch("Drive Monaco", "--standard"), ["game // -- --drive monaco"]
         )
 
@@ -88,6 +102,62 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
         (self.folder / "Drive TS-XW.command").unlink()
         self.assertEqual(
             self.launch("Check Wheel"), [f"check 1/0/0 {window} -- --iokit"]
+        )
+
+    def test_usb_telemetry(self):
+        name = "Drive with SF1000 USB"
+        self.assertEqual(
+            self.launch(name, "--windowed"),
+            ["game 1/0/0 --windowed -- --drive monaco --wheel --sf1000-usb"],
+        )
+        self.assertEqual(
+            self.launch("Drive Las Vegas", "--wheel", "--sf1000-usb"),
+            ["game 1/0/0 -- --drive vegas --wheel --sf1000-usb"],
+        )
+        self.executable("sf1000/tools/build_display.sh", 'echo "build $*"')
+        self.executable("Run Monaco.command", 'echo "checkout $settings $*"')
+        self.assertEqual(
+            self.launch(name),
+            ["build build/sf1000", "checkout 1/0/0 -- --drive monaco --wheel --sf1000-usb"],
+        )
+
+    def test_telemetry(self):
+        self.assertEqual(
+            self.launch("Drive with SF1000", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive monaco --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive with SF1000", "--standard"),
+            ["game // -- --drive monaco --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Singapore with SF1000", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive singapore --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Singapore with SF1000", "--standard"),
+            ["game // -- --drive singapore --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Las Vegas with SF1000", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive vegas --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Las Vegas with SF1000", "--standard"),
+            ["game // -- --drive vegas --wheel --sf1000"],
+        )
+        # The former companion shortcut now forwards to the normal profile.
+        name = "sf1000/Drive with SF1000"
+        (self.folder / "sf1000").mkdir()
+        shutil.copy2(ROOT / (name + ".command"), self.folder / "sf1000")
+        self.executable("Run Monaco.command", 'echo "checkout $settings $*"')
+        self.assertEqual(
+            self.launch(name), ["checkout 1/0/0 -- --drive monaco --wheel --sf1000"]
+        )
+        shutil.copy2(ROOT / "sf1000/Trace Drive.command", self.folder / "sf1000")
+        self.assertEqual(
+            self.launch("sf1000/Trace Drive"),
+            ["checkout 1/0/0 -- --drive monaco --wheel"],
         )
 
     def test_checkout(self):

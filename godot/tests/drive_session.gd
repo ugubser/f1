@@ -131,7 +131,7 @@ func run():
 			await capture("monaco-setup")
 			click(d.panel, "circuit/9590")
 		else:
-			command(KEY_BRACKETRIGHT)
+			command(KEY_BRACKETLEFT)
 		await process_frame
 		d = viewer.drive
 		check(

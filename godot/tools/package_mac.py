@@ -3,12 +3,12 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
 import zipfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GODOT = os.getenv("GODOT", "godot")
@@ -40,7 +40,13 @@ def build_check(work):
     settings = settings.replace("res://main.tscn", "res://tools/check_wheel.tscn")
     (project / "project.godot").write_text(settings)
     preset = (ROOT / "export_presets.cfg").read_text()
-    preset = re.sub(r"^((?:include|exclude)_filter)=.*$", r'\1=""', preset, flags=re.M)
+    preset = re.sub(
+        r"^((?:include|exclude)_filter)=.*$", r'\1=""', preset, flags=re.MULTILINE
+    )
+    # Only the full game can send telemetry. The USB checker stays offline.
+    preset = re.sub(
+        r"^application/additional_plist_content=.*$", "", preset, flags=re.MULTILINE
+    )
     preset = preset.replace("com.tribecans.f1.monaco", "com.tribecans.f1.wheel-check")
     (project / "export_presets.cfg").write_text(preset)
     archive = work / "WheelCheck.zip"
@@ -112,6 +118,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="f1-mac-", dir=out) as tmp:
         work = Path(tmp)
+        # The default output is inside the source tree. Keep the temporary
+        # checker project out of the main game's import scan.
+        (work / ".gdignore").touch()
         helper, notices = build_helper(work)
         check = build_check(work)
         small = work / f"TS-XW-Check-{VERSION}-macOS.zip"
@@ -120,13 +129,24 @@ def main():
         small.replace(out / small.name)
         if not args.check_only:
             full = work / f"F1-Drive-{VERSION}-macOS.zip"
+            display = work / "sf1000"
+            subprocess.run(
+                ["sh", "sf1000/tools/build_display.sh", str(display)], cwd=ROOT, check=True
+            )
             export(ROOT, full)
             with zipfile.ZipFile(full, "a", zipfile.ZIP_DEFLATED) as package:
                 add_checks(package, check, helper, notices)
+                package.write(display, TOOLS + display.name)
                 for name in (
                     "Drive Monza",
                     "Drive Monaco",
+                    "Drive Singapore",
+                    "Drive Singapore with SF1000",
+                    "Drive Las Vegas",
+                    "Drive Las Vegas with SF1000",
                     "Drive TS-XW",
+                    "Drive with SF1000",
+                    "Drive with SF1000 USB",
                     "Review Visuals",
                 ):
                     package.write(ROOT / (name + ".command"), name + ".command")
