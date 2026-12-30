@@ -10,6 +10,7 @@
 /* Run the standalone Mac test's actual sequencing with no IOKit linkage. */
 static uint64_t now, cancel_at, start_at, stopped_at;
 static unsigned calls, starts, fail_at, latency;
+static unsigned vibration = 333;
 
 static int bench_send(enum tsxw_command cmd, const struct force_sample *s);
 static uint64_t clock_ms(void) { return now; }
@@ -79,12 +80,12 @@ static int bench_send(enum tsxw_command cmd, const struct force_sample *s)
         }
     } else if (s) {
         assert(!s->spring && !s->damper && s->period_ms == 70);
-        assert(s->bump == (cmd == TSXW_DEFINE ? 33u : 333u));
+        assert(s->bump == (cmd == TSXW_DEFINE ? 33u : vibration));
     }
     if (testing == TEST_KERB && cmd == TSXW_START) {
-        assert(bench_ready() && !starts && calls == 6);
+        assert(bench_ready() && calls == 6 + 2 * starts);
+        if (!starts) start_at = now;
         starts++;
-        start_at = now;
     }
     if (cmd == TSXW_STOP && starts && !stopped_at) stopped_at = now;
     now += latency;
@@ -102,7 +103,8 @@ static enum bench_result attempt(unsigned failed_write, uint64_t cancel, unsigne
     fail_at = failed_write;
     cancel_at = cancel;
     latency = delay;
-    enum bench_result result = testing == TEST_KERB ? kerb_once() : condition_once(testing);
+    enum bench_result result = testing != TEST_KERB ? condition_once(testing) :
+                               vibration == 333 ? kerb_once() : vibration_once(vibration);
     if (calls) {
         assert(calls >= 5 && sent[0] == TSXW_SESSION_BEGIN);
         assert(sent[calls-4] == TSXW_STOP && sent[calls-3] == TSXW_STOP);
@@ -168,6 +170,19 @@ static void check_kerb(void)
         assert(result == (i <= 6 ? BENCH_FAILED : BENCH_STOP_FAILED));
         assert(starts == (unsigned)(i >= 6));
     }
+    for (unsigned i = 0; i < 2; i++) {
+        vibration = i ? 800 : 416;
+        assert(attempt(0, UINT64_MAX, 1) == BENCH_COMPLETE && calls == 14 && starts == 3);
+        for (unsigned j = 5; j <= 9; j += 2) {
+            assert(sent[j] == TSXW_START && sent[j+1] == TSXW_STOP);
+            assert(submitted[j+1] - submitted[j] == 70);
+            if (j < 9) assert(submitted[j+2] - submitted[j+1] == 9);
+        }
+        assert(attempt(0, 120, 1) == BENCH_CANCELLED && starts == 1);
+        assert(attempt(7, UINT64_MAX, 1) == BENCH_FAILED && starts == 1);
+        assert(attempt(11, UINT64_MAX, 1) == BENCH_STOP_FAILED && starts == 3);
+    }
+    vibration = 333;
 }
 
 static void check_paddles(void)

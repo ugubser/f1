@@ -277,6 +277,28 @@ B692 report format. The checkout USB shortcut also offers separate
 [Force tests](#spring-and-damping-on-mac) while paused. The [physical test notes](NATIVE_SDK.md#physical-mac-results-29-december-2026)
 separate the visible results from the offline tests.
 
+### Compare kerb and collision rumble on Mac
+
+Close Drive and open [Check TS-XW rumble.command](Check%20TS-XW%20rumble.command)
+in Apple Terminal with the TS-XW in wheel mode. Secure the base, wait for
+calibration and keep clear of the spokes. Press **Enter** once per row.
+To repeat a specific test, type its number and press **Enter**.
+
+| Test | Effect | Slot |
+| --- | --- | --- |
+| 1 | Firm kerb | 1 · Individual |
+| 2 | Hard collision | 1 · Individual |
+| 3 | Firm kerb | 3 · All effects |
+| 4 | Hard collision | 3 · All effects |
+| 5 | Original single kerb vibration | 1 · Reference |
+
+Enter cycles through 1–4. Each requests three 70 ms cycles without
+spring, damping or display traffic. Compare 1 with 3 and 2 with 4 to
+isolate the slot. **Q** then **Enter** quits. **Ctrl+C** interrupts.
+Disconnect base power for abnormal or continuing movement. The latest
+session's USB results and steering changes are saved in
+`godot/build/tsxw-rumble.log`. The sensor measures movement, not torque.
+
 ### One kerb vibration on Mac
 
 The operator [confirmed a vibration on the M3 Mac](NATIVE_SDK.md#ts-xw-force-feedback-on-mac)

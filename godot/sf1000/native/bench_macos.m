@@ -29,6 +29,13 @@ static void bench_wait(uint64_t until, int interruptible);
 
 static struct steering_check steering, after_confirmation;
 static int steering_test;
+static int rumble_test;
+static const struct { const char *name; unsigned slot, level; } bursts[] = {
+    {"Kerb", 1, 416}, {"Collision", 1, 800},
+    {"Kerb", 3, 416}, {"Collision", 3, 800},
+    {"Original kerb check", 1, 333}
+};
+static unsigned burst;
 static pid_t owner;
 static struct panel_link panel;
 static const char *outcome = "unavailable";
@@ -80,13 +87,13 @@ static void note(NSString *format, ...)
 static void save_summary(void)
 {
     NSString *dir = NSBundle.mainBundle.executablePath.stringByDeletingLastPathComponent;
-    NSString *name = !steering_test ? @"tsxw-kerb.log" :
+    NSString *name = rumble_test ? @"tsxw-rumble.log" : !steering_test ? @"tsxw-kerb.log" :
         effect == TEST_SPRING ? @"tsxw-spring.log" :
         effect == TEST_DAMPER ? @"tsxw-damper.log" : @"tsxw-steering.log";
     NSString *path = [dir stringByAppendingPathComponent:name];
     if (![journal writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL])
         fputs("Could not save the local test summary.\n", stderr);
-    else if (!owner) printf("Saved the result in godot/build/%s.\n", name.UTF8String);
+    else if (!owner && !rumble_test) printf("Saved the result in godot/build/%s.\n", name.UTF8String);
 }
 
 static void explain_steering(void)
@@ -170,8 +177,9 @@ static int in_front(void)
 
 static int input_ready(void)
 {
-    return steering_test ? paddle_recent(&paddle, clock_ms()) && paddle.reports >= 2 :
-                           steering_ready(&steering, clock_ms());
+    if (steering_test || rumble_test)
+        return paddle_recent(&paddle, clock_ms()) && paddle.reports >= 2;
+    return steering_ready(&steering, clock_ms());
 }
 
 static int confirm(void)
@@ -251,19 +259,20 @@ static void motion(void *ctx, IOReturn result, void *sender, IOHIDReportType typ
     uint64_t age_limit = paddle.phase == PLAYING ? 80000000 : 100000000;
     if (stamp > now || now - stamp > age_limit * timebase.denom / timebase.numer) {
         steering.invalid = STEERING_STALE;
-        if (steering_test && !paddle.fault) paddle.fault = PADDLE_DELAYED;
+        if ((steering_test || rumble_test) && !paddle.fault) paddle.fault = PADDLE_DELAYED;
         return;
     }
     uint64_t ms = clock_ms();
-    if (steering_test) {
+    if (steering_test || rumble_test) {
         paddle_sample(&paddle, bytes, (size_t)length, ms);
         if (paddle.fault == PADDLE_RELEASED && !released) released = ms;
-        return;
+        if (steering_test || paddle.fault) return;
+    } else {
+        sample_steering(&steering, bytes, (size_t)length, ms);
+        if (rechecking) sample_steering(&after_confirmation, bytes, (size_t)length, ms);
     }
-    sample_steering(&steering, bytes, (size_t)length, ms);
-    if (rechecking) sample_steering(&after_confirmation, bytes, (size_t)length, ms);
     if (started && length == 15 && bytes[0] == 7) {
-        unsigned delta = (unsigned)abs((int)steering.latest - (int)at_start);
+        unsigned delta = distance_between(rumble_test ? paddle.latest : steering.latest, at_start);
         if (delta > peak_motion) peak_motion = delta;
         observed++;
     }
@@ -276,7 +285,7 @@ static int bench_ready(void)
         if (!owner) sensor_error = "Terminal lost focus.";
         return 0;
     }
-    if (!steering_test) return steering_ready(&steering, clock_ms());
+    if (!steering_test) return input_ready();
     uint64_t now = clock_ms();
     if (paddle_live(&paddle, now)) {
         status_line(ramp_writes ? "active" : "holding", 0);
@@ -319,7 +328,7 @@ static void complete(void *ctx, IOReturn result, void *sender, IOHIDReportType t
 static int bench_send(enum tsxw_command cmd, const struct force_sample *s)
 {
     static struct write_op ops[MAX_WRITES];
-    if (!confirmed || write_count >= (steering_test ? MAX_WRITES : 10)) return 0;
+    if (!confirmed || write_count >= (steering_test ? MAX_WRITES : rumble_test ? 14 : 10)) return 0;
     int output = cmd == TSXW_DEFINE || cmd == TSXW_UPDATE || cmd == TSXW_START;
     if (output && !bench_ready()) return 0;
     if (steering_test) {
@@ -331,16 +340,22 @@ static int bench_send(enum tsxw_command cmd, const struct force_sample *s)
                 s->spring != expect.spring || s->damper != expect.damper || s->bump || s->period_ms) return 0;
         }
         if (cmd == TSXW_START && ramp_writes != ramp_count(effect)) return 0;
+    } else if (rumble_test) {
+        if (s && (s->spring || s->damper || s->period_ms != 70 ||
+                  s->bump != (cmd == TSXW_DEFINE ? 33u : bursts[burst].level))) return 0;
+        if (cmd == TSXW_START && refreshes >= (burst == 4 ? 1u : 3u)) return 0;
     } else if (effect != TEST_KERB || (s && (s->spring || s->damper || s->period_ms != 70 ||
         s->bump != (cmd == TSXW_DEFINE ? 33u : 333u)))) return 0;
     struct write_op *op = &ops[write_count];
     if (!tsxw_encode(&op->report, cmd, s)) return 0;
+    op->done = 0;
+    if (rumble_test && !op->report.bytes[1]) op->report.bytes[2] = (uint8_t)bursts[burst].slot;
     if (steering_test) {
         if (cmd == TSXW_DEFINE) first_condition = clock_ms();
         if (cmd == TSXW_STOP && first_condition && !first_stop) first_stop = clock_ms();
     } else if (cmd == TSXW_START) {
-        if (started) return 0;
-        at_start = steering.latest;
+        if (started && !rumble_test) return 0;
+        if (!started) at_start = rumble_test ? paddle.latest : steering.latest;
         started = 1;
     }
     attempted = 1;
@@ -368,7 +383,7 @@ static int check_steering(void)
         if (input_ready() && (!owner || panel.selected)) return 1;
         pump();
     }
-    if (steering_test && !paddle.fault && !sensor_error) {
+    if ((steering_test || rumble_test) && !paddle.fault && !sensor_error) {
         outcome = "input";
         sensor_error = "No fresh steering or paddle reports.";
     }
@@ -522,6 +537,68 @@ static int run_confirmed(void)
     return result == BENCH_COMPLETE;
 }
 
+/* One explicit local line per burst. Discard buffered Returns while
+ * playing. Only successful, fully completed writes can reuse the buffers. */
+static int rumble_menu(void)
+{
+    NSRunningApplication *app = NSWorkspace.sharedWorkspace.frontmostApplication;
+    if (![app.bundleIdentifier isEqualToString:@"com.apple.Terminal"] || !local_terminal()) {
+        note(@"Open this shortcut in Apple Terminal.");
+        return 0;
+    }
+    terminal = app.processIdentifier;
+    puts("\nTS-XW rumble only   /   No steering or display output");
+    puts("Secure the base and wait for calibration. Keep clear of the spokes.");
+    puts("Cut base power for unexpected or continuing movement. Ctrl+C stops the test.\n");
+    puts("                  Kerb      Collision");
+    puts("Slot 1  Single      1           2");
+    puts("Slot 3  All         3           4");
+    puts("5 repeats the original single vibration. Q quits.");
+    unsigned next = 0;
+    while (!cancelled) {
+        if (tcflush(STDIN_FILENO, TCIFLUSH)) return 0;
+        printf("\nEnter for %u  %s on slot %u, or type a number and Enter > ",
+               next + 1, bursts[next].name, bursts[next].slot);
+        fflush(stdout);
+        struct pollfd input = {STDIN_FILENO, POLLIN, 0};
+        while (!cancelled && poll(&input, 1, 0) == 0) {
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, .02, true);
+            if (!input_ready()) { note(@"Wheel input interrupted. Reopen the test."); return 0; }
+        }
+        if (cancelled || input.revents != POLLIN) break;
+        char line[32];
+        ssize_t n = read(STDIN_FILENO, line, sizeof line);
+        if (n <= 0 || (n == 2 && (*line == 'q' || *line == 'Q'))) break;
+        if (n == 1 && *line == '\n') burst = next;
+        else if (n == 2 && line[1] == '\n' && *line >= '1' && *line <= '5')
+            burst = (unsigned)(*line - '1');
+        else { puts("Choose 1 to 5, Enter or Q."); continue; }
+        if (!same_base() || !in_front() || !input_ready() || cancelled) {
+            note(@"Check wheel input and Terminal focus. No burst sent.");
+            return 0;
+        }
+        write_count = accepted = refreshes = stops = observed = peak_motion = 0;
+        started = 0;
+        confirmed = 1;
+        enum bench_result result = vibration_once(bursts[burst].level);
+        confirmed = 0;
+        started = 0;
+        if (result == BENCH_STOP_FAILED)
+            note(@"Stop unconfirmed. Disconnect base power now.");
+        else if (result != BENCH_COMPLETE)
+            note(@"Burst interrupted. %s", sensor_error ? sensor_error : "Check wheel input and USB.");
+        note(@"%u  %s · slot %u · %u starts · %u/%zu USB writes · %u input samples · peak change %u counts",
+             burst + 1, bursts[burst].name, bursts[burst].slot, refreshes, accepted, write_count, observed, peak_motion);
+        for (size_t i = 0; i < write_count; i++)
+            if (writes[i] != kIOReturnSuccess) note(@"Write %zu failed (0x%08X).", i + 1, (unsigned)writes[i]);
+        save_summary();
+        if (result != BENCH_COMPLETE) return 0;
+        next = burst == 4 ? 0 : (burst + 1) % 4;
+    }
+    if (sensor_error) { note(@"%s", sensor_error); return 0; }
+    return 1;
+}
+
 static int check(int probe)
 {
     device = find_base();
@@ -537,15 +614,18 @@ static int check(int probe)
     IOHIDDeviceRegisterRemovalCallback(device, removed, NULL);
     IOHIDDeviceRegisterInputReportWithTimeStampCallback(device, input, sizeof input, motion, NULL);
     IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode);
-    if (!owner) puts(steering_test ? "Reading steering and paddle input. Release all buttons."
+    if (!owner) puts(rumble_test ? "Checking TS-XW input. No vibration until you press Enter."
+                     : steering_test ? "Reading steering and paddle input. Release all buttons."
                                     : "Read-only check. Leave the rim centred and untouched.");
     int ok = check_steering();
     if (!ok) {
         if (steering_test) outcome = paddle_outcome();
         note(@"Steering check failed. No commands sent.");
     } else if (probe) {
-        puts(steering_test ? "044F:B692, steering and buttons received. No commands sent."
+        puts(steering_test || rumble_test ? "044F:B692, steering and buttons received. No commands sent."
                            : "044F:B692, stable centred steering. Read-only check passed. No commands sent.");
+    } else if (rumble_test) {
+        ok = rumble_menu();
     } else if (!confirm()) {
         note(@"Cancelled. No commands sent.");
         ok = 0;
@@ -560,7 +640,9 @@ static int check(int probe)
 int main(int argc, char **argv)
 {
     steering_test = argc >= 2 && !strcmp(argv[1], "--steering");
-    int probe = argc == 2 + steering_test && !strcmp(argv[1 + steering_test], "--probe");
+    rumble_test = argc >= 2 && !strcmp(argv[1], "--rumble");
+    int offset = steering_test || rumble_test;
+    int probe = argc == 2 + offset && !strcmp(argv[1 + offset], "--probe");
     if (argc == 3 && !strcmp(argv[1], "--drive")) {
         char *end;
         long pid = strtol(argv[2], &end, 10);
@@ -568,7 +650,7 @@ int main(int argc, char **argv)
             !nonblocking_fifo(STDOUT_FILENO) || getenv("SSH_CONNECTION") || getenv("SSH_TTY")) return 2;
         owner = (pid_t)pid;
         steering_test = 1;
-    } else if (!probe && (argc != 1 + steering_test || !local_terminal())) {
+    } else if (!probe && (argc != 1 + offset || !local_terminal())) {
         fputs("For a read-only check use --probe. Motor tests require a local Terminal.\n", stderr);
         return 2;
     }
@@ -595,7 +677,7 @@ int main(int argc, char **argv)
         if (!probe) {
             umask(077);
             journal = [NSMutableString stringWithFormat:@"TS-XW %s check %@\n",
-                       steering_test ? "steering" : "kerb", [NSDate date]];
+                       rumble_test ? "rumble" : steering_test ? "steering" : "kerb", [NSDate date]];
         }
         int result = check(probe);
         status_line(outcome, 1);

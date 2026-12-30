@@ -158,7 +158,7 @@ exit "${PROBE_RESULT:-0}"
         self.executable("editor", 'echo "godot $*" >> "$CALLS"')
         (self.root / "build").mkdir()
         (self.root / ".godot/imported").mkdir(parents=True)
-        for name, prefix in (("kerb", []), ("steering", ["--steering"])):
+        for name, prefix in (("kerb", []), ("steering", ["--steering"]), ("rumble", ["--rumble"])):
             self.executable(f"build/tsxw-{name}", 'echo "helper $*" >> "$CALLS"')
             for args in ([], ["--terminal"], ["--probe"], ["--probe", "extra"], ["--steering"],
                          ["SPRING"], ["--run"], ["--drive", "123"]):

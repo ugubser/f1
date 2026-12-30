@@ -266,6 +266,7 @@ class NativeEncoder(unittest.TestCase):
                 cwd=tmp, check=True, timeout=60,
             )
             for args in [[], ["--run"], ["--demo"], ["--force"], ["--probe", "extra"],
+                         ["--rumble"], ["--rumble", "1"], ["--rumble", "--probe", "extra"],
                          ["--steering"], ["--steering", "--spring"], ["--steering", "DAMPER"],
                          ["--steering", "--probe", "--force"], ["--steering", "--steering"]]:
                 with self.subTest(args=args):
