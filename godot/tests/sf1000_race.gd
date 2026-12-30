@@ -124,11 +124,14 @@ func begin(mode: int, scenario: String):
 		if mode == Racing.Mode.ALL and dash.feedback.frame == 1 and not crossed:
 			crossed = true
 			# Cross between two live requests, after the helper has opened.
-			# Exercise the real Sainte Dévote wheel contact samples.
+			# The right kerb at Sainte Dévote or the approach to T1 in Baku.
 			var tyres = drive.car.tyres
 			var entries: int = tyres.kerb_entries
 			var axis: Vector2 = drive.track.direction(166)
-			for lateral in [0., 3.6, 3.6, 0.]:
+			var edge := 3.6
+			if drive.track.id == drive.Venues.BAKU:
+				edge = drive.track.surface.edge(166, 1.) - .34
+			for lateral in [0., edge, edge, 0.]:
 				var point: Vector2 = drive.track.point(166) + Vector2(-axis.y, axis.x) * lateral
 				tyres.sample(drive.track, 166, point, axis, lateral)
 			expect(tyres.kerb_entries == entries + 1 and not tyres.on_kerb, "One brief physical kerb")
@@ -169,7 +172,7 @@ func barrier(corner: bool):
 		drive.advance(car.STEP, Vector3.UP, false)
 		if drive.paused:
 			break
-	expect(drive.paused and car.crashed and car.impact_speed >= 8.5, "Monaco barrier crash")
+	expect(drive.paused and car.crashed and car.impact_speed >= 8.5, "Street barrier crash")
 	expect(driver.final_impact and dash.stopping, "Immediate pause retains the final hit")
 	await links_idle()
 	expect(driver.starts.w == 1 and driver.outcome == "stopped", "Exactly one crash pulse")

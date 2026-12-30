@@ -98,9 +98,7 @@ func _initialize():
 	root.name = venue
 	var surface := ShaderMaterial.new()
 	surface.shader = load("res://art/architecture.gdshader")
-	var sea := ShaderMaterial.new()
-	sea.shader = load("res://art/water.gdshader")
-	sea.set_shader_parameter("lake", settings.has("park_sun"))
+	var sea := preload("res://scenery.gd").water(settings)
 	var gum := ShaderMaterial.new()
 	gum.shader = load("res://art/trackside/gum.gdshader")
 	gum.set_shader_parameter("leaves", load("res://art/fairmont/canopy.png"))

@@ -63,10 +63,10 @@ func piece(geometry: PrimitiveMesh, p: Vector3, color: Color, lit := false) -> M
 	return instance
 
 
-func beam(p: Vector3, size: Vector3, color: Color):
+func beam(p: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var block := BoxMesh.new()
 	block.size = size
-	piece(block, p, color)
+	return piece(block, p, color)
 
 
 func lamp(z: float, color: Color) -> MeshInstance3D:
@@ -82,8 +82,12 @@ func lamp(z: float, color: Color) -> MeshInstance3D:
 func build_station():
 	var carbon := Color("151b22")
 	var gold := Color("ffcd2a")
-	beam(Vector3(3.46, 1.12, 2.72), Vector3(.11, 2.24, .11), carbon)
-	beam(Vector3(3.46, 2.23, 1.32), Vector3(.10, .095, 2.91), carbon)
+	# Mount the release light on the garage side so its post never
+	# comes between the pit camera and the front tyre crew.
+	var garage := -camera_side
+	var post := beam(Vector3(3.46, 1.12, 2.72 * garage), Vector3(.11, 2.24, .11), carbon)
+	post.name = "ReleasePost"
+	beam(Vector3(3.46, 2.23, 1.32 * garage), Vector3(.10, .095, 2.91), carbon)
 	beam(Vector3(3.46, 2.02, 0.), Vector3(.14, .46, .93), carbon)
 	for side in [-1, 1]:
 		beam(Vector3(3.46, 2.03, side * .47), Vector3(.14, .436, .02), gold)

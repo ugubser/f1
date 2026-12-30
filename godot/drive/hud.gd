@@ -19,10 +19,22 @@ var route := PackedVector2Array()
 var segments: Array[PackedVector2Array] = []
 var center := Vector2.ZERO
 var scale_map := 1.
+var circuit_widths := {}
 
 
 func setup(session):
 	super.setup(session)
+	# Reserve the confirmation label in every tab so the second click
+	# cannot land on a neighbour. Give long names the extra space they need.
+	var confirm := bold.get_string_size("End run?", HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+	var space := 391.
+	for id in session.CIRCUITS:
+		var title: String = session.Venues.RACES[id].title.capitalize()
+		var span := bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		circuit_widths[id] = maxf(confirm, span)
+		space -= circuit_widths[id] + 4.
+	for id in circuit_widths:
+		circuit_widths[id] += space / circuit_widths.size()
 	var bounds := Rect2(session.track.points[0], Vector2.ZERO)
 	for p in session.track.points:
 		bounds = bounds.expand(p)
@@ -153,18 +165,19 @@ func setup_screen():
 		label(at + Vector2(26, 33), "2024", 13, MUTED, true)
 		label(at + Vector2(108, 33), view.track.title, 13, PAPER, true)
 	else:
-		var left := 20.
+		var left := 12.
 		for id in view.CIRCUITS:
+			var width: float = circuit_widths[id]
 			var title: String = view.Venues.RACES[id].title.capitalize()
 			if id == view.pending_circuit:
 				title = "End run?"
 			chip(
 				"circuit/%d" % id,
-				Rect2(at + Vector2(left, 11), Vector2(89, 33)),
+				Rect2(at + Vector2(left, 11), Vector2(width, 33)),
 				title,
 				view.track.id == id
 			)
-			left += 94.
+			left += width + 4.
 	draw_string(
 		font,
 		at + Vector2(353, 33),
@@ -192,7 +205,9 @@ func setup_screen():
 	var select := Rect2(at + Vector2(28, 100), Vector2(424, 43))
 	box(select, SURFACE, 7)
 	var connecting: bool = view.dashboard.base.pending
-	var can_select := not connecting and not c.disconnected and not Input.get_connected_joypads().is_empty()
+	var can_select := (
+		not connecting and not c.disconnected and not Input.get_connected_joypads().is_empty()
+	)
 	var device := "Disconnected" if c.disconnected else c.name
 	if connecting:
 		device = "Thrustmaster TS-XW"
@@ -256,7 +271,9 @@ func wheel_startup(at: Vector2):
 		label(at + Vector2(28, 244), "Keep clear while the wheel calibrates.", 16, AMBER)
 		label(at + Vector2(28, 278), "Drive will reconnect the pedals and display.", 15, MUTED)
 		return
-	var message: String = dash.base_error if dash.base_error else "The TS-XW is disconnected or in startup mode."
+	var message: String = (
+		dash.base_error if dash.base_error else "The TS-XW is disconnected or in startup mode."
+	)
 	label(at + Vector2(28, 205), "Reconnect the wheel", 22, PAPER, true)
 	label(at + Vector2(28, 244), message, 15, AMBER)
 	label(at + Vector2(28, 278), "Keep clear while the wheel calibrates.", 15, MUTED)
@@ -531,9 +548,13 @@ func driving():
 		box(status, DARK, 7)
 		var feedback = view.dashboard.feedback
 		var now := Time.get_ticks_usec()
-		var active: bool = feedback.activity in [
-			feedback.Activity.STEERING, feedback.Activity.KERB, feedback.Activity.HIT
-		] or now < feedback.pulse_seen_until
+		var active: bool = (
+			(
+				feedback.activity
+				in [feedback.Activity.STEERING, feedback.Activity.KERB, feedback.Activity.HIT]
+			)
+			or now < feedback.pulse_seen_until
+		)
 		caption(status, feedback.hud_status(now), 13, GREEN if active else MUTED)
 	if car.wrong_way or car.outside:
 		warning()

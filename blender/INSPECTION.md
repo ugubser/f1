@@ -240,12 +240,16 @@ node godot/tools/record.mjs 11369 "$work/madrid-lap" --driver 22 --lap 54 --fps 
 
 ## Rebuild Baku
 
-Use the [Baku survey notes](studies/BAKU.md) and the [map subset](studies/maps/README.md#baku). Check the uphill wall, the two sides of the median, the pit exit around Turn 1 and the piers. The estimated lines are limited by the room on each side of the road.
+Use the [Baku survey notes](studies/BAKU.md) and the [map subset](studies/maps/README.md#baku). Check the uphill wall, the two sides of the median, the pit exit around Turn 1 and the piers. The build writes `native.blend` to the working folder and replaces the five Godot districts. Regenerate the driving limits and 512 wet panoramas after changing the track. The panoramas need a graphics driver. See [Drive verification](../godot/BAKU_DRIVE.md#verification) for timing and race checks. The estimated lines are limited by the room on each side of the road.
 
 ```bash
 node blender/studies/boards.mjs Baku
 python3 blender/produce.py Baku "$work/baku" --build --stills
-python3 blender/produce.py Baku "$work/baku-check" --capture
+python3 godot/tools/baku_limits.py
+godot --headless --editor --path godot --import
+godot --path godot --script res://tools/baku_reflections.gd
+godot --headless --editor --path godot --import
+python3 blender/produce.py Baku "$work/baku-check" --capture all --year 2024 --quality 3 --stride 1
 node godot/tools/record.mjs 9598 "$work/baku-start" --shotlist blender/studies/reviews/Baku/start.json --fps 30 --size 1280x720
 node godot/tools/record.mjs 9598 "$work/baku-lap" --driver 4 --lap 42 --fps 30 --size 1280x720
 ```

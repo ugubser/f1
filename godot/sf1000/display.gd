@@ -12,7 +12,7 @@ const RUBBER := {"SOFT": 16, "MEDIUM": 17, "HARD": 18, "INTERMEDIATE": 7, "WET":
 # The rim's F1 2020 packet has no Las Vegas ID. Send signed -1 in
 # that byte while keeping the actual lap distance and pit limit.
 const UNKNOWN_TRACK := 0xff
-const TRACKS := {9523: 5, 9590: 11, 9606: 12}
+const TRACKS := {9523: 5, 9590: 11, 9598: 20, 9606: 12}
 var worker := Thread.new()
 var wake := Semaphore.new()
 var gate := Mutex.new()

@@ -50,6 +50,8 @@ func materials(id: int, label: String):
 	var material: ShaderMaterial
 	var style := Surface.style(id)
 	styles[style] = true
+	check((style == Surface.Finish.BAKU) == (id == V.BAKU), label + " Baku material")
+	check(viewer.sun.directional_shadow_blend_splits == (id == V.BAKU), label + " shadow leak")
 	for node in viewer.city.get_children():
 		if node.name.begins_with(prefix):
 			if not material:
@@ -143,7 +145,10 @@ func run():
 			edition(id, 2025)
 		await process_frame
 	check(venues.size() == 26 and editions == 29, "Incomplete circuit coverage")
-	check(styles.size() == 7 and not styles.has(Surface.Finish.ORIGINAL), "Unused road style")
+	check(
+		styles.size() == Surface.Finish.size() - 1 and not styles.has(Surface.Finish.ORIGINAL),
+		"Unused road style"
+	)
 	viewer.free()
 	await process_frame
 	print("Finishes • %d editions • %d checks • failures = %d" % [editions, checks, failures])

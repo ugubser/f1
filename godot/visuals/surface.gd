@@ -2,23 +2,24 @@ extends RefCounted
 ## Decorative rubber and paving only. Sample the *physical* ribbon once when
 ## loading a city. No dependency on a driver, event clock or starting grid.
 # Keep the first three entries paired with the fitted G51a materials.
-enum Finish { ORIGINAL, MONZA, MONACO, SINGAPORE, PARK, STREET, FLOODLIT, STRIP }
+enum Finish { ORIGINAL, MONZA, MONACO, SINGAPORE, PARK, STREET, FLOODLIT, STRIP, BAKU }
 const Venues = preload("res://venues.gd")
 const VERGE = preload("res://visuals/verge.gdshader")
+const CIRCUIT_FINISH := {
+	Venues.MONZA: Finish.MONZA,
+	Venues.MONACO: Finish.MONACO,
+	Venues.SINGAPORE: Finish.SINGAPORE,
+	Venues.VEGAS: Finish.STRIP,
+	Venues.BAKU: Finish.BAKU,
+	Venues.MELBOURNE: Finish.STREET,
+	Venues.MIAMI: Finish.STREET,
+	Venues.MADRID: Finish.STREET,
+}
 
 
 static func style(id: int) -> Finish:
-	match id:
-		Venues.MONZA:
-			return Finish.MONZA
-		Venues.MONACO:
-			return Finish.MONACO
-		Venues.SINGAPORE:
-			return Finish.SINGAPORE
-		Venues.VEGAS:
-			return Finish.STRIP
-		Venues.BAKU, Venues.MELBOURNE, Venues.MIAMI, Venues.MADRID:
-			return Finish.STREET
+	if CIRCUIT_FINISH.has(id):
+		return CIRCUIT_FINISH[id]
 	return Finish.FLOODLIT if Venues.RACES[id].night else Finish.PARK
 
 

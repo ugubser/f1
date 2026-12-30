@@ -9,19 +9,18 @@ import {resolve} from 'node:path';
 import {pipeline} from 'node:stream/promises';
 import assert from 'node:assert/strict';
 
-const monaco = process.argv.includes('--monaco');
-const singapore = process.argv.includes('--singapore');
-const vegas = process.argv.includes('--vegas');
-assert([monaco, singapore, vegas].filter(Boolean).length <= 1, 'Choose one venue');
-const session = monaco ? 9523 : singapore ? 9606 : vegas ? 9644 : 9590;
+const venues = [
+  ['monza', 9590], ['monaco', 9523], ['singapore', 9606], ['vegas', 9644], ['baku', 9598],
+];
+const selected = venues.filter(([slug]) => process.argv.includes('--' + slug));
+assert(selected.length <= 1, 'Choose one venue');
+const [venue, session] = selected[0] || venues[0];
 
 async function run(suite, env, input) {
   const launch = env.F1_GP_PACK ? ['--main-pack', resolve(env.F1_GP_PACK)] : ['--path', 'godot'];
   const options = !input && env.F1_GP_CAPTURE ? ['--audio-driver', 'Dummy'] : ['--headless'];
   const args = [...options, ...launch, '--script', resolve('godot/tests', suite), '--', '--drive'];
-  if (monaco) args.push('Monaco');
-  if (singapore) args.push('Singapore');
-  if (vegas) args.push('Vegas');
+  args.push(venue);
   const child = spawn(env.GODOT || 'godot', args, {
     stdio: [input ? 'pipe' : 'ignore', 'inherit', 'pipe'],
     timeout: Number(env.F1_GP_LAPS) >= 50 ? 8800000 : 550000,
@@ -50,8 +49,8 @@ async function* fieldWindows() {
     const {id, history} = views.create({source: 'history', raceId: session});
     await history.task;
     assert.equal(history.status, 'ready', history.message);
-    const start = monaco ? 1716731224470 : history.start;
-    if (monaco) views.playback(id, {action: 'seek', time: start});
+    const start = venue === 'monaco' ? 1716731224470 : history.start;
+    if (venue === 'monaco') views.playback(id, {action: 'seek', time: start});
     views.patch(id, {cameras: []});
     views.playback(id, {action: 'speed', speed: 1});
     views.playback(id, {action: 'play'});
@@ -95,7 +94,10 @@ if (process.argv.includes('--field')) {
       // When a server advertises split times, discrepancies must block the run.
       const views = server.services.views;
       const timing = views.lapTiming.bind(views);
-      views.lapTiming = (...args) => ({...timing(...args), durationMs: monaco ? 75161 : singapore ? 95370 : vegas ? 95673 : 83228});
+      views.lapTiming = (...args) => {
+        const data = timing(...args);
+        return {...data, durationMs: data.durationMs - 1};
+      };
     }
   }
   try {

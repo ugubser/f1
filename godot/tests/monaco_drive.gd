@@ -8,9 +8,59 @@ const Rig = preload("res://drive/driver_camera.gd")
 const Practice = preload("res://drive/corner_practice.gd")
 const Surface = preload("res://drive/surface.gd")
 const Lap = preload("res://drive/lap.gd")
+# Each recovery probe, tight bend and saved camera is in local road stations.
+const CASES := {
+	V.MONACO:
+	{
+		"size": 3277,
+		"turns": 19,
+		"impact": 1550,
+		"reset": 1510,
+		"bend": 1210.,
+		"min_speed": 17.,
+		"corner": 2,
+		"section": "Fairmont",
+		"marker": 1209
+	},
+	V.SINGAPORE:
+	{
+		"size": 4864,
+		"turns": 19,
+		"impact": 1550,
+		"reset": 1370,
+		"bend": 2920.,
+		"min_speed": 18.,
+		"corner": 3,
+		"section": "Anderson Bridge",
+		"marker": 2795
+	},
+	V.VEGAS:
+	{
+		"size": 6155,
+		"turns": 17,
+		"impact": 1450,
+		"reset": 1420,
+		"bend": 3174.,
+		"min_speed": 24.,
+		"corner": 3,
+		"section": "Sphere",
+		"marker": 1512
+	},
+	V.BAKU:
+	{
+		"size": 5962,
+		"turns": 20,
+		"impact": 2630,
+		"reset": 2610,
+		"bend": 2480.,
+		"min_speed": 23.,
+		"corner": 3,
+		"section": "Castle",
+		"marker": 2615
+	},
+}
 var pilot = load(get_script().resource_path.get_base_dir().path_join("pilot.gd"))
-var singapore := false
-var vegas := false
+var probe: Dictionary
 var checks := 0
 var failures := 0
 var app
@@ -43,8 +93,8 @@ func run():
 	app.preferences = path
 	root.add_child(app)
 	app.set_process(false)
-	if not app.drive or app.race.circuit not in [V.MONACO, V.SINGAPORE, V.VEGAS]:
-		push_error("Launch the test with -- --drive Monaco, Singapore or Vegas")
+	if not app.drive or app.race.circuit not in CASES:
+		push_error("Launch the test with -- --drive Monaco, Singapore, Vegas or Baku")
 		quit(1)
 		return
 	app.set_quality(3)
@@ -52,18 +102,11 @@ func run():
 	drive.controls.select(-1)
 	track = drive.track
 	c = Car.new(track)
-	singapore = app.race.circuit == V.SINGAPORE
-	vegas = app.race.circuit == V.VEGAS
+	probe = CASES[track.id]
 	check(
 		track.id == app.race.circuit and track.vehicle.circuit == track.id, "Wrong chassis or track"
 	)
-	check(
-		(
-			track.length == (6155 if vegas else (4864 if singapore else 3277))
-			and track.turns.size() == (17 if vegas else 19)
-		),
-		"Incomplete course"
-	)
+	check(track.length == probe.size and track.turns.size() == probe.turns, "Incomplete course")
 	check(track.gantry < track.length, "No signal bridge")
 	await capture("setup")
 	check_walls()
@@ -82,7 +125,18 @@ func run():
 
 
 func check_walls():
-	if vegas:
+	if track.id == V.BAKU:
+		var edge := track.surface.edges[262]
+		check(edge.x < 2. and edge.y > 7., "Changed divider at T1")
+		check(track.surface.kind(262, -edge.x - .38) == Surface.Kind.KERB, "T1 inside kerb")
+		check(track.surface.kind(262, edge.x + .38) == Surface.Kind.ROAD, "T1 false kerb")
+		check(track.road.line[3242].y - track.road.line[2480].y > 25., "Missing climb")
+		var narrow := track.surface.barrier(2705, true) + track.surface.barrier(2705, false)
+		check(absf(narrow - 7.60) < .01, "Castle width")
+		for i in range(2140, 2440, 4):
+			var opposite := track.project(track.point(4820), i)
+			check(absf(opposite - i) <= 5., "Jumped to Neftçilər")
+	elif track.id == V.VEGAS:
 		# Turn 1 has an inside kerb and a wide right-hand escape road.
 		# Using the first pair of deck vertices would hit a banking seam.
 		var edge := track.surface.edges[300]
@@ -92,7 +146,7 @@ func check_walls():
 		check(track.surface.kind(300, 19.) == Surface.Kind.APRON, "Asphalt runoff")
 		check(track.surface.barrier(300, true) > 24., "Plaza runoff")
 		check_asymmetric_limits(300)
-	elif singapore:
+	elif track.id == V.SINGAPORE:
 		var edge := track.surface.edges[340].x
 		check(track.surface.kind(340, -edge - .45) == Surface.Kind.KERB, "Missing Sheares kerb")
 		check(track.surface.kind(340, edge + .45) == Surface.Kind.ROAD, "False outside kerb")
@@ -114,7 +168,7 @@ func check_walls():
 			var p: Vector2 = center + Vector2(-axis.y, axis.x) * side * wall
 			check(track.contact(p, axis, i, side * wall).z > 0., "Open wall %d/%d" % [i, side])
 	for side in [-1, 1]:
-		c.rolling_start(1450 if vegas else 1550, 174.)
+		c.rolling_start(probe.impact, 174.)
 		c.heading += .55 * side
 		for tick in 90:
 			c.advance(Car.STEP, Vector3.UP)
@@ -123,14 +177,7 @@ func check_walls():
 		check(c.crashed and c.stopped and not c.lap.valid, "Failed wall impact")
 		var elapsed := c.running_time
 		c.recover()
-		check(
-			(
-				not c.stopped
-				and c.running_time == elapsed
-				and c.station == (1420 if vegas else (1370 if singapore else 1510))
-			),
-			"Recovery"
-		)
+		check(not c.stopped and c.running_time == elapsed and c.station == probe.reset, "Recovery")
 		check(c.lateral == 0. and not c.speed and not c.lap.valid, "Recovery gained speed or time")
 
 
@@ -170,7 +217,7 @@ func check_laps():
 	var rig := Rig.new()
 	rig.track = track
 	rig.settings.gap = 1200
-	var hairpin := 3174. if vegas else (2920. if singapore else 1210.)
+	var hairpin: float = probe.bend
 	var matrix := "--matrix" in OS.get_cmdline_user_args()
 	for level in [2, 1, 0]:
 		c.assist.steering = 2 if level else 0
@@ -201,8 +248,8 @@ func check_laps():
 				check(c.lap.last_splits.size() == 3 and c.lap.sector == 1, "Sector timing " + name)
 				check(
 					(
-						topped > (78. if vegas else 55.)
-						and slowest < (24. if vegas else (18. if singapore else 17.))
+						topped > (78. if track.id in [V.VEGAS, V.BAKU] else 55.)
+						and slowest < probe.min_speed
 					),
 					"Speed envelope " + name
 				)
@@ -239,20 +286,14 @@ func check_sections():
 	check(covered == track.turns and records.size() == 14, "Missed or repeated bend")
 	app.drive.action("choose")
 	await capture("corner-menu")
-	app.drive.action("corner/3" if singapore or vegas else "corner/2")
-	check(
-		(
-			app.drive.practice.section.name
-			== ("Sphere" if vegas else ("Anderson Bridge" if singapore else "Fairmont"))
-		),
-		"Wrong section"
-	)
+	app.drive.action("corner/%d" % probe.corner)
+	check(app.drive.practice.section.name == probe.section, "Wrong section")
 	app.drive.action("solo")
 
 
 func check_sessions():
 	var drive = app.drive
-	var marker := 1512 if vegas else (2795 if singapore else 1209)
+	var marker: int = probe.marker
 	drive.action("views")
 	drive.action("mark/1")
 	drive.action("store/0")

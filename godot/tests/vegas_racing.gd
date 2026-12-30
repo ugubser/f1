@@ -38,83 +38,9 @@ func _initialize():
 
 
 func layout():
-	var garages := {}
-	var visits := 0
 	var order := [63, 55, 10, 16, 1, 4, 22, 81, 27, 44, 31, 20, 24, 30, 11, 14, 23, 18, 77, 43]
-	check(sim.board.position == 4 and sim.rivals.size() == 19, "Original player slot")
-	check(track.distances == [1, 3, 10, 50], "Interactive distances")
-	check(sim.course.boxes.size() == 19 and sim.course.slots.size() == 20, "Painted a pit box")
-	for i in sim.cars.size():
-		var entry := sim.cars[i]
-		check(entry.number == order[i] and entry.row == sim.board.order[i], "Starting order %d" % i)
-		check(not entry.spec.get("estimatedPace", false), "Missing clean pace")
-		if entry.number != 43:
-			check((entry.row.progress < 0.) == (i >= 8), "Opening stripe %d" % i)
-			var box: Dictionary = entry.spec.box
-			var fix := Track.flat(track.road.world(Vector2(box.x, box.y)))
-			var delta := entry.tangent.cross(entry.position - fix)
-			check(absf(delta - (2.75 if i % 2 == 0 else -2.75)) < .001, "Grid lane %d" % i)
-			check(
-				not track.contact(entry.position, entry.axis, entry.station, entry.lane).z,
-				"Grid wall"
-			)
-		for stop in entry.spec.strategy:
-			var team: String = entry.spec.chassis
-			check(garages.get(team, stop.bay) == stop.bay, "Different team apron")
-			garages[team] = stop.bay
-			visits += 1
-	check(visits == 38 and garages.size() == 10 and sim.player.box == 317, "Missing service")
+	check_layout(order, 4, 50, 19, 8, 38, 317)
 	check(sim.cars[10].plan[0].lap == 12, "Counted Ocon's lap 11 transit as a stop")
-	for laps in track.distances:
-		sim.restart(laps)
-		for entry in sim.cars:
-			check(is_equal_approx(entry.stint.wear_rate, 5. if laps == 10 else 1.), "Wear")
-			check(entry.row.ruling.compulsory == (laps >= 10), "Wrong tyre rule")
-			if entry.human or entry.row.queued:
-				continue
-			if laps < 10:
-				check(is_inf(entry.pit_start), "Short race stop")
-				continue
-			var stop: Dictionary = entry.plan[0]
-			check(stop.compound != entry.compound and stop.lap < laps, "Illegal first stop")
-			check(entry.pit_start == (stop.lap - 1) * track.length + track.pit_in, "Stop lap")
-			if laps == 10:
-				check(stop.lap >= 3 and stop.lap <= 7, "Sprint window")
-
-
-func approach_line():
-	# A through car can arrive at nearly twice the speed of a car
-	# entering the pits here. The two roads share a straight for 63 m.
-	sim.restart(50)
-	var rival := sim.rivals[0]
-	var player := sim.player
-	var pair: Array[Race.Entry] = [rival, player]
-	rival.pit_start = track.pit_in
-	rival.row.progress = track.pit_in - 360.
-	rival.speed = 74.
-	rival.lane = 0.
-	rival.commit_until = 0.
-	sim.course.sample(rival)
-	player.row.progress = rival.row.progress - 2.
-	player.lane = -3.6
-	player.speed = 80.
-	sim.course.sample(player)
-	sim.traffic.choose(rival, pair, 2.)
-	check(rival.target >= -1., "Pit entry cut off a car alongside")
-	player.row.progress -= 200.
-	sim.course.sample(player)
-	var protected := 0
-	for tick in 120 * 10:
-		if tick % 6 == 0:
-			sim.traffic.plan(pair, 2. + tick * Car.STEP)
-		sim.course.move(rival, 2. + tick * Car.STEP, 50)
-		if rival.station >= track.pit_in - 195.:
-			check(rival.lane < -2.65, "Braking on racing line at %.1f" % rival.station)
-			protected += 1
-		if rival.row.pit and sim.course.pit_index(rival) > track.shared_entry_end:
-			break
-	check(protected > 360 and rival.row.pit, "Missed the fast approach")
-	sim.restart(3)
 
 
 func pit_start():

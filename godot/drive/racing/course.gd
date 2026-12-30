@@ -163,6 +163,21 @@ func schedule(driver: Entry, distance: int):
 		driver.box = visit.bay
 
 
+func protect_stops(rivals: Array[Entry]):
+	# A mandatory first stop late in the source race can fall beyond the
+	# local flag (e.g. Ocon at Baku). Bring the call forward to the next
+	# reachable fork. Leave the recorded plan, bay and chosen tyres intact.
+	for rival in rivals:
+		if rival.row.done or rival.row.pit or not rival.row.ruling.need_change:
+			continue
+		if not is_finite(rival.pit_start):
+			continue
+		var fork := rival.row.laps * length + track.pit_in
+		if fork - rival.row.progress <= track.pit_approach_distance:
+			fork += length
+		rival.pit_start = minf(rival.pit_start, fork)
+
+
 func pit_index(driver: Entry) -> float:
 	return track.pit_path.index_at(pit_metres(driver))
 

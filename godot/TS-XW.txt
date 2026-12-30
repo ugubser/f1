@@ -8,7 +8,8 @@ The wheel setup worked on an M3 MacBook Air with Drive 0.48.0.
 QUICK START   /   FULL DRIVE WITH AN SF1000
 
 Secure the base. Switch off Wi-Fi on the rim, close other wheel tools
-and open Drive with SF1000 USB.command. Stay clear during calibration.
+and open Drive Baku with SF1000 USB.command for Azerbaijan, or Drive
+with SF1000 USB.command for Monaco. Stay clear during calibration.
 Drive checks for startup mode and switches the base to wheel mode if
 needed. Wait until it stops moving. There is no Terminal step.
 Release the pedals and press Return. Space pauses. SF1000 shows the
@@ -17,6 +18,17 @@ tyres and feedback setting. All effects and Firm are selected by default.
 After sleep or a USB reset, press Return on Reconnect. Drive checks
 the base again and loads the saved controls when the wheel returns.
 If the game stays paused, wait for calibration to finish and resume.
+
+BAKU   /   FULL DRIVE 0.52.0
+
+Select Solo practice, press P and choose Castle to learn Turns 8 to 12.
+Shift+C opens the TV pod. For a race try Interactive, 3 laps and Club
+pace. Plan a stop on lap 1. Call before Turn 20 and check for traffic
+to your right as you rejoin after Turn 1. These modes run offline.
+
+Time trial saves your best lap locally. The Leclerc lap 44 challenge
+and Recorded GP need the replay API. Recorded cars stay on their own
+paths. Choose Interactive to race local opponents with contact.
 
 FIRST CONNECTION AND OPTIONAL INPUT CHECK
 
@@ -75,10 +87,10 @@ tyres and advice. Each action needs its own button.
 
 Start with Solo practice, Guided, Early and Smooth. Release all pedals,
 then press Enter. Space pauses. Switch circuits in
-setup. For the Copilot use a regular launcher such as Drive Las Vegas.command
-or Drive Singapore.command.
+setup. For the Copilot or keyboard open Drive Baku.command, Drive Las
+Vegas.command or the regular launcher for another circuit.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.8 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.52.0 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the
@@ -100,8 +112,9 @@ Turn off USB returns to Wi-Fi setup. Keep Wheel Tools beside the app.
 
 For a Wi-Fi SF1000, connect the wheel and Mac to the same local network.
 Enable UDP on the rim and select the F1 2020 option if prompted. Open
-Drive Las Vegas with SF1000.command for the Strip, Drive Singapore with
-SF1000.command for Marina Bay or Drive with SF1000.command for Monaco.
+Drive Baku with SF1000.command for Azerbaijan, Drive Las Vegas with
+SF1000.command for the Strip, Drive Singapore with SF1000.command for
+Marina Bay or Drive with SF1000.command for Monaco.
 You can also click SF1000 in setup. Enter
 the IP and MAC addresses shown on the wheel's Wi-Fi page. Click Pair &
 enable and allow Local Network access if macOS asks. A match lets Drive

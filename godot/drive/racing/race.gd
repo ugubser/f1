@@ -293,6 +293,16 @@ func update_field():
 			var ms := roundi((time - Car.STEP * (1. - fraction)) * 1000.)
 			crossings.append(Vector3i(rival.number, rival.row.laps + 1, ms))
 	for mark in crossings:
+		if (
+			not board.chequered_ms
+			and not strategy
+			and mark.y == board.distance - 3
+			and board.distance >= Stint.SHORT
+		):
+			# A rival can finish a lap down. Once the leader starts the
+			# last three laps, check the local crews' remaining windows.
+			if control.leader(cars).number == mark.x:
+				course.protect_stops(rivals)
 		if mark.y == board.distance:
 			board.crossing(board.field[mark.x], mark.y, mark.z)
 	for mark in crossings:

@@ -16,16 +16,26 @@ var guests: Array[ShaderMaterial] = []
 var tunnel := PackedVector3Array()
 
 
-func setup(city: Node3D, animate: bool, lake := false, night := false):
+## The static bake and the animated material use the same body of water.
+static func water(venue: Dictionary) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = WATER
+	mat.set_shader_parameter("lake", venue.has("park_sun"))
+	if venue.slug == "baku":
+		mat.set_shader_parameter("caspian", true)
+	return mat
+
+
+func setup(city: Node3D, animate: bool, venue: Dictionary):
 	var offset := materials.size()
 	for kind in TYPES.size():
-		var mat := ShaderMaterial.new()
-		mat.shader = WATER if TYPES[kind] == "Sea" else MOTION
-		if mat.shader == MOTION:
-			mat.set_shader_parameter("kind", kind)
+		if TYPES[kind] == "Sea":
+			materials.append(water(venue))
 		else:
-			mat.set_shader_parameter("lake", lake)
-		materials.append(mat)
+			var mat := ShaderMaterial.new()
+			mat.shader = MOTION
+			mat.set_shader_parameter("kind", kind)
+			materials.append(mat)
 	for item in city.get_children():
 		if item.name.begins_with("Guest_"):
 			var guest: ShaderMaterial = item.multimesh.mesh.surface_get_material(0)
@@ -43,7 +53,9 @@ func setup(city: Node3D, animate: bool, lake := false, night := false):
 		# Repeated rows of people retain their own animation, even as a MultiMesh.
 		if item.name.begins_with("Fans_"):
 			kind = TYPES.find("Fans")
-		elif night and not (item.name.begins_with("Flags") or item.name.begins_with("Yachts")):
+		elif (
+			venue.night and not (item.name.begins_with("Flags") or item.name.begins_with("Yachts"))
+		):
 			# The night shader reflects the skyline and animates palms.
 			continue
 		elif item.name.begins_with("Static_"):

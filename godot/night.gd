@@ -102,7 +102,7 @@ static func setup(view, animate: bool, data: Dictionary):
 			seconds = 192.0
 		view.scenery.attraction = ObservationWheel.new(view.city, center, axis, seconds)
 	view.scenery.materials.append(mat)
-	view.scenery.setup(view.city, animate, false, true)
+	view.scenery.setup(view.city, animate, view.venue)
 	if floodlit:
 		for pool in data.lighting_pools:
 			var rgb := Color(pool[3], pool[4], pool[5]).linear_to_srgb()

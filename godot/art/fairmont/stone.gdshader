@@ -13,6 +13,7 @@ uniform sampler2D blocks : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D paving : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D brick : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic;
+#include "res://visuals/baku.gdshaderinc"
 varying vec3 world;
 varying vec3 axis;
 
@@ -35,7 +36,9 @@ void fragment() {
 	if (refreshed) {
 		Pavement road = road_finish(UV, world, asphalt_gain);
 		if (water_uv.x > 0.) {
-			float coat = wet_finish(road, UV, world, mat3(INV_VIEW_MATRIX)*(-VIEW));
+			vec3 incoming = mat3(INV_VIEW_MATRIX)*(-VIEW);
+			float coat = wet_finish(road, UV, world, incoming);
+			if (road_style == BAKU) baku_reflection(road, UV.y, incoming, n, coat);
 			rain_rings(road, world, coat);
 		} else if (damp > 0.) {
 			float film = damp * (.78 + .22*road.stain - .31*road.wear);
@@ -93,10 +96,16 @@ void fragment() {
 		ROUGHNESS = 0.42 + texture(plaster_rough, uv).r * 0.55;
 		bump = (texture(plaster_normal, uv).rg * 2.0 - 1.0) * 0.41;
 	} else if (COLOR.a < 0.60) {
-		if (COLOR.a < 0.375) {
+		if (road_style == BAKU && COLOR.a < .375) {
+			ALBEDO = baku_stone(tint, uv, COLOR.a, bump);
+		} else if (COLOR.a < 0.375) {
 			ALBEDO = texture(blocks, uv * 0.85).rgb * 1.1;
 		} else if (COLOR.a < 0.425) {
-			ALBEDO = texture(paving, uv).rgb * 0.86;
+			if (road_style == BAKU) {
+				ALBEDO = baku_paving(tint, world.xz, COLOR.a);
+			} else {
+				ALBEDO = texture(paving, uv).rgb * 0.86;
+			}
 		} else if (COLOR.a < 0.475) {
 			ALBEDO = texture(brick, uv * 2.0).rgb;
 		} else if (COLOR.a < 0.525) {
@@ -126,6 +135,11 @@ void fragment() {
 		EMISSION = vec3(0.085, 0.049, 0.017) * lit;
 		ROUGHNESS = 0.14;
 		METALLIC = 0.58;
+		if (road_style == BAKU) {
+			vec3 ray = reflect(mat3(INV_VIEW_MATRIX)*(-VIEW), n);
+			EMISSION += baku_glass(ray,wall,curtain);
+			METALLIC = .43;
+		}
 	} else {
 		float scrub = texture(asphalt_rough, uv * 1.24).r;
 		ALBEDO = tint * (0.61 + 0.49 * scrub);

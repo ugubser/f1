@@ -157,8 +157,9 @@ func run():
 	var monaco: bool = drive.track.id == 9523
 	var singapore: bool = drive.track.id == 9606
 	var vegas: bool = drive.track.id == 9644
-	var pole := 1 if monaco else (9 if singapore else 4)
-	if (monaco or singapore or vegas) and not push:
+	var baku: bool = drive.track.id == 9598
+	var pole := 1 if monaco or baku else (9 if singapore else 4)
+	if drive.track.surface.street and not push:
 		guided = true
 	if not guided:
 		drive.action("steering_help/0")
@@ -189,11 +190,23 @@ func run():
 		check(absf(drive.car.station - 3242.) < 1., "Wrong pole position")
 		check(drive.car.lap.opening, "Waiting for opening stripe")
 	else:
-		check(replay.starting_grid.count == (19 if vegas else 20), "Missing session-specific grid")
+		check(
+			replay.starting_grid.count == (18 if baku else (19 if vegas else 20)),
+			"Missing session-specific grid"
+		)
 		if singapore:
 			check(gp.board.full == 62 and gp.feed.origin == 1727006637136, "Wrong race")
 			check(absf(drive.car.station - 4858.) < 1., "Wrong P9 position")
 			check(drive.car.lap.opening, "P9 must cross the stripe before lap one")
+		elif baku:
+			check(gp.board.full == 51 and gp.feed.origin == 1726398250844, "Wrong Baku start")
+			check(absf(drive.car.station - 65.) < 1. and not drive.car.lap.opening, "Pole")
+			for n in [44, 31]:
+				var row = gp.board.field[n]
+				check(
+					row.queued and row.pit and replay.models[n].visible, "Missing starter #%d" % n
+				)
+				check(gp.board.order[18 if n == 44 else 19] == row, "Wrong order in lane")
 		elif vegas:
 			check(gp.board.full == 50 and gp.feed.origin == 1732428220010, "Wrong race")
 			check(absf(drive.car.station - 41.) < 1., "Wrong P4 position")
@@ -203,7 +216,16 @@ func run():
 		else:
 			check(245 < drive.car.station and drive.car.station < 246, "Wrong grid station")
 	check(not replay.models[16].visible and drive.model.visible, "Two Ferraris in the player slot")
-	check(absf(drive.car.lateral - (-2.75 if vegas else 2.75)) < .1, "Wrong side of the grid")
+	if baku:
+		# Offsets apply to the recorded start fix, which lies 115 mm
+		# to the right of the surveyed lap underneath the grid.
+		var fix: Vector3 = drive.track.road.world(Vector2(1865, -258))
+		var offset: float = drive.track.direction(65).cross(
+			drive.car.position - Vector2(fix.x, fix.z)
+		)
+		check(absf(offset - 2.75) < .001, "Baku pole side")
+	else:
+		check(absf(drive.car.lateral - (-2.75 if vegas else 2.75)) < .1, "Wrong side of the grid")
 	check(
 		api.motion.state.playback.speed == 1 and not api.motion.state.playback.playing, "Grid clock"
 	)
@@ -235,7 +257,7 @@ func run():
 	var cockpit := false
 	var paused_once := false
 	var lap := 1
-	var limit := Time.get_ticks_msec() + (8500000 if laps >= 50 else 400000)
+	var limit := Time.get_ticks_msec() + (8500000 if laps >= 50 else 510000)
 	while not drive.paused and Time.get_ticks_msec() < limit:
 		await process_frame
 		var now := Time.get_ticks_usec()
@@ -312,6 +334,14 @@ func run():
 		check(gp.board.recorded[3].score_ms == 4940252, "Ferrari result")
 		check(gp.board.recorded[13].number == 43, "Pit starter result")
 		check(gp.board.recorded[18].laps == 25 and gp.board.recorded[19].laps == 15, "Retirements")
+	elif laps == 51:
+		check(gp.board.player.laps < 51 and gp.board.position == 19, "Baku lapped finish")
+		check(gp.board.recorded[0].score_ms == 5578007, "Piastri time")
+		check(gp.board.recorded[1].score_ms == 5588917, "Leclerc time")
+		check(
+			gp.board.recorded[8].number == 44 and gp.board.recorded[14].number == 31, "Pit results"
+		)
+		check(gp.board.recorded[16].laps == 49 and gp.board.recorded[17].laps == 49, "Lap 50")
 	elif laps == 62:
 		check(gp.board.player.laps < laps and gp.board.position == 19, "Wrong lapped finish")
 		check(

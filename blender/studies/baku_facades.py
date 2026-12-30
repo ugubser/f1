@@ -4,6 +4,7 @@ from random import Random
 
 import studio as s
 from architecture import fanlight
+import baku_streets as streets
 from trackside import footing, Z
 
 # A few buildings are tagged only as 'yes' or by storey count.
@@ -49,10 +50,12 @@ SUNSHADE = s.mat("Canvas ochre", "9c5027")
 SEAM = s.mat("Mortar · sand", "937d6c")
 
 
-def gallery(p, u, width, depth, detail, colour):
+def gallery(p, u, width, depth, detail, colour, planter=False):
     n = -s.left(u)
     s.box(p + n * depth * 0.48, width + 0.23, depth + 0.12, 0.185, colour, u)
     front = p + n * depth
+    if detail:
+        streets.gallery(front, u, width, planter, round(p.x * 17 + p.y))
     for h in [0.22, 0.86, 1.035]:
         s.box(front + Z * h, width, 0.064, 0.052, DARK, u)
     count = max(5, round(width / (0.153 if detail else 0.29)))
@@ -106,6 +109,8 @@ def street(a, b, base, height, station, dist, rng, style, wall):
                 s.box(p + Z * t + n * 0.073, 0.59, 0.56, 0.28, SILL, u)
             if fine:
                 s.rod(p + n * 0.33, p + n * 0.33 + Z * height, 0.056, s.steel, 5)
+                if x < cols and dist > 7:
+                    streets.lamp(p + n * 0.32 + Z * (sy - 1.04), u)
     for x in range(cols):
         for f in range(rows):
             w = min(sx * (0.63 if f == 0 else 0.46), 2.58)
@@ -117,7 +122,10 @@ def street(a, b, base, height, station, dist, rng, style, wall):
                 + Z * (f * sy + sy * 0.18)
             )
             glass = rng.choice(s.glasses[:5])
-            if (f == 0 or (f == 1 and fine)) and h > w * 0.6 and dist < 23:
+            arched = (f == 0 or (f == 1 and fine)) and h > w * 0.6 and dist < 23
+            if fine and f < 3:
+                streets.window(p, u, w, h, trim, arched, style % 2 == 0)
+            if arched:
                 fanlight(p, u, w, h, glass, trim, fine)
             else:
                 s.panel(p - u * w * 0.5, p + u * w * 0.5, h, glass)
@@ -146,7 +154,7 @@ def street(a, b, base, height, station, dist, rng, style, wall):
                 and balcony
                 and ((f + x + style) % 3 == 1 or (fine and f == 1 and x % 2 == 0))
             ):
-                gallery(p - Z * 0.16, u, min(sx - 0.62, w + 0.78), 0.94, fine, trim)
+                gallery(p - Z * 0.16, u, min(sx - 0.62, w + 0.78), 0.94, fine, trim, f == 1 and (x + style) % 3 == 0)
             elif f and fine and rng.random() < 0.31:
                 b = p + u * 0.89 + n * 0.21 + Z * 0.41
                 s.box(b, 0.89, 0.48, 0.55, s.white, u)

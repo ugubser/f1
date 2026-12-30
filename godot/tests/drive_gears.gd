@@ -44,7 +44,9 @@ func run():
 		await paddle_test()
 		await timed_modes()
 		await laps()
-		for id in [drive.Venues.MONZA, drive.Venues.SINGAPORE, drive.Venues.VEGAS]:
+		for id in [
+			drive.Venues.MONZA, drive.Venues.SINGAPORE, drive.Venues.VEGAS, drive.Venues.BAKU
+		]:
 			await click("circuit/%d" % id)
 			drive = viewer.drive
 			await process_frame
@@ -53,8 +55,10 @@ func run():
 			await laps()
 		await restart_game()
 		var args := OS.get_cmdline_user_args()
-		if "--vegas" in args or "--singapore" in args:
-			viewer.open_drive(drive.Venues.VEGAS if "--vegas" in args else drive.Venues.SINGAPORE)
+		for id in [drive.Venues.SINGAPORE, drive.Venues.VEGAS, drive.Venues.BAKU]:
+			if "--" + drive.Venues.RACES[id].slug not in args:
+				continue
+			viewer.open_drive(id)
 			drive = viewer.drive
 			await process_frame
 			check(drive.controls == c and c.ready(), "Wheel lost after return")
@@ -287,7 +291,11 @@ func restart_game():
 	frames()
 	check(c.transmission == Box.Mode.MANUAL and c.ready(), "Saved transmission")
 	for circuit in [
-		drive.Venues.MONACO, drive.Venues.SINGAPORE, drive.Venues.VEGAS, drive.Venues.MONZA
+		drive.Venues.MONACO,
+		drive.Venues.SINGAPORE,
+		drive.Venues.VEGAS,
+		drive.Venues.BAKU,
+		drive.Venues.MONZA
 	]:
 		if drive.track.id != circuit:
 			viewer.open_drive(circuit)
@@ -302,7 +310,7 @@ func restart_game():
 				"Ghost " + trial.key
 			)
 		drive.action("solo")
-	check(bests.size() == 12 and drive.history.recent.size() == 3, "Lost records")
+	check(bests.size() == 15 and drive.history.recent.size() == 3, "Lost records")
 
 
 func interactive_test():

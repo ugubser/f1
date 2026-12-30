@@ -3,6 +3,7 @@ render_mode cull_disabled;
 
 uniform float scene_seconds = 0.0;
 uniform bool lake = false;
+uniform bool caspian = false;
 varying vec2 p;
 
 #include "res://art/monaco/wind.gdshaderinc"
@@ -33,7 +34,15 @@ void fragment() {
 	float strength = 1.0 - smoothstep(0.6, 3.0, length(fwidth(p)));
 	float depth = swell(p * 0.033);
 	vec3 sea = mix(vec3(0.02, 0.24, 0.33), vec3(0.04, 0.47, 0.52), depth);
-	if (lake) {
+	if (caspian) {
+		// Bands of rough water cross the bay obliquely to the near ripples.
+		vec2 wind = mat2(vec2(.84,.54),vec2(-.54,.84))*p;
+		float chop = swell(wind*vec2(.048,.196)+scene_seconds*vec2(.09,.31));
+		float swath = swell(wind*vec2(.008,.032)-scene_seconds*.04);
+		sea = mix(vec3(.055,.269,.308),vec3(.11,.47,.49),.46*swath+.37*depth+.17*chop);
+		wave = .64*wave+.76*(chop-.5);
+		strength = 1.-smoothstep(1.,8.,length(fwidth(p)));
+	} else if (lake) {
 		// Inland water is darker, with broad variations below the ripples.
 		float bed = .66 * swell(p * .009) + .34 * depth;
 		sea = mix(vec3(.028,.155,.185),vec3(.065,.245,.27),bed);
@@ -47,4 +56,8 @@ void fragment() {
 	SPECULAR = lake ? .47 : .73;
 	METALLIC = 0.12;
 	ROUGHNESS = lake ? mix(.27,.36,b) : mix(0.19, 0.32, b);
+	if (caspian) {
+		SPECULAR = .58;
+		ROUGHNESS = mix(.21,.32,wave*.5+.5);
+	}
 }

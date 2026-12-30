@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -97,6 +98,29 @@ def build_helper(work):
     return helper, path
 
 
+def build_display(work, game):
+    # Without a deployment target, clang can require the build Mac's OS even
+    # when the exported Godot application supports an older Apple silicon Mac.
+    with zipfile.ZipFile(game) as bundle:
+        info = next(
+            name
+            for name in bundle.namelist()
+            if name.endswith(".app/Contents/Info.plist") and name.count("/") == 2
+        )
+        app = plistlib.loads(bundle.read(info))
+    arm64 = app.get("LSMinimumSystemVersionByArchitecture", {}).get("arm64")
+    version = arm64 or app["LSMinimumSystemVersion"]
+    target = ".".join(str(int(part)) for part in version.split("."))
+    display = work / "sf1000"
+    subprocess.run(
+        ["sh", "sf1000/tools/build_display.sh", str(display)],
+        cwd=ROOT,
+        env={**os.environ, "MACOSX_DEPLOYMENT_TARGET": target},
+        check=True,
+    )
+    return display
+
+
 def add_checks(output, check, helper, notices):
     for name in ("Check Wheel.command", "Prepare TS-XW.command", "TS-XW.txt"):
         output.write(ROOT / name, name)
@@ -129,11 +153,8 @@ def main():
         small.replace(out / small.name)
         if not args.check_only:
             full = work / f"F1-Drive-{VERSION}-macOS.zip"
-            display = work / "sf1000"
-            subprocess.run(
-                ["sh", "sf1000/tools/build_display.sh", str(display)], cwd=ROOT, check=True
-            )
             export(ROOT, full)
+            display = build_display(work, full)
             with zipfile.ZipFile(full, "a", zipfile.ZIP_DEFLATED) as package:
                 add_checks(package, check, helper, notices)
                 package.write(display, TOOLS + display.name)
@@ -145,6 +166,9 @@ def main():
                     "Drive Singapore with SF1000",
                     "Drive Las Vegas",
                     "Drive Las Vegas with SF1000",
+                    "Drive Baku",
+                    "Drive Baku with SF1000",
+                    "Drive Baku with SF1000 USB",
                     "Drive TS-XW",
                     "Drive with SF1000",
                     "Drive with SF1000 USB",

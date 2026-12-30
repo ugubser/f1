@@ -56,7 +56,14 @@ func check_set(name_of_set: String):
 		)
 
 
+func check_release_post():
+	var post: MeshInstance3D = event.crew.get_node("ReleasePost")
+	check(post.position.z * event.crew.camera_side < -2.5, "Release post blocks service")
+	check(post.position.z * drive.track.service_offset > 0., "Post on the fast lane side")
+
+
 func pause_in_box():
+	check_release_post()
 	var crew := event.crew
 	var pit := event.sim.pit
 	check(crew.lift > .055 and crew.visible and crew.teams.size() == 4, "Jacks or crew missing")

@@ -1,10 +1,15 @@
 """Test Finder launchers in a directory with spaces. No real USB access."""
 
+import os
+import plistlib
+import runpy
 import shutil
 import subprocess
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,6 +56,37 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
             stdin=subprocess.DEVNULL,
         ).splitlines()
 
+    def test_packaged_helpers_follow_arm64_game_target(self):
+        build = runpy.run_path(str(ROOT / "tools/package_mac.py"))["build_display"]
+        archive = self.folder / "Drive.zip"
+        # Record both clang invocations from the actual build script.
+        self.executable(
+            "xcrun",
+            'test "$1" = clang || exit 1\n'
+            'echo "$MACOSX_DEPLOYMENT_TARGET $*" >> "$RESULT"',
+        )
+        for arm64, expected in (("13.00", "13.0"), (None, "14.1")):
+            with self.subTest(architecture_target=arm64):
+                info = {"LSMinimumSystemVersion": "14.1"}
+                if arm64:
+                    info["LSMinimumSystemVersionByArchitecture"] = {"arm64": arm64}
+                with zipfile.ZipFile(archive, "w") as z:
+                    z.writestr("Drive.app/Contents/Info.plist", plistlib.dumps(info))
+                result = self.folder / "versions"
+                result.write_text("")
+                env = dict(
+                    self.env, RESULT=str(result), MACOSX_DEPLOYMENT_TARGET="27.3"
+                )
+                with patch.dict(os.environ, env):
+                    self.assertEqual(
+                        build(self.folder, archive), self.folder / "sf1000"
+                    )
+                    self.assertEqual(os.environ["MACOSX_DEPLOYMENT_TARGET"], "27.3")
+                lines = result.read_text().splitlines()
+                self.assertEqual([x.split()[0] for x in lines], [expected, expected])
+                self.assertIn("native/macos.m", lines[0])
+                self.assertIn("native/race_macos.m", lines[1])
+
     def test_preserve_joystick(self):
         self.assertEqual(self.launch("Drive Monza"), ["game 1/0/0 -- --drive monza"])
         self.assertEqual(self.launch("Drive Monaco"), ["game 1/0/0 -- --drive monaco"])
@@ -70,6 +106,26 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
         )
         self.assertEqual(
             self.launch("Drive Monaco", "--standard"), ["game // -- --drive monaco"]
+        )
+
+    def test_baku(self):
+        self.assertEqual(self.launch("Drive Baku"), ["game 1/0/0 -- --drive baku"])
+        self.assertEqual(
+            self.launch("Drive Baku with SF1000", "--standard"),
+            ["game // -- --drive baku --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Baku with SF1000 USB", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive baku --wheel --sf1000-usb"],
+        )
+        self.executable("sf1000/tools/build_display.sh", 'echo "build $*"')
+        self.executable("Run Monaco.command", 'echo "checkout $settings $*"')
+        self.assertEqual(
+            self.launch("Drive Baku with SF1000 USB"),
+            [
+                "build build/sf1000",
+                "checkout 1/0/0 -- --drive baku --wheel --sf1000-usb",
+            ],
         )
 
     def test_wheel(self):
@@ -118,7 +174,10 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
         self.executable("Run Monaco.command", 'echo "checkout $settings $*"')
         self.assertEqual(
             self.launch(name),
-            ["build build/sf1000", "checkout 1/0/0 -- --drive monaco --wheel --sf1000-usb"],
+            [
+                "build build/sf1000",
+                "checkout 1/0/0 -- --drive monaco --wheel --sf1000-usb",
+            ],
         )
 
     def test_telemetry(self):

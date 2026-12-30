@@ -309,6 +309,16 @@ def bake():
                         finishes[i] = 0.61
                     elif mat.name.startswith(("Glazing", "Midnight glass")):
                         finishes[i] = 0.65
+                    elif venue == "baku" and mat.name.startswith(
+                        ("Landing · tile", "Caspian promenade", "Promenade · tile", "Sandstone", "Old City ·")
+                    ):
+                        finishes[i] = 0.38
+                    elif venue == "baku" and mat.name.startswith(
+                        ("Absheron stone", "Cut travertine", "Limestone · reveal", "Dressed ashlar")
+                    ):
+                        # The dressed stone is finer than the individually
+                        # modelled blocks in the fortifications (0.35).
+                        finishes[i] = 0.31
                 detail = finishes[mid] > 0
                 rgba[detail, 3] = finishes[mid[detail]]
                 cells[detail, 0] += 2000

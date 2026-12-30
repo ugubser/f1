@@ -6,6 +6,7 @@ from trackside import footing, Z
 from azadliq import U, V
 from architecture import fanlight
 from baku_facades import SILL, CREAM, LINTEL
+from baku_streets import landing_spans, on_quay, steps
 
 GLASS = [
     s.mat("Reflective curtain wall · bay %d" % i, color, 0.18, 0.48)
@@ -331,6 +332,7 @@ def promenade(v):
     """Quay, parapets, landings and four mapped piers on the bay."""
     s.group("09   /   Dənizkənarı · quay")
     points = [s.pt(*q) for q in s.data["promenade"]]
+    access = list(landing_spans())
     top = []
     bases = []
     for i, p in enumerate(points):
@@ -341,6 +343,8 @@ def promenade(v):
         bases.append(toe)
         q = p + Z * max(0.2, toe.z + 0.32)
         top.append(q)
+        if any(first + 1 < i < last - 1 for first, last in access):
+            continue
         s.box(q + Z * 0.43, 0.38, 0.36, 1.06, SILL, inland)
         if i % 9 == 0:
             lamp = toe + inland * 2.49
@@ -352,17 +356,24 @@ def promenade(v):
                 s.rod(lamp + Z * 5.68, b, 0.065, s.iron, 5)
                 s.rod(b, b + Z * 0.55, 0.16, s.pearl, 7, 0.32)
                 s.rod(b + Z * 0.55, b + Z * 0.85, 0.39, s.iron, 7, 0.056)
-    for a, b in zip(top, top[1:]):
+    for first, last in access:
+        steps(top, first, last)
+    for i, (a, b) in enumerate(zip(top, top[1:])):
         s.poly([a - Z * 4.1, b - Z * 4.1, b, a], LINTEL)
         inward = -s.left(s.unit(b - a))
         s.poly([a, b, b + inward * 2.82, a + inward * 2.82], SILL)
+        if any(first + 1 <= i < last - 1 for first, last in access):
+            continue
         for z in (0.31, 0.79, 0.94):
             s.rod(a + Z * z, b + Z * z, 0.038 if z < 0.9 else 0.071, s.iron, 4)
     footing(s.flush("Baku Boulevard · quay and lamps"), "quay footings", bases)
+    deck = s.mat("Landing · tile", "baa994", grain=4)
     for j, ring in enumerate(s.data["piers"]):
         row = [s.pt(*q, 0.57) for q in ring]
-        s.solid([p - Z * 2.83 for p in row], row, s.ground, CREAM)
-        for a, b in s.ring(row):
+        s.solid([p - Z * 0.31 for p in row], row, LINTEL, deck)
+        for i, (a, b) in enumerate(s.ring(row)):
+            if on_quay(ring[i], ring[(i + 1) % len(ring)]):
+                continue
             count = max(1, int((b - a).length / 8.1))
             if (b - a).length < 0.11:
                 continue

@@ -4,7 +4,7 @@ extends "street_session.gd"
 
 
 func run():
-	if not await night_grid(VEGAS, 50, 4, 34, 290):
+	if not await street_grid(VEGAS, 50, 4, 19, 34, 290):
 		quit(1)
 		return
 	await service_lap()

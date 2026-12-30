@@ -25,7 +25,17 @@ def literal(file, name):
     return value
 
 
-def profile(art, margins, sizes, strips, kerb_file, light_file, pitch, fixture_offset):
+def profile(
+    art,
+    margins,
+    sizes,
+    strips,
+    kerb_file,
+    light_file=None,
+    pitch=None,
+    fixture_offset=None,
+    min_edge=2.7,
+):
     survey = json.loads((art / f"{art.name}.json").read_text())
     line = np.asarray(survey["path"])[:, [0, 2, 1]]
     pit = np.asarray(survey["pit"])[:, [0, 2, 1]]
@@ -39,14 +49,14 @@ def profile(art, margins, sizes, strips, kerb_file, light_file, pitch, fixture_o
         [deck[:span:2, 0], deck[(strips - 1) * span : strips * span : 2, 1]], axis=1
     )[:, :, [0, 2]]
     widths = np.linalg.norm(edges - line[:, None, :2], axis=2)
-    assert np.min(widths) > 2.7 and np.min(walls - widths) > 0.40
+    assert np.min(widths) > min_edge and np.min(walls - widths) > 0.40
     kerbs = literal(kerb_file, "KERBS")
     for a, b, d, w in kerbs:
         side = int(d > 0)
         assert np.min((walls - widths)[a:b, side]) > w
     # Match each study's floodlights function, including ties to even.
     banks = []
-    for a, b, side in literal(light_file, "RUNS"):
+    for a, b, side in literal(light_file, "RUNS") if light_file else ():
         steps = round((b - a) / pitch)
         for i in range(steps):
             k = round(a + (b - a) * i / steps)

@@ -14,6 +14,8 @@ var failures := 0
 var monaco := false
 var singapore := false
 var vegas := false
+var baku := false
+var grid_count := 20
 var original_session: int
 var slot := 4
 
@@ -218,7 +220,7 @@ func test_recovery():
 	check(gp.board.distance == 3 and not api.motion.state.playback.playing, "Lost distance")
 	drive.action("distance/%d" % gp.board.full)
 	check(
-		gp.board.distance == (76 if monaco else (62 if singapore else (50 if vegas else 53))),
+		gp.board.distance == {9523: 76, 9590: 53, 9598: 51, 9606: 62, 9644: 50}[drive.track.id],
 		"Cannot select full distance"
 	)
 	print("Track recovery, restart and distance selection passed")
@@ -387,6 +389,53 @@ func _vegas_stops():
 		check(not replay.models[n].visible and gp.board.field[n].done, "Retirement #%d" % n)
 
 
+func _baku_stops():
+	for t in [.0, 10.8, 11.3, 22.]:
+		await checkpoint(t)
+		for n in [44, 31]:
+			var row = gp.board.field[n]
+			check(replay.models[n].visible and row.queued == (t < 10.9), "Lane release #%d" % n)
+			check(row.pit == (t < 22.), "Lane exit #%d" % n)
+			if t < 10.9:
+				var j: int = replay.projections[replay.models[n]].station - drive.track.length
+				check(j == (582 if n == 44 else 575), "Moved a waiting car")
+		check(gp.board.field[44].progress > gp.board.field[31].progress, "Reversed queue")
+	press(KEY_L)
+	await check_stops(
+		[
+			[18, 141.020, 440],
+			[43, 1122.190, 485],
+			[14, 1227.991, 437],
+			[77, 1265.521, 527],
+			[1, 1326.251, 352],
+			[63, 1331.531, 369],
+			[44, 1351.331, 376],
+			[22, 1377.731, 507],
+			[11, 1427.841, 346],
+			[50, 1575.511, 555],
+			[81, 1647.861, 415],
+			[27, 1683.781, 553],
+			[16, 1751.261, 389],
+			[55, 1869.680, 390],
+			[18, 2477.591, 436],
+			[23, 3416.351, 481],
+			[24, 3796.531, 530],
+			[4, 4059.661, 413],
+			[1, 5348.611, 352],
+			[3, 5416.471, 506],
+			[31, 5444.251, 463],
+			[10, 5541.221, 457]
+		]
+	)
+	press(KEY_L)
+	for n in [22, 18, 11, 55]:
+		var end: float = gp.board.field[n].end_ms * .001
+		await checkpoint(end - .75)
+		check(replay.models[n].visible and not gp.board.field[n].done, "Early exit #%d" % n)
+		await checkpoint(end + .25)
+		check(not replay.models[n].visible and gp.board.field[n].done, "Late exit #%d" % n)
+
+
 func check_stops(marks: Array):
 	for mark in marks:
 		var n: int = mark[0]
@@ -410,10 +459,12 @@ func test_recording():
 		await _singapore_stops()
 	elif vegas:
 		await _vegas_stops()
+	elif baku:
+		await _baku_stops()
 	else:
 		await _monza_stops()
 	await checkpoint(gp.board.last_ms * .001 - .65)
-	var last_car := 10 if monaco else (55 if singapore else (30 if vegas else 43))
+	var last_car: int = {9523: 10, 9590: 43, 9598: 24, 9606: 55, 9644: 30}[drive.track.id]
 	check(gp.opponents.visible_count == 1 and replay.models[last_car].visible, "Last recorded car")
 	drive.started = true
 	gp.countdown = 0.
@@ -453,9 +504,7 @@ func test_interaction():
 	drive.action("interactive")
 	var game = drive.interactive
 	check(not api.active and not drive.gp and not replay.models, "Recorded cars entered game")
-	check(
-		not replay.starting_grid.count and game.paint.count == (19 if vegas else 20), "Mixed grids"
-	)
+	check(not replay.starting_grid.count and game.paint.count == grid_count, "Mixed grids")
 	var sim = game.sim
 	var other: Racer
 	for rival in sim.rivals:
@@ -488,10 +537,7 @@ func test_interaction():
 	await until(ready, "return to recorded grid", 30000)
 	check(not is_instance_valid(old) and not drive.interactive, "Simulated car leaked")
 	check(
-		(
-			gp.board.position == slot
-			and replay.starting_grid.count == (0 if monaco else (19 if vegas else 20))
-		),
+		gp.board.position == slot and replay.starting_grid.count == (0 if monaco else grid_count),
 		"Did not restore recorded grid"
 	)
 	check_pose()
@@ -538,8 +584,10 @@ func run():
 	monaco = drive.track.id == 9523
 	singapore = drive.track.id == 9606
 	vegas = drive.track.id == 9644
+	baku = drive.track.id == 9598
+	grid_count = 18 if baku else (19 if vegas else 20)
 	original_session = drive.track.id
-	slot = 1 if monaco else (9 if singapore else 4)
+	slot = 1 if monaco or baku else (9 if singapore else 4)
 	drive.controls.select(-1)
 	replay = viewer.race
 	api = replay.api

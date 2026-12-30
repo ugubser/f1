@@ -119,19 +119,40 @@ func check_finish() -> String:
 	return check_results()
 
 
+func baku_results() -> String:
+	if board.position != 19 or board.player.laps != 42:
+		return "Wrong 51-lap challenge result"
+	if board.recorded[0].score_ms != 5578007 or board.recorded[1].score_ms != 5588917:
+		return "Changed Azerbaijan results"
+	if board.recorded[8].number != 44 or board.recorded[14].number != 31:
+		return "Missing Baku pit starters"
+	if board.field[31].laps != 50 or board.field[77].laps != 50:
+		return "Wrong Baku lap deficit"
+	if not board.field[22].retired or board.field[11].retired or board.field[55].retired:
+		return "Classified retirements or unclassified driver"
+	return ""
+
+
 func check_results() -> String:
+	if board.course.session == 9598:
+		return baku_results()
 	if board.course.session == 9644:
-		if board.position != 18 or not board.field[23].retired or not board.field[10].retired:
-			return "Incorrect Vegas classification"
-		if board.recorded[0].score_ms != 4925969 or board.recorded[3].score_ms != 4940252:
-			return "Changed Vegas results"
-		if board.recorded[13].number != 43 or board.recorded[16].laps != 49:
-			return "Pit starter or lapped finisher missing"
+		return vegas_results()
 	if board.course.session == 9606:
 		if board.position != 19 or not board.field[23].retired or board.field[20].retired:
 			return "Incorrect Singapore classification"
 		if board.recorded[0].score_ms != 6052571 or board.recorded[4].score_ms != 6115001:
 			return "Changed historical results"
+	return ""
+
+
+func vegas_results() -> String:
+	if board.position != 18 or not board.field[23].retired or not board.field[10].retired:
+		return "Incorrect Vegas classification"
+	if board.recorded[0].score_ms != 4925969 or board.recorded[3].score_ms != 4940252:
+		return "Changed Vegas results"
+	if board.recorded[13].number != 43 or board.recorded[16].laps != 49:
+		return "Pit starter or lapped finisher missing"
 	return ""
 
 
@@ -207,6 +228,6 @@ func check_pit_launch(row: Standings.Entry) -> String:
 		var car: MeshInstance3D = viewer.race.models[row.number]
 		if car.visible or is_finite(row.progress) or not row.pit:
 			return "Showing the old Sands fix before car 43 reaches the pit lane"
-	elif elapsed < 18000 and not row.pit:
+	elif elapsed < (16000 if board.course.session == 9598 else 18000) and not row.pit:
 		return "Pit start came from main road"
 	return ""

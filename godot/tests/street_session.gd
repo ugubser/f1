@@ -4,6 +4,7 @@ const MONACO := 9523
 const MONZA := 9590
 const SINGAPORE := 9606
 const VEGAS := 9644
+const BAKU := 9598
 var dry_materials: int
 
 
@@ -74,6 +75,7 @@ func visit_garage():
 				frame_label(label)
 				await show(label)
 				if label == "service":
+					check_release_post()
 					var pos := sim.player.pose(drive.track).origin
 					check(pos.distance_to(event.crew.position) < .1, "Parked outside service bay")
 					check(event.crew.closeup and event.crew.lift > .04, "No wheel change")
@@ -120,7 +122,7 @@ func release_circuit():
 	check(not drive.interactive and not drive.model.has_node("WheelSpray"), "Leaked event")
 
 
-func night_grid(id: int, full: int, slot: int, panels: int, pools: int) -> bool:
+func street_grid(id: int, full: int, slot: int, boxes: int, panels: int, pools := 0) -> bool:
 	viewer = load("res://main.tscn").instantiate()
 	viewer.preferences = ""
 	root.add_child(viewer)
@@ -136,8 +138,9 @@ func night_grid(id: int, full: int, slot: int, panels: int, pools: int) -> bool:
 	await process_frame
 	original = viewer.env
 	energy = viewer.sun.light_energy
+	var night: bool = pools > 0
 	for node in viewer.city.get_children():
-		if node.name.begins_with("Boulevard"):
+		if node.name.begins_with("Boulevard" if night else "Surfaces"):
 			road = node
 			dry = road.material_override
 			break
@@ -145,26 +148,28 @@ func night_grid(id: int, full: int, slot: int, panels: int, pools: int) -> bool:
 	dry_materials = viewer.scenery.materials.size()
 	await choose("interactive")
 	event = drive.interactive
-	check(
-		event.paint.count == (19 if id == VEGAS else 20) and event.models.size() == 19,
-		"Incomplete grid"
-	)
+	check(event.paint.count == boxes and event.models.size() == 19, "Incomplete grid")
 	check(
 		event.board.position == slot and event.board.order[slot - 1].number == 16,
 		"Player grid slot"
 	)
 	check(event.lights.screens.size() == panels, "Marshal panels")
-	check(viewer.venue.night and viewer.lights.get_child_count() >= pools, "Missing floodlights")
+	check(
+		viewer.venue.night == night and viewer.lights.get_child_count() >= pools, "Circuit lights"
+	)
 	for car in event.models.values() + [drive.model]:
 		var shell: ShaderMaterial = car.material_override
 		check(
 			(
-				shell.get_shader_parameter("night")
+				shell.get_shader_parameter("night") == night
 				and shell.get_shader_parameter("bay") == (id == SINGAPORE)
 			),
-			"Day paint"
+			"Car lighting"
 		)
-		check(car.kit.parts[0].material_override.get_shader_parameter("night"), "Day cockpit")
+		check(
+			car.kit.parts[0].material_override.get_shader_parameter("night") == night,
+			"Cockpit lighting"
+		)
 	await choose("distance/%d" % full)
 	drive.action("distance/78")
 	check(event.board.full == full and event.board.distance == full, "Full race distance")
@@ -172,7 +177,11 @@ func night_grid(id: int, full: int, slot: int, panels: int, pools: int) -> bool:
 	await choose("distance/10")
 	await choose("plan/4")
 	check(
-		event.sim.pit.requested == 4 and event.sim.player.stint.wear_rate == full * .1, "Strategy"
+		(
+			event.sim.pit.requested == 4
+			and is_equal_approx(event.sim.player.stint.wear_rate, full * .1)
+		),
+		"Strategy"
 	)
 	await show("strategy")
 	await choose("distance/3")

@@ -17,6 +17,7 @@ const int PARK = 4;
 const int STREET = 5;
 const int FLOODLIT = 6;
 const int STRIP = 7;
+const int BAKU = 8;
 
 vec3 surface_profile(vec2 uv, vec3 position, float tag) {
 	if (road_style == 0 || abs(tag - .1) > .01) return vec3(0.);
@@ -26,6 +27,15 @@ vec3 surface_profile(vec2 uv, vec3 position, float tag) {
 	// A pit section can have the same UVs as the racing surface but is
 	// physically far from that station. Suppress the fan and grid there.
 	float on_track = 1. - smoothstep(14., 20., length(position.xz - row.xy));
+	if (road_style == BAKU) {
+		// The old city narrows on alternating sides. Keep the tyre marks
+		// and start boxes on the surveyed line as the two margins change.
+		vec2 ahead = texelFetch(road_profile,ivec2((station+2)%count,0),0).xy;
+		vec2 back = texelFetch(road_profile,ivec2((station+count-2)%count,0),0).xy;
+		vec2 dir = normalize(ahead-back);
+		float across = dot(position.xz-row.xy,vec2(-dir.y,dir.x));
+		return vec3(across,row.w,on_track);
+	}
 	return vec3(row.zw, on_track);
 }
 
@@ -134,6 +144,7 @@ Pavement road_finish(vec2 uv, vec3 position, vec3 gain) {
 	float joint = band(abs(x-.24)-2.17,.026,pixel);
 	float drift = .026*sin(s*.092)+.035*cos(s*.029);
 	float lane = ribbon.x * width * main;
+	if (road_style == BAKU) lane = (x-ribbon.x)*main;
 	float mist = max(0.,1.-.46*abs(x-1.4*drift-lane));
 	float track = deposit(x+drift,s,pixel,grit,lane,fit);
 	float stress = ribbon.y * main * (1.-fit);
@@ -157,6 +168,34 @@ Pavement road_finish(vec2 uv, vec3 position, vec3 gain) {
 		colour *= .78-.44*stop-.26*bridge-.08*landing;
 		micro = .47+.23*rough-.09*wear;
 		shine = .33;
+	} else if (road_style == BAKU) {
+		float old_town = between(s,2330.,2980.,32.)*main;
+		float heavy = max(between(s,173.,269.,27.), between(s,1373.,1475.,30.));
+		heavy = max(heavy,max(between(s,3625.,3693.,22.),between(s,3986.,4053.,24.)));
+		float stop = max(heavy,max(between(s,2416.,2480.,14.),between(s,2642.,2680.,11.)));
+		float sweep = band(abs(x-lane+.19*sin(s*.162))-.82,.154,pixel+.067);
+		float skid = band(x-lane-.872+.76*sin(s*.071+.53),.139,pixel+.035);
+		float lockup = max(between(s,2462.,2475.,2.),between(s,3666.,3683.,3.));
+		wear = track*(.128+.203*stress+.062*old_town+.098*stop);
+		wear += main*(.21*stop*sweep+.39*skid*lockup)*clamp(grit*.67,.52,1.18);
+		// Two staggered files straddle the lap seam, from pole at +66.
+		float grid = mod(66.-s+2981.,5962.)-2981.;
+		float row = floor(grid/8.);
+		float d = grid-row*8.;
+		float launch = abs(ribbon.x-2.75*(1.-2.*mod(row,2.))+.036*d+.063*sin(row))-.81;
+		float patch = band(launch,.17,pixel)*between(d,.52,3.36+.35*cos(row),.21);
+		wear += main*patch*step(0.,row)*step(row,19.)*(.26+.068*grit);
+		wear = min(.76,wear);
+		float channel = band(abs(x)-.5*width+.39,.129,pixel);
+		float crack = band(x+2.23+.14*sin(.14*s)+.15*(stain-.67),.022,pixel);
+		float joint_s = s+.27*x+.32*stain;
+		float splice = band(mod(joint_s,31.4)-15.7,.032,fwidth(uv.y));
+		float panel = cos(17.93*floor(joint_s/31.4+.5)+4.16*floor((x+.48)/3.31));
+		colour = gain*mix(vec3(.101,.103,.106),vec3(.121,.12,.113),old_town);
+		colour *= stone * (.925+panel*.044-.16*splice-.19*crack-.18*channel-.081*joint);
+		colour *= clamp(1.+.19*(grit-1.47)+.44*patches,.75,1.31);
+		micro = .45+.33*rough-.154*wear-.061*mist;
+		shine = .265;
 	} else if (road_style == MONACO) {
 		float gallery = between(s,1526.,1792.,65.) * main;
 		float closed = between(s,1612.,1788.,42.) * main;

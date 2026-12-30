@@ -328,7 +328,9 @@ func race():
 	check(c.awaiting_pedal(THROTTLE, c.binding.idle), "Missing throttle sample")
 	check(c.awaiting_pedal(BRAKE, c.binding.pedals.released), "Missing brake sample")
 	check(c.awaiting_pedal(CLUTCH, c.binding.pedals.engaged), "Missing clutch sample")
-	check(not c.awaiting_pedal(BRAKE, 0.) and not c.awaiting_pedal(-1, 1.), "Shared or absent pedal")
+	check(
+		not c.awaiting_pedal(BRAKE, 0.) and not c.awaiting_pedal(-1, 1.), "Shared or absent pedal"
+	)
 	tap(12)
 	check(drive.paused and not c.neutral(), "Assumed idle before pedals reported")
 	await shot("wheel-awaiting-pedals")
@@ -352,9 +354,14 @@ func run():
 	drive = viewer.drive
 	if (
 		not drive
-		or drive.track.id not in [drive.Venues.MONACO, drive.Venues.SINGAPORE, drive.Venues.VEGAS]
+		or (
+			drive.track.id
+			not in [
+				drive.Venues.MONACO, drive.Venues.SINGAPORE, drive.Venues.VEGAS, drive.Venues.BAKU
+			]
+		)
 	):
-		push_error("Run with --drive Monaco, Singapore or Vegas and --wheel")
+		push_error("Run with --drive Monaco, Singapore, Vegas or Baku and --wheel")
 		quit(1)
 		return
 	if "--sf1000" in OS.get_cmdline_user_args():

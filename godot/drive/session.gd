@@ -8,6 +8,7 @@ const CIRCUITS := {
 	Venues.MONACO: preload("res://drive/monaco.gd"),
 	Venues.SINGAPORE: preload("res://drive/singapore.gd"),
 	Venues.VEGAS: preload("res://drive/vegas.gd"),
+	Venues.BAKU: preload("res://drive/baku.gd"),
 }
 const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")

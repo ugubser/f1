@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 circuit=monza
 case "${1:-}" in
-    --monaco|--singapore|--vegas) circuit=${1#--}; shift ;;
+    --monaco|--singapore|--vegas|--baku) circuit=${1#--}; shift ;;
 esac
 wheel=false
 if [ "${1:-}" = "--wheel" ]; then

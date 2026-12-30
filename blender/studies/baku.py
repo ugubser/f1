@@ -10,6 +10,7 @@ import icheri
 import boulevard
 import azadliq
 import baku_facades
+import baku_streets
 import autodrome as track
 from events import Venue
 from architecture import Frontages
@@ -461,7 +462,7 @@ def gardens(v):
             park.plant(p, rng.uniform(8.8, 15.7), palm=offset == 75 and (j // 12) % 3 == 0, minimum=6.7)
     for p in s.data["trees"]:
         park.plant(s.pt(*p), rng.uniform(8.6, 17.8), minimum=5.2)
-    s.bpy.data.orphans_purge(do_recursive=True)
+    baku_streets.shore_gardens(v, park)
 
 
 def finish():
@@ -528,5 +529,9 @@ baku_facades.build(
     },
 )
 gardens(venue)
+baku_streets.gates(venue)
+baku_streets.esplanade(venue)
+baku_streets.jetty()
 road.graphics.flush()
+s.bpy.data.orphans_purge(do_recursive=True)
 finish()

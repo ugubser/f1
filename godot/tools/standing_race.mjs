@@ -79,9 +79,17 @@ export async function field({session, start, targets, reference}, minMs, maxMs, 
       const {pitIndex, firstFixMs, releaseMs} = launch;
       const i = upperBound(rows, start + firstFixMs) - 1;
       assert.equal(rows[i][0], start + firstFixMs);
-      assert.ok(Math.hypot(rows[i][1] - rows[i-1][1], rows[i][2] - rows[i-1][2]) > 10000);
       const j = upperBound(rows, start + releaseMs) - 1;
       assert.ok(i < j && rows[j][0] === start + releaseMs);
+      if (firstFixMs > 0) {
+        // Las Vegas has a discontinuity from Sands to the lane after lights out.
+        assert.ok(Math.hypot(rows[i][1] - rows[i-1][1], rows[i][2] - rows[i-1][2]) > 10000);
+      } else {
+        // At Baku both cars are already queued on the last pre-start fix.
+        assert.equal(i, upperBound(rows, start) - 1);
+        const still = p => p[1] === rows[i][1] && p[2] === rows[i][2];
+        assert.ok(rows.slice(i, j + 1).every(still) && !still(rows[j + 1]));
+      }
       box = {pitIndex, releaseMs};
     } else {
       const offset = plan.find(p => p.grid && p.launch === start)?.grid;

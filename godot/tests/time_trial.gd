@@ -1,6 +1,14 @@
 extends SceneTree
 ## Recorded challenges and ordinary Drive actions, with an isolated
 ## record file. Run locally or through grand_prix.mjs --trial for #16.
+const V = preload("res://venues.gd")
+const MISSED := {
+	V.MONZA: [2, "Roggia", 2050],
+	V.MONACO: [2, "Fairmont", 1190],
+	V.SINGAPORE: [3, "Anderson Bridge", 2730],
+	V.VEGAS: [3, "Sphere", 1940],
+	V.BAKU: [3, "Castle", 2710],
+}
 var viewer
 var drive
 var trial
@@ -262,19 +270,16 @@ func recorded():
 		return
 	var feed = trial.feed
 	check(trial.online and api.active and feed.verified, "Unchecked reference")
-	var monaco: bool = drive.track.id == 9523
-	var singapore: bool = drive.track.id == 9606
-	var vegas: bool = drive.track.id == 9644
-	var expected := [19719, 55220, 75162] if monaco else [27336, 55637, 83229]
-	if singapore:
-		expected = [28214, 68583, 95371]
-	elif vegas:
-		expected = [27381, 59635, 95674]
+	var reference: Array = {
+		9523: [71, [19719, 55220, 75162]],
+		9590: [29, [27336, 55637, 83229]],
+		9598: [44, [38405, 81926, 107067]],
+		9606: [46, [28214, 68583, 95371]],
+		9644: [40, [27381, 59635, 95674]],
+	}[drive.track.id]
+	var expected: Array = reference[1]
 	check(trial.target == PackedInt32Array(expected), "Reference splits")
-	check(
-		feed.reference.lap == (71 if monaco else (46 if singapore else (40 if vegas else 29))),
-		"Wrong reference lap"
-	)
+	check(feed.reference.lap == reference[0], "Wrong reference lap")
 	check(api.motion.state.playback.time == feed.origin, "Wrong time origin")
 	check(not api.motion.state.settings.overlays.estimatedLines, "Using estimated line")
 	await capture("trial-leclerc")
@@ -283,7 +288,7 @@ func recorded():
 	await start()
 	var previous := Time.get_ticks_usec()
 	var limit := Time.get_ticks_msec() + 140000
-	var after_finish := 99. if singapore or vegas else 85.
+	var after_finish: float = expected[-1] * .001 + 2.
 	var checkpoints := [3., 12., 31., 60., after_finish]
 	var paused_once := false
 	var ticks := 0
@@ -361,6 +366,18 @@ func steps(count: int):
 		drive.update(1. / 60.)
 
 
+# The five flying starts have different approach speeds and distances.
+# Bound the wait, and check each split just after the actual track crossing.
+func reach(station: float):
+	for i in 60 * 180:
+		if drive.car.lap.number == 1 and drive.car.station >= station:
+			return
+		if drive.paused:
+			break
+		drive.update(1. / 60.)
+	check(false, "Could not reach station %d on the flying lap" % station)
+
+
 func review(label: String):
 	var rows: Array[Vector2i] = trial.sections
 	check(rows.size() == trial.car.track.sections.size(), "Missing corner results")
@@ -373,7 +390,7 @@ func review(label: String):
 	if label == "recorded":
 		print("Recorded section times (you, LEC) in ms • ", rows)
 	if label == "local":
-		check(rows[0].x > rows[0].y, "Did not measure the lost time before Rettifilo")
+		check(rows[0].x > rows[0].y, "Did not measure the lost time in the first section")
 	var before: int = api.generation
 	press(KEY_TAB)
 	press(KEY_TAB, false)
@@ -397,15 +414,15 @@ func offline():
 	steps(45)
 	await capture("approach")
 	check(not trial.ghost.visible and not drive.car.lap.number, "Ghost before stripe")
-	steps(291)
+	reach(52.)
 	check(drive.car.lap.number == 1 and drive.car.lap.elapsed < 4., "Rolling time included")
 	check(not trial.ghost.visible and not is_finite(trial.gap_ms), "No previous record")
 	await hold_both()
-	steps(2000)
+	reach(drive.track.sectors[0] + 5.)
 	check(drive.car.lap.splits.size() == 1 and drive.car.lap.sector == 2, "Missing first sector")
-	steps(1900)
+	reach(drive.track.sectors[1] + 5.)
 	check(drive.car.lap.splits.size() == 2 and drive.car.lap.sector == 3, "Missing second sector")
-	steps(3000)
+	steps(60 * 100)
 	press(KEY_W, false)
 	drive.update(0.)
 	check(drive.paused and trial.finished and trial.valid, "Timed lap did not finish")
@@ -416,7 +433,9 @@ func offline():
 	var recorded: int = trial.best.duration
 	var splits: PackedInt32Array = drive.car.lap.last_splits
 	check(splits.size() == 3 and splits[2] == recorded, "Finished time is not sum of splits")
-	check(trial.best.times.size() > 2500 and trial.best.times.size() < 3300, "Wrong sample rate")
+	if not recorded:
+		return
+	check(absf(trial.best.times.size() - recorded * .030) < 3., "Wrong sample rate")
 	await capture("first-best")
 	await review("first")
 	print("First lap • ", recorded, " ms • splits ", splits, " • samples ", trial.best.times.size())
@@ -430,7 +449,7 @@ func offline():
 	check(trial.best.duration == recorded and trial.target == splits, "Did not reload saved best")
 	await capture("saved-best")
 	await start()
-	steps(195)
+	reach(24.)
 	check(trial.ghost.visible and absf(trial.gap_ms) < 6., "Mismatched ghost at equal speed")
 	check(is_equal_approx(trial.fade, 1.), "Overlap painted the ghost over the driver")
 	await capture("exact-match")
@@ -439,6 +458,9 @@ func offline():
 	steps(2)
 	check(not trial.ghost.visible and is_finite(trial.gap_ms), "Hidden ghost disabled delta")
 	await choose("reference")
+	if drive.track.id == V.MONACO:
+		# There is room to change line uphill after Sainte Dévote.
+		reach(300.)
 	press(KEY_S)
 	steps(21)
 	check(
@@ -462,7 +484,7 @@ func offline():
 	)
 	check(trial.fade < 1., "Ghost did not return after separation")
 	await capture("best-chase")
-	steps(6500)
+	steps(60 * 180)
 	press(KEY_W, false)
 	drive.update(0.)
 	check(trial.finished and trial.valid and not trial.personal_best, "Replaced faster lap")
@@ -471,14 +493,18 @@ func offline():
 	await review("local")
 	await choose("restart")
 	await start()
-	steps(2100)
-	check(drive.car.station > 1900 and drive.car.station < 2200, "Not at Roggia")
+	var miss: Array = MISSED[drive.track.id]
+	reach(miss[2])
+	check(drive.car.station < miss[2] + 3., "Wrong invalidation station")
 	drive.car.lap.invalidate()
 	steps(3)
-	check(trial.fault_name() == "Roggia", "First invalid section was not remembered")
+	check(trial.fault_name() == miss[1], "First invalid section was not remembered")
 	press(KEY_P)
 	press(KEY_P, false)
-	check(drive.paused and drive.choosing and drive.selected_corner == 2, "Wrong corner after miss")
+	check(
+		drive.paused and drive.choosing and drive.selected_corner == miss[0],
+		"Wrong corner after miss"
+	)
 	await capture("missed-section")
 	press(KEY_ESCAPE)
 	press(KEY_ESCAPE, false)
@@ -488,13 +514,13 @@ func offline():
 	await capture("missed-paused")
 	await choose("pause")
 	press(KEY_W)
-	steps(6850)
+	steps(60 * 150)
 	press(KEY_W, false)
 	drive.update(0.)
 	check(trial.finished and not trial.valid and not trial.personal_best, "Scored invalid lap")
 	check(trial.best.duration == recorded, "Invalidated the previous best")
 	check(trial.sections.is_empty(), "Scored corners from an invalid lap")
-	check(trial.fault_name() == "Roggia", "Finish lost the first invalid section")
+	check(trial.fault_name() == miss[1], "Finish lost the first invalid section")
 	await capture("invalid")
 	press(KEY_ENTER)
 	press(KEY_ENTER, false)

@@ -249,10 +249,13 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 				env.fog_light_color = Color("c2c8d4")
 				env.fog_density = .000097
 			elif id == Venues.BAKU:
-				sun.light_color = Color("ffe7ca")
-				env.fog_light_color = Color("dcd6cf")
-				env.fog_density = .000113
-				env.ambient_light_energy = .45
+				sun.light_color = Color("ffe8ce")
+				env.fog_light_color = Color("dbdedc")
+				env.fog_density = .000137
+				env.ambient_light_color = Color("dce7fb")
+				env.ambient_light_energy = .49
+				env.ssao_radius = .91
+				env.ssao_intensity = 2.72
 			elif id in [Venues.SUZUKA, Venues.MONTREAL]:
 				sky.set_shader_parameter("overcast", .72)
 				sun.light_color = Color("f6f6f3")
@@ -283,7 +286,7 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 			scenery.attraction = Night.ObservationWheel.new(
 				city, vec(data.wheel[0]), vec(data.wheel[1]).normalized(), 166.
 			)
-		scenery.setup(city, animate, venue.has("park_sun"))
+		scenery.setup(city, animate, venue)
 	if study and not review:
 		Lighting.install(self)
 	apply_quality()
@@ -317,7 +320,6 @@ func daylight():
 	sun.light_color = Color("fff3e6")
 	sun.light_energy = 1.45
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
 
 func apply_quality():
@@ -345,6 +347,17 @@ func apply_quality():
 		port.msaa_3d = samples
 		port.scaling_3d_scale = get_viewport().scaling_3d_scale
 	sun.directional_shadow_max_distance = [140, 70, 140, 260][profile]
+	# Keep the balcony rails and car shadow in the near cascades. The sun
+	# is reused when switching circuits and reducing the quality setting.
+	var old_town := race.circuit == Venues.BAKU and samples != Viewport.MSAA_DISABLED
+	sun.directional_shadow_mode = (
+		DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		if old_town
+		else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	)
+	sun.directional_shadow_blend_splits = old_town
+	sun.shadow_normal_bias = 1.18 if old_town else 2.
+	sun.shadow_bias = .065 if old_town else .1
 	if venue.has("park_sun") and camera.position.y > 160 and profile != 1:
 		sun.directional_shadow_max_distance = maxf(400., camera.position.y * 2.28)
 	for instance in foliage:

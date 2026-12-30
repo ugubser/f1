@@ -82,7 +82,9 @@ func _init(source: Dictionary, track: Track, start: Transform3D, index: int, lap
 		number, "YOU" if human else spec.code, Color("ff394b") if human else Color(spec.color)
 	)
 	stint = Stint.new(lap_length, laps, spec.compound, track.full_laps)
-	if not human:
+	# A lap-one service (Stroll at Baku) must not leak into the short
+	# practice races. A wet strategy can still call its own tyre changes.
+	if not human and laps >= Stint.SHORT:
 		plan = sprint_plan() if laps == Stint.SHORT else spec.strategy
 	position = Track.flat(start.origin)
 	axis = Track.flat(start.basis.x).normalized()

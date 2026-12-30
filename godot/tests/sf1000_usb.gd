@@ -83,17 +83,21 @@ func handoff():
 	expect(drive.paused and dash.output.frame == 2, "USB sent on pause")
 	drive.change_mode("interactive")
 	var generation := frame.decode_u16(78)
-	for id in [9590, 9606, 9644, 9523]:
+	for id in [9590, 9606, 9644, 9598, 9523]:
 		app.open_drive(id)
 		drive = app.drive
 		drive.sound.muted = true
 		expect(drive.paused and drive.interactive and drive.track.id == id, "Circuit switch")
 		expect(drive.dashboard == dash and dash.output.child.pid == child, "Reopened USB")
+		if id == 9598:
+			drive.action("distance/51")
 		drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 		drive.resume()
 		frame = await read_sample()
 		expect(frame[7] == 0 and frame.decode_u16(78) != generation, "Stale display session")
 		expect(frame[60] == 2 and frame.decode_u16(18) == 20, "Interactive tyres and grid")
+		if id == 9598:
+			expect(frame.decode_u16(28) == 51 and frame.decode_u16(16) == 1, "Baku pole and distance")
 		generation = frame.decode_u16(78)
 		drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 		drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)

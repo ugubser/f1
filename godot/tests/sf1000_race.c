@@ -166,7 +166,8 @@ static void reset(enum race_profile profile)
     combined_damper = combined_bump = pulses = concurrent = 0;
     writes = fail_at = starts = stops = definitions = cleanup = 0;
     length = 0;
-    quiet = tracing = traced = 0;
+    quiet = 0;
+    tracing = traced = 0;
     memset(&state, 0, sizeof state);
     state.profile = profile;
     memset(groups, 0, sizeof groups);

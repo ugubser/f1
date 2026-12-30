@@ -87,7 +87,7 @@ func grid_recovery():
 	# Singapore's P9 is only six metres behind the stripe.
 	for i in 60 if track.id == V.SINGAPORE else 120:
 		sim.advance(Car.STEP, Vector3.UP, false)
-	if track.id == V.VEGAS:
+	if track.id in [V.VEGAS, V.BAKU]:
 		# The Ferrari starts beyond the stripe. The back half of the
 		# grid occupies its recovery point until those cars have passed.
 		check(not sim.recover() and car.lap.valid, "Reset into moving traffic")
@@ -252,7 +252,8 @@ func race(laps: int, level: int, box: int, sky := MODE.DRY, drill := DRILL.OFF):
 	if box or calls:
 		check(box_tick > pit_tick and merge_tick > box_tick and speed > 15., "Incomplete visit")
 		check(player.visits > 0 and not sim.pit.in_lane and sim.pit.visit.fitted, "Missing tyres")
-	if sky == MODE.SHOWERS:
+	# No stop is possible when the first pit entry is already on the final lap.
+	if sky == MODE.SHOWERS and laps > 1:
 		check(calls > 0 and player.row.ruling.used_rain_tyres, "No change in showers")
 	if sky == MODE.STORM or drill == DRILL.SUSPEND:
 		check(frozen and not sim.control.suspended, "No red flag and restart")
@@ -378,6 +379,98 @@ func pit_priority(merge: int):
 		sim.course.sample(rival)
 		sim.traffic.lane_plan(player, pair)
 		check((player.limit < 50.) == (side < 0.), "Incorrect pit exit priority")
+	sim.restart(3)
+
+
+func check_layout(
+	order: Array,
+	slot: int,
+	laps_full: int,
+	count_standing: int,
+	before_line: int,
+	stops: int,
+	bay: int
+):
+	var garages := {}
+	var visits := 0
+	check(sim.board.position == slot and sim.rivals.size() == 19, "Original player slot")
+	check(track.distances == [1, 3, 10, laps_full], "Interactive distances")
+	check(
+		sim.course.boxes.size() == count_standing and sim.course.slots.size() == 20,
+		"Painted a pit box"
+	)
+	for i in sim.cars.size():
+		var entry := sim.cars[i]
+		check(entry.number == order[i] and entry.row == sim.board.order[i], "Starting order %d" % i)
+		check(not entry.spec.get("estimatedPace", false), "Missing clean pace")
+		if i < count_standing:
+			check((entry.row.progress < 0.) == (i >= before_line), "Opening stripe %d" % i)
+			var box: Dictionary = entry.spec.box
+			var fix := Track.flat(track.road.world(Vector2(box.x, box.y)))
+			var delta := entry.tangent.cross(entry.position - fix)
+			check(absf(delta - (2.75 if i % 2 == 0 else -2.75)) < .001, "Grid lane %d" % i)
+			check(
+				not track.contact(entry.position, entry.axis, entry.station, entry.lane).z,
+				"Grid wall"
+			)
+		for stop in entry.spec.strategy:
+			var team: String = entry.spec.chassis
+			check(garages.get(team, stop.bay) == stop.bay, "Different team apron")
+			garages[team] = stop.bay
+			visits += 1
+	check(visits == stops and garages.size() == 10 and sim.player.box == bay, "Missing service")
+	for laps in track.distances:
+		sim.restart(laps)
+		for entry in sim.cars:
+			check(
+				is_equal_approx(entry.stint.wear_rate, laps_full / 10. if laps == 10 else 1.),
+				"Wear"
+			)
+			check(entry.row.ruling.compulsory == (laps >= 10), "Wrong tyre rule")
+			if entry.human or entry.row.queued:
+				continue
+			if laps < 10:
+				check(is_inf(entry.pit_start), "Short race stop")
+				continue
+			var stop: Dictionary = entry.plan[0]
+			check(stop.compound != entry.compound and stop.lap < laps, "Illegal first stop")
+			check(entry.pit_start == (stop.lap - 1) * track.length + track.pit_in, "Stop lap")
+			if laps == 10:
+				check(stop.lap >= 3 and stop.lap <= 7, "Sprint window")
+
+
+func approach_line():
+	# A through car can arrive at nearly twice the speed of a car
+	# entering the pits. Test the whole shared approach to the divider.
+	sim.restart(track.full_laps)
+	var rival := sim.rivals[0]
+	var player := sim.player
+	var pair: Array[Race.Entry] = [rival, player]
+	rival.pit_start = track.pit_in
+	rival.row.progress = track.pit_in - 360.
+	rival.speed = 74.
+	rival.lane = 0.
+	rival.commit_until = 0.
+	sim.course.sample(rival)
+	player.row.progress = rival.row.progress - 2.
+	player.lane = -3.6
+	player.speed = 80.
+	sim.course.sample(player)
+	sim.traffic.choose(rival, pair, 2.)
+	check(rival.target >= -1., "Pit entry cut off a car alongside")
+	player.row.progress -= 200.
+	sim.course.sample(player)
+	var protected := 0
+	for tick in 120 * 10:
+		if tick % 6 == 0:
+			sim.traffic.plan(pair, 2. + tick * Car.STEP)
+		sim.course.move(rival, 2. + tick * Car.STEP, track.full_laps)
+		if rival.station >= track.pit_in - 195.:
+			check(rival.lane < -2.65, "Braking on racing line at %.1f" % rival.station)
+			protected += 1
+		if rival.row.pit and sim.course.pit_index(rival) > track.shared_entry_end:
+			break
+	check(protected > 360 and rival.row.pit, "Missed the fast approach")
 	sim.restart(3)
 
 

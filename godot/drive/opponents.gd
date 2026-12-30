@@ -55,8 +55,8 @@ func load_grid() -> bool:
 		if board.skipped and m.cars[n].position != board.course.restart.find(float(n)) + 1:
 			return false
 		starters[n] = m.cars[n]
-		# The pit starter has no grid box. His first valid lane fix only
-		# becomes available after lights out. Never show it in advance.
+		# Pit starters have no grid boxes. Only their timestamped lane
+		# samples can place them, and the first fix may be after lights out.
 		if board.course.targets[str(n)].has("pitStart"):
 			continue
 		var sample: Dictionary = m.sample(n, board.course.start)
