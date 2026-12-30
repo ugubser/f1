@@ -312,7 +312,7 @@ func session():
 	expect(recovered.activity == Racing.Activity.STEERING and not drive.paused, "Resume after a brief gap")
 	drive.pause()
 	await links_idle()
-	expect(recovered.game_gaps == 1 and not recovered.starts.w and "Gaps 1" in dash.last_feedback,
+	expect(recovered.input_gaps == 1 and recovered.delayed_reports == 2 and not recovered.starts.w and "Gaps 1" in dash.last_feedback,
 		"Recovery receipt excludes the missed contact")
 	await begin(0, "late")
 	await links_idle()

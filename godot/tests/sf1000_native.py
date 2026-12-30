@@ -165,7 +165,7 @@ class NativeEncoder(unittest.TestCase):
                 with self.subTest(args=args):
                     result = subprocess.run([race, *args], input=b"", capture_output=True, timeout=5)
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn(result.stdout, (b"", b"end focus 0 0 0 0 0 0 0 0 0 0 -1 -1\n"))
+                    self.assertIn(result.stdout, (b"", b"end focus 0 0 0 0 0 0 0 0 0 0 -1 -1 0 0\n"))
             # The ordinary executable has no raw motor encoder or racing mode.
             symbols = subprocess.check_output(["nm", display], text=True)
             self.assertNotIn("_tsxw_encode", symbols)

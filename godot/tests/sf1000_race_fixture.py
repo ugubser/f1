@@ -69,4 +69,4 @@ with open(os.environ["SF1000_RACE_RECORDS"], "ab", buffering=0) as records:
         time.sleep(.016)
 reason = "unsafe" if scenario == "unsafe" else "stopped"
 print("end", reason, peak, effects, count, *starts, sum(starts[2:]),
-      int(scenario == "recover"), 0, life, temperature, flush=True)
+      0, 0, life, temperature, int(scenario == "recover"), 2 if scenario == "recover" else 0, flush=True)

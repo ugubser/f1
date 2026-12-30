@@ -377,6 +377,7 @@ func _drive_feedback(d, now: int):
 	print("TS-XW ", feedback.title, " ", "Firm" if feedback.firm else "Standard",
 		" · ", feedback.outcome, " · Spring ", feedback.starts.x, " · Damping ", feedback.starts.y,
 		" · ", feedback.counts(), " (game ", feedback.game_gaps, ", renewal ", feedback.renewal_gaps,
+		", input ", feedback.input_gaps, ", delayed reports ", feedback.delayed_reports,
 		")", " · " + sent if sent else "", " · ", feedback.effects, " effect writes · ",
 		feedback.frames, " display updates · peak request ", feedback.peak_level, " / 10000")
 	releasing_pid = feedback.child.pid

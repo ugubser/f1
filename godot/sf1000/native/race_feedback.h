@@ -8,7 +8,7 @@
 enum race_profile { RACE_SPRING = 1, RACE_DAMPER, RACE_KERB, RACE_ALL, RACE_COLLISION };
 enum { RACE_MOVING = 1, RACE_IMPACT = 2, RACE_CRASH = 4, RACE_FIRM = 8 };
 enum { RACE_IDLE, RACE_STEERING, RACE_ON_KERB, RACE_HIT, RACE_RECOVERING };
-enum { SYNCED, AWAIT_FRESH, DISCARD_OUTSTANDING };
+enum { SYNCED, AWAIT_FRESH, DISCARD_OUTSTANDING, AWAIT_INPUT };
 enum { ALIGN, DRAG, PULSE, CHANNELS };
 enum { RACE_BYTES = SF_DRIVE_BYTES + 16, RACE_HID_MS = 325, RACE_GAP_MS = 8 };
 
@@ -17,8 +17,15 @@ struct race_channel {
     uint64_t changed, played;
 };
 
+struct race_input {
+    uint64_t last;
+    unsigned samples, delayed, gaps;
+    int interrupted;
+};
+
 struct race_state {
     enum race_profile profile;
+    struct race_input hid;
     struct race_channel channel[CHANNELS];
     uint32_t seq;
     uint64_t asked, seen, next_write, next_frame, pulse_until, cooldown;
@@ -42,6 +49,33 @@ static unsigned race_slots(const struct race_state *s)
     return s->profile == RACE_ALL ? CHANNELS : 1;
 }
 
+/* A delayed callback may be followed by a whole batch of good ones in
+ * the same run-loop pass. Latch the interruption until all slots stop.
+ * Only timely samples on this same open device can rearm the helper. */
+static int race_input_late(const struct race_state *s, uint64_t now)
+{
+    const struct race_input *h = &s->hid;
+    return h->interrupted || (h->samples && (now < h->last || now - h->last > RACE_HID_MS));
+}
+
+static void race_input_report(struct race_state *s, uint64_t now, int timely)
+{
+    struct race_input *h = &s->hid;
+    if (!timely || race_input_late(s, now)) {
+        if (!timely) h->delayed++;
+        h->samples = 0;
+        if (s->started && s->sync != AWAIT_INPUT) h->interrupted = 1;
+        if (!timely) return;
+    }
+    h->last = now;
+    if (h->samples < 2) h->samples++;
+}
+
+static int race_input_ready(const struct race_state *s, uint64_t now)
+{
+    return s->hid.samples >= 2 && !race_input_late(s, now);
+}
+
 /* No system-clock or IPC timestamp assumptions. There is one outstanding
  * question. A previously buffered reply cannot renew the motor after a stall. */
 static int race_game_late(const struct race_state *s, uint64_t now)
@@ -54,7 +88,7 @@ static int race_fresh(const struct race_state *s, uint64_t now)
 {
     /* While stopped we can wait longer for the pipe, never for output. */
     if (s->sync) return now < s->recover_until;
-    if (race_game_late(s, now)) return 0;
+    if (race_input_late(s, now) || race_game_late(s, now)) return 0;
     for (unsigned i = 0; i < PULSE; i++) {
         const struct race_channel *c = &s->channel[i];
         uint64_t active = c->played ? c->played : c->changed;
@@ -129,6 +163,9 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
         if (terminal) {
             s->terminal = 1;
             s->sync = SYNCED;
+        } else if (s->sync == AWAIT_INPUT) {
+            /* Even the reply that sees input return predates recovery. */
+            if (race_input_ready(s, now)) s->sync = AWAIT_FRESH;
         } else if (s->sync == DISCARD_OUTSTANDING || now - s->asked >= IDLE_MS) {
             s->sync = AWAIT_FRESH;
         } else {
@@ -150,6 +187,8 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
         if (pulse->level) {
             pulse->stops = 2;
             pulse->level = 0;
+        } else if (s->firm && s->setup && !pulse->stops) {
+            pulse->stops = 1;
         }
         s->pulse_until = 0;
         s->cycles = 0;
@@ -161,6 +200,7 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
         s->pulse_until = 0;
         s->impact = 0;
     } else if (!s->impact && bump && !s->contact && now >= s->cooldown && !pulse->level) {
+        if (s->firm && s->setup && !pulse->stops) pulse->stops = 1;
         s->cycles = 0;
         pulse->target = bump;
     }
@@ -195,19 +235,17 @@ static int race_fragment(struct race_state *s)
     return 1;
 }
 
-/* Standard keeps the original shared budget. Firm permits the two
- * measured steering plateaus together. Leave room for the pulse in
- * the spring channel BEFORE issuing a sine. No changes to device gain. */
+/* Standard mixes the conditions and sine within the shared budget.
+ * In Firm, give the sine the same uninterrupted output as the standalone
+ * check. Stop both conditions first, then ramp back from the latest
+ * steering targets after the last STOP. Never change device gain. */
 static unsigned race_cap(const struct race_state *s, unsigned i)
 {
     if (s->profile != RACE_ALL) return i == ALIGN ? SPRING_LIMIT : DAMPER_LIMIT;
     const struct race_channel *pulse = &s->channel[PULSE];
     if (pulse->target || pulse->stops) {
-        if (i == ALIGN) {
-            if (pulse->target >= 500) return 0;
-            return s->firm ? 466u : 333u;
-        }
-        if (s->firm) return DAMPER_LIMIT;
+        if (s->firm) return 0;
+        if (i == ALIGN) return pulse->target >= 500 ? 0 : 333u;
         return pulse->target == 800 ? 0 : 133u;
     }
     if (i == DRAG) return DAMPER_LIMIT;
@@ -364,7 +402,9 @@ static int race_step(struct race_state *s, uint64_t now)
         return ok;
     }
 
-    int display = !s->terminal && s->bytes && now >= s->next_frame;
+    /* Finish any packet already in flight above. While the Firm burst
+     * owns the output, keep replacing pending with the newest LCD frame. */
+    int display = !s->terminal && s->bytes && now >= s->next_frame && !(s->firm && pulse->target);
     /* A sine ends on the device at 70 ms. Leave three write intervals
      * to finish the LCD before its explicit stop. Use one update per
      * condition per LCD cycle so continuously changing grip cannot
@@ -377,7 +417,9 @@ static int race_step(struct race_state *s, uint64_t now)
             const struct race_channel *c = &s->channel[i];
             if (s->moving != 2 || !c->target || !race_cap(s, i)) continue;
             if (!c->level) {
-                if (!triggering) return race_condition(s, i, now);
+                /* After a Firm hit, send the latest LCD packet before
+                 * rebuilding steering. Active conditions still renew. */
+                if (!triggering && !(s->firm && display)) return race_condition(s, i, now);
                 continue;
             }
             unsigned level = (i == ALIGN ? springs : dampers)[c->level - 1];
@@ -420,22 +462,34 @@ static int race_stop_slots(struct race_state *s)
     return ok;
 }
 
-/* On a missed deadline, stop all slots immediately. Keep the session
- * and sequence number only when those stops are confirmed. No device
- * failure, terminal hit or second timeout can enter this path again. */
+/* Stop all slots before waiting for fresh data. After a HID gap allow
+ * two reports even on a quiet B692 (250 ms apart) and a new game reply.
+ * Never reopen a device or extend the window on another timeout. */
 static int race_resync(struct race_state *s, uint64_t now)
 {
     if (s->terminal || s->sync || race_fresh(s, now)) return 0;
-    if (race_game_late(s, now)) s->game_gaps++;
+    int input = race_input_late(s, now);
+    if (input) s->hid.gaps++;
+    else if (race_game_late(s, now)) s->game_gaps++;
     else s->renewal_gaps++;
+    /* An input interruption can occur immediately after a successful
+     * report. Keep the first stop on the same USB pacing as the rest. */
+    if (s->next_write > now && s->next_write - now <= RACE_GAP_MS)
+        delay_ms((unsigned)(s->next_write - now));
     if (!race_stop_slots(s)) return 0;
     memset(s->channel, 0, sizeof s->channel);
     s->pulse_until = s->cooldown = 0;
     s->contact = s->impact = 0;
     s->moving = s->cycles = 0;
     s->bytes = 0;
-    s->sync = s->waiting ? DISCARD_OUTSTANDING : AWAIT_FRESH;
-    s->recover_until = now + 450;
+    if (input) {
+        s->hid.interrupted = 0;
+        s->hid.samples = 0;
+        s->sync = AWAIT_INPUT;
+    } else {
+        s->sync = s->waiting ? DISCARD_OUTSTANDING : AWAIT_FRESH;
+    }
+    s->recover_until = now + (input ? 750 : 450);
     return 1;
 }
 

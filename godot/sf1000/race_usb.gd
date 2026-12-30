@@ -11,7 +11,9 @@ const RESULTS := {
 	"stopped": "Stopped",
 	"focus": "Drive lost focus",
 	"disconnected": "Wheel disconnected",
-	"input": "Steering input interrupted",
+	"input": "Steering input timed out",
+	"input-io": "Wheel input read failed",
+	"input-format": "Unexpected steering report",
 	"timeout": "Frame arrived late",
 	"pipe": "Game link interrupted",
 	"write": "USB write failed",
@@ -32,6 +34,8 @@ var starts := Vector4i.ZERO
 var wave_starts := 0
 var game_gaps := 0
 var renewal_gaps := 0
+var input_gaps := 0
+var delayed_reports := 0
 var activity: int = Activity.IDLE
 var pulse_title := ""
 var pulse_seen_until := 0
@@ -181,11 +185,11 @@ func sample(d, now: int) -> PackedByteArray:
 
 func consume(line: String, d, now: int) -> bool:
 	var fields := line.split(" ", false)
-	var final := fields.size() == 14 and fields[0] == "end"
+	var final := fields.size() in [14, 16] and fields[0] == "end"
 	if finished or (not final and (fields.size() != 5 or fields[0] != "q")):
 		return false
 	for i in range(2 if final else 1, fields.size()):
-		if not fields[i].is_valid_int() or int(fields[i]) < (-1 if i >= 12 else 0):
+		if not fields[i].is_valid_int() or int(fields[i]) < (-1 if i in [12, 13] else 0):
 			return false
 	var limit: int = [800, 200, 733 if firm else 333, 800, 800][mode]
 	if int(fields[2]) > limit or int(fields[2]) < peak_level or int(fields[3]) < effects:
@@ -202,6 +206,9 @@ func consume(line: String, d, now: int) -> bool:
 		renewal_gaps = int(fields[11])
 		display.sent_life_bp = int(fields[12])
 		display.sent_temp_milli = int(fields[13])
+		if fields.size() == 16:
+			input_gaps = int(fields[14])
+			delayed_reports = int(fields[15])
 		outcome = fields[1]
 		finished = true
 		return true
@@ -277,7 +284,7 @@ func hud_status(now: int) -> String:
 
 func counts() -> String:
 	return "Kerbs %d   ·   Collisions %d   ·   Cycles %d   ·   Gaps %d" % [
-		starts.z, starts.w, wave_starts, game_gaps + renewal_gaps
+		starts.z, starts.w, wave_starts, game_gaps + renewal_gaps + input_gaps
 	]
 
 
@@ -285,7 +292,7 @@ func summary() -> String:
 	if outcome == "stopped":
 		if mode in [Mode.SPRING, Mode.DAMPER]:
 			return "Starts    Spring %d   ·   Damping %d   ·   Gaps %d" % [
-				starts.x, starts.y, game_gaps + renewal_gaps
+				starts.x, starts.y, game_gaps + renewal_gaps + input_gaps
 			]
 		return counts()
 	return "FFB off   ·   %s   ·   Kerbs %d   ·   Collisions %d" % [

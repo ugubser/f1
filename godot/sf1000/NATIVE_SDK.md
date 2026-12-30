@@ -331,10 +331,12 @@ the sequence, peak request, effect writes and activity (0 idle, 1 steering,
 2 kerb, 3 impact, 4 waiting for fresh data). Active effects indicate
 completed START writes. The final
 response gives the reason, peak, writes, completed display frames and
-four counts in spring, damper, kerb and collision order. The last five
-fields are sine STARTs, late game samples, missed steering renewals,
+four counts in spring, damper, kerb and collision order. These are
+followed by sine STARTs, late game samples, missed steering renewals,
 sent life in basis points and sent temperature in thousandths of a
-degree Celsius. An unavailable tyre field is -1.
+degree Celsius. An unavailable tyre field is -1. The 0.51.7 helper
+appends the number of steering input interruptions and the number
+of delayed input reports. Several delayed reports can cause one gap.
 
 The [scheduler](native/race_feedback.h) requires two fresh moving samples,
 forward gear and at least 28.8 km/h for steering and kerbs. Grip, slip
@@ -354,7 +356,7 @@ tests on the Mac. The kerbs at 416 on slots 1 and 3 and the original
 single cycle at 333 felt weaker than the hits at 800. Both slots work
 in isolation. The test omits simultaneous steering and display traffic.
 
-Drive 0.51.6 uses these requests. Each cycle lasts 70 ms. The helper
+Drive has used these requests since 0.51.6. Each cycle lasts 70 ms. The helper
 repeats the captured STOP and START sequence between cycles, counts
 the event on the first START and enforces a 400 ms kerb cooldown from
 that START. The impact flag distinguishes a medium Firm hit from a
@@ -382,18 +384,38 @@ uses the [shared one-based report addressing](https://github.com/Kimplul/hid-tmf
 Only effect operations change their slot byte. Session commands and
 dashboard addressing stay unchanged. Standard reserves up to 600 for
 spring and 200 for damping, then reduces those ceilings to 333 and 133
-before a kerb. Firm permits 800 for spring and 200 for damping. It pauses
-the spring during the stronger kerb and ramps it back up afterwards.
-Damping stays available. An impact interrupts the spring in both
-settings. The levels are requests out of 10000. Actual torque is unknown.
+before a kerb. Firm permits 800 for spring and 200 for damping.
+The levels are requests out of 10000. Actual torque is unknown.
+
+The Mac log for one run recorded 21 sine starts across four kerbs and
+three collisions. The latest run ended with an input fault after 34
+display updates, before any sine start. The previous input error
+covered delayed reports, silence, unexpected data and I/O failures.
+The log cannot identify which one occurred.
+
+In 0.51.7 Firm finishes any partial display packet and stops both
+steering conditions before a burst. The portable test checks the
+uninterrupted reports on slot 3 from STOP through DEFINE, UPDATE,
+each START and STOP and the final second STOP against the standalone
+kerb and hard impact settings. Drive keeps its existing session open.
+The latest display frame replaces any pending older frame while the
+burst plays. Both steering conditions ramp back up from current targets.
+Standard retains the combined schedule. Whether overlapping writes or
+damping masked the physical vibration is still unconfirmed.
 
 Stale game data or a missed renewal (80 ms) triggers two stops per slot.
 Only after all stops succeed can the same helper wait up to 450 ms for
 a fresh exchange. It discards any outstanding answer and pending
 impacts, asks again and requires two fresh moving samples for steering.
 Recovery preserves the profile, session, controller and display order.
-A stalled crash, expired recovery, invalid messages, failed writes, missing
-steering input (325 ms), focus loss, cancellation or EOF end the run.
+
+During racing, a late steering report (over 80 ms old) or silence over
+325 ms also stops the effects. This path allows 750 ms for two new
+timestamped reports on the same USB handle and a fresh game exchange.
+A stationary wheel can report only every 250 ms. The pipe stays active
+while the helper waits. No pending hit survives recovery. A stalled
+crash, expired recovery, malformed report, read or write failure,
+focus loss, cancellation or EOF ends the run.
 The helper attempts two stops per slot plus session cleanup even after
 a failed write. An unconfirmed stop on a connected device locks output.
 A confirmed USB removal discards the old handle and allows reconnection.

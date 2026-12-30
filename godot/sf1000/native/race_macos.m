@@ -21,8 +21,7 @@ static volatile sig_atomic_t stopping;
 static DisplayDevice device;
 static pid_t parent;
 static mach_timebase_info_data_t timebase;
-static unsigned inputs;
-static uint64_t last_input;
+static uint64_t input_after;
 static const char *reason;
 static int cleaning;
 static int detached;
@@ -74,15 +73,18 @@ static void motion(void *ctx, IOReturn result, void *sender, IOHIDReportType typ
     if (stopping || cleaning) return;
     if (result == kIOReturnSuccess && (type != kIOHIDReportTypeInput || id != 7)) return;
     uint64_t now = clock_ms(), mach = mach_absolute_time();
-    if (result != kIOReturnSuccess || length != 15 || !bytes || bytes[0] != 7 ||
-        stamp > mach || mach - stamp > 80000000ull * timebase.denom / timebase.numer ||
-        (inputs && now - last_input > RACE_HID_MS)) {
-        reason = "input";
+    if (result != kIOReturnSuccess || length != 15 || !bytes || bytes[0] != 7) {
+        reason = result != kIOReturnSuccess ? "input-io" : "input-format";
         stopping = 1;
         return;
     }
-    inputs++;
-    last_input = now;
+    /* A callback queued before the stop cannot prove the wheel has
+     * recovered. Only count distinct, current steering reports. */
+    if (stamp && stamp <= input_after) return;
+    int timely = stamp && stamp <= mach &&
+                 mach - stamp <= 80000000ull * timebase.denom / timebase.numer;
+    if (timely) input_after = stamp;
+    race_input_report(&state, now, timely);
 }
 
 static int in_front(void)
@@ -97,7 +99,9 @@ static int ready(void)
 {
     if (stopping) return 0;
     if (!in_front()) reason = "focus";
-    else if (inputs < 2 || clock_ms() - last_input > RACE_HID_MS) reason = "input";
+    /* During a run race_fresh checks input before every write and can
+     * stop the effects while still servicing the game pipe. */
+    else if (!state.started && !race_input_ready(&state, clock_ms())) reason = "input";
     else return 1;
     stopping = 1;
     return 0;
@@ -171,11 +175,14 @@ static const char *drive(void)
         if (!ready()) break;
         uint64_t now = clock_ms();
         if (!race_fresh(&state, now)) {
+            if (state.sync == AWAIT_INPUT || (state.terminal && race_input_late(&state, now)))
+                return "input";
             if (state.sync || state.terminal) return "timeout";
             cleaning = 1;
             int stopped = race_resync(&state, now);
             cleaning = 0;
             if (!stopped) return "unsafe";
+            if (state.sync == AWAIT_INPUT) input_after = mach_absolute_time();
             continue; /* Recheck focus, device and input after the stops. */
         }
         ssize_t count = read(STDIN_FILENO, b, sizeof b);
@@ -208,7 +215,7 @@ static const char *run(void)
     IOHIDDeviceRegisterInputReportWithTimeStampCallback(device, input, sizeof input, motion, NULL);
     IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode);
     uint64_t until = clock_ms() + 1200;
-    while (!stopping && inputs < 2 && clock_ms() < until) {
+    while (!stopping && !race_input_ready(&state, clock_ms()) && clock_ms() < until) {
         pump();
         struct pollfd p = {STDIN_FILENO, POLLIN, 0};
         if (poll(&p, 1, 0) != 0) stopping = 1;
@@ -262,12 +269,13 @@ int main(int argc, char **argv)
             if (force >= 0) close(force);
         }
         char line[192];
-        int n = snprintf(line, sizeof line, "end %s %u %u %u %u %u %u %u %u %u %u %d %d\n", outcome,
+        int n = snprintf(line, sizeof line, "end %s %u %u %u %u %u %u %u %u %u %u %d %d %u %u\n", outcome,
                          state.peak, state.effects, state.frames,
                          state.starts[0], state.starts[1], state.starts[2], state.starts[3],
                          state.wave_starts, state.game_gaps, state.renewal_gaps,
                          state.frames >= 2 ? state.life_bp : -1,
-                         state.frames >= 3 ? state.temp_milli : -1);
+                         state.frames >= 3 ? state.temp_milli : -1,
+                         state.hid.gaps, state.hid.delayed);
         if (n > 0 && n < (int)sizeof line) (void)write(STDOUT_FILENO, line, (size_t)n);
         return strcmp(outcome, "stopped") != 0;
     }

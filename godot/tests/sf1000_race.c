@@ -21,6 +21,9 @@ static unsigned levels[CHANNELS], pulses, concurrent, combined_damper, combined_
 static uint8_t message[128];
 static size_t length;
 static int quiet;
+static struct tsxw_report trace[40];
+static uint64_t sent_at[40];
+static unsigned tracing, traced;
 
 static int race_write(const uint8_t *b)
 {
@@ -38,6 +41,10 @@ static int race_write(const uint8_t *b)
         last = now;
     }
     if (++writes == fail_at) return 0;
+    if (tracing && traced < sizeof trace / sizeof *trace) {
+        memcpy(trace[traced].bytes, b, SF_REPORT_BYTES);
+        sent_at[traced++] = now;
+    }
     if (b[2] == 0x42) {
         if (!length) assert(b[4] == 0xd0 && b[5] == 0x63);
         assert(b[3] && b[3] <= 32 && length + b[3] <= sizeof message);
@@ -154,7 +161,7 @@ static void reset(enum race_profile profile)
     combined_damper = combined_bump = pulses = concurrent = 0;
     writes = fail_at = starts = stops = definitions = cleanup = 0;
     length = 0;
-    quiet = 0;
+    quiet = tracing = traced = 0;
     memset(&state, 0, sizeof state);
     state.profile = profile;
     memset(groups, 0, sizeof groups);
@@ -489,19 +496,19 @@ static void failures(void)
 static void missed_frames(void)
 {
     uint8_t p[RACE_BYTES];
-    /* Drop a reply with a moving car, a playing rumble and a partial
-     * display message. No pre-stall impact can start on recovery. */
+    /* Drop a reply with a moving car and an isolated Firm rumble.
+     * No pre-stall impact can start on recovery. */
     reset(RACE_ALL);
     firm = 1;
     combined_damper = 200;
     for (; now < 800; now++) assert(tick(800, RACE_MOVING, 1));
     assert(state.life_bp == 9888 && state.temp_milli == 80000);
     combined_bump = 733;
-    while (!pulses || !state.waiting || !length) {
+    while (!pulses || !state.waiting) {
         assert(now < 1200 && tick(800, RACE_MOVING, 1));
         now++;
     }
-    assert(pulses == 1 && levels[PULSE] == 733 && !levels[ALIGN] && levels[DRAG]);
+    assert(pulses == 1 && levels[PULSE] == 733 && !levels[ALIGN] && !levels[DRAG] && !length);
     unsigned before = writes, played_before = starts;
     combined_bump = 800;
     sample(p, 800, RACE_MOVING | RACE_IMPACT);
@@ -556,6 +563,110 @@ static void missed_frames(void)
         now += 100;
         assert(!race_resync(&state, now) && writes == fail_at - stop + 6);
         assert(!state.sync && !race_step(&state, now));
+        finish(1);
+    }
+}
+
+/* Compare the actual mixed-mode wire traffic with standalone tests 3
+ * and 4, including every byte between the first STOP and final stops. */
+static void expect_report(unsigned at, enum tsxw_command cmd, unsigned level)
+{
+    struct tsxw_report expected;
+    struct force_sample wave = {0, 0, level, 70};
+    assert(tsxw_encode(&expected, cmd, level ? &wave : NULL));
+    expected.bytes[2] = 3;
+    assert(at < traced && !memcmp(trace[at].bytes, expected.bytes, SF_REPORT_BYTES));
+}
+
+static void isolated_rumble(void)
+{
+    for (unsigned impact = 0; impact <= 1; impact++) {
+        reset(RACE_ALL);
+        firm = 1;
+        combined_damper = 200;
+        for (; now < 1300 || !state.waiting || !length; now++) {
+            assert(now < 1500 && tick(800, RACE_MOVING, 1));
+        }
+        assert(levels[ALIGN] && levels[DRAG]);
+        tracing = 1;
+        combined_bump = impact ? 800 : 733;
+        assert(tick(800, RACE_MOVING | (impact ? RACE_IMPACT : 0), 1));
+        combined_bump = 0;
+        unsigned frames = state.frames;
+        for (unsigned i = 0; i < 750; i++) {
+            now++;
+            assert(tick(800, RACE_MOVING, 1));
+        }
+        tracing = 0;
+        assert(levels[ALIGN] && levels[DRAG] && state.frames > frames + 2);
+        unsigned at = 0;
+        while (at < traced && !(trace[at].bytes[2] == 3 && trace[at].bytes[3] == 0xeb)) at++;
+        assert(at && at < traced);
+        expect_report(at - 1, TSXW_STOP, 0);
+        expect_report(at++, TSXW_DEFINE, 33);
+        expect_report(at++, TSXW_UPDATE, impact ? 800 : 733);
+        assert(pulses == (impact ? 5u : 3u) && played[impact ? 3 : 2] == 1);
+        for (unsigned n = 0; n < pulses; n++) {
+            expect_report(at, TSXW_START, 0);
+            expect_report(at + 1, TSXW_STOP, 0);
+            assert(sent_at[at + 1] - sent_at[at] == 70);
+            assert(sent_at[at] - sent_at[at - 1] == RACE_GAP_MS);
+            at += 2;
+        }
+        expect_report(at, TSXW_STOP, 0);
+        finish(1);
+    }
+}
+
+static void interrupted_input(void)
+{
+    for (int delayed = 0; delayed <= 1; delayed++) {
+        reset(RACE_ALL);
+        firm = 1;
+        combined_damper = 200;
+        for (; now < 800; now++) {
+            if (now % 250 == 0) race_input_report(&state, now, 1);
+            assert(tick(800, RACE_MOVING, 1));
+        }
+        assert(levels[ALIGN] && levels[DRAG] && race_input_ready(&state, now));
+        if (delayed) {
+            race_input_report(&state, now, 0);
+            /* Queued callbacks cannot hide a gap before cleanup. */
+            race_input_report(&state, now, 1);
+            race_input_report(&state, now, 1);
+        } else {
+            for (; now <= state.hid.last + RACE_HID_MS; now++) assert(tick(800, RACE_MOVING, 1));
+        }
+        unsigned before = starts;
+        assert(!race_fresh(&state, now) && race_resync(&state, now));
+        assert(state.sync == AWAIT_INPUT && state.hid.gaps == 1 && state.hid.delayed == (unsigned)delayed);
+        assert(!levels[ALIGN] && !levels[DRAG] && !levels[PULSE]);
+        uint64_t resumed = now;
+        combined_bump = 800;
+        for (; now < resumed + 500; now++) {
+            if (now == resumed + 250) race_input_report(&state, now, 1);
+            assert(tick(800, RACE_MOVING | RACE_IMPACT, 1) && starts == before);
+        }
+        assert(!race_input_ready(&state, now) && state.sync == AWAIT_INPUT);
+        race_input_report(&state, now, 1);
+        combined_bump = 0;
+        for (; now < resumed + 800; now++) assert(tick(800, RACE_MOVING, 1));
+        assert(!state.sync && levels[ALIGN] && levels[DRAG] && !pulses);
+        /* A real contact after recovery must still play in full. */
+        for (unsigned i = 0; i < 600; i++, now++) {
+            if (i % 250 == 0) race_input_report(&state, now, 1);
+            combined_bump = i < 70 ? 733 : 0;
+            assert(tick(800, RACE_MOVING, 1));
+        }
+        assert(played[2] == 1 && !played[3] && pulses == 3);
+        /* A persistent loss never re-arms without new reports. */
+        while (now <= state.hid.last + RACE_HID_MS) {
+            assert(tick(800, RACE_MOVING, 1));
+            now++;
+        }
+        assert(race_resync(&state, now));
+        now = state.recover_until;
+        assert(!race_step(&state, now) && !race_resync(&state, now));
         finish(1);
     }
 }
@@ -620,6 +731,8 @@ int main(void)
     kerbs();
     combined();
     impacts();
+    isolated_rumble();
+    interrupted_input();
     changing_grip();
     reloading();
     missed_frames();

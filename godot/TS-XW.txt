@@ -78,7 +78,7 @@ then press Enter. Space pauses. Switch circuits in
 setup. For the Copilot use a regular launcher such as Drive Las Vegas.command
 or Drive Singapore.command.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.6 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.7 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the
@@ -127,13 +127,16 @@ All effects combines spring, damping, kerbs and collisions. Firm builds
 resistance sooner. Standard softens steering and rumble. Spring pulls
 toward centre and damping resists turning from around 29 km/h. Kerb
 entries request three cycles. Firm collisions use three to five cycles.
+Firm briefly pauses the steering effects and dashboard updates while
+a vibration plays. The latest display values and steering then return.
 An impact can finish when the hit stops the car. The pits stay quiet.
 Choose Spring, Damping, Kerbs or Collisions to isolate one effect.
 Off leaves the display active. Space pauses and keeps your choice.
 FFB ready means the helper is connected. Green indicates it sent a
 start command. Pause and open SF1000 for event and cycle counts.
-Gaps counts interruptions. Effects stop during a delay and can resume
-with fresh input. If FFB off stays visible, check SF1000 for the reason.
+Gaps counts interruptions. FFB waiting means output has stopped while
+Drive waits for fresh wheel and game data. A delayed hit is discarded.
+If FFB off stays visible, check SF1000 for the reason.
 The combination is experimental. Keep both hands on the grips while
 driving and keep the power plug accessible.
 If the rim pulls away, oscillates or continues moving, cut base power.
