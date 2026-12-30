@@ -86,15 +86,17 @@ static int race_write(const uint8_t *b)
             assert(race_word(b + 4) == 108 && race_word(b + 10) == 70 && race_word(b + 24) == 70);
         } else if (b[3] == 0x8e) {
             last_pulse = state.channel[PULSE].target;
-            assert(last_pulse == 333 || last_pulse == 500 || last_pulse == 650 || last_pulse == 800);
+            assert(last_pulse == 333 || (firm && last_pulse == 416) ||
+                   last_pulse == 500 || last_pulse == 650 || last_pulse == 800);
             assert(b[4] == 1 && race_word(b + 5) == last_pulse * 32767 / 10000);
         } else {
             assert(b[3] == 0x89 && b[4] == 1);
             starts++;
             pulses++;
             levels[i] = last_pulse;
-            played[last_pulse == 333 ? 2 : 3]++;
-            assert(state.impact == (last_pulse != 333));
+            if (!state.cycles) played[last_pulse < 500 ? 2 : 3]++;
+            assert(state.impact == (last_pulse >= 500));
+            assert(state.cycles < 3);
             if (levels[ALIGN] && levels[DRAG]) concurrent++;
         }
     } else {
@@ -159,7 +161,7 @@ static void reset(enum race_profile profile)
 static void sample(uint8_t *p, unsigned amount, unsigned moving)
 {
     memset(p, 0, RACE_BYTES);
-    memcpy(p, "RAC3", 4);
+    memcpy(p, "RAC4", 4);
     for (unsigned i = 0; i < 4; i++) p[4 + i] = (uint8_t)(state.seq >> (8 * i));
     unsigned at = state.profile == RACE_ALL ? 8u : state.profile == RACE_COLLISION ? 12u :
                   8u + 2 * ((unsigned)state.profile - 1);
@@ -202,9 +204,10 @@ static int tick(unsigned amount, unsigned moving, unsigned response)
     race_ask(&state, now);
     if (!race_step(&state, now)) return 0;
     unsigned activity = race_activity(&state, now);
-    if (activity == RACE_ON_KERB) assert(levels[PULSE] == 333 && played[2]);
+    if (activity == RACE_ON_KERB) assert((levels[PULSE] == 333 || levels[PULSE] == 416) && played[2]);
     else if (activity == RACE_HIT) assert(levels[PULSE] >= 500 && played[3]);
     else if (activity == RACE_STEERING) assert(previous_start[ALIGN] || previous_start[DRAG]);
+    else if (activity == RACE_RECOVERING) assert(!levels[ALIGN] && !levels[DRAG] && !levels[PULSE]);
     else assert(activity == RACE_IDLE);
     return 1;
 }
@@ -213,6 +216,7 @@ static void finish(int ok)
 {
     int motor = state.attempted;
     assert(!memcmp(played, state.starts, sizeof played));
+    assert(pulses == state.wave_starts);
     cleanup = 1;
     assert(race_finish(&state) == ok);
     assert(cleanup == (motor ? 2 * race_slots(&state) + 3 : 1u));
@@ -246,8 +250,19 @@ static void kerbs(void)
                     (now >= 1300 && now < 1350) || (now >= 2500 && now < 2570);
         assert(tick(touch ? 333u : 0u, 1, 8));
     }
-    assert(starts == 3 && definitions == 3 && stops == 7 && state.frames > 65);
+    assert(played[2] == 3 && starts == 9 && definitions == 3 && stops == 13 && state.frames > 65);
     assert(state.peak == 333 && !state.channel[PULSE].level);
+    finish(1);
+
+    reset(RACE_KERB);
+    firm = 1;
+    for (; now < 900; now++) assert(tick(now < 80 ? 416 : 0, 1, 8));
+    assert(played[2] == 1 && pulses == 3 && state.peak == 416);
+    /* Losing forward motion midway through the next burst cancels
+     * both remaining cycles, even when the car starts again. */
+    for (; pulses == 3; now++) assert(now < 1100 && tick(416, 1, 8));
+    for (; now < 1600; now++) assert(tick(0, now >= 1300, 8));
+    assert(played[2] == 2 && pulses == 4 && !levels[PULSE]);
     finish(1);
 }
 
@@ -265,7 +280,7 @@ static void combined(void)
             }
             if (now >= 7200 && now < 8000) assert(!levels[ALIGN] && !levels[DRAG] && !levels[PULSE]);
         }
-        assert(concurrent == 14 && pulses == 14 && state.peak == 600);
+        assert(concurrent == 42 && pulses == 42 && played[2] == 14 && state.peak == 600);
         assert(definitions == 18 && state.frames >= 200 && state.frames <= 300);
         for (size_t i = 0; i < 4; i++) assert(groups[i] >= 50);
         finish(1);
@@ -296,7 +311,8 @@ static void combined(void)
 static void hit(unsigned amount, unsigned flags)
 {
     unsigned driving = flags & RACE_MOVING;
-    for (unsigned i = 0; i < 300; i++, now++) {
+    unsigned before = pulses;
+    for (unsigned i = 0; i < 450; i++, now++) {
         unsigned send = !i ? 1 : 0;
         if (send) assert(state.waiting && now - state.asked >= 1);
         unsigned bump = send ? amount : 0;
@@ -305,11 +321,11 @@ static void hit(unsigned amount, unsigned flags)
         unsigned level = state.profile == RACE_COLLISION ? bump : driving ? 800 : 0;
         assert(tick(level, send ? flags | RACE_IMPACT : driving, 1));
         if (race_complete(&state)) {
-            assert((flags & RACE_CRASH) && i < 240);
+            assert((flags & RACE_CRASH) && i < 400 && pulses == before + 3);
             return;
         }
     }
-    assert(!(flags & RACE_CRASH));
+    assert(!(flags & RACE_CRASH) && pulses == before + 3);
 }
 
 static void impacts(void)
@@ -466,6 +482,80 @@ static void failures(void)
     }
 }
 
+static void missed_frames(void)
+{
+    uint8_t p[RACE_BYTES];
+    /* Drop a reply with a moving car, a playing rumble and a partial
+     * display message. No pre-stall impact can start on recovery. */
+    reset(RACE_ALL);
+    firm = 1;
+    combined_damper = 200;
+    for (; now < 800; now++) assert(tick(800, RACE_MOVING, 1));
+    assert(state.life_bp == 9888 && state.temp_milli == 80000);
+    combined_bump = 416;
+    while (!pulses || !state.waiting || !length) {
+        assert(now < 1200 && tick(800, RACE_MOVING, 1));
+        now++;
+    }
+    assert(pulses == 1 && levels[PULSE] == 416 && levels[ALIGN] <= 383);
+    unsigned before = writes, played_before = starts;
+    combined_bump = 800;
+    sample(p, 800, RACE_MOVING | RACE_IMPACT);
+    now += 125;
+    assert(!race_step(&state, now) && !race_accept(&state, p, now));
+    assert(race_resync(&state, now) && state.game_gaps == 1 && !state.renewal_gaps);
+    assert(writes == before + 6 && !levels[ALIGN] && !levels[DRAG] && !levels[PULSE]);
+    assert(state.sync == DISCARD_OUTSTANDING && race_activity(&state, now) == RACE_RECOVERING);
+    p[16+78] ^= 1;
+    assert(!race_accept(&state, p, now)); /* Even an old reply must match the session. */
+    p[16+78] ^= 1;
+    assert(race_accept(&state, p, now) && state.sync == AWAIT_FRESH && !state.impact);
+    assert(race_step(&state, now) && writes == before + 6);
+    assert(race_ask(&state, now));
+    /* A second slow answer still cannot rearm a slot. */
+    now += 85;
+    sample(p, 800, RACE_MOVING | RACE_IMPACT);
+    assert(race_accept(&state, p, now) && state.sync && !state.impact);
+    assert(race_ask(&state, now));
+    combined_bump = 0;
+    sample(p, 800, RACE_MOVING);
+    now++;
+    assert(race_accept(&state, p, now) && !state.sync && state.moving == 1);
+    assert(race_step(&state, now) && starts == played_before && !state.channel[ALIGN].level);
+    for (unsigned i = 0; i < 500; i++, now++) assert(tick(800, RACE_MOVING, 1));
+    assert(levels[ALIGN] && levels[DRAG] && starts > played_before && pulses == 1);
+    assert(!played[3] && played[2] == 1);
+    /* A missed condition deadline with fresh game data is distinct. */
+    while (state.waiting) { assert(tick(800, RACE_MOVING, 1)); now++; }
+    now = state.channel[DRAG].played + IDLE_MS;
+    assert(!race_game_late(&state, now) && race_resync(&state, now));
+    assert(state.sync == AWAIT_FRESH && state.renewal_gaps == 1);
+    before = writes;
+    now = state.recover_until;
+    assert(!race_step(&state, now) && !race_resync(&state, now) && writes == before);
+    finish(1);
+
+    /* A stalled crash is terminal. It must never silently rearm. */
+    reset(RACE_COLLISION);
+    for (; now < 300 || !state.waiting; now++) assert(tick(0, RACE_MOVING, 1));
+    assert(tick(800, RACE_CRASH | RACE_IMPACT, 1));
+    assert(state.terminal);
+    now += 100;
+    assert(!race_resync(&state, now) && !race_step(&state, now));
+    finish(1);
+
+    for (unsigned stop = 1; stop <= 6; stop++) {
+        reset(RACE_ALL);
+        combined_damper = 200;
+        for (; now < 500; now++) assert(tick(800, RACE_MOVING, 1));
+        fail_at = writes + stop;
+        now += 100;
+        assert(!race_resync(&state, now) && writes == fail_at - stop + 6);
+        assert(!state.sync && !race_step(&state, now));
+        finish(1);
+    }
+}
+
 static void validation(void)
 {
     uint8_t p[RACE_BYTES];
@@ -506,6 +596,8 @@ static void validation(void)
     assert(race_ask(&state, 0));
     sample(p, 334, 1);
     assert(!race_accept(&state, p, 1));
+    sample(p, 416, 1);
+    assert(!race_accept(&state, p, 1)); /* Firm only */
     reset(RACE_DAMPER);
     assert(race_ask(&state, 0));
     sample(p, 201, 1);
@@ -526,6 +618,7 @@ int main(void)
     impacts();
     changing_grip();
     reloading();
+    missed_frames();
     failures();
     puts("Racing feedback and display passed with a simulated clock, wheel and USB failures.");
     return 0;

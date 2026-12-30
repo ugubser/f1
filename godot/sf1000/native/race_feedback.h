@@ -7,7 +7,8 @@
 
 enum race_profile { RACE_SPRING = 1, RACE_DAMPER, RACE_KERB, RACE_ALL, RACE_COLLISION };
 enum { RACE_MOVING = 1, RACE_IMPACT = 2, RACE_CRASH = 4, RACE_FIRM = 8 };
-enum { RACE_IDLE, RACE_STEERING, RACE_ON_KERB, RACE_HIT };
+enum { RACE_IDLE, RACE_STEERING, RACE_ON_KERB, RACE_HIT, RACE_RECOVERING };
+enum { SYNCED, AWAIT_FRESH, DISCARD_OUTSTANDING };
 enum { ALIGN, DRAG, PULSE, CHANNELS };
 enum { RACE_BYTES = SF_DRIVE_BYTES + 16, RACE_HID_MS = 325, RACE_GAP_MS = 8 };
 
@@ -22,8 +23,11 @@ struct race_state {
     uint32_t seq;
     uint64_t asked, seen, next_write, next_frame, pulse_until, cooldown;
     unsigned moving, setup, peak, effects, frames, starts[4];
+    unsigned cycles, wave_starts, game_gaps, renewal_gaps, sync;
+    uint64_t recover_until;
     int waiting, started, attempted, contact, firm, impact, terminal;
     uint8_t pending[SF_DISPLAY_BYTES], sending[SF_DISPLAY_BYTES];
+    int pending_reading, sending_reading, life_bp, temp_milli;
     size_t bytes, left, at;
     uint16_t generation;
 };
@@ -40,10 +44,17 @@ static unsigned race_slots(const struct race_state *s)
 
 /* No system-clock or IPC timestamp assumptions. There is one outstanding
  * question. A previously buffered reply cannot renew the motor after a stall. */
+static int race_game_late(const struct race_state *s, uint64_t now)
+{
+    return (s->waiting && (now < s->asked || now - s->asked >= IDLE_MS)) ||
+           (s->started && (now < s->seen || now - s->seen >= IDLE_MS));
+}
+
 static int race_fresh(const struct race_state *s, uint64_t now)
 {
-    if (s->waiting && (now < s->asked || now - s->asked >= IDLE_MS)) return 0;
-    if (s->started && (now < s->seen || now - s->seen >= IDLE_MS)) return 0;
+    /* While stopped we can wait longer for the pipe, never for output. */
+    if (s->sync) return now < s->recover_until;
+    if (race_game_late(s, now)) return 0;
     for (unsigned i = 0; i < PULSE; i++) {
         const struct race_channel *c = &s->channel[i];
         uint64_t active = c->played ? c->played : c->changed;
@@ -67,7 +78,7 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
     unsigned spring = race_word(b + 8), damper = race_word(b + 10), bump = race_word(b + 12);
     int moving = b[15] & RACE_MOVING, impact = b[15] & RACE_IMPACT;
     int terminal = b[15] & RACE_CRASH, firm = !!(b[15] & RACE_FIRM);
-    if (!s->waiting || !race_fresh(s, now) || seq != s->seq || memcmp(b, "RAC3", 4) ||
+    if (!s->waiting || !race_fresh(s, now) || seq != s->seq || memcmp(b, "RAC4", 4) ||
         b[14] != s->profile || s->profile < RACE_SPRING || s->profile > RACE_COLLISION ||
         (b[15] & ~(RACE_MOVING | RACE_IMPACT | RACE_CRASH | RACE_FIRM)) ||
         (s->started && s->firm != firm) || (s->terminal && (moving || impact)))
@@ -80,7 +91,8 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
     if (impact) {
         if (!s->started || (s->profile != RACE_ALL && s->profile != RACE_COLLISION) ||
             (bump != 500 && bump != 650 && bump != 800)) return 0;
-    } else if (bump && (bump != 333 || (s->profile != RACE_ALL && s->profile != RACE_KERB))) {
+    } else if (bump && ((bump != 333 && !(firm && bump == 416)) ||
+                        (s->profile != RACE_ALL && s->profile != RACE_KERB))) {
         return 0;
     }
     if (!moving && (spring || damper || (!impact && bump))) return 0;
@@ -98,11 +110,34 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
     frame[7] = (uint8_t)((s->frames + (s->left != 0)) % 4u);
     s->bytes = sf_drive_reports(s->pending, sizeof s->pending, frame);
     if (!s->bytes) return 0;
+    /* Follow the actual LCD group through both buffers. A newer sample
+     * must not be reported as sent while the previous one is in flight. */
+    s->pending_reading = -1;
+    if (frame[60] && frame[7] == 1) s->pending_reading = 10000 - (int)race_word(frame + 62);
+    if (frame[60] && frame[7] == 2)
+        s->pending_reading = (int32_t)(race_word(frame + 64) | (uint32_t)race_word(frame + 66) << 16);
     s->generation = generation;
     s->waiting = 0;
     s->started = 1;
     s->firm = firm;
     s->seen = now;
+    if (s->sync) {
+        /* Validate but discard an old answer, even if its sequence matches.
+         * Only a timely response to a NEW question can begin the usual
+         * two-sample steering gate. Never replay a hit across the gap. */
+        s->bytes = 0;
+        if (terminal) {
+            s->terminal = 1;
+            s->sync = SYNCED;
+        } else if (s->sync == DISCARD_OUTSTANDING || now - s->asked >= IDLE_MS) {
+            s->sync = AWAIT_FRESH;
+        } else {
+            s->sync = SYNCED;
+            s->moving = !!moving;
+            s->contact = !!bump;
+        }
+        return 1;
+    }
     if (!moving) s->moving = 0;
     else if (s->moving < 2) s->moving++;
     s->channel[ALIGN].target = spring;
@@ -117,13 +152,16 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
             pulse->level = 0;
         }
         s->pulse_until = 0;
+        s->cycles = 0;
         pulse->target = bump;
         s->impact = 1;
         s->terminal = terminal;
     } else if (off_track || (!moving && !s->impact)) {
         pulse->target = 0;
+        s->pulse_until = 0;
         s->impact = 0;
     } else if (!s->impact && bump && !s->contact && now >= s->cooldown && !pulse->level) {
+        s->cycles = 0;
         pulse->target = bump;
     }
     s->contact = bump && !impact;
@@ -149,7 +187,11 @@ static int race_fragment(struct race_state *s)
     if (!race_write(s->sending + s->at)) return 0;
     s->at += SF_REPORT_BYTES;
     s->left -= SF_REPORT_BYTES;
-    if (!s->left) s->frames++;
+    if (!s->left) {
+        if (s->frames % 4 == 1) s->life_bp = s->sending_reading;
+        if (s->frames % 4 == 2) s->temp_milli = s->sending_reading;
+        s->frames++;
+    }
     return 1;
 }
 
@@ -163,7 +205,7 @@ static unsigned race_cap(const struct race_state *s, unsigned i)
     if (pulse->target || pulse->stops) {
         if (i == ALIGN) {
             if (pulse->target >= 500) return 0;
-            return s->firm ? 466u : 333u;
+            return s->firm ? (pulse->target == 416 ? 383u : 466u) : 333u;
         }
         if (s->firm) return DAMPER_LIMIT;
         return pulse->target == 800 ? 0 : 133u;
@@ -227,9 +269,13 @@ static int race_pulse(struct race_state *s, uint64_t now)
     c->level++;
     if (cmd == TSXW_START) {
         s->pulse_until = now + 70;
-        s->cooldown = now + 400;
+        if (!s->cycles) {
+            s->cooldown = now + 400;
+            s->starts[s->impact ? 3 : 2]++;
+        }
+        s->cycles++;
+        s->wave_starts++;
         if (s->peak < c->target) s->peak = c->target;
-        s->starts[s->impact ? 3 : 2]++;
     }
     s->effects++;
     return 1;
@@ -244,6 +290,7 @@ static int race_complete(const struct race_state *s)
 /* The HUD reports completed START writes, never just the requested level. */
 static unsigned race_activity(const struct race_state *s, uint64_t now)
 {
+    if (s->sync) return RACE_RECOVERING;
     if (now < s->pulse_until) return s->impact ? RACE_HIT : RACE_ON_KERB;
     if (s->channel[ALIGN].played || s->channel[DRAG].played) return RACE_STEERING;
     return RACE_IDLE;
@@ -254,11 +301,19 @@ static unsigned race_activity(const struct race_state *s, uint64_t now)
 static int race_step(struct race_state *s, uint64_t now)
 {
     if (!race_fresh(s, now)) return 0;
-    if (!s->started || now < s->next_write) return 1;
+    if (s->sync || !s->started || now < s->next_write) return 1;
     struct race_channel *pulse = &s->channel[PULSE];
     if (s->pulse_until && now >= s->pulse_until) {
-        pulse->target = 0;
-        s->impact = 0;
+        s->pulse_until = 0;
+        /* Repeat the captured fixed-length sine with a STOP and a
+         * separate START. Never extend the duration on the device. */
+        if (pulse->target && s->cycles < 3) {
+            pulse->stops = 1;
+            pulse->level = 2;
+        } else {
+            pulse->target = 0;
+            s->impact = 0;
+        }
     }
     unsigned stop = CHANNELS, wanted = 0;
     for (unsigned i = 0; i < CHANNELS; i++) {
@@ -281,7 +336,7 @@ static int race_step(struct race_state *s, uint64_t now)
      * than two slow ticks before a condition expires. */
     unsigned urgent = CHANNELS;
     uint64_t oldest_active = now;
-    unsigned renew = s->left ? 52u : 50u;
+    const unsigned renew = 52;
     for (unsigned i = 0; i < PULSE; i++) {
         const struct race_channel *c = &s->channel[i];
         if (!c->level || (c->played && now - c->played < renew)) continue;
@@ -301,17 +356,20 @@ static int race_step(struct race_state *s, uint64_t now)
     }
     if (s->left) return race_fragment(s);
     if (wanted && s->setup < 2 + race_slots(s)) {
-        unsigned step = s->setup++;
-        if (step < 2)
-            return race_command(s, 0, step ? TSXW_SESSION_BOUNDARY : TSXW_SESSION_BEGIN, NULL);
-        return race_command(s, step - 2, TSXW_STOP, NULL);
+        unsigned step = s->setup;
+        int ok = step < 2 ?
+            race_command(s, 0, step ? TSXW_SESSION_BOUNDARY : TSXW_SESSION_BEGIN, NULL) :
+            race_command(s, step - 2, TSXW_STOP, NULL);
+        if (ok) s->setup++;
+        return ok;
     }
 
     int display = !s->terminal && s->bytes && now >= s->next_frame;
-    /* During a pulse leave time for its stop. Use one update per
+    /* A sine ends on the device at 70 ms. Leave three write intervals
+     * to finish the LCD before its explicit stop. Use one update per
      * condition per LCD cycle so continuously changing grip cannot
      * starve the SF1000, or vice versa. */
-    if (s->pulse_until && now + 50 >= s->pulse_until) display = 0;
+    if (s->pulse_until && now + 3 * RACE_GAP_MS >= s->pulse_until) display = 0;
     if (wanted) {
         int triggering = pulse->target && !s->pulse_until;
         unsigned oldest = CHANNELS, change = CHANNELS;
@@ -327,7 +385,7 @@ static int race_step(struct race_state *s, uint64_t now)
             if (now - c->changed >= 60 && (!display || c->changed + 80 < s->next_frame) &&
                 race_next(s, i, now) != c->level &&
                 (change == CHANNELS || c->changed < s->channel[change].changed)) change = i;
-            if (display && now - c->played >= 40 &&
+            if (display && now - c->played >= renew - RACE_GAP_MS &&
                 (oldest == CHANNELS || c->played < s->channel[oldest].played)) oldest = i;
         }
         if (triggering) return race_pulse(s, now);
@@ -336,6 +394,7 @@ static int race_step(struct race_state *s, uint64_t now)
     }
     if (display) {
         memcpy(s->sending, s->pending, s->bytes);
+        s->sending_reading = s->pending_reading;
         s->at = 0;
         s->left = s->bytes;
         s->bytes = 0;
@@ -348,7 +407,7 @@ static int race_step(struct race_state *s, uint64_t now)
 
 /* Attempt every cleanup write even on failure. Keep both locks until
  * the display handoff is complete. */
-static int race_finish(struct race_state *s)
+static int race_stop_slots(struct race_state *s)
 {
     if (!s->attempted) return 1;
     int ok = 1;
@@ -358,6 +417,32 @@ static int race_finish(struct race_state *s)
             delay_ms(RACE_GAP_MS);
         }
     }
+    return ok;
+}
+
+/* On a missed deadline, stop all slots immediately. Keep the session
+ * and sequence number only when those stops are confirmed. No device
+ * failure, terminal hit or second timeout can enter this path again. */
+static int race_resync(struct race_state *s, uint64_t now)
+{
+    if (s->terminal || s->sync || race_fresh(s, now)) return 0;
+    if (race_game_late(s, now)) s->game_gaps++;
+    else s->renewal_gaps++;
+    if (!race_stop_slots(s)) return 0;
+    memset(s->channel, 0, sizeof s->channel);
+    s->pulse_until = s->cooldown = 0;
+    s->contact = s->impact = 0;
+    s->moving = s->cycles = 0;
+    s->bytes = 0;
+    s->sync = s->waiting ? DISCARD_OUTSTANDING : AWAIT_FRESH;
+    s->recover_until = now + 450;
+    return 1;
+}
+
+static int race_finish(struct race_state *s)
+{
+    if (!s->attempted) return 1;
+    int ok = race_stop_slots(s);
     if (!race_command(s, 0, TSXW_SESSION_BOUNDARY, NULL)) ok = 0;
     delay_ms(RACE_GAP_MS);
     if (!race_command(s, 0, TSXW_SESSION_END, NULL)) ok = 0;

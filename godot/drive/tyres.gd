@@ -16,6 +16,7 @@ var resistance := 0.
 var kind := Surface.Kind.ROAD
 var outside := false
 var on_kerb := false
+var kerb_entries := 0
 var yaw_rate := 0.
 var rear_slip := 0.
 var understeer := 0.
@@ -24,6 +25,7 @@ var use_lat := 0.
 
 
 func sample(track: Track, station: float, position: Vector2, axis: Vector2, lateral: float):
+	var was_on_kerb := on_kerb
 	kind = Surface.Kind.ROAD
 	outside = false
 	on_kerb = false
@@ -46,6 +48,9 @@ func sample(track: Track, station: float, position: Vector2, axis: Vector2, late
 		# A tyre touching the painted edge keeps the lap legal.
 		touching += int(absf(offset) <= track.surface.edge(int(s), offset) + .15)
 	outside = touching == 0
+	# A whole contact can fall between two rendered frames.
+	if on_kerb and not was_on_kerb:
+		kerb_entries += 1
 
 
 func reset():

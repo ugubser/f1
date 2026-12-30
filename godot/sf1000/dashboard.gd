@@ -21,7 +21,8 @@ var base_error := ""
 var feedback: Racing
 var _resume_controller := -1
 var last_feedback := ""
-var feedback_alert_until := 0
+var last_steering := ""
+var feedback_lost := false
 var running: bool:
 	get:
 		return feedback != null and not feedback.child.is_empty()
@@ -85,6 +86,12 @@ func can_run(d) -> bool:
 	)
 
 
+func _clear_feedback_result():
+	last_feedback = ""
+	last_steering = ""
+	feedback_lost = false
+
+
 func choose_mode(d, choice: String):
 	if not usb or not d.paused or not d.dash_menu.opened or locked or testing or feedback:
 		return
@@ -94,8 +101,7 @@ func choose_mode(d, choice: String):
 		mode = choice
 	else:
 		return
-	last_feedback = ""
-	feedback_alert_until = 0
+	_clear_feedback_result()
 
 
 func start_run(d):
@@ -116,8 +122,8 @@ func start_run(d):
 	feedback.mode = Racing.MODES.find(mode)
 	feedback.firm = firm
 	feedback.controller = d.controls.device
-	last_feedback = ""
-	feedback_alert_until = 0
+	feedback.kerb_entries = d.car.tyres.kerb_entries
+	_clear_feedback_result()
 
 
 func tyre_check(d, now: int):
@@ -281,6 +287,7 @@ func disable():
 	if stopping:
 		return
 	_generation += 1
+	_clear_feedback_result()
 	base.close()
 	base_error = ""
 	_pending_ip = ""
@@ -352,7 +359,7 @@ func _drive_feedback(d, now: int):
 		if not feedback.launch(_race_path()):
 			feedback = null
 			last_feedback = "Feedback off   ·   Could not open the racing helper"
-			feedback_alert_until = Time.get_ticks_msec() + 5000
+			feedback_lost = true
 			_start_usb()
 			return
 	feedback.tick(d, now)
@@ -363,10 +370,14 @@ func _drive_feedback(d, now: int):
 	var unsafe := feedback.outcome == "unsafe"
 	var removed: bool = feedback.outcome == "disconnected" or (d != null and d.controls.disconnected)
 	last_feedback = feedback.summary()
-	if d and not d.paused:
-		feedback_alert_until = Time.get_ticks_msec() + 5000
+	if feedback.mode == Racing.Mode.ALL:
+		last_steering = "Spring %d   ·   Damping %d" % [feedback.starts.x, feedback.starts.y]
+	feedback_lost = d != null and not d.paused
+	var sent := feedback.display.sent_tyres()
 	print("TS-XW ", feedback.title, " ", "Firm" if feedback.firm else "Standard",
-		" · ", last_feedback, " · ", feedback.effects, " effect writes · ",
+		" · ", feedback.outcome, " · Spring ", feedback.starts.x, " · Damping ", feedback.starts.y,
+		" · ", feedback.counts(), " (game ", feedback.game_gaps, ", renewal ", feedback.renewal_gaps,
+		")", " · " + sent if sent else "", " · ", feedback.effects, " effect writes · ",
 		feedback.frames, " display updates · peak request ", feedback.peak_level, " / 10000")
 	releasing_pid = feedback.child.pid
 	feedback.shutdown()

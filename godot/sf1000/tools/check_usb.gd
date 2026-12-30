@@ -67,7 +67,8 @@ func exercise():
 	expect(p[6] == 0 and p.decode_u16(16) == 0, "solo flags and position")
 	expect(p.decode_u32(24) == 0, "no personal best yet")
 	expect(p[60] == 2 and p.decode_s32(44) == -1, "Solo estimates a Medium set, no gaps")
-	expect(p.decode_s32(64) > 0 and p.decode_u16(62) > 0, "Solo temperature and wear")
+	expect(p.decode_s32(64) > 0 and d.car.practice_set.wear > 0.
+		and p.decode_u16(62) == (100 - d.car.practice_set.remaining) * 100, "Solo temperature and life")
 	expect(d.car.tyres.condition == 1., "Practice estimate did not change grip")
 	var feedback = load("res://sf1000/tools/force.gd").new()
 	var check = load("res://sf1000/tools/check_force.gd")
@@ -169,7 +170,7 @@ func exercise():
 	expect(p.decode_u16(18) == board.order.size() and p.decode_u16(28) == board.distance, "race counts")
 	var stint = d.interactive.sim.player.stint
 	expect(d.car.practice_set == null and wifi.displayed_set(d) == stint, "Only the real game stint")
-	expect(p[60] == 2 and p.decode_u16(62) == roundi(10000. * stint.wear), "medium wear")
+	expect(p[60] == 2 and p.decode_u16(62) == (100 - stint.remaining) * 100, "medium life")
 	expect(p.decode_s32(64) == roundi(1000. * stint.temperature), "tyre temperature")
 	expect(p.decode_u16(56) > 0 and p.decode_u16(58) == 0, "pedals")
 	var ctrl = d.interactive.sim.control

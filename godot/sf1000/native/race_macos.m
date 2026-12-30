@@ -104,8 +104,8 @@ static int ready(void)
 }
 
 /* Never overwrite a timed-out callback's storage, including during a stop.
- * At most one normal operation, eight shutdown reports and one display end
- * can be pending. A late completion is not a confirmed stop. */
+ * Reserve space for a failed resync, full shutdown and display end.
+ * A late completion is not a confirmed stop. */
 struct operation { uint8_t bytes[SF_REPORT_BYTES]; int done; IOReturn result; };
 
 static void complete(void *context, IOReturn result, void *sender, IOHIDReportType type,
@@ -119,12 +119,12 @@ static void complete(void *context, IOReturn result, void *sender, IOHIDReportTy
 
 static int race_write(const uint8_t *bytes)
 {
-    static struct operation ops[1 + 2 * CHANNELS + 2 + 1];
+    static struct operation ops[1 + 4 * CHANNELS + 2 + 1];
     static unsigned slot;
     if ((!cleaning && !ready()) || slot >= sizeof ops / sizeof *ops || bytes[0] != 0x60) return 0;
     /* The foreground application lookup can block. Recheck freshness
      * after it, immediately before submitting a report to the base. */
-    if (!cleaning && (stopping || !race_fresh(&state, clock_ms()))) {
+    if (!cleaning && (stopping || state.sync || !race_fresh(&state, clock_ms()))) {
         if (!reason) reason = "timeout";
         return 0;
     }
@@ -170,14 +170,29 @@ static const char *drive(void)
         pump();
         if (!ready()) break;
         uint64_t now = clock_ms();
-        if (!race_fresh(&state, now)) return "timeout";
+        if (!race_fresh(&state, now)) {
+            if (state.sync || state.terminal) return "timeout";
+            cleaning = 1;
+            int stopped = race_resync(&state, now);
+            cleaning = 0;
+            if (!stopped) return "unsafe";
+            continue; /* Recheck focus, device and input after the stops. */
+        }
         ssize_t count = read(STDIN_FILENO, b, sizeof b);
         if (!count || (count > 0 && (b[0] == 'X' || (count == sizeof b && b[RACE_BYTES] == 'X'))))
             return "stopped";
         if (count < 0 && errno != EAGAIN && errno != EINTR) return "pipe";
         if (count > 0 && (count != RACE_BYTES || !race_accept(&state, b, now))) return "pipe";
         if (race_ask(&state, now) && !request_frame(now)) return "pipe";
-        if (!race_step(&state, now)) return reason ? reason : "write";
+        if (!race_step(&state, now)) {
+            /* Foreground lookup can cross a deadline before submission.
+             * Only that preflight timeout can use the stop path above. */
+            if (!stopping && reason && !strcmp(reason, "timeout")) {
+                reason = NULL;
+                continue;
+            }
+            return reason ? reason : "write";
+        }
         if (race_complete(&state)) return "stopped";
     }
     return reason ? reason : "stopped";
@@ -246,10 +261,13 @@ int main(int argc, char **argv)
             if (display >= 0) close(display);
             if (force >= 0) close(force);
         }
-        char line[160];
-        int n = snprintf(line, sizeof line, "end %s %u %u %u %u %u %u %u\n", outcome,
+        char line[192];
+        int n = snprintf(line, sizeof line, "end %s %u %u %u %u %u %u %u %u %u %u %d %d\n", outcome,
                          state.peak, state.effects, state.frames,
-                         state.starts[0], state.starts[1], state.starts[2], state.starts[3]);
+                         state.starts[0], state.starts[1], state.starts[2], state.starts[3],
+                         state.wave_starts, state.game_gaps, state.renewal_gaps,
+                         state.frames >= 2 ? state.life_bp : -1,
+                         state.frames >= 3 ? state.temp_milli : -1);
         if (n > 0 && n < (int)sizeof line) (void)write(STDOUT_FILENO, line, (size_t)n);
         return strcmp(outcome, "stopped") != 0;
     }

@@ -185,31 +185,45 @@ func draw(ui):
 
 func _usb(ui, dash: Dash, at: Vector2):
 	if dash.testing:
-		var elapsed := maxi(0, Time.get_ticks_usec() - dash.output.test_start)
-		var high := (elapsed / Dash.USB.TEST_STEP_US) % 2 == 1
+		var elapsed: int = dash.output.test_elapsed
+		var phase: int = dash.output.test_phase
+		var wear: int = Dash.USB.TEST_WEAR[phase]
 		var seconds := ceili(maxi(0, Dash.USB.TEST_LENGTH_US - elapsed) / 1000000.)
 		ui.label(at + Vector2(32, 124), "DISPLAY CHECK     /     %d s left" % seconds, 14, ui.GREEN, true)
-		var marker := "70 km/h    ·    Soft    ·    105°C" if high else "20 km/h    ·    Medium    ·    80°C"
+		var marker := "%d km/h    ·    %s    ·    %d°C" % [
+			wear, "Soft" if phase == 1 else "Medium", Dash.USB.TEST_TEMP[phase]
+		]
 		ui.label(at + Vector2(32, 164), marker, 20, ui.PAPER, true)
-		var expected := "Wheel 30% left    ·    Drive 70% worn" if high else "Wheel 80% left    ·    Drive 20% worn"
+		var expected := "Wheel %d%% left    ·    Drive %d%% worn" % [100 - wear, wear]
 		ui.label(at + Vector2(32, 199), expected, 18, ui.PAPER)
-		ui.label(at + Vector2(32, 245), "Compare the tyre page at each speed. Your race stays paused.", 15, ui.MUTED)
+		var hint := "Compare the tyre page at each speed. Your race stays paused."
+		if phase >= 2:
+			hint = "At 2 km/h, life stays at 98% while temperature changes from 93°C to 105°C."
+		ui.label(at + Vector2(32, 245), hint, 15, ui.MUTED)
 		ui.chip("tyre_check", Rect2(at + Vector2(32, 273), Vector2(170, 43)), "Stop check", true)
 		return
 	var ready := dash.state == Dash.State.READY and not dash.stopping
 	var tyre := "Recorded GP has no wear reading for your car."
 	var rubber = Dash.Display.displayed_set(ui.view)
 	if rubber:
-		tyre = "%s    ·    %.1f%% worn    ·    %.1f%% left    ·    %d°C" % [
-			rubber.compound.capitalize(), rubber.wear * 100., (1. - rubber.wear) * 100.,
+		tyre = "%s    ·    %d%% left    ·    %d°C" % [
+			rubber.compound.capitalize(), rubber.remaining,
 			roundi(rubber.temperature)
 		]
 	var source := "PRACTICE ESTIMATE" if rubber and not ui.view.interactive else "DRIVE"
+	if rubber:
+		source += "    ·    %.1f%% worn" % (100. * rubber.wear)
 	ui.label(at + Vector2(32, 118), "TYRES     /     " + source, 13, ui.MUTED, true)
 	ui.label(at + Vector2(32, 144), tyre, 17, ui.PAPER, true)
+	if rubber and ready and dash.output is Dash.USB and dash.output.lap_id == ui.view.car.lap.get_instance_id():
+		ui.draw_string(ui.bold, at + Vector2(342, 144), dash.output.sent_tyres(),
+			HORIZONTAL_ALIGNMENT_RIGHT, 310, 16, ui.PAPER)
 	var note := "Keep Wi-Fi off on the rim."
 	if ready and OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args():
 		ui.label(at + Vector2(32, 177), "FORCE FEEDBACK", 13, ui.MUTED, true)
+		if dash.last_steering:
+			ui.draw_string(ui.font, at + Vector2(262, 177), dash.last_steering,
+				HORIZONTAL_ALIGNMENT_RIGHT, 390, 14, ui.MUTED)
 		var choices := ["all", "spring", "damper", "kerb", "collision", "off"]
 		for i in choices.size():
 			var key: String = choices[i]
@@ -236,14 +250,14 @@ func _usb(ui, dash: Dash, at: Vector2):
 		note = "Keep clear while the wheel calibrates."
 	if dash.note:
 		note = dash.note
-	ui.label(at + Vector2(32, 253), note, 15, ui.AMBER if dash.needs_attention else ui.MUTED)
+	ui.label(at + Vector2(32, 253), note, 15, ui.AMBER if dash.needs_attention or dash.feedback_lost else ui.MUTED)
 	if not dash.stopping and not dash.base.pending:
 		ui.chip("output_off", Rect2(at + Vector2(32, 273), Vector2(154, 43)), "Turn off USB")
 	if dash.needs_attention:
 		ui.chip("usb", Rect2(at + Vector2(445, 273), Vector2(207, 43)), "Retry USB", true)
 	elif ready:
 		ui.chip("tyre_check", Rect2(at + Vector2(197, 273), Vector2(157, 43)), "Check tyres")
-		if OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args() and dash.mode in ["all", "spring", "damper"]:
+		if OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args() and dash.mode in ["all", "spring", "damper", "kerb"]:
 			ui.chip("force/standard", Rect2(at + Vector2(410, 273), Vector2(116, 43)), "Standard", not dash.firm)
 			ui.chip("force/firm", Rect2(at + Vector2(536, 273), Vector2(116, 43)), "Firm", dash.firm)
 

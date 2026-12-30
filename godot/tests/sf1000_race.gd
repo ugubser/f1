@@ -67,13 +67,15 @@ func markers():
 		if count() != before + 1:
 			break
 		var data := FileAccess.get_file_as_bytes(records).slice(before * RECORD)
-		var worn := phase % 2 == 1
-		expect(data == Dashboard.USB.test_sample(worn, phase), "Tyre check pipe record")
-		expect(data.decode_u16(8) == (700 if worn else 200), "Speed marker")
-		expect(data.decode_u16(62) == (7000 if worn else 2000), "Wear percentage")
-		expect(data.decode_s32(64) == (105000 if worn else 80000), "Temperature")
+		expect(dash.output.test_phase == phase, "Panel matches the last sample")
+		expect(data == Dashboard.USB.test_sample(phase, phase), "Tyre check pipe record")
+		expect(data.decode_u16(8) == [200, 700, 20, 20][phase], "Speed marker")
+		expect(data.decode_u16(62) == [2000, 7000, 200, 200][phase], "Wear percentage")
+		expect(data.decode_s32(64) == [80000, 105000, 93000, 105000][phase], "Temperature")
 		if phase == 0:
 			await shot("tyre-check")
+		if phase == 2:
+			await shot("tyre-98")
 	dash.update(drive, start + Dashboard.USB.TEST_LENGTH_US)
 	expect(not dash.testing and dash.output.frame == 0, "Timed check changed lap data")
 	await click("tyre_check")
@@ -103,19 +105,32 @@ func begin(mode: int, scenario: String):
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	drive.resume()
 	expect(not drive.paused, "Could not resume")
+	if mode == Racing.Mode.ALL:
+		# Both entry and exit happen between calls to the USB helper.
+		# Exercise the real Sainte Dévote wheel contact samples.
+		var tyres = drive.car.tyres
+		var entries: int = tyres.kerb_entries
+		var axis: Vector2 = drive.track.direction(166)
+		for lateral in [0., 3.6, 3.6, 0.]:
+			var point: Vector2 = drive.track.point(166) + Vector2(-axis.y, axis.x) * lateral
+			tyres.sample(drive.track, 166, point, axis, lateral)
+		expect(tyres.kerb_entries == entries + 1 and not tyres.on_kerb, "One brief physical kerb")
 	var until := Time.get_ticks_msec() + 2500
 	while dash.feedback and dash.feedback.frame < 4 and Time.get_ticks_msec() < until:
-		if mode in [2, 3]:
+		if mode == Racing.Mode.KERB:
 			drive.car.tyres.on_kerb = true
-		if mode == Racing.Mode.COLLISION and dash.feedback.frame == 1:
+		if (mode == Racing.Mode.COLLISION or scenario == "recover") and dash.feedback.frame == 1:
 			dash.feedback.collision(drive, 4., Time.get_ticks_usec())
 		await step()
+		if dash.feedback and dash.feedback.activity == Racing.Activity.RECOVERING:
+			expect(dash.feedback.hud_status(Time.get_ticks_usec()) == "FFB waiting", "Waiting during a gap")
+			expect(not dash.feedback.impact_level and not dash.feedback.contact_until, "Drop outdated contacts")
 	if scenario not in ["lost", "late", "slow"]:
 		expect(dash.feedback and dash.feedback.frame >= 4 and not dash.output, "One active writer")
 		if dash.feedback:
 			expect(dash.feedback.effects > 0, "No moving requests")
 			var peak: int = dash.feedback.peak_level
-			expect(peak > 0 and peak <= [800, 200, 333, 800, 800][mode], "Profile strength")
+			expect(peak > 0 and peak <= [800, 200, 416, 800, 800][mode], "Profile strength")
 			if mode == Racing.Mode.COLLISION:
 				expect(peak == 650 and dash.feedback.effects == 1, "One medium impact")
 				expect(dash.feedback.hud_status(Time.get_ticks_usec()) == "FFB · Impact", "Live hit receipt")
@@ -183,7 +198,13 @@ func session():
 	expect(bridge.sample(drive, 105).decode_u16(12) == 800, "Strongest of two simultaneous hits")
 	bridge.collision(drive, 12., 150)
 	expect(bridge.sample(drive, 80150).decode_u16(12) == 0, "Expired impact")
-	expect(record.decode_u16(78) == roundi(tyre.wear * 10000.), "Live game wear")
+	expect(record.decode_u16(78) == (100 - tyre.remaining) * 100, "Same whole percent as the HUD")
+	var wear: float = tyre.wear
+	for fraction in [0., .01999, .02, .02001, .023, .02999, .30, .70, .999, 1.]:
+		tyre.wear = fraction
+		var packet := bridge.sample(drive, 101000)
+		expect(10000 - packet.decode_u16(78) == tyre.remaining * 100, "HUD match at %s" % fraction)
+	tyre.wear = wear
 	expect(record.decode_s32(80) == roundi(tyre.temperature * 1000.), "Live game temperature")
 	var speed: float = car.speed
 	car.speed = 7.99
@@ -234,7 +255,7 @@ func session():
 			if mode == 3:
 				var first := recorded.slice(recorded.size() - 96 * dash.feedback.frame)
 				expect(first.decode_u16(8) > 0 and first.decode_u16(10) > 0
-					and first.decode_u16(12) == 333, "Spring, damper and kerb requested together")
+					and first.decode_u16(12) == 416, "Spring, damper and firm kerb requested together")
 			expect(latest.decode_u32(40) == 87123 and latest.decode_u16(46) == 3412,
 				"Timing history survived switching to feedback")
 		else:
@@ -258,7 +279,9 @@ func session():
 		drive.resume()
 		expect(drive.paused, "Wait for stop before resume")
 		await links_idle()
-		expect(not dash.locked and "Starts" in dash.last_feedback, "Acknowledged stop")
+		expect(not dash.locked and "Gaps 0" in dash.last_feedback, "Acknowledged stop")
+		expect(sender.sent_life_bp == tyre.remaining * 100 and sender.sent_temp_milli == record.decode_s32(80),
+			"Paused dashboard has the last display receipt")
 		if mode == Racing.Mode.ALL:
 			expect(active.impact_level == 0 and active.starts.w == 0, "Manual pause cancels queued impacts")
 		if mode == Racing.Mode.COLLISION:
@@ -280,12 +303,20 @@ func session():
 	await barrier(true)
 	drive.car.rolling_start(1550, 174.)
 	drive.car.tyres.on_kerb = false
+	await begin(Racing.Mode.ALL, "recover")
+	var recovered = dash.feedback
+	expect(recovered.activity == Racing.Activity.STEERING and not drive.paused, "Resume after a brief gap")
+	drive.pause()
+	await links_idle()
+	expect(recovered.game_gaps == 1 and not recovered.starts.w and "Gaps 1" in dash.last_feedback,
+		"Recovery receipt excludes the missed contact")
 	await begin(0, "late")
 	await links_idle()
 	expect(not drive.paused and "late" in dash.last_feedback, "Clean watchdog leaves display only")
-	expect(Time.get_ticks_msec() < dash.feedback_alert_until, "Racing HUD warns when feedback drops")
+	expect(dash.feedback_lost, "Racing HUD keeps the feedback drop visible")
 	drive.pause()
 	await begin(0, "ok")
+	expect(not dash.feedback_lost, "Resume clears a previous drop")
 	drive.controls.disconnected = true
 	await step()
 	await links_idle()

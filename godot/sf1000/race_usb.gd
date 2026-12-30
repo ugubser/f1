@@ -3,7 +3,7 @@ extends RefCounted
 ## snapshot. A stalled game cannot queue requests to be played later.
 enum Mode { SPRING, DAMPER, KERB, ALL, COLLISION }
 enum Flag { MOVING = 1, IMPACT = 2, CRASH = 4, FIRM = 8 }
-enum Activity { IDLE, STEERING, KERB, HIT }
+enum Activity { IDLE, STEERING, KERB, HIT, RECOVERING }
 const MODES := ["spring", "damper", "kerb", "all", "collision"]
 const NAMES := ["Spring", "Damping", "Kerbs", "All effects", "Collisions"]
 const USB = preload("res://sf1000/usb.gd")
@@ -29,6 +29,9 @@ var impact_level := 0
 var impact_until := 0
 var final_impact := false
 var starts := Vector4i.ZERO
+var wave_starts := 0
+var game_gaps := 0
+var renewal_gaps := 0
 var activity: int = Activity.IDLE
 var pulse_title := ""
 var pulse_seen_until := 0
@@ -46,6 +49,7 @@ var deadline := 0
 var buffer := ""
 var contact_until := 0
 var on_kerb := false
+var kerb_entries := 0
 
 
 func _init(sender: USB = null):
@@ -145,7 +149,7 @@ static func flag_is_red(control) -> bool:
 
 func sample(d, now: int) -> PackedByteArray:
 	display.track_lap(d)
-	var data := "RAC3".to_ascii_buffer()
+	var data := "RAC4".to_ascii_buffer()
 	data.resize(16)
 	frame += 1
 	data.encode_u32(4, frame)
@@ -160,7 +164,7 @@ func sample(d, now: int) -> PackedByteArray:
 			if mode in [Mode.DAMPER, Mode.ALL]:
 				data.encode_u16(10, clampi(roundi(force.y * (2. if firm else 1.)), 79, 200))
 		if mode in [Mode.KERB, Mode.ALL] and now < contact_until:
-			data.encode_u16(12, 333)
+			data.encode_u16(12, 416 if firm else 333)
 	if impact_level:
 		if now < impact_until and on_track(d) and (not d.paused or final_impact):
 			data[15] |= Flag.IMPACT
@@ -175,47 +179,67 @@ func sample(d, now: int) -> PackedByteArray:
 
 func consume(line: String, d, now: int) -> bool:
 	var fields := line.split(" ", false)
-	var final := fields.size() == 9 and fields[0] == "end"
+	var final := fields.size() == 14 and fields[0] == "end"
 	if finished or (not final and (fields.size() != 5 or fields[0] != "q")):
 		return false
 	for i in range(2 if final else 1, fields.size()):
-		if not fields[i].is_valid_int() or int(fields[i]) < 0:
+		if not fields[i].is_valid_int() or int(fields[i]) < (-1 if i >= 12 else 0):
 			return false
-	if int(fields[2]) > [800, 200, 333, 800, 800][mode] or int(fields[2]) < peak_level or int(fields[3]) < effects:
+	var limit: int = [800, 200, 416 if firm else 333, 800, 800][mode]
+	if int(fields[2]) > limit or int(fields[2]) < peak_level or int(fields[3]) < effects:
 		return false
 	peak_level = int(fields[2])
 	effects = int(fields[3])
 	if final:
-		if fields[1] not in RESULTS:
+		if fields[1] not in RESULTS or int(fields[12]) > 10000:
 			return false
 		frames = int(fields[4])
 		starts = Vector4i(int(fields[5]), int(fields[6]), int(fields[7]), int(fields[8]))
+		wave_starts = int(fields[9])
+		game_gaps = int(fields[10])
+		renewal_gaps = int(fields[11])
+		display.sent_life_bp = int(fields[12])
+		display.sent_temp_milli = int(fields[13])
 		outcome = fields[1]
 		finished = true
 		return true
 	if ending:
 		return true
-	if int(fields[1]) != frame + 1 or int(fields[4]) > Activity.HIT:
+	if int(fields[1]) != frame + 1 or int(fields[4]) > Activity.RECOVERING:
 		return false
 	activity = int(fields[4])
-	if activity in [Activity.KERB, Activity.HIT]:
+	if activity == Activity.RECOVERING:
+		contact_until = 0
+		impact_level = 0
+		pulse_seen_until = 0
+		if final_impact:
+			cancel()
+			return true
+	elif activity in [Activity.KERB, Activity.HIT]:
 		pulse_title = "Kerb" if activity == Activity.KERB else "Impact"
 		pulse_seen_until = now + 350000
 	deadline = Time.get_ticks_msec() + 500
 	return child.stdio.store_buffer(sample(d, now))
 
 
+func surface(d, now: int):
+	if mode not in [Mode.KERB, Mode.ALL]:
+		return
+	var moving := rolling(d)
+	var touching: bool = moving and d.car.tyres.on_kerb
+	if not moving:
+		contact_until = 0
+	elif (touching and not on_kerb) or kerb_entries != d.car.tyres.kerb_entries:
+		contact_until = now + 70000
+	kerb_entries = d.car.tyres.kerb_entries
+	on_kerb = touching
+
+
 func tick(d, now: int):
-	if final_impact and (now >= impact_until + 300000 or (impact_level and now >= impact_until)):
+	if final_impact and (now >= impact_until + 450000 or (impact_level and now >= impact_until)):
 		cancel()
-	if not ending and mode in [Mode.KERB, Mode.ALL]:
-		var moving := rolling(d)
-		var touching: bool = moving and d.car.tyres.on_kerb
-		if not moving:
-			contact_until = 0
-		elif touching and not on_kerb:
-			contact_until = now + 70000
-		on_kerb = touching
+	if not ending:
+		surface(d, now)
 	var running := OS.is_process_running(child.pid)
 	var pipe: FileAccess = child.stdio
 	var count := pipe.get_length()
@@ -226,7 +250,7 @@ func tick(d, now: int):
 			if not consume(buffer.left(end), d, now):
 				cancel()
 			buffer = buffer.substr(end + 1)
-		if buffer.length() > 128:
+		if buffer.length() > 192:
 			cancel()
 	if finished:
 		return
@@ -240,6 +264,8 @@ func tick(d, now: int):
 func hud_status(now: int) -> String:
 	if not frame:
 		return "FFB starting"
+	if activity == Activity.RECOVERING:
+		return "FFB waiting"
 	if now < pulse_seen_until:
 		return "FFB · " + pulse_title
 	if activity == Activity.IDLE:
@@ -247,9 +273,19 @@ func hud_status(now: int) -> String:
 	return "FFB · " + title
 
 
+func counts() -> String:
+	return "Kerbs %d   ·   Collisions %d   ·   Cycles %d   ·   Gaps %d" % [
+		starts.z, starts.w, wave_starts, game_gaps + renewal_gaps
+	]
+
+
 func summary() -> String:
 	if outcome == "stopped":
-		return "Starts    Spring %d   ·   Damping %d   ·   Kerbs %d   ·   Collisions %d" % [
-			starts.x, starts.y, starts.z, starts.w
-		]
-	return "%s off   ·   %s" % [title, RESULTS.get(outcome, "Check the wheel")]
+		if mode in [Mode.SPRING, Mode.DAMPER]:
+			return "Starts    Spring %d   ·   Damping %d   ·   Gaps %d" % [
+				starts.x, starts.y, game_gaps + renewal_gaps
+			]
+		return counts()
+	return "FFB off   ·   %s   ·   Kerbs %d   ·   Collisions %d" % [
+		RESULTS.get(outcome, "Check the wheel"), starts.z, starts.w
+	]

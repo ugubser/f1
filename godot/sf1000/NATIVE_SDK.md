@@ -98,13 +98,23 @@ All four readings match the smaller property divided by 200. The
 rim showed **20% left** instead of 80%. With 70% wear it correctly
 showed **30% left**. This also explains a new set showing 1%.
 
-Drive 0.51.4 sends the same remaining life to properties 36 and 77 on
+Since 0.51.4 Drive sends the same remaining life to properties 36 and 77 on
 all four corners. The wire value is `20000 - 2 * wear_basis_points`.
 The [encoder test](../tests/sf1000_telemetry.c) checks both fields at
-every basis point from fresh to exhausted. The simulation, the DRV2
-wear value and Wi-Fi are unchanged. The minimum rule is inferred from
-this particular page. Check for 80% and 30% on the physical rim with
-[Check tyres](README.md#identifying-the-tyre-percentage).
+every basis point from fresh to exhausted. The minimum rule is inferred
+from this particular page.
+
+A later report of 98% in Drive and 93 on the SF1000 exceeds the one
+point difference possible from rounding. In assisted three-lap tests,
+Monza and Las Vegas both produced 98% life at 93°C. The unit on the
+physical rim is unknown. In 0.51.5 Drive takes the HUD's whole percent
+from the player's current stint for the USB packet. At 98% remaining,
+DRV2 contains 200 basis points of wear and each corner of properties
+36 and 77 contains 19600. Simulation and Wi-Fi retain their own precision.
+[Check tyres](README.md#identifying-the-tyre-percentage) holds life at
+98% and changes only the temperature from 93°C to 105°C in the final
+two steps. The pause panel reports each value after the last successful
+fragment of its display group. This records transport completion only.
 
 ### Windows feedback diagnostics
 
@@ -313,14 +323,18 @@ each condition and renews it independently of changes in load. A pending
 definition yields to an older active condition approaching its deadline.
 
 Each helper question requests one fresh 96-byte response. The 16-byte
-`RAC3` header holds the signature, little-endian u32 sequence, three u16
+`RAC4` header holds the signature, little-endian u32 sequence, three u16
 requests (spring, damper and pulse), a profile byte (1 spring, 2 damper,
 3 kerb, 4 all, 5 collisions) and flags (1 moving, 2 impact, 4 crash,
 8 firm). The remaining 80 bytes are a `DRV2` snapshot. A question reports
 the sequence, peak request, effect writes and activity (0 idle, 1 steering,
-2 kerb, 3 impact). Activity follows completed START writes. The final
+2 kerb, 3 impact, 4 waiting for fresh data). Active effects indicate
+completed START writes. The final
 response gives the reason, peak, writes, completed display frames and
-four START counts in spring, damper, kerb and collision order.
+four counts in spring, damper, kerb and collision order. The last five
+fields are sine STARTs, late game samples, missed steering renewals,
+sent life in basis points and sent temperature in thousandths of a
+degree Celsius. An unavailable tyre field is -1.
 
 The [scheduler](native/race_feedback.h) requires two fresh moving samples,
 forward gear and at least 28.8 km/h for steering and kerbs. Grip, slip
@@ -329,12 +343,22 @@ and kerbs. Firm scales the request by 1.4 for spring and 2 for damping,
 within 800 and 200 respectively. It doubles the spring coefficient for
 shorter steering travel without raising the captured saturation ceiling.
 
-One kerb entry requests a 70 ms cycle at 333 with a 400 ms cooldown.
+A 0.51.4 Mac run reported one kerb and three collision starts, but no
+perceptible rumble. Two other sessions ended on a missed 80 ms deadline.
+The old diagnostic could not distinguish delayed game data from a
+missed steering renewal. A single late frame ended feedback until Resume.
+
+Drive 0.51.5 counts kerb entries at the physics rate. A contact can
+begin and end between renders. A kerb entry now requests three 70 ms
+sine cycles at 333 for Standard or 416 for Firm, with a 400 ms cooldown
+from the first START. The helper repeats the captured STOP and START
+sequence between cycles. Each cycle still has a finite duration. The
+kerb and collision counters advance on the first START of each burst.
 A new player contact with a wall or rival takes priority over the kerb.
 Closing speed below 3 m/s requests 500, below 8.5 requests 650 and
 harder contacts request 800. The game preserves the strongest contact
 between samples for up to 80 ms. Impacts can occur at low speed. If a
-crash pauses Drive, a single 800-unit cycle can finish while the game
+crash pauses Drive, one three-cycle burst at 800 can finish while the game
 responds with fresh idle frames. The helper then stops and exits.
 Manual pause and focus loss still cancel immediately.
 
@@ -347,11 +371,16 @@ Only effect operations change their slot byte. Session commands and
 dashboard addressing stay unchanged. Standard reserves up to 600 for
 spring and 200 for damping, then reduces those ceilings to 333 and 133
 before a kerb. Firm permits 800 for spring and 200 for damping and
-limits spring to 466 on a kerb. An impact interrupts the spring in
+limits spring to 383 during a 416-unit kerb burst. An impact interrupts the spring in
 both settings. These are command units out of 10000. They cannot
 measure torque.
 
-Stale game data or a missed renewal (80 ms), invalid messages, missing
+Stale game data or a missed renewal (80 ms) triggers two stops per slot.
+Only after all stops succeed can the same helper wait up to 450 ms for
+a fresh exchange. It discards any outstanding answer and pending
+impacts, asks again and requires two fresh moving samples for steering.
+Recovery preserves the profile, session, controller and display order.
+A stalled crash, expired recovery, invalid messages, failed writes, missing
 steering input (325 ms), focus loss, cancellation or EOF end the run.
 The helper attempts two stops per slot plus session cleanup even after
 a failed write. An unconfirmed stop on a connected device locks output.
@@ -364,6 +393,18 @@ The [startup](../tests/sf1000_base.gd) and [racing](../tests/sf1000_race.gd)
 tests use inert processes. In the exported app, a simulated B691 produced
 one mode request. An active B692, a missing wheel and the ordinary
 Monaco launcher produced none.
+
+In 0.51.5 the assisted ten-lap Monaco test and three-lap runs at the
+other three venues included one pit stop each. Replaying 384,885
+game samples through the native scheduler and a simulated endpoint
+checked 93,507 sets of both life fields. All six player contacts
+produced three STARTs each in All effects at both strengths and in
+Collisions. The assisted line stayed off the kerbs. A separate test
+sampled Sainte Dévote across a single render interval. A pipe test
+using the game and a simulated USB writer inserted a 135 ms stall,
+dropped the stale impact, recovered steering and completed the next
+contact and barrier crash. Physical feel and the wheel layout still
+need verification.
 
 The exported 0.51.4 game completed ten assisted laps at Monaco and
 three each at Monza, Singapore and Las Vegas. Replaying the five modes

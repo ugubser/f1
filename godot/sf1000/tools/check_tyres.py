@@ -6,11 +6,14 @@ import time
 from pathlib import Path
 
 
-def tyre_sample(worn, group):
+STEPS = [(20, 80, 2), (70, 105, 1), (2, 93, 2), (2, 105, 2)]
+
+
+def tyre_sample(phase, group):
     """Use speed as an easy visual reference for the requested wear percentage."""
     packet = bytearray(80)
-    percent, temperature, compound = (70, 105, 1) if worn else (20, 80, 2)
-    struct.pack_into("<4scBBBH", packet, 0, b"DRV2", b"7" if worn else b"2",
+    percent, temperature, compound = STEPS[phase]
+    struct.pack_into("<4scBBBH", packet, 0, b"DRV2", b"7" if phase == 1 else b"2",
                      0, 0, group, percent * 10)
     struct.pack_into("<iii", packet, 44, -1, -1, -(1 << 31))
     struct.pack_into("<BBHi", packet, 60, compound, 0, percent * 100, temperature * 1000)
@@ -26,11 +29,13 @@ def main():
         previous = -1
         group = 0
         try:
-            while (elapsed := time.monotonic() - start) < 60:
-                phase = int(elapsed // 10) % 2
+            while (elapsed := time.monotonic() - start) < 8 * len(STEPS):
+                phase = int(elapsed // 8)
                 if phase != previous:
-                    print("70 km/h   SOFT     105 C   Wheel 30% left   Drive 70% worn" if phase else
-                          "20 km/h   MEDIUM    80 C   Wheel 80% left   Drive 20% worn", flush=True)
+                    wear, temp, compound = STEPS[phase]
+                    name = "SOFT" if compound == 1 else "MEDIUM"
+                    print(f"{wear:2} km/h   {name:6}   {temp:3} C   Wheel {100-wear}% left   "
+                          f"Drive {wear}% worn", flush=True)
                     previous = phase
                 process.stdin.write(tyre_sample(phase, group))
                 process.stdin.flush()

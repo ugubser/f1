@@ -78,7 +78,7 @@ then press Enter. Space pauses. Switch circuits in
 setup. For the Copilot use a regular launcher such as Drive Las Vegas.command
 or Drive Singapore.command.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.4 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.5 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the
@@ -116,20 +116,24 @@ steering at its current angle.
 
 TYRES AND EXPERIMENTAL MAC FEEDBACK   /   TS-XW B692 OVER USB
 
-Pause and open SF1000. Check tyres alternates between 20 and 70 km/h
-for 32 seconds. Look for 80% life left at 20 km/h and 30% at 70 km/h.
+Pause and open SF1000. Last USB shows the final tyre readings sent by
+the racing helper. Check tyres runs four eight-second steps. Expect 80%
+left at 20 km/h and 30% at 70 km/h. At 2 km/h the temperature changes
+from 93 C to 105 C. The remaining life should stay at 98% throughout.
 Interactive uses your actual simulated racing set. The Medium readings
 in Solo, corner practice and Time Trial are estimates with no grip effect.
 
 All effects combines spring, damping, kerbs and collisions. Firm builds
 resistance sooner. Choose Standard for gentler steering. Spring pulls
-toward centre and damping resists turning from around 29 km/h. A kerb
-adds a brief vibration. Contact with a wall or another car gives one
-short pulse, even when the hit stops the car. The pits stay quiet.
+toward centre and damping resists turning from around 29 km/h. Kerb
+entries and collisions request three short vibration cycles per hit.
+An impact can finish when the hit stops the car. The pits stay quiet.
 Choose Spring, Damping, Kerbs or Collisions to isolate one effect.
 Off leaves the display active. Space pauses and keeps your choice.
 FFB ready means the helper is connected. Green indicates it sent a
-start command. Pause and open SF1000 for the counts from that run.
+start command. Pause and open SF1000 for event and cycle counts.
+Gaps counts interruptions. Effects stop during a delay and can resume
+with fresh input. If FFB off stays visible, check SF1000 for the reason.
 The combination is experimental. Keep both hands on the grips while
 driving and keep the power plug accessible.
 If the rim pulls away, oscillates or continues moving, cut base power.

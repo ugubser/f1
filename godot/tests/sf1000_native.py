@@ -117,7 +117,10 @@ class WindowsEvidence(unittest.TestCase):
 class NativeEncoder(unittest.TestCase):
     def test_tyre_display_fixtures(self):
         sample = runpy.run_path(str(TOOL.with_name("check_tyres.py")))["tyre_sample"]
-        for phase, wear, temp, compound in [(0, 2000, 80000, 2), (1, 7000, 105000, 1)]:
+        for phase, wear, temp, compound in [
+            (0, 2000, 80000, 2), (1, 7000, 105000, 1),
+            (2, 200, 93000, 2), (3, 200, 105000, 2)
+        ]:
             for group in range(4):
                 p = sample(phase, group)
                 self.assertEqual((len(p), p[:4], p[7], p[60]), (80, b"DRV2", group, compound))
@@ -162,7 +165,7 @@ class NativeEncoder(unittest.TestCase):
                 with self.subTest(args=args):
                     result = subprocess.run([race, *args], input=b"", capture_output=True, timeout=5)
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn(result.stdout, (b"", b"end focus 0 0 0 0 0 0 0\n"))
+                    self.assertIn(result.stdout, (b"", b"end focus 0 0 0 0 0 0 0 0 0 0 -1 -1\n"))
             # The ordinary executable has no raw motor encoder or racing mode.
             symbols = subprocess.check_output(["nm", display], text=True)
             self.assertNotIn("_tsxw_encode", symbols)

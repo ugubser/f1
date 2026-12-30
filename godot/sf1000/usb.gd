@@ -6,10 +6,27 @@ var child: Dictionary
 var failed := false
 var helper_name := "display"
 const TEST_STEP_US := 8000000
+const TEST_WEAR := [20, 70, 2, 2]
+const TEST_TEMP := [80, 105, 93, 105]
 const TEST_LENGTH_US := 4 * TEST_STEP_US
 var test_start := -1
 var test_due := 0
 var test_index := 0
+var test_elapsed := 0
+var test_phase: int:
+	get:
+		return test_elapsed / TEST_STEP_US
+var sent_life_bp := -1
+var sent_temp_milli := -1
+
+
+func sent_tyres() -> String:
+	if sent_life_bp < 0:
+		return ""
+	var reading := "Last USB   %d%% left" % roundi(sent_life_bp * .01)
+	if sent_temp_milli >= 0:
+		reading += "   ·   %d°C" % roundi(sent_temp_milli * .001)
+	return reading
 
 
 func start(executable: String, arguments := PackedStringArray(["--live"])) -> bool:
@@ -126,39 +143,43 @@ func interval(front, back, clock: float, length: float) -> int:
 	return roundi((b[line] - a[line]) * 1000.)
 
 
-static func tyres(p: PackedByteArray, compound: int, wear: float, temperature: float):
+static func tyres(p: PackedByteArray, compound: int, remaining: int, temperature: float):
 	p[60] = compound
-	p.encode_u16(62, clampi(roundi(wear * 10000.), 0, 10000))
+	# Keep DRV2 in basis points but use the same whole percent as the HUD.
+	p.encode_u16(62, (100 - clampi(remaining, 0, 100)) * 100)
 	p.encode_s32(64, roundi(temperature * 1000.))
 
 
 # Explicit display-only check. Keep the sample separate from the lap,
 # previous best and game clock. The native encoder is the same as in a race.
-static func test_sample(worn: bool, group: int) -> PackedByteArray:
+static func test_sample(phase: int, group: int) -> PackedByteArray:
 	var p := "DRV2".to_ascii_buffer()
 	p.resize(80)
-	p[4] = 55 if worn else 50
+	p[4] = 55 if phase == 1 else 50
 	p[7] = group
-	p.encode_u16(8, 700 if worn else 200)
+	p.encode_u16(8, TEST_WEAR[phase] * 10)
 	p.encode_s32(44, -1)
 	p.encode_s32(48, -1)
 	p.encode_s32(52, -2147483648)
-	tyres(p, 1 if worn else 2, .70 if worn else .20, 105. if worn else 80.)
+	tyres(p, 1 if phase == 1 else 2, 100 - TEST_WEAR[phase], TEST_TEMP[phase])
 	return p
 
 
 func start_test(now: int):
+	sent_life_bp = -1
+	sent_temp_milli = -1
 	test_start = now
 	test_due = now
 	test_index = 0
+	test_elapsed = 0
 
 
 func test_tick(now: int):
 	if now - test_start >= TEST_LENGTH_US or now < test_start:
 		stop_test()
 	elif now >= test_due:
-		var worn := ((now - test_start) / TEST_STEP_US) % 2 == 1
-		send_one(test_sample(worn, test_index % 4))
+		test_elapsed = now - test_start
+		send_one(test_sample(test_phase, test_index % 4))
 		test_index += 1
 		test_due = now + INTERVAL
 
@@ -172,6 +193,9 @@ func stop_test():
 
 
 func packets(d) -> Array:
+	# A new stream supersedes the racing helper's final receipt.
+	sent_life_bp = -1
+	sent_temp_milli = -1
 	var car = d.car
 	var lap = car.lap
 	var p := "DRV2".to_ascii_buffer()
@@ -212,7 +236,7 @@ func packets(d) -> Array:
 	var tyre = displayed_set(d)
 	if tyre:
 		var compound := 1 + ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"].find(tyre.compound)
-		tyres(p, compound, tyre.wear, tyre.temperature)
+		tyres(p, compound, tyre.remaining, tyre.temperature)
 	if d.interactive:
 		p[61] = int(d.interactive.sim.pit.in_lane)
 	if board and board.player.done:
