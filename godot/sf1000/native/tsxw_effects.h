@@ -15,6 +15,14 @@ enum tsxw_command {
  * Only Firm impacts add repetitions of the fixed 70 ms waveform. */
 enum { TSXW_FIRM_KERB = 733, TSXW_HARD_HIT = 800 };
 
+/* The race panel selects 1x, 1.5x or 2x. Only the sine magnitude
+ * update is scaled. Keep the base level for collision classification. */
+static inline unsigned tsxw_rumble_level(unsigned base, unsigned strength)
+{
+    if (strength > 2 || base > TSXW_HARD_HIT) return 0;
+    return (base * (2 + strength) + 1) / 2;
+}
+
 static inline unsigned tsxw_rumble_cycles(unsigned level, int impact, int firm)
 {
     if (!firm || !impact) return 3;
@@ -26,8 +34,8 @@ static inline unsigned tsxw_rumble_cycles(unsigned level, int impact, int firm)
 int tsxw_encode(struct tsxw_report *out, enum tsxw_command cmd,
                 const struct force_sample *effect);
 
-/* The optional racing profile changes only the spring coefficient. */
+/* A nonzero strength is only valid on a Firm racing sine UPDATE. */
 int tsxw_encode_profile(struct tsxw_report *out, enum tsxw_command cmd,
-                        const struct force_sample *effect, int firm);
+                        const struct force_sample *effect, int firm, unsigned strength);
 
 #endif

@@ -3,7 +3,7 @@
 ## Race on a Mac with USB
 
 1. Secure the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac), leave the original SF1000 on the base, turn off rim Wi-Fi and close other wheel tools.
-2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.51.7** folder. Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
+2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.51.8** folder. Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
 3. Pick Monza, Monaco, Singapore or Las Vegas. Choose **Interactive** to race a field and manage tyres. **Gears** opens the [paddle assignments](../DRIVE.md#gearbox-and-paddles). Release the pedals and press **Return**. The [dashboard](#checking-the-native-dashboard) starts when you drive.
 4. **Space** pauses. Open **SF1000** for feedback, tyres and [recent pauses](#read-a-stop). If **Reconnect** appears after sleep, press **Return** and wait for the wheel to settle. Drive checks the mode, reconnects the controls and reloads calibration. Resume when ready. If only the display went offline, **Retry USB** checks the connection again.
 
@@ -22,6 +22,14 @@ display, or one of the four effects to feel it on its own.
 - **Damping** resists turning while the rim is moving. Firm increases the resistance.
 - **Kerbs** request three 70 ms vibration cycles as you cross onto one.
 - **Collisions** give a burst for each new contact with a barrier or another car in Interactive. Firm uses three cycles for light contact, four for medium and five for hard hits. Standard uses three cycles at all speeds. A continuing scrape does not repeat on every frame. Walls also work in practice and Time Trial. Recorded GP opponents are ghosts.
+
+To raise vibration, pause and open **SF1000 → All effects → Firm**.
+Select **1×**, **1.5×** or **2×** separately for **Kerbs** and
+**Collisions**. Both start at 1×, the 0.51.7 setting. Drive saves the
+choices for the calibrated wheel and applies them on Resume. Each
+multiplier scales the requested vibration amplitude. Spring, damping,
+cycle count and overall wheel gain stay unchanged. The higher levels
+are experimental. Actual force at the grips can vary.
 
 In **Firm**, spring, damping and dashboard updates briefly pause while
 the wheel vibrates. The display catches up with the latest values

@@ -92,10 +92,21 @@ func _clear_feedback_result():
 	feedback_lost = false
 
 
+func can_tune_rumble(d) -> bool:
+	return firm and mode in ["all", "kerb", "collision"] and d.paused and can_run(d)
+
+
 func choose_mode(d, choice: String):
 	if not usb or not d.paused or not d.dash_menu.opened or locked or testing or feedback:
 		return
-	if choice in ["standard", "firm"]:
+	if "/" in choice:
+		var parts := choice.split("/")
+		if parts.size() != 2 or parts[0] not in ["kerb", "collision"] or parts[1] not in ["0", "1", "2"]:
+			return
+		if not can_tune_rumble(d) or mode not in ["all", parts[0]]:
+			return
+		d.controls.save_rumble(parts[0], int(parts[1]))
+	elif choice in ["standard", "firm"]:
 		firm = choice == "firm"
 	elif choice == "off" or choice in Racing.MODES:
 		mode = choice
@@ -121,6 +132,7 @@ func start_run(d):
 	feedback = Racing.new(output as USB)
 	feedback.mode = Racing.MODES.find(mode)
 	feedback.firm = firm
+	feedback.configure_rumble(d.controls)
 	feedback.controller = d.controls.device
 	feedback.kerb_entries = d.car.tyres.kerb_entries
 	_clear_feedback_result()
@@ -375,6 +387,7 @@ func _drive_feedback(d, now: int):
 	feedback_lost = d != null and not d.paused
 	var sent := feedback.display.sent_tyres()
 	print("TS-XW ", feedback.title, " ", "Firm" if feedback.firm else "Standard",
+		" · kerb ", Racing.STRENGTHS[feedback.kerb_strength], " · collision ", Racing.STRENGTHS[feedback.hit_strength],
 		" · ", feedback.outcome, " · Spring ", feedback.starts.x, " · Damping ", feedback.starts.y,
 		" · ", feedback.counts(), " (game ", feedback.game_gaps, ", renewal ", feedback.renewal_gaps,
 		", input ", feedback.input_gaps, ", delayed reports ", feedback.delayed_reports,

@@ -326,7 +326,11 @@ Each helper question requests one fresh 96-byte response. The 16-byte
 `RAC4` header holds the signature, little-endian u32 sequence, three u16
 requests (spring, damper and pulse), a profile byte (1 spring, 2 damper,
 3 kerb, 4 all, 5 collisions) and flags (1 moving, 2 impact, 4 crash,
-8 firm). The remaining 80 bytes are a `DRV2` snapshot. A question reports
+8 firm). As of 0.51.8, bits 4–5 select kerb strength and bits 6–7
+select collision strength. Codes 0, 1 and 2 request 1×, 1.5× and 2×.
+The helper rejects code 3, changes within a run and nonzero settings
+outside Firm or outside the selected effects. The remaining 80 bytes
+are a `DRV2` snapshot. A question reports
 the sequence, peak request, effect writes and activity (0 idle, 1 steering,
 2 kerb, 3 impact, 4 waiting for fresh data). Active effects indicate
 completed START writes. The final
@@ -356,11 +360,10 @@ tests on the Mac. The kerbs at 416 on slots 1 and 3 and the original
 single cycle at 333 felt weaker than the hits at 800. Both slots work
 in isolation. The test omits simultaneous steering and display traffic.
 
-Drive has used these requests since 0.51.6. Each cycle lasts 70 ms. The helper
-repeats the captured STOP and START sequence between cycles, counts
-the event on the first START and enforces a 400 ms kerb cooldown from
-that START. The impact flag distinguishes a medium Firm hit from a
-Firm kerb even though both request 733.
+Drive has used these base requests since 0.51.6. Each cycle lasts 70 ms.
+The helper repeats the captured STOP and START sequence between cycles
+and counts the event on the first START. The impact flag distinguishes
+a medium Firm hit from a Firm kerb even though both request 733.
 
 | Event | Standard level × cycles | Firm level × cycles |
 | --- | --- | --- |
@@ -368,6 +371,21 @@ Firm kerb even though both request 733.
 | Contact below 3 m/s | 500 × 3 | 650 × 3 |
 | Contact from 3 to below 8.5 m/s | 650 × 3 | 733 × 4 |
 | Contact at 8.5 m/s or more, or final crash | 800 × 3 | 800 × 5 |
+
+The driver reported a slight kerb vibration in 0.51.7. In 0.51.8 the
+per-wheel Firm controls multiply only the sine magnitude UPDATE, rounded
+to the nearest command unit. A kerb requests 733, 1100 or 1466 and a
+hard impact requests 800, 1200 or 1600. Values above 800 extrapolate the
+[isolated conversion](reference/README.md#isolated-force-feedback).
+The base request still controls the cycle count. Standard, the standalone
+checks and the Windows helper keep their previous limits. Actual torque
+and the feel of the higher settings still need a physical check.
+
+In Firm the minimum time from the first kerb START to the next entry
+is 320 ms. Standard keeps 400 ms. A separate Firm entry can still count
+if its 70 ms contact signal overlaps the end of that interval. An entry
+that has already expired is discarded. A tyre still touching a kerb when
+the helper first asks for data can trigger the initial burst.
 
 A new player contact with a wall or rival takes priority over the kerb.
 The game preserves the strongest contact between samples for up to

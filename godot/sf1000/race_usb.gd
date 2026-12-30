@@ -6,6 +6,7 @@ enum Flag { MOVING = 1, IMPACT = 2, CRASH = 4, FIRM = 8 }
 enum Activity { IDLE, STEERING, KERB, HIT, RECOVERING }
 const MODES := ["spring", "damper", "kerb", "all", "collision"]
 const NAMES := ["Spring", "Damping", "Kerbs", "All effects", "Collisions"]
+const STRENGTHS := ["1×", "1.5×", "2×"]
 const USB = preload("res://sf1000/usb.gd")
 const RESULTS := {
 	"stopped": "Stopped",
@@ -27,6 +28,8 @@ var frame := 0
 var display: USB
 var mode: int = Mode.ALL
 var firm := true
+var kerb_strength := 0
+var hit_strength := 0
 var impact_level := 0
 var impact_until := 0
 var final_impact := false
@@ -58,6 +61,18 @@ var kerb_entries := 0
 
 func _init(sender: USB = null):
 	display = sender if sender else USB.new()
+
+
+func configure_rumble(controls):
+	# Settings belong to the calibrated wheel and stay fixed for one run.
+	kerb_strength = controls.saved_index("kerb_strength", STRENGTHS.size(), 0) if firm and mode in [Mode.ALL, Mode.KERB] else 0
+	hit_strength = controls.saved_index("collision_strength", STRENGTHS.size(), 0) if firm and mode in [Mode.ALL, Mode.COLLISION] else 0
+
+
+func peak_limit() -> int:
+	var kerb := ceili(733. * (1. + .5 * kerb_strength)) if firm else 333
+	var hit := 800 + 400 * hit_strength
+	return [800, 200, kerb, maxi(kerb, hit), hit][mode]
 
 
 static func selected(c) -> bool:
@@ -160,7 +175,7 @@ func sample(d, now: int) -> PackedByteArray:
 	frame += 1
 	data.encode_u32(4, frame)
 	data[14] = mode + 1
-	data[15] = Flag.FIRM if firm else 0
+	data[15] = (Flag.FIRM | (kerb_strength << 4) | (hit_strength << 6)) if firm else 0
 	if rolling(d) and not final_impact:
 		data[15] |= Flag.MOVING
 		var force := targets(d.car)
@@ -191,8 +206,7 @@ func consume(line: String, d, now: int) -> bool:
 	for i in range(2 if final else 1, fields.size()):
 		if not fields[i].is_valid_int() or int(fields[i]) < (-1 if i in [12, 13] else 0):
 			return false
-	var limit: int = [800, 200, 733 if firm else 333, 800, 800][mode]
-	if int(fields[2]) > limit or int(fields[2]) < peak_level or int(fields[3]) < effects:
+	if int(fields[2]) > peak_limit() or int(fields[2]) < peak_level or int(fields[3]) < effects:
 		return false
 	peak_level = int(fields[2])
 	effects = int(fields[3])
@@ -238,7 +252,9 @@ func surface(d, now: int):
 	var touching: bool = moving and d.car.tyres.on_kerb
 	if not moving:
 		contact_until = 0
-	elif (touching and not on_kerb) or kerb_entries != d.car.tyres.kerb_entries:
+	# Opening the USB session can take longer than a brief contact. A
+	# tyre still touching the kerb at the first request is fresh input.
+	elif (touching and (not on_kerb or not frame)) or kerb_entries != d.car.tyres.kerb_entries:
 		contact_until = now + 70000
 	kerb_entries = d.car.tyres.kerb_entries
 	on_kerb = touching

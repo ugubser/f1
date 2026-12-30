@@ -12,7 +12,7 @@ peak = effects = count = activity = 0
 starts = [0, 0, 0, 0]
 life = temperature = -1
 terminal = False
-firm = None
+profile = None
 with open(os.environ["SF1000_RACE_RECORDS"], "ab", buffering=0) as records:
     while True:
         if scenario == "recover" and count == 1:
@@ -23,12 +23,16 @@ with open(os.environ["SF1000_RACE_RECORDS"], "ab", buffering=0) as records:
             break
         frame = first + sys.stdin.buffer.read(95)
         kind, seq, spring, damper, bump, effect, flags = struct.unpack_from("<4sIHHHBB", frame)
-        assert kind == b"RAC4" and seq == count + 1 and effect == mode and flags < 16
+        assert kind == b"RAC4" and seq == count + 1 and effect == mode
         rolling, impact, crash = flags & 1, flags & 2, flags & 4
         if scenario == "recover" and seq == 2:
             assert rolling and not (bump or impact or crash)
-        assert firm is None or firm == flags & 8
+        assert profile is None or profile == flags & 0xf8
+        profile = flags & 0xf8
         firm = flags & 8
+        kerb_strength, hit_strength = (flags >> 4) & 3, flags >> 6
+        assert not kerb_strength or (firm and mode in (3, 4) and kerb_strength <= 2)
+        assert not hit_strength or (firm and mode in (4, 5) and hit_strength <= 2)
         assert frame[16:20] == b"DRV2" and len(frame) == 96
         assert not spring or (mode in (1, 4) and 333 <= spring <= 800)
         assert not damper or (mode in (2, 4) and 79 <= damper <= 200)
@@ -48,14 +52,15 @@ with open(os.environ["SF1000_RACE_RECORDS"], "ab", buffering=0) as records:
             starts[2] += bool(bump and not impact)
             starts[3] += bool(impact)
         activity = 3 if impact else 2 if bump else int(bool(spring or damper))
-        peak = max(peak, spring, damper, bump)
+        strength = hit_strength if impact else kerb_strength
+        peak = max(peak, spring, damper, (bump * (2 + strength) + 1) // 2)
         if frame[76]:
             life = 10000 - struct.unpack_from("<H", frame, 78)[0]
             temperature = struct.unpack_from("<i", frame, 80)[0]
         count += 1
         records.write(frame)
         if terminal:
-            assert not spring and not damper and not bump and flags == firm
+            assert not spring and not damper and not bump and flags == profile
             break
         terminal = bool(crash)
         if scenario == "lost":

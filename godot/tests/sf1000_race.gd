@@ -38,6 +38,17 @@ func step():
 	await process_frame
 
 
+# The fixture is a separate process. Let its question arrive before
+# injecting a contact so process scheduling cannot age the fake hit
+# past the real 80 ms cutoff. Expiry is checked with explicit times.
+func await_request():
+	var pipe: FileAccess = dash.feedback.child.stdio
+	var until := Time.get_ticks_msec() + 500
+	while not pipe.get_length() and Time.get_ticks_msec() < until:
+		await process_frame
+	expect(pipe.get_length() > 0, "Fixture ready for a contact")
+
+
 func links_idle():
 	var until := Time.get_ticks_msec() + 3200
 	while (dash.feedback or dash.state == Dashboard.State.CHECKING) and Time.get_ticks_msec() < until:
@@ -105,18 +116,22 @@ func begin(mode: int, scenario: String):
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	drive.resume()
 	expect(not drive.paused, "Could not resume")
-	if mode == Racing.Mode.ALL:
-		# Both entry and exit happen between calls to the USB helper.
-		# Exercise the real Sainte Dévote wheel contact samples.
-		var tyres = drive.car.tyres
-		var entries: int = tyres.kerb_entries
-		var axis: Vector2 = drive.track.direction(166)
-		for lateral in [0., 3.6, 3.6, 0.]:
-			var point: Vector2 = drive.track.point(166) + Vector2(-axis.y, axis.x) * lateral
-			tyres.sample(drive.track, 166, point, axis, lateral)
-		expect(tyres.kerb_entries == entries + 1 and not tyres.on_kerb, "One brief physical kerb")
+	var crossed := false
 	var until := Time.get_ticks_msec() + 2500
 	while dash.feedback and dash.feedback.frame < 4 and Time.get_ticks_msec() < until:
+		if dash.feedback.frame == 1 and mode in [Racing.Mode.ALL, Racing.Mode.COLLISION]:
+			await await_request()
+		if mode == Racing.Mode.ALL and dash.feedback.frame == 1 and not crossed:
+			crossed = true
+			# Cross between two live requests, after the helper has opened.
+			# Exercise the real Sainte Dévote wheel contact samples.
+			var tyres = drive.car.tyres
+			var entries: int = tyres.kerb_entries
+			var axis: Vector2 = drive.track.direction(166)
+			for lateral in [0., 3.6, 3.6, 0.]:
+				var point: Vector2 = drive.track.point(166) + Vector2(-axis.y, axis.x) * lateral
+				tyres.sample(drive.track, 166, point, axis, lateral)
+			expect(tyres.kerb_entries == entries + 1 and not tyres.on_kerb, "One brief physical kerb")
 		if mode == Racing.Mode.KERB:
 			drive.car.tyres.on_kerb = true
 		if (mode == Racing.Mode.COLLISION or scenario == "recover") and dash.feedback.frame == 1:
@@ -130,9 +145,9 @@ func begin(mode: int, scenario: String):
 		if dash.feedback:
 			expect(dash.feedback.effects > 0, "No moving requests")
 			var peak: int = dash.feedback.peak_level
-			expect(peak > 0 and peak <= [800, 200, 733, 800, 800][mode], "Profile strength")
+			expect(peak > 0 and peak <= dash.feedback.peak_limit(), "Profile strength")
 			if mode == Racing.Mode.COLLISION:
-				expect(peak == 733 and dash.feedback.effects == 1, "One medium impact")
+				expect(peak == 1466 and dash.feedback.effects == 1, "One medium impact at 2x")
 				expect(dash.feedback.hud_status(Time.get_ticks_usec()) == "FFB · Impact", "Live hit receipt")
 			elif mode == Racing.Mode.SPRING:
 				expect(dash.feedback.hud_status(Time.get_ticks_usec()) == "FFB · Spring", "Live spring receipt")
@@ -147,6 +162,7 @@ func barrier(corner: bool):
 	car.rolling_start(drive.practice.section.start if corner else 1550, 174.)
 	await begin(Racing.Mode.ALL, "ok")
 	var driver = dash.feedback
+	await await_request()
 	car.assist.steering = 0
 	car.heading += .55
 	for tick in 90:
@@ -157,6 +173,7 @@ func barrier(corner: bool):
 	expect(driver.final_impact and dash.stopping, "Immediate pause retains the final hit")
 	await links_idle()
 	expect(driver.starts.w == 1 and driver.outcome == "stopped", "Exactly one crash pulse")
+	expect(driver.peak_level == 1600, "2x hard hit accepted on crash")
 	expect(not dash.stopping and dash.output, "Display restored after crash")
 	if corner:
 		expect(drive.practice.finished, "Corner completed on the crash step")
@@ -181,6 +198,17 @@ func session():
 	expect(Racing.rolling(drive) and not drive.paused, "Player is moving")
 	var tyre = sim.player.stint
 	expect(tyre.wear > .009 and tyre.wear < .02 and tyre.remaining == 99, "Expected first-lap wear")
+	# A held kerb is current when the helper comes online. A kerb
+	# crossed and left during that delay must not play afterwards.
+	for held in [false, true]:
+		var starting := Racing.new()
+		var original: bool = car.tyres.on_kerb
+		car.tyres.on_kerb = true
+		starting.surface(drive, 100)
+		car.tyres.on_kerb = held
+		starting.surface(drive, 600100)
+		expect(starting.sample(drive, 600100).decode_u16(12) == (733 if held else 0), "Fresh kerb at startup")
+		car.tyres.on_kerb = original
 	var bridge := Racing.new()
 	expect(bridge.hud_status(0) == "FFB starting", "Starting feedback")
 	var record := bridge.sample(drive, Time.get_ticks_usec())
@@ -232,6 +260,20 @@ func session():
 	dash.output.peak = 341.2 / 3.6
 	dash.output.best = 87.123
 	drive.pause()
+	await choose("all")
+	await click("dashboard")
+	expect(dash.can_tune_rumble(drive), "Adjust Firm vibration while paused")
+	expect(drive.controls.saved_index("kerb_strength", 3, 0) == 0, "Default 1x")
+	await click("force/kerb/1")
+	await click("force/collision/2")
+	expect(drive.controls.saved_index("kerb_strength", 3, 0) == 1
+		and drive.controls.saved_index("collision_strength", 3, 0) == 2, "Separate wheel settings")
+	await shot("rumble-strength")
+	await click("force/standard")
+	expect(not dash.can_tune_rumble(drive), "Standard keeps the original levels")
+	dash.choose_mode(drive, "kerb/2")
+	expect(drive.controls.saved_index("kerb_strength", 3, 0) == 1, "Ignore hidden setting")
+	await click("dash_done")
 	await choose("spring")
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	expect(not dash.feedback and dash.output, "Disarm before resume")
@@ -251,15 +293,20 @@ func session():
 		if not dash.feedback:
 			return
 		expect(dash.feedback.firm == (mode != Racing.Mode.SPRING), "Use selected strength")
+		expect(dash.feedback.kerb_strength == (1 if mode in [Racing.Mode.ALL, Racing.Mode.KERB] else 0)
+			and dash.feedback.hit_strength == (2 if mode in [Racing.Mode.ALL, Racing.Mode.COLLISION] else 0),
+			"Only scale the selected effects")
+		if mode in [Racing.Mode.ALL, Racing.Mode.KERB]:
+			expect(dash.feedback.peak_level == 1100, "1.5x kerb accepted")
 		var sender = dash.feedback.display
 		expect(not sender.worker.is_started() and sender.child.is_empty(), "Display pipe suspended")
 		var recorded := FileAccess.get_file_as_bytes(feedback_file)
 		if recorded.size() >= 96:
 			var latest := recorded.slice(recorded.size() - 96)
 			if mode == 3:
-				var first := recorded.slice(recorded.size() - 96 * dash.feedback.frame)
-				expect(first.decode_u16(8) > 0 and first.decode_u16(10) > 0
-					and first.decode_u16(12) == 733, "Spring, damper and firm kerb requested together")
+				var entry := recorded.slice(recorded.size() - 96 * (dash.feedback.frame - 1))
+				expect(entry.decode_u16(8) > 0 and entry.decode_u16(10) > 0
+					and entry.decode_u16(12) == 733, "Spring, damper and firm kerb requested together")
 			expect(latest.decode_u32(40) == 87123 and latest.decode_u16(46) == 3412,
 				"Timing history survived switching to feedback")
 		else:

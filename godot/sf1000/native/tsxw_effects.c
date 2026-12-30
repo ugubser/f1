@@ -48,9 +48,9 @@ static void condition(uint8_t *r, int define, const struct force_sample *s, int 
     }
 }
 
-static void sine(uint8_t *r, int define, const struct force_sample *s)
+static void sine(uint8_t *r, int define, const struct force_sample *s, unsigned strength)
 {
-    unsigned magnitude = s->bump * 32767u / 10000u;
+    unsigned magnitude = tsxw_rumble_level(s->bump, strength) * 32767u / 10000u;
     if (define) {
         r[3] = 0xeb;
         word(r + 4, magnitude);
@@ -71,9 +71,11 @@ static void sine(uint8_t *r, int define, const struct force_sample *s)
 }
 
 int tsxw_encode_profile(struct tsxw_report *out, enum tsxw_command cmd,
-                        const struct force_sample *s, int firm)
+                        const struct force_sample *s, int firm, unsigned strength)
 {
     if (!out || (s != NULL) != (cmd == TSXW_DEFINE || cmd == TSXW_UPDATE)) return 0;
+    if (strength && (!firm || strength > 2 || cmd != TSXW_UPDATE ||
+                     (s->bump != 650 && s->bump != 733 && s->bump != 800))) return 0;
     struct tsxw_report report = {{0x60, 0, 1}}; /* one observed effect slot */
     uint8_t *r = report.bytes;
     switch (cmd) {
@@ -95,7 +97,7 @@ int tsxw_encode_profile(struct tsxw_report *out, enum tsxw_command cmd,
         if (s->bump) {
             /* Duration and period were both 70 ms in the sole recording. */
             if (s->period_ms != 70) return 0;
-            sine(r, cmd == TSXW_DEFINE, s);
+            sine(r, cmd == TSXW_DEFINE, s, strength);
         } else {
             condition(r, cmd == TSXW_DEFINE, s, firm);
         }
@@ -110,5 +112,5 @@ int tsxw_encode_profile(struct tsxw_report *out, enum tsxw_command cmd,
 int tsxw_encode(struct tsxw_report *out, enum tsxw_command cmd,
                 const struct force_sample *s)
 {
-    return tsxw_encode_profile(out, cmd, s, 0);
+    return tsxw_encode_profile(out, cmd, s, 0, 0);
 }

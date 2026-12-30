@@ -31,6 +31,7 @@ struct race_state {
     uint64_t asked, seen, next_write, next_frame, pulse_until, cooldown;
     unsigned moving, setup, peak, effects, frames, starts[4];
     unsigned cycles, wave_starts, game_gaps, renewal_gaps, sync;
+    unsigned kerb_strength, hit_strength;
     uint64_t recover_until;
     int waiting, started, attempted, contact, firm, impact, terminal;
     uint8_t pending[SF_DISPLAY_BYTES], sending[SF_DISPLAY_BYTES];
@@ -112,10 +113,14 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
     unsigned spring = race_word(b + 8), damper = race_word(b + 10), bump = race_word(b + 12);
     int moving = b[15] & RACE_MOVING, impact = b[15] & RACE_IMPACT;
     int terminal = b[15] & RACE_CRASH, firm = !!(b[15] & RACE_FIRM);
+    unsigned kerb_strength = (b[15] >> 4) & 3u, hit_strength = b[15] >> 6;
     if (!s->waiting || !race_fresh(s, now) || seq != s->seq || memcmp(b, "RAC4", 4) ||
         b[14] != s->profile || s->profile < RACE_SPRING || s->profile > RACE_COLLISION ||
-        (b[15] & ~(RACE_MOVING | RACE_IMPACT | RACE_CRASH | RACE_FIRM)) ||
-        (s->started && s->firm != firm) || (s->terminal && (moving || impact)))
+        kerb_strength > 2 || hit_strength > 2 ||
+        (kerb_strength && (!firm || (s->profile != RACE_KERB && s->profile != RACE_ALL))) ||
+        (hit_strength && (!firm || (s->profile != RACE_COLLISION && s->profile != RACE_ALL))) ||
+        (s->started && (s->firm != firm || s->kerb_strength != kerb_strength ||
+                        s->hit_strength != hit_strength)) || (s->terminal && (moving || impact)))
         return 0;
     if (spring && (spring < springs[0] || spring > SPRING_LIMIT ||
                    (s->profile != RACE_ALL && s->profile != RACE_SPRING))) return 0;
@@ -124,8 +129,8 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
     if (terminal && (!impact || moving || bump != 800)) return 0;
     if (impact) {
         if (!s->started || (s->profile != RACE_ALL && s->profile != RACE_COLLISION) ||
-            (bump != 500 && bump != 650 && !(firm && bump == 733) && bump != TSXW_HARD_HIT)) return 0;
-    } else if (bump && ((bump != 333 && !(firm && bump == TSXW_FIRM_KERB)) ||
+            (bump != (firm ? 733u : 500u) && bump != 650 && bump != TSXW_HARD_HIT)) return 0;
+    } else if (bump && (bump != (firm ? TSXW_FIRM_KERB : 333u) ||
                         (s->profile != RACE_ALL && s->profile != RACE_KERB))) {
         return 0;
     }
@@ -154,6 +159,8 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
     s->waiting = 0;
     s->started = 1;
     s->firm = firm;
+    s->kerb_strength = kerb_strength;
+    s->hit_strength = hit_strength;
     s->seen = now;
     if (s->sync) {
         /* Validate but discard an old answer, even if its sequence matches.
@@ -199,10 +206,16 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
         pulse->target = 0;
         s->pulse_until = 0;
         s->impact = 0;
-    } else if (!s->impact && bump && !s->contact && now >= s->cooldown && !pulse->level) {
-        if (s->firm && s->setup && !pulse->stops) pulse->stops = 1;
-        s->cycles = 0;
-        pulse->target = bump;
+    } else if (!s->impact && bump && !s->contact && !pulse->level) {
+        if (now >= s->cooldown) {
+            if (s->firm && s->setup && !pulse->stops) pulse->stops = 1;
+            s->cycles = 0;
+            pulse->target = bump;
+        } else if (s->firm) {
+            /* Recheck a distinct entry only while the game still reports
+             * it (up to 70 ms). Never queue a kerb for later playback. */
+            return 1;
+        }
     }
     s->contact = bump && !impact;
     return 1;
@@ -212,7 +225,9 @@ static int race_command(struct race_state *s, unsigned channel, enum tsxw_comman
                         const struct force_sample *value)
 {
     struct tsxw_report report;
-    if (channel >= CHANNELS || !tsxw_encode_profile(&report, cmd, value, s->firm)) return 0;
+    unsigned strength = channel == PULSE && cmd == TSXW_UPDATE ?
+                        (s->impact ? s->hit_strength : s->kerb_strength) : 0;
+    if (channel >= CHANNELS || !tsxw_encode_profile(&report, cmd, value, s->firm, strength)) return 0;
     /* The two bytes after report ID are 00, effect ID for all effect
      * operations. Session controls use 01, opcode and must stay unchanged.
      * Single profiles retain the original capture's slot 1. */
@@ -308,12 +323,15 @@ static int race_pulse(struct race_state *s, uint64_t now)
     if (cmd == TSXW_START) {
         s->pulse_until = now + 70;
         if (!s->cycles) {
-            s->cooldown = now + 400;
+            /* A Firm kerb finishes in about 230 ms. Leave a short gap
+             * for the LCD and steering before a separate kerb entry. */
+            s->cooldown = now + (s->firm && !s->impact ? 320 : 400);
             s->starts[s->impact ? 3 : 2]++;
         }
         s->cycles++;
         s->wave_starts++;
-        if (s->peak < c->target) s->peak = c->target;
+        unsigned level = tsxw_rumble_level(c->target, s->impact ? s->hit_strength : s->kerb_strength);
+        if (s->peak < level) s->peak = level;
     }
     s->effects++;
     return 1;

@@ -190,6 +190,12 @@ func saved_index(key: String, count: int, fallback := 1) -> int:
 	return setting if setting is int and setting >= 0 and setting < count else fallback
 
 
+func save_rumble(effect: String, strength: int):
+	if wheel and ready() and effect in ["kerb", "collision"] and strength in [0, 1, 2]:
+		config.set_value(identity, _setting_key(effect + "_strength"), strength)
+		flush()
+
+
 func choose_profile(key: String):
 	var was_wheel := wheel
 	if key == Bindings.WHEEL and not was_wheel:

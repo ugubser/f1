@@ -125,6 +125,7 @@ func draw(ui):
 	ui.label(at + Vector2(31, 80), "Wheel display", 29, ui.PAPER, true)
 	var active := dash.state == Dash.State.READY
 	var failed := dash.needs_attention
+	var tuning := dash.usb and dash.can_tune_rumble(ui.view)
 	var status := dash.status(true)
 	var tint: Color = ui.AMBER if failed else (ui.GREEN if active else ui.MUTED)
 	ui.draw_string(
@@ -133,14 +134,15 @@ func draw(ui):
 	if dash.locked:
 		ui.label(at + Vector2(32, 137), dash.note, 16, ui.AMBER, true)
 	elif dash.usb:
-		_usb(ui, dash, at)
+		_usb(ui, dash, at, tuning)
 	else:
 		_wifi(ui, dash, at)
-	ui.draw_rect(Rect2(at + Vector2(32, 345), Vector2(620, 1)), ui.RAIL)
-	ui.label(at + Vector2(32, 383), "RECENT PAUSES", 14, ui.PAPER, true)
+	var offset := 33 if tuning else 0
+	ui.draw_rect(Rect2(at + Vector2(32, 345 + offset), Vector2(620, 1)), ui.RAIL)
+	ui.label(at + Vector2(32, 383 + offset), "RECENT PAUSES", 14, ui.PAPER, true)
 	if history.recent.is_empty():
 		ui.label(
-			at + Vector2(32, 433),
+			at + Vector2(32, 433 + offset),
 			"Pause reasons will appear here when you stop driving.",
 			16,
 			ui.MUTED
@@ -149,14 +151,14 @@ func draw(ui):
 		if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
 			ui.chip(
 				"copy_pauses",
-				Rect2(at + Vector2(505, 358), Vector2(147, 36)),
+				Rect2(at + Vector2(505, 358 + offset), Vector2(147, 36)),
 				"Copied" if copied else "Copy recent"
 			)
 		for i in history.recent.size():
 			var parts: PackedStringArray = history.recent[i].split("    ")
 			if parts.size() < 7:
 				continue
-			var row := at + Vector2(32, 427 + i * 32)
+			var row := at + Vector2(32, 427 + offset + i * (26 if tuning else 32))
 			ui.label(row, parts[0].right(8), 14, ui.MUTED)
 			ui.draw_string(
 				ui.bold,
@@ -183,7 +185,15 @@ func draw(ui):
 	ui.chip("dash_done", Rect2(at + Vector2(482, 525), Vector2(170, 48)), "Done   ·   Esc", true)
 
 
-func _usb(ui, dash: Dash, at: Vector2):
+func _rumble(ui, at: Vector2, effect: String, title: String):
+	var selected: int = ui.view.controls.saved_index(effect + "_strength", Dash.Racing.STRENGTHS.size(), 0)
+	ui.label(at + Vector2(0, 24), title, 15, ui.PAPER, true)
+	for i in Dash.Racing.STRENGTHS.size():
+		ui.chip("force/%s/%d" % [effect, i], Rect2(at + Vector2(94 + 70 * i, 0), Vector2(63, 37)),
+			Dash.Racing.STRENGTHS[i], selected == i)
+
+
+func _usb(ui, dash: Dash, at: Vector2, tuning: bool):
 	if dash.testing:
 		var elapsed: int = dash.output.test_elapsed
 		var phase: int = dash.output.test_phase
@@ -237,13 +247,12 @@ func _usb(ui, dash: Dash, at: Vector2):
 		elif not dash.can_run(ui.view):
 			note = "Select a calibrated TS-XW in wheel mode for steering feedback."
 		else:
-			note = "Collisions give a short jolt. Stronger hits feel sharper."
-			if dash.mode == "all":
-				note = "Firm adds steering resistance and stronger rumble." if dash.firm else "Standard softens steering and rumble."
+			if tuning:
+				note = "Vibration strength is saved for this wheel. Start with 1.5× for a stronger hit."
 			elif dash.mode in ["spring", "damper"]:
 				note = "Firm builds resistance sooner." if dash.firm else "Standard uses gentler steering."
-			elif dash.mode == "kerb":
-				note = "A short vibration marks each kerb entry."
+			else:
+				note = "Select Firm to adjust vibration strength."
 		if dash.last_feedback:
 			note = dash.last_feedback
 	elif ready:
@@ -253,6 +262,12 @@ func _usb(ui, dash: Dash, at: Vector2):
 	if dash.note:
 		note = dash.note
 	ui.label(at + Vector2(32, 253), note, 15, ui.AMBER if dash.needs_attention or dash.feedback_lost else ui.MUTED)
+	if tuning:
+		if dash.mode in ["all", "kerb"]:
+			_rumble(ui, at + Vector2(32, 268), "kerb", "Kerbs")
+		if dash.mode in ["all", "collision"]:
+			_rumble(ui, at + Vector2(355 if dash.mode == "all" else 32, 268), "collision", "Collisions")
+		at.y += 47
 	if not dash.stopping and not dash.base.pending:
 		ui.chip("output_off", Rect2(at + Vector2(32, 273), Vector2(154, 43)), "Turn off USB")
 	if dash.needs_attention:
