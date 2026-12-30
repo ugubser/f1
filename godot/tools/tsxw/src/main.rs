@@ -1,4 +1,4 @@
-//! Optional, standalone TS-XW startup helper. No game or test invokes this.
+//! TS-XW startup for the Mac game and the standalone Terminal shortcut.
 //! No firmware updates, driver changes, force effects or automatic retries.
 #![forbid(unsafe_code)]
 
@@ -23,21 +23,26 @@ mod gate {
         pub entry: u64,
     }
 
-    pub fn candidate(wheels: impl Iterator<Item = Wheel>) -> Result<Wheel, &'static str> {
+    pub fn single(wheels: impl Iterator<Item = Wheel>) -> Result<Option<Wheel>, &'static str> {
         let mut matching = wheels.filter(|d| {
             d.vendor == VENDOR && (d.product == STARTUP || ACTIVE.contains(&d.product))
         });
-        let wheel = matching
-            .next()
-            .ok_or("No TS-XW in startup mode. Run Check Wheel.command.")?;
+        let Some(wheel) = matching.next() else {
+            return Ok(None);
+        };
         if matching.next().is_some() {
             return Err("More than one possible wheel. Connect just the TS-XW.");
         }
-        if wheel.product != STARTUP {
-            return Err("A native or advanced wheel is already visible. Try Drive TS-XW.command.");
-        }
         if wheel.port == 0 || wheel.entry == 0 {
             return Err("Cannot verify the wheel's USB connection.");
+        }
+        Ok(Some(wheel))
+    }
+
+    pub fn candidate(wheels: impl Iterator<Item = Wheel>) -> Result<Wheel, &'static str> {
+        let wheel = single(wheels)?.ok_or("No TS-XW in startup mode. Run Check Wheel.command.")?;
+        if wheel.product != STARTUP {
+            return Err("A native or advanced wheel is already visible. Try Drive TS-XW.command.");
         }
         Ok(wheel)
     }
@@ -84,8 +89,7 @@ mod mac {
             .map_err(|_| "Unable to check USB devices.")
     }
 
-    pub fn prepare() -> Result<bool, &'static str> {
-        let before = candidate(devices()?.iter().map(identify))?;
+    fn confirm() -> Result<(), &'static str> {
         let terminal = io::stdin().is_terminal() && io::stdout().is_terminal();
         if !terminal || std::env::args_os().len() != 1 {
             return Err("Open Prepare TS-XW.command in Terminal to confirm in person.");
@@ -108,6 +112,57 @@ mod mac {
             &answer,
         ) {
             return Err("Cancelled.");
+        }
+        Ok(())
+    }
+
+    pub fn prepare() -> Result<bool, &'static str> {
+        let args: Vec<_> = std::env::args_os().skip(1).collect();
+        let status = args.len() == 1 && args[0] == "--status";
+        let drive = args.len() == 1 && args[0] == "--drive";
+        if !args.is_empty() && !drive && !status {
+            return Err("Unexpected startup argument.");
+        }
+        let list = devices()?;
+        if drive || status {
+            match single(list.iter().map(identify)) {
+                Ok(None) => {
+                    println!("absent");
+                    return Ok(false);
+                }
+                Err(_) => {
+                    println!("ambiguous");
+                    return Ok(false);
+                }
+                Ok(Some(wheel)) if wheel.product != STARTUP => {
+                    println!("ready {:04x}", wheel.product);
+                    return Ok(true);
+                }
+                _ if status => {
+                    println!("startup");
+                    return Ok(true);
+                }
+                _ => {}
+            }
+        }
+        let before = candidate(list.iter().map(identify))?;
+        if drive {
+            // Drive answers on its own pipe only for a wheel launch or a
+            // local reconnect action. Never resume an unanswered request.
+            if io::stdin().is_terminal() || io::stdout().is_terminal() {
+                return Err("Use the Drive launcher.");
+            }
+            println!("startup");
+            io::stdout().flush().map_err(|_| "Drive closed.")?;
+            let mut answer = String::new();
+            io::stdin()
+                .read_line(&mut answer)
+                .map_err(|_| "Drive closed.")?;
+            if answer != "START\n" {
+                return Err("Cancelled.");
+            }
+        } else {
+            confirm()?;
         }
         let list = devices()?;
         if candidate(list.iter().map(identify))? != before {
@@ -140,22 +195,30 @@ mod mac {
         };
         let result = device.control_out(request, Duration::from_secs(2)).wait();
         drop(device);
-        println!("Keep clear while the base starts. Waiting for wheel mode…");
+        if !drive {
+            println!("Keep clear while the base starts. Waiting for wheel mode…");
+        }
         for _ in 0..40 {
             thread::sleep(Duration::from_millis(250));
             let Ok(devices) = devices() else { continue };
-            if let Some(active) = devices
-                .iter()
-                .map(identify)
-                .find(|&w| active_on_port(before, w))
+            if let Ok(Some(active)) = single(devices.iter().map(identify))
+                && active_on_port(before, active)
             {
-                println!("Wheel mode detected (044f:{:04x}).", active.product);
-                println!("Wait until movement stops, then open Check Wheel.command.");
+                if drive {
+                    println!("ready {:04x}", active.product);
+                } else {
+                    println!("Wheel mode detected (044f:{:04x}).", active.product);
+                    println!("Wait until movement stops, then open Check Wheel.command.");
+                }
                 return Ok(true);
             }
         }
         if let Err(e) = result {
             eprintln!("USB request result: {e}");
+        }
+        if drive {
+            println!("timeout");
+            return Ok(false);
         }
         println!("Wheel mode was not confirmed. No retry was made.");
         println!("Wait for all movement to stop, then run Check Wheel.command.");
@@ -185,6 +248,18 @@ mod tests {
         port: 42,
         entry: 7,
     };
+
+    #[test]
+    fn distinguish_idle_active_and_ambiguous() {
+        assert_eq!(single([].into_iter()), Ok(None));
+        assert_eq!(single([BASE].into_iter()), Ok(Some(BASE)));
+        for product in ACTIVE {
+            let active = Wheel { product, ..BASE };
+            assert_eq!(single([active].into_iter()), Ok(Some(active)));
+            assert!(single([active, BASE].into_iter()).is_err());
+            assert!(candidate([active].into_iter()).is_err());
+        }
+    }
 
     #[test]
     fn only_one_verified_base() {

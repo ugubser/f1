@@ -1,18 +1,25 @@
-/* One B692 slot, one profile and one writer, for one unpaused drive.
+/* One USB writer for both the SF1000 display and TS-XW effects.
  * The platform supplies race_write(), a bounded write of ONE 64-byte report.
- * This state machine is also run with a fake transport and clock. */
+ * The same scheduler runs with a fake transport and clock in the tests. */
 #include "tsxw_effects.h"
 #include "telemetry.h"
 #include "condition_levels.h"
 
-enum race_profile { RACE_SPRING = 1, RACE_DAMPER, RACE_KERB };
-enum { RACE_BYTES = SF_DRIVE_BYTES + 12, RACE_HID_MS = 325, RACE_GAP_MS = 8 };
+enum race_profile { RACE_SPRING = 1, RACE_DAMPER, RACE_KERB, RACE_ALL };
+enum { ALIGN, DRAG, PULSE, CHANNELS };
+enum { RACE_BYTES = SF_DRIVE_BYTES + 16, RACE_HID_MS = 325, RACE_GAP_MS = 8 };
+
+struct race_channel {
+    unsigned target, level, stops;
+    uint64_t changed;
+};
 
 struct race_state {
     enum race_profile profile;
+    struct race_channel channel[CHANNELS];
     uint32_t seq;
-    uint64_t asked, seen, next_write, next_frame, changed, pulse_until, cooldown;
-    unsigned moving, target, setup, level, pulse, stops, peak, effects, frames;
+    uint64_t asked, seen, next_write, next_frame, pulse_until, cooldown;
+    unsigned moving, setup, peak, effects, frames;
     int waiting, started, attempted, contact;
     uint8_t pending[SF_DISPLAY_BYTES], sending[SF_DISPLAY_BYTES];
     size_t bytes, left, at;
@@ -24,14 +31,21 @@ static unsigned race_word(const uint8_t *b)
     return b[0] + 256u * b[1];
 }
 
+static unsigned race_slots(const struct race_state *s)
+{
+    return s->profile == RACE_ALL ? CHANNELS : 1;
+}
+
 /* No system-clock or IPC timestamp assumptions. There is one outstanding
  * question. A previously buffered reply cannot renew the motor after a stall. */
 static int race_fresh(const struct race_state *s, uint64_t now)
 {
     if (s->waiting && (now < s->asked || now - s->asked >= IDLE_MS)) return 0;
     if (s->started && (now < s->seen || now - s->seen >= IDLE_MS)) return 0;
-    if (s->level && s->profile != RACE_KERB &&
-        (now < s->changed || now - s->changed >= IDLE_MS)) return 0;
+    for (unsigned i = 0; i < PULSE; i++) {
+        const struct race_channel *c = &s->channel[i];
+        if (c->level && (now < c->changed || now - c->changed >= IDLE_MS)) return 0;
+    }
     return 1;
 }
 
@@ -47,50 +61,57 @@ static int race_ask(struct race_state *s, uint64_t now)
 static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64_t now)
 {
     uint32_t seq = race_word(b + 4) | ((uint32_t)race_word(b + 6) << 16);
-    unsigned target = race_word(b + 8);
-    if (!s->waiting || !race_fresh(s, now) || seq != s->seq || memcmp(b, "RAC1", 4) ||
-        b[10] != s->profile || b[11] > 1) return 0;
-    if (s->profile == RACE_SPRING) {
-        if (target > SPRING_LIMIT || (target && target < springs[0])) return 0;
-    } else if (s->profile == RACE_DAMPER) {
-        if (target > DAMPER_LIMIT || (target && target < dampers[0])) return 0;
-    } else if (s->profile != RACE_KERB || (target && target != 333)) return 0;
+    unsigned spring = race_word(b + 8), damper = race_word(b + 10), bump = race_word(b + 12);
+    unsigned moving = b[15];
+    if (!s->waiting || !race_fresh(s, now) || seq != s->seq || memcmp(b, "RAC2", 4) ||
+        b[14] != s->profile || s->profile < RACE_SPRING || s->profile > RACE_ALL || moving > 1)
+        return 0;
+    if (spring && (spring < springs[0] || spring > SPRING_LIMIT ||
+                   (s->profile != RACE_ALL && s->profile != RACE_SPRING))) return 0;
+    if (damper && (damper < dampers[0] || damper > DAMPER_LIMIT ||
+                   (s->profile != RACE_ALL && s->profile != RACE_DAMPER))) return 0;
+    if (bump && (bump != 333 || (s->profile != RACE_ALL && s->profile != RACE_KERB))) return 0;
+    if (!moving && (spring || damper || bump)) return 0;
 
     uint8_t frame[SF_DRIVE_BYTES];
-    memcpy(frame, b + 12, sizeof frame);
+    memcpy(frame, b + 16, sizeof frame);
     if (memcmp(frame, "DRV2", 4) || frame[7] > 3) return 0;
     uint16_t generation = (uint16_t)race_word(frame + 78);
     if (s->started && s->generation != generation) return 0;
+    if (moving && (race_word(frame + 8) < 288 || frame[4] < '1' || frame[4] > '8' ||
+                   (frame[61] & 3u) || frame[6] == 2)) return 0;
     /* A new game sample can arrive while the previous display packet is
      * in flight. Advance the group only after the last fragment goes out. */
     frame[7] = (uint8_t)((s->frames + (s->left != 0)) % 4u);
     s->bytes = sf_drive_reports(s->pending, sizeof s->pending, frame);
     if (!s->bytes) return 0;
-    if (b[11] && (race_word(frame + 8) < 288 || frame[4] < '1' || frame[4] > '8' ||
-                  (frame[61] & 3u) || frame[6] == 2)) return 0;
-    if (target && !b[11]) return 0;
     s->generation = generation;
     s->waiting = 0;
     s->started = 1;
     s->seen = now;
-    if (!b[11]) s->moving = 0;
+    if (!moving) s->moving = 0;
     else if (s->moving < 2) s->moving++;
-    if (s->profile == RACE_KERB) {
-        /* A short contact may end before setup does. Keep its leading edge
-         * only while the car is still driving and the game is responding. */
-        if (!b[11]) s->pulse = 0;
-        else if (target && !s->contact && now >= s->cooldown && !s->level) s->pulse = 1;
-        s->contact = !!target;
-    }
-    s->target = target;
+    s->channel[ALIGN].target = spring;
+    s->channel[DRAG].target = damper;
+    /* A short contact may end during setup. Keep its leading edge only
+     * while the car is still driving and the game is responding. */
+    struct race_channel *pulse = &s->channel[PULSE];
+    if (!moving) pulse->target = 0;
+    else if (bump && !s->contact && now >= s->cooldown && !pulse->level) pulse->target = bump;
+    s->contact = !!bump;
     return 1;
 }
 
-static int race_command(struct race_state *s, enum tsxw_command cmd,
+static int race_command(struct race_state *s, unsigned channel, enum tsxw_command cmd,
                         const struct force_sample *value)
 {
     struct tsxw_report report;
-    if (!tsxw_encode(&report, cmd, value)) return 0;
+    if (channel >= CHANNELS || !tsxw_encode(&report, cmd, value)) return 0;
+    /* The two bytes after report ID are 00, effect ID for all effect
+     * operations. Session controls use 01, opcode and must stay unchanged.
+     * Single profiles retain the original capture's slot 1. */
+    if (s->profile == RACE_ALL && report.bytes[1] == 0)
+        report.bytes[2] = (uint8_t)(channel + 1);
     s->attempted = 1; /* Even a timed-out write may have reached the base. */
     return race_write(report.bytes);
 }
@@ -104,105 +125,162 @@ static int race_fragment(struct race_state *s)
     return 1;
 }
 
-/* A single HID write at most per tick. No catch-up bursts. Prefer a
- * cancellation to a complete display packet, otherwise keep it contiguous. */
+/* Leave room for both conditions within the existing 800-unit request.
+ * Make room for the 333-unit pulse BEFORE issuing its first report. These
+ * are measured request levels, not measurements of the resulting torque. */
+static unsigned race_cap(const struct race_state *s, unsigned i)
+{
+    if (s->profile != RACE_ALL) return i == ALIGN ? SPRING_LIMIT : DAMPER_LIMIT;
+    if (s->channel[PULSE].target || s->channel[PULSE].stops) return i == ALIGN ? 333u : 133u;
+    return i == ALIGN ? 600u : DAMPER_LIMIT;
+}
+
+/* Pick the next measured ramp point. Reductions to the shared limit can
+ * skip steps. Increases always use one step per update. */
+static unsigned race_next(const struct race_state *s, unsigned i)
+{
+    const struct race_channel *c = &s->channel[i];
+    const unsigned *levels = i == ALIGN ? springs : dampers;
+    unsigned n = i == ALIGN ? sizeof springs / sizeof *springs : sizeof dampers / sizeof *dampers;
+    unsigned next = c->level;
+    if (next && levels[next - 1] > c->target) next--;
+    else if (next < n && levels[next] <= c->target) next++;
+    while (next && levels[next - 1] > race_cap(s, i)) next--;
+    return next;
+}
+
+static int race_condition(struct race_state *s, unsigned i, uint64_t now)
+{
+    struct race_channel *c = &s->channel[i];
+    unsigned next = race_next(s, i);
+    if (!next) return 0;
+    unsigned amount = (i == ALIGN ? springs : dampers)[next - 1];
+    struct force_sample value = {i == ALIGN ? amount : 0, i == DRAG ? amount : 0, 0, 0};
+    enum tsxw_command cmd = !c->level ? TSXW_DEFINE : next != c->level ? TSXW_UPDATE : TSXW_START;
+    if (!race_command(s, i, cmd, cmd == TSXW_START ? NULL : &value)) return 0;
+    c->level = next;
+    c->changed = now;
+    if (amount > s->peak) s->peak = amount;
+    s->effects++;
+    return 1;
+}
+
+static int race_pulse(struct race_state *s, uint64_t now)
+{
+    struct race_channel *c = &s->channel[PULSE];
+    struct force_sample wave = {0, 0, c->level ? 333u : 33u, 70};
+    enum tsxw_command cmd = !c->level ? TSXW_DEFINE : c->level == 1 ? TSXW_UPDATE : TSXW_START;
+    if (!race_command(s, PULSE, cmd, cmd == TSXW_START ? NULL : &wave)) return 0;
+    c->level++;
+    if (cmd == TSXW_START) {
+        s->pulse_until = now + 70;
+        s->cooldown = now + 400;
+        if (s->peak < 333) s->peak = 333;
+        s->effects++;
+    }
+    return 1;
+}
+
+/* A single HID write at most per tick. No catch-up bursts. Display
+ * fragments share ID 42 and are always ordered, even across a stop. */
 static int race_step(struct race_state *s, uint64_t now)
 {
     if (!race_fresh(s, now)) return 0;
     if (!s->started || now < s->next_write) return 1;
-    int kerb = s->profile == RACE_KERB;
-    int wanted = s->moving == 2 && (kerb ? s->pulse != 0 : s->target != 0);
-    if (kerb && s->pulse_until && now >= s->pulse_until) {
-        wanted = 0;
-        s->pulse = 0;
-    }
-    if (!wanted && s->level) {
-        s->level = 0;
-        s->pulse_until = 0;
-        s->stops = 2;
-    }
-    if (s->stops) {
-        s->stops--;
-        s->next_write = now + RACE_GAP_MS;
-        return race_command(s, TSXW_STOP, NULL);
-    }
-    if (s->left) {
-        s->next_write = now + RACE_GAP_MS;
-        return race_fragment(s);
-    }
-    if (wanted && s->setup < 3) {
-        static const enum tsxw_command init[] = {
-            TSXW_SESSION_BEGIN, TSXW_SESSION_BOUNDARY, TSXW_STOP
-        };
-        s->next_write = now + RACE_GAP_MS;
-        return race_command(s, init[s->setup++], NULL);
-    }
-    if (wanted && kerb && !s->pulse_until) {
-        /* Exactly the tested definition, magnitude and single cycle. */
-        struct force_sample wave = {0, 0, s->level ? 333u : 33u, 70};
-        enum tsxw_command cmd = !s->level ? TSXW_DEFINE : s->level == 1 ? TSXW_UPDATE : TSXW_START;
-        s->next_write = now + RACE_GAP_MS;
-        if (!race_command(s, cmd, cmd == TSXW_START ? NULL : &wave)) return 0;
-        s->level++;
-        if (cmd == TSXW_START) {
-            s->pulse_until = now + 70;
-            s->cooldown = now + 400;
-            s->peak = 333;
-            s->effects++;
+    struct race_channel *pulse = &s->channel[PULSE];
+    if (s->pulse_until && now >= s->pulse_until) pulse->target = 0;
+    unsigned stop = CHANNELS, wanted = 0;
+    for (unsigned i = 0; i < CHANNELS; i++) {
+        struct race_channel *c = &s->channel[i];
+        if (s->moving == 2 && c->target) wanted++;
+        else if (c->level) {
+            c->level = 0;
+            if (i == PULSE) s->pulse_until = 0;
+            c->stops = 2;
         }
-        return 1;
+        /* Stop every active slot before repeating any of the stops. */
+        if (c->stops && (stop == CHANNELS || c->stops > s->channel[stop].stops)) stop = i;
     }
-    if (wanted && !kerb) {
-        /* Only send measured ramp steps. Move at most one step per update
-         * in either direction and renew a steady 90 ms request. */
-        int spring = s->profile == RACE_SPRING;
-        const unsigned *levels = spring ? springs : dampers;
-        unsigned n = spring ? sizeof springs / sizeof *springs : sizeof dampers / sizeof *dampers;
-        unsigned next = s->level;
-        if (next && levels[next - 1] > s->target) next--;
-        else if (next < n && levels[next] <= s->target) next++;
-        int change = next != s->level;
-        if (!s->level || now - s->changed >= (change ? 20u : 32u)) {
-            unsigned amount = levels[next - 1];
-            struct force_sample value = {spring ? amount : 0, spring ? 0 : amount, 0, 0};
-            enum tsxw_command cmd = !s->level ? TSXW_DEFINE : change ? TSXW_UPDATE : TSXW_START;
-            s->next_write = now + RACE_GAP_MS;
-            if (!race_command(s, cmd, change ? &value : NULL)) return 0;
-            s->level = next;
-            s->changed = now;
-            if (amount > s->peak) s->peak = amount;
-            s->effects++;
-            return 1;
+    s->next_write = now + RACE_GAP_MS;
+    /* A grip change can drop the spring while damping continues. Service
+     * the oldest surviving condition before processing slot changes.
+     * Keep an LCD packet together unless a delayed USB write leaves less
+     * than two slow ticks before a condition expires. */
+    unsigned urgent = CHANNELS;
+    unsigned renew = s->left ? 52u : 40u;
+    for (unsigned i = 0; i < PULSE; i++) {
+        const struct race_channel *c = &s->channel[i];
+        if (c->level && now - c->changed >= renew &&
+            (urgent == CHANNELS || c->changed < s->channel[urgent].changed)) urgent = i;
+    }
+    if (urgent != CHANNELS) return race_condition(s, urgent, now);
+    if (wanted && s->left) return race_fragment(s);
+    if (stop != CHANNELS) {
+        s->channel[stop].stops--;
+        return race_command(s, stop, TSXW_STOP, NULL);
+    }
+    if (s->left) return race_fragment(s);
+    if (wanted && s->setup < 2 + race_slots(s)) {
+        unsigned step = s->setup++;
+        if (step < 2)
+            return race_command(s, 0, step ? TSXW_SESSION_BOUNDARY : TSXW_SESSION_BEGIN, NULL);
+        return race_command(s, step - 2, TSXW_STOP, NULL);
+    }
+
+    int display = s->bytes && now >= s->next_frame;
+    /* Include USB scheduling jitter in the fragment budget. During a
+     * pulse leave time for its stop without starving condition renewals. */
+    if (s->pulse_until && now + 50 >= s->pulse_until) display = 0;
+    if (wanted) {
+        int triggering = pulse->target && !s->pulse_until;
+        unsigned oldest = CHANNELS;
+        int reducing = 0;
+        for (unsigned i = 0; i < PULSE; i++) {
+            const struct race_channel *c = &s->channel[i];
+            if (!c->target) continue;
+            if (!c->level) return race_condition(s, i, now);
+            unsigned level = (i == ALIGN ? springs : dampers)[c->level - 1];
+            uint64_t age = now - c->changed;
+            if (level > race_cap(s, i)) {
+                if (age >= 20) return race_condition(s, i, now);
+                reducing = 1;
+            }
+            /* Renew before a burst of up to four display fragments. */
+            unsigned due = display || triggering ? 25u : race_next(s, i) != c->level ? 20u : 32u;
+            if (age >= due && (oldest == CHANNELS || c->changed < s->channel[oldest].changed))
+                oldest = i;
         }
+        if (oldest != CHANNELS) return race_condition(s, oldest, now);
+        if (triggering && !reducing) return race_pulse(s, now);
+        if (reducing) display = 0;
     }
-    if (s->bytes && now >= s->next_frame) {
-        /* Leave room for all four fragments before the next renewal.
-         * Never put a fresh display burst across the end of a sine cycle. */
-        if (s->pulse_until && now + 4 * RACE_GAP_MS >= s->pulse_until) return 1;
-        if (s->level && !kerb && now - s->changed > 24) return 1;
+    if (display) {
         memcpy(s->sending, s->pending, s->bytes);
         s->at = 0;
         s->left = s->bytes;
         s->bytes = 0;
         s->next_frame = now + 50;
-        s->next_write = now + RACE_GAP_MS;
         return race_fragment(s);
     }
+    s->next_write = now; /* No report was submitted. */
     return 1;
 }
 
-/* Attempt every cleanup write on every path, regardless of the original
- * failure. The device lock is held until the display handoff is complete. */
+/* Attempt every cleanup write even on failure. Keep both locks until
+ * the display handoff is complete. */
 static int race_finish(struct race_state *s)
 {
     if (!s->attempted) return 1;
-    static const enum tsxw_command off[] = {
-        TSXW_STOP, TSXW_STOP, TSXW_SESSION_BOUNDARY, TSXW_SESSION_END
-    };
     int ok = 1;
-    for (size_t i = 0; i < sizeof off / sizeof *off; i++) {
-        if (!race_command(s, off[i], NULL)) ok = 0;
-        delay_ms(RACE_GAP_MS);
+    for (unsigned pass = 0; pass < 2; pass++) {
+        for (unsigned i = 0; i < race_slots(s); i++) {
+            if (!race_command(s, i, TSXW_STOP, NULL)) ok = 0;
+            delay_ms(RACE_GAP_MS);
+        }
     }
+    if (!race_command(s, 0, TSXW_SESSION_BOUNDARY, NULL)) ok = 0;
+    delay_ms(RACE_GAP_MS);
+    if (!race_command(s, 0, TSXW_SESSION_END, NULL)) ok = 0;
+    delay_ms(RACE_GAP_MS);
     return ok;
 }

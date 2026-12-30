@@ -6,7 +6,7 @@ import sys
 import time
 
 assert sys.argv[1:3] == ["--drive", str(os.getppid())]
-mode = ["spring", "damper", "kerb"].index(sys.argv[3]) + 1
+mode = ["spring", "damper", "kerb", "all"].index(sys.argv[3]) + 1
 scenario = os.environ.get("SF1000_RACE_CASE", "ok")
 peak = effects = count = 0
 with open(os.environ["SF1000_RACE_RECORDS"], "ab", buffering=0) as records:
@@ -15,16 +15,18 @@ with open(os.environ["SF1000_RACE_RECORDS"], "ab", buffering=0) as records:
         first = sys.stdin.buffer.read(1)
         if not first or first == b"X":
             break
-        frame = first + sys.stdin.buffer.read(91)
-        kind, seq, target, effect, rolling = struct.unpack_from("<4sIHBB", frame)
-        assert kind == b"RAC1" and seq == count + 1 and effect == mode and rolling < 2
-        assert frame[12:16] == b"DRV2" and len(frame) == 92
-        assert 0 <= target <= [800, 200, 333][mode-1]
-        if target:
-            assert rolling and frame[16] in b"12345678" and not (frame[73] & 3)
-            assert struct.unpack_from("<H", frame, 20)[0] >= 288
+        frame = first + sys.stdin.buffer.read(95)
+        kind, seq, spring, damper, bump, effect, rolling = struct.unpack_from("<4sIHHHBB", frame)
+        assert kind == b"RAC2" and seq == count + 1 and effect == mode and rolling < 2
+        assert frame[16:20] == b"DRV2" and len(frame) == 96
+        assert not spring or (mode in (1, 4) and 333 <= spring <= 800)
+        assert not damper or (mode in (2, 4) and 79 <= damper <= 200)
+        assert not bump or (mode in (3, 4) and bump == 333)
+        if spring or damper or bump:
+            assert rolling and frame[20] in b"12345678" and not (frame[77] & 3)
+            assert struct.unpack_from("<H", frame, 24)[0] >= 288
             effects += 1
-        peak = max(peak, target)
+        peak = max(peak, spring, damper, bump)
         count += 1
         records.write(frame)
         if scenario == "lost":

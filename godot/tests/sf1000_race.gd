@@ -43,18 +43,15 @@ func links_idle():
 	while (dash.feedback or dash.state == Dashboard.State.CHECKING) and Time.get_ticks_msec() < until:
 		await step()
 	expect(not dash.feedback, "Helper did not end")
-	expect(dash.locked or dash.output is Dashboard.USB, "Display did not return")
+	expect(dash.locked or drive.controls.disconnected or dash.output is Dashboard.USB, "Display did not return")
 
 
 func markers():
 	await click("dashboard")
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	await click("race_force")
-	expect(not dash.can_arm(drive), "Keyboard cannot enable force")
-	drive.action("force_enable")
-	expect(not dash.feedback and drive.dash_menu.choosing_force, "Rejected keyboard")
+	expect(not dash.can_run(drive), "Keyboard cannot enable force")
+	expect(dash.mode == "all" and not dash.feedback, "All effects selected, keyboard idle")
 	await shot("feedback-unavailable")
-	await click("force_back")
 	await click("tyre_check")
 	expect(dash.testing and drive.paused, "Tyre check only in pause")
 	if not dash.testing:
@@ -88,30 +85,24 @@ func markers():
 	expect(not dash.testing and drive.paused, "Closing the page stops the check")
 
 
-func arm(mode: int):
+func choose(mode: String):
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	await click("dashboard")
-	await click("race_force")
-	await click("force/%d" % mode)
-	expect(dash.can_arm(drive), "Ready with a simulated B692")
-	expect(not dash.feedback, "Selecting a profile started the helper")
-	await shot("feedback-" + Racing.MODES[mode])
-	await click("force_enable")
-	expect(dash.feedback and dash.feedback.child.is_empty() and dash.output, "Nothing started in pause")
-	drive.action("tyre_check")
-	expect(not dash.testing, "Cannot insert a diagnostic into a race")
-	await shot("feedback-armed")
+	expect(dash.can_run(drive), "Ready with a simulated B692")
+	await click("force/" + mode)
+	expect(dash.mode == mode and not dash.feedback and dash.output, "Choose directly in pause")
+	await shot("feedback-" + mode)
 	await click("dash_done")
 
 
 func begin(mode: int, scenario: String):
 	OS.set_environment("SF1000_RACE_CASE", scenario)
-	await arm(mode)
+	await choose(Racing.MODES[mode])
 	drive.resume()
 	expect(not drive.paused, "Could not resume")
 	var until := Time.get_ticks_msec() + 2500
 	while dash.feedback and dash.feedback.frame < 4 and Time.get_ticks_msec() < until:
-		if mode == 2:
+		if mode in [2, 3]:
 			drive.car.tyres.on_kerb = true
 		await step()
 	if scenario not in ["lost", "late", "slow"]:
@@ -119,7 +110,7 @@ func begin(mode: int, scenario: String):
 		if dash.feedback:
 			expect(dash.feedback.effects > 0, "No moving requests")
 			var peak: int = dash.feedback.peak_level
-			expect(peak > 0 and peak <= [800, 200, 333][mode], "Profile strength")
+			expect(peak > 0 and peak <= [800, 200, 333, 800][mode], "Profile strength")
 			await shot("feedback-driving")
 
 
@@ -128,6 +119,7 @@ func session():
 	drive.change_mode("interactive")
 	drive.action("distance/3")
 	drive.resume()
+	expect(dash.feedback and dash.feedback.mode == 3, "All effects on an ordinary start")
 	expect(not Racing.rolling(drive), "Starting lights")
 	for i in 1120:
 		drive.advance(.05, Vector3(0., 1., 0.), true)
@@ -139,8 +131,8 @@ func session():
 	expect(tyre.wear > .009 and tyre.wear < .02 and tyre.remaining == 99, "Expected first-lap wear")
 	var bridge := Racing.new()
 	var record := bridge.sample(drive, Time.get_ticks_usec())
-	expect(record.decode_u16(74) == roundi(tyre.wear * 10000.), "Live game wear")
-	expect(record.decode_s32(76) == roundi(tyre.temperature * 1000.), "Live game temperature")
+	expect(record.decode_u16(78) == roundi(tyre.wear * 10000.), "Live game wear")
+	expect(record.decode_s32(80) == roundi(tyre.temperature * 1000.), "Live game temperature")
 	var speed: float = car.speed
 	car.speed = 7.99
 	expect(not Racing.rolling(drive), "Walking speed")
@@ -160,18 +152,22 @@ func session():
 	dash.output.peak = 341.2 / 3.6
 	dash.output.best = 87.123
 	drive.pause()
-	await arm(0)
+	await choose("spring")
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	expect(not dash.feedback and dash.output, "Disarm before resume")
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	for mode in 3:
+	for mode in 4:
 		await begin(mode, "ok")
 		var sender = dash.feedback.display
 		expect(not sender.worker.is_started() and sender.child.is_empty(), "Display pipe suspended")
 		var recorded := FileAccess.get_file_as_bytes(feedback_file)
-		if recorded.size() >= 92:
-			var latest := recorded.slice(recorded.size() - 92)
-			expect(latest.decode_u32(36) == 87123 and latest.decode_u16(42) == 3412,
+		if recorded.size() >= 96:
+			var latest := recorded.slice(recorded.size() - 96)
+			if mode == 3:
+				var first := recorded.slice(recorded.size() - 96 * dash.feedback.frame)
+				expect(first.decode_u16(8) > 0 and first.decode_u16(10) > 0
+					and first.decode_u16(12) == 333, "Spring, damper and kerb requested together")
+			expect(latest.decode_u32(40) == 87123 and latest.decode_u16(46) == 3412,
 				"Timing history survived switching to feedback")
 		else:
 			expect(false, "No racing records")
@@ -190,10 +186,16 @@ func session():
 		drive.resume()
 		expect(drive.paused, "Wait for stop before resume")
 		await links_idle()
-		expect(not dash.locked and "off" in dash.last_feedback, "Acknowledged stop")
+		expect(not dash.locked and "effect writes" in dash.last_feedback, "Acknowledged stop")
+		expect(dash.mode == Racing.MODES[mode], "Preserve feedback choice on pause")
 		drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 		expect(dash.output == sender and sender.worker.is_started(), "Display pipe restored")
 		drive.resume()
+		expect(dash.feedback and dash.feedback.mode == mode, "Resume restores feedback in one step")
+		drive.pause()
+		await choose("off")
+		drive.resume()
+		expect(not dash.feedback, "Display only after choosing Off")
 		var resumed := await read_sample()
 		expect(resumed.decode_u32(24) == 87123 and resumed.decode_u16(30) == 3412,
 			"Timing history survived return to display only")
@@ -208,9 +210,17 @@ func session():
 	drive.controls.disconnected = true
 	await step()
 	await links_idle()
-	expect(not dash.locked, "Normal stop on loss of wheel selection")
+	expect(not dash.locked and dash.needs_attention, "Drop the disconnected USB handle")
 	drive.controls.disconnected = false
 	drive.pause()
+	drive.resume()
+	for i in 120:
+		if dash.feedback and dash.feedback.frame >= 2:
+			break
+		await step()
+	expect(dash.feedback and dash.feedback.frame >= 2, "Resume reconnects a returning B692")
+	drive.pause()
+	await links_idle()
 	await begin(0, "unsafe")
 	drive.pause()
 	await links_idle()

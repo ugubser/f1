@@ -279,49 +279,70 @@ focus, a failed helper, retries and switching back to Wi-Fi.
 
 ### Mac racing feedback
 
-In 0.51.2, [Drive](race_usb.gd) explicitly arms one run from the
-[SF1000 panel](README.md#mac-racing-feedback). On resume it closes the
+In 0.51.3 the [USB launcher](README.md#race-on-a-mac-with-usb)
+starts Drive paused. The [startup helper](../tools/tsxw/src/main.rs)
+recognises `044F:B691` as startup mode. On a USB launch or a reconnect,
+[Drive](base.gd) answers a single startup request on the child pipe.
+The helper rechecks the same port and registry entry, makes one mode
+request and looks for a wheel on the same port. An active B692 or B696
+opens the dashboard directly. B693 can supply controls only. The
+standalone `--status` operation reads the mode without changing it.
+A returning controller can have a new SDL ID. Drive restores the saved
+calibration and drops any display handle that belonged to the old device.
+
+On resume, [Drive](race_usb.gd) uses **All effects** by default for a
+calibrated B692. The [SF1000 panel](README.md#mac-racing-feedback) can
+select an individual effect or disable feedback. The game closes the
 display-only writer and waits for its exit before opening
-[tsxw-race](native/race_macos.m). This helper holds the display and
-motor locks together. It accepts one B692 and a local, foreground Drive
-or Godot parent. It never switches modes or changes base gain.
-
-The helper asks for a new sample about every 16 ms, one question at a
-time. Each 92-byte answer has a 12-byte header and an ordinary DRV2
-snapshot. The header carries `RAC1`, a little-endian u32 sequence,
-a u16 strength, one profile byte (1 spring, 2 damper, 3 kerb) and a
-driving flag. The display encoder keeps the same best lap, sector
+[tsxw-race](native/race_macos.m). This helper owns both locks and
+requires one B692 and a local, foreground Drive or Godot parent. It does
+not change device gain. The display encoder keeps best laps, sector
 references, peak speed and timing lines across both writer changes.
-The native [scheduler](native/race_feedback.h) requires
-two fresh moving samples, forward gear and at least 28.8 km/h. It
-accepts only one profile per process. Spring uses tyre grip, slip and
-lateral load. Damping responds to speed, grip and kerb contact. The
-measured ramp steps limit requests to 800 and 200 out of 10000
-respectively. These are driver units. A kerb entry requests one 70 ms
-cycle at 333 with a 400 ms cooldown. No slot mixing is inferred.
 
-A stale answer or renewal (80 ms), invalid report, missing steering
-input (325 ms), focus loss, cancellation or EOF ends the run. Shutdown
-attempts both stop reports and session cleanup even after a write error.
-The app requires a completion message and locks output if the stop is
-unconfirmed. This confirms host writes only. A successful stop lets
-Drive reopen display-only output. Each pause clears the selection.
+Each question from the helper requests a fresh 96-byte response. The
+16-byte `RAC2` header holds the signature, a little-endian u32 sequence,
+three u16 requests (spring, damper and kerb), a profile byte (1 spring,
+2 damper, 3 kerb or 4 all) and a driving flag. The remaining 80 bytes
+are a `DRV2` snapshot. The [scheduler](native/race_feedback.h) requires
+two fresh moving samples, forward gear and at least 28.8 km/h. Grip,
+slip and lateral load inform spring strength. Damping responds to speed,
+grip and kerb contact. An entry onto a kerb requests one 70 ms cycle
+at 333 with a 400 ms cooldown.
 
-The [portable tests](../tests/sf1000_race.c) simulate time, HID traffic
-and failures. The [Godot test](../tests/sf1000_race.gd) exercises the
-menu and both pipes with inert processes. A separate M3 test read B692
-input with every output call replaced by a local counter. A 48-second
-spring run counted 13,237 input reports, 1,050 effect requests and 900
-complete display updates. Simultaneous motor feel and LCD behaviour
-on the physical base still need confirmation.
+The [Windows capture](reference/README.md#isolated-force-feedback)
+establishes slot 1 for single effects. The experimental combined profile
+uses slots 1, 2 and 3 for spring, damper and kerb respectively. The
+[Linux TS-XW adapter](https://github.com/Kimplul/hid-tmff2/blob/431d0b63e2b7bbd51251f07a5a65adb67b980564/src/tmtsxw/hid-tmtsxw.c#L263-L297)
+uses the [shared one-based report addressing](https://github.com/Kimplul/hid-tmff2/blob/431d0b63e2b7bbd51251f07a5a65adb67b980564/src/tmt300rs/hid-tmt300rs.c#L477-L523).
+Only effect operations change their slot byte. Session commands and
+dashboard addressing stay unchanged. Isolated spring and damper limits
+remain 800 and 200. Combined output reserves up to 600 for spring and
+200 for damping, then reduces those ceilings to 333 and 133 before a
+333-unit pulse. Requests stay within a combined 800 units out of 10000.
+Physical torque and perceived strength have not been measured.
 
-A separate offline run used the exported game with assisted inputs for
-ten laps at Monaco and three each at Monza, Singapore and Las Vegas.
-The native scheduler accepted 123,894 samples across the three profiles.
-All 671 pit-lane samples per profile requested zero force. The Medium
-set changed to a fresh Hard set and wear returned to zero. The assisted
-line stayed off the kerbs, so the positive pulse checks used a separate
-contact fixture.
+Stale game data or a missed renewal (80 ms), invalid messages, missing
+steering input (325 ms), focus loss, cancellation or EOF end the run.
+The helper attempts two stops per slot plus session cleanup even after
+a failed write. An unconfirmed stop on a connected device locks output.
+A confirmed USB removal discards the old handle and allows reconnection.
+Space stops the current effects and preserves the selection for Resume.
+
+The [portable tests](../tests/sf1000_race.c) simulate time, steering
+requests, display traffic, changing grip, timing jitter and USB failures.
+The [startup](../tests/sf1000_base.gd) and [racing](../tests/sf1000_race.gd)
+tests use inert processes. In the exported app, a simulated B691 produced
+one mode request. An active B692, a missing wheel and the ordinary
+Monaco launcher produced none.
+
+An offline run of the exported 0.51.3 game used assisted driving for ten
+laps at Monaco and three each at Monza, Singapore and Las Vegas. The
+scheduler accepted 165,208 samples over all four profiles. Every one of
+the 671 pit-lane samples per profile carried zero force. The Medium set
+showed 72.97% wear before the change to fresh Hards at 0%. The assisted
+line stayed off the kerbs, so positive pulses were checked separately
+with simulated contact. Combined motor feel, the physical tyre display
+and recovery from real Mac sleep still need an operator check.
 
 ### TS-XW force feedback on Mac
 

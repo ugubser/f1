@@ -186,21 +186,22 @@ echo "godot $*" >> "$CALLS"
 """)
         live = "godot --path . --script res://sf1000/tools/live.gd -- --drive monaco --wheel"
         self.assertEqual(self.launch_usb(), [
-            "build", "helper --probe", "godot --headless --editor --path . --import", live,
+            "build", "godot --headless --editor --path . --import", live,
         ])
         (self.root / ".godot/imported").mkdir(parents=True)
         self.env["PROBE_RESULT"] = "1"
-        self.assertEqual(self.launch_usb(force=True, result=1), ["build", "helper --probe"])
+        # A B691 cannot pass the display probe. Let Drive prepare it first.
+        self.assertEqual(self.launch_usb(force=True), ["build", live + " --feedback-menu"])
         self.assertEqual(self.launch_usb("--ffb", result=1), ["build", "helper --probe-force"])
-        self.assertEqual(self.launch_usb(result=1), ["build", "helper --probe"])
+        self.assertEqual(self.launch_usb(), ["build", live])
         del self.env["PROBE_RESULT"]
-        self.assertEqual(self.launch_usb(force=True), ["build", "helper --probe", live + " --feedback-menu"])
+        self.assertEqual(self.launch_usb(force=True), ["build", live + " --feedback-menu"])
         self.assertEqual(self.launch_usb("--ffb"), ["build", "helper --probe-force", live + " --ffb"])
         del self.env["GODOT"]
         engine = self.kit / "tools/Godot.app/Contents/MacOS/Godot"
         engine.parent.mkdir(parents=True)
         (self.root / "editor").rename(engine)
-        self.assertEqual(self.launch_usb(), ["build", "helper --probe", live])
+        self.assertEqual(self.launch_usb(), ["build", live])
 
 
 if __name__ == "__main__":

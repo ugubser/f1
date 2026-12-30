@@ -2,44 +2,36 @@
 
 ## Race on a Mac with USB
 
-1. Set up the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac) and wait for calibration to finish. The original SF1000 stays mounted on the base. Turn off Wi-Fi on the rim and close other wheel tools.
-2. Keep the extracted **Drive 0.51.2** folder together. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command). The full Apple silicon build includes the USB helpers in `Wheel Tools`. The checkout shortcut builds them locally with Xcode Command Line Tools. You can also choose **SF1000 → Use USB** in an existing game with the helper installed.
-3. Pick Monza, Monaco, Singapore or Las Vegas in setup. Choose **Interactive** to race a field and manage tyre strategy. **Gears** opens the [paddle assignments](../DRIVE.md#gearbox-and-paddles). Centre the wheel, release the pedals and press **Return**. The USB display starts when you drive. See [the dashboard pages](#checking-the-native-dashboard) for available readings.
-4. **Space** pauses. Open **SF1000** for connection status and [recent pauses](#read-a-stop). If the display goes offline, check the base is in wheel mode, close other clients and select **Retry USB**. Losing the display alone leaves the race running. Disconnecting the steering controller or switching windows pauses it.
+1. Secure the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac), leave the original SF1000 on the base, turn off rim Wi-Fi and close other wheel tools.
+2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.51.3** folder. Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
+3. Pick Monza, Monaco, Singapore or Las Vegas. Choose **Interactive** to race a field and manage tyres. **Gears** opens the [paddle assignments](../DRIVE.md#gearbox-and-paddles). Release the pedals and press **Return**. The [dashboard](#checking-the-native-dashboard) starts when you drive.
+4. **Space** pauses. Open **SF1000** for feedback, tyres and [recent pauses](#read-a-stop). If **Reconnect** appears after sleep, press **Return** and wait for the wheel to settle. Drive checks the mode, reconnects the controls and reloads calibration. Resume when ready. If only the display went offline, **Retry USB** checks the connection again.
 
-USB and Wi-Fi are alternative display routes. Switching to USB stops the Wi-Fi sender and retains its saved pairing. **Turn off USB** returns to Wi-Fi setup. Both routes share saved controls, best laps and shader cache. Circuit changes keep the selected display, while leaving Drive closes it. Drive starts with output off unless a display shortcut requests it.
+You can also select **SF1000 → Use USB** while paused. The full Apple silicon download includes the three USB helpers in `Wheel Tools`. The checkout launcher uses Xcode Command Line Tools and Rust. [Native diagnostics](#experimental-macos-usb-port) and [steering checks](#spring-and-damping-on-mac) are separate checkout tools.
 
-The packaged Mac game never starts a motor test or changes the base mode. [Native diagnostics](#experimental-macos-usb-port) and [steering checks](#spring-and-damping-on-mac) remain separate checkout tools. For the PC, see [Windows USB](#drive-on-windows-over-usb).
+USB and Wi-Fi are alternative display routes. **Turn off USB** returns to Wi-Fi setup. Both routes share calibration, best laps and the shader cache. Circuit changes keep the selected route. Ordinary launches start with display output off.
 
 ## Mac racing feedback
 
-Drive 0.51.2 adds experimental steering effects while racing with the
-SF1000 display. Use a calibrated TS-XW in wheel mode (`044F:B692`) on
-macOS. Keep all other wheel tools closed. The normal USB shortcut starts
-with feedback off. The checkout's **Drive with SF1000 Force.command**
-opens the same paused menu and waits for your choice.
+With a calibrated TS-XW in wheel mode (`044F:B692`) the USB launcher
+selects **All effects**. Spring pulls toward centre as the front tyres
+load up. Damping resists turning. Crossing onto a kerb adds one short
+vibration. Choose **Spring**, **Damping** or **Kerbs** in **SF1000**
+to isolate an effect, or **Off** to keep the display alone. Changes
+take effect on the next start or resume. Pausing keeps your selection.
 
-1. Secure the base. Stay clear of the rim and pedals until calibration
-   finishes. Keep the power plug accessible. See the [TS-XW manual](https://ts.thrustmaster.com/download/accessories/Manuals/TSXWRacer/TSXWRacer_User_Manual.pdf#page=15).
-2. Select the circuit and game mode first. While paused, choose **SF1000 →
-   Force feedback**. Start with **Spring**. It pulls toward centre under
-   cornering load and eases as grip drops. **Damping** resists movement.
-   **Kerbs** gives a short vibration on contact. Only one effect can run
-   at a time on this base with the current driver.
-3. Choose **Enable spring → Done**. Centre the wheel, release the pedals,
-   resume with **Return** and hold both grips. Check the green **FFB**
-   indicator. Forces begin around 29 km/h. Try a gentle bend before a
-   full lap. **Space** pauses and disarms feedback. Each run needs a new
-   selection.
-4. If it pulls away from centre, oscillates or keeps moving unexpectedly,
-   **disconnect base power**. If Drive cannot confirm a stop, it locks
-   output until you quit. Never reach through the spokes.
+Feedback starts around 29 km/h and stops in the pits, under start lights
+or red flags, on a crash or when the car stops. Switching windows or
+losing the controller pauses Drive. Release the pedals to resume at the
+current steering angle. The helper stops if it loses fresh data.
+**SF1000** shows the result of the last run.
 
-Pit lane, starting lights, red flags, collisions and low speed suppress
-effects. Losing focus or the controller disarms the run. **FFB off**
-means the helper stopped. Pause and open **SF1000** for the last result.
-A confirmed stop lets the regular display take over. The [driver notes](NATIVE_SDK.md#mac-racing-feedback)
-explain what has been checked without powering the motor.
+Combined output is experimental. Keep both hands on the grips while
+driving and the power plug within reach. **Space** pauses the car and
+feedback. If the rim pulls away from centre, oscillates or keeps moving
+unexpectedly, disconnect base power. An unconfirmed stop on a connected
+wheel locks output until you quit. The [driver notes](NATIVE_SDK.md#mac-racing-feedback)
+distinguish physical results from simulated checks.
 
 ## Pair the Wi-Fi edition
 
@@ -126,7 +118,7 @@ A reading of 1% worn means 99% life left. In a three-lap Monaco check
 the Medium set had 1.12% wear after 50 seconds. The ten-lap format
 accelerates wear for strategy and showed 8.70% at the same point.
 
-With USB on and feedback off, choose **SF1000 → Check tyres** while
+With USB on, choose **SF1000 → Check tyres** while
 paused. Compare the tyre page against both rows below. The check
 alternates every eight seconds for 32 seconds. **Stop check** or
 closing the panel ends it early. This only changes the dashboard. It
@@ -381,6 +373,7 @@ python3 godot/tests/wheel_launchers.py
 python3 godot/tests/sf1000_launchers.py
 python3 godot/tests/sf1000_native.py
 godot --headless --path godot --script tests/sf1000_usb.gd -- --drive monaco
+godot --headless --path godot --script tests/sf1000_base.gd -- --drive monaco
 godot --headless --path godot --script tests/sf1000_race.gd -- --drive monaco
 godot --headless --path godot --script sf1000/tools/check_usb.gd -- --drive monaco
 godot --headless --path godot --script sf1000/tools/check_steering.gd -- --drive monaco --wheel

@@ -191,15 +191,22 @@ func setup_screen():
 		label(at + Vector2(398, 78), "16", 32, RED, true)
 	var select := Rect2(at + Vector2(28, 100), Vector2(424, 43))
 	box(select, SURFACE, 7)
-	var can_select := not c.disconnected and not Input.get_connected_joypads().is_empty()
+	var connecting: bool = view.dashboard.base.pending
+	var can_select := not connecting and not c.disconnected and not Input.get_connected_joypads().is_empty()
 	var device := "Disconnected" if c.disconnected else c.name
+	if connecting:
+		device = "Thrustmaster TS-XW"
 	draw_string(bold, at + Vector2(42, 127), device, HORIZONTAL_ALIGNMENT_LEFT, 312, 16, PAPER)
 	if can_select and not c.wizard:
 		button("device", select)
 		label(at + Vector2(364, 126), "Switch   ›", 14, GREEN, true)
+	elif connecting:
+		label(at + Vector2(339, 126), "Connecting…", 14, MUTED)
 	elif c.keyboard:
 		label(at + Vector2(284, 126), "No controller detected", 14, MUTED)
-	if c.disconnected:
+	if connecting or view.dashboard.recoverable(c):
+		wheel_startup(at)
+	elif c.disconnected:
 		label(at + Vector2(28, 203), "Controller disconnected", 20, AMBER, true)
 		label(at + Vector2(28, 241), "Reconnect your controller or use the keyboard.")
 		label(at + Vector2(28, 273), "The car will wait until you resume.", 15, MUTED)
@@ -239,6 +246,22 @@ func setup_screen():
 	if view.pending_circuit:
 		keys = "Select End run? again to switch circuits, or resume to keep driving."
 	label(at + Vector2(28, 549), keys, 13, AMBER if view.pending_circuit else MUTED)
+
+
+func wheel_startup(at: Vector2):
+	var dash = view.dashboard
+	if dash.base.pending:
+		var message := "Starting the TS-XW" if dash.base.starting else "Checking wheel mode"
+		label(at + Vector2(28, 205), message, 22, PAPER, true)
+		label(at + Vector2(28, 244), "Keep clear while the wheel calibrates.", 16, AMBER)
+		label(at + Vector2(28, 278), "Drive will reconnect the pedals and display.", 15, MUTED)
+		return
+	var message: String = dash.base_error if dash.base_error else "The TS-XW is disconnected or in startup mode."
+	label(at + Vector2(28, 205), "Reconnect the wheel", 22, PAPER, true)
+	label(at + Vector2(28, 244), message, 15, AMBER)
+	label(at + Vector2(28, 278), "Keep clear while the wheel calibrates.", 15, MUTED)
+	chip("pause", Rect2(at + Vector2(28, 470), Vector2(250, 54)), "Reconnect   ·   Return", true)
+	chip("keyboard", Rect2(at + Vector2(289, 470), Vector2(163, 54)), "Use keyboard")
 
 
 func keyboard(at: Vector2, c: Controls):
@@ -374,7 +397,7 @@ func primary(at: Vector2, c: Controls):
 	elif not c.neutral():
 		note = "Centre steering, release the brake and return to idle."
 		if c.wheel:
-			note = "Centre the wheel. Cycle and release each pedal."
+			note = "Release the pedals. Cycle any marked pedal once."
 		elif c.reversing:
 			note = "Move the lever out of reverse to the idle stop."
 		elif (

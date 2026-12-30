@@ -258,6 +258,8 @@ static func results(ui, p: Practice):
 		if ready
 		else "Centre the steering, return to idle and release the brake to retry."
 	)
+	if not ready and ui.view.controls.wheel:
+		prompt = "Release the pedals to retry."
 	if ui.view.controls.disconnected:
 		prompt = "Controller disconnected. Reconnect it or use Setup to switch devices."
 	ui.label(at + Vector2(32, 342), prompt, 16, ui.GREEN if ready else ui.AMBER, true)

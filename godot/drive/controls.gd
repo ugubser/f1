@@ -125,10 +125,30 @@ static func is_copilot(platform: String, device_name: String) -> bool:
 
 
 func _is_wheel(id: int) -> bool:
+	var info := Input.get_joy_info(id)
+	if (
+		OS.get_name() == "macOS" and int(info.get("vendor_id", 0)) == Wheel.VENDOR
+		and int(info.get("product_id", 0)) == 0xb691
+	):
+		return false  # The startup interface has no steering axes.
 	return (
-		Wheel.recognised(Input.get_joy_name(id), Input.get_joy_info(id))
+		Wheel.recognised(Input.get_joy_name(id), info)
 		or config.get_value(_device_key(id), "mode", "") == Bindings.WHEEL
 	)
+
+
+func reclaim_wheel(product: int):
+	# SDL can announce the new controller either side of the mode reply.
+	# Use its new device ID and reload the calibration for the active base.
+	if not (waiting_for_device or waiting_for_wheel or (disconnected and wheel)):
+		return
+	for id in Input.get_connected_joypads():
+		var info := Input.get_joy_info(id)
+		if int(info.get("vendor_id", 0)) == Wheel.VENDOR and int(info.get("product_id", 0)) == product:
+			select(id, true)
+			return
+	waiting_for_device = true
+	waiting_for_wheel = true
 
 
 func select(id: int, prefer_wheel := false):
@@ -316,7 +336,13 @@ func assign(key_name: String, button: int) -> String:
 
 
 func neutral() -> bool:
-	if not ready() or reversing or clutch > 0. or not value.is_zero_approx():
+	if not ready() or reversing or clutch > 0.:
+		return false
+	# A driver paused mid-corner can keep the wheel at the same angle.
+	# Pedal samples still have to show idle, including after reconnection.
+	if not is_zero_approx(value.y) or not is_zero_approx(value.z):
+		return false
+	if not wheel and not is_zero_approx(value.x):
 		return false
 	if keyboard:
 		return not (key(KEY_A, KEY_LEFT) or key(KEY_D, KEY_RIGHT))

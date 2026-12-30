@@ -7,8 +7,6 @@ var opened := false
 var address: LineEdit
 var hardware: LineEdit
 var copied := false
-var choosing_force := false
-var choice := 0
 
 
 func _field(ui, hint: String) -> LineEdit:
@@ -47,7 +45,6 @@ func open(drive):
 	if drive.interactive:
 		drive.interactive.buttons.release()
 	opened = true
-	choosing_force = false
 	copied = false
 	address.text = drive.dashboard.pair.ip
 	hardware.text = drive.dashboard.pair.mac
@@ -76,34 +73,19 @@ func action(drive, key: String) -> bool:
 	var dash: Dash = drive.dashboard
 	if (dash.locked or dash.stopping) and key not in ["copy_pauses", "dash_done"]:
 		return true
-	if choosing_force and not dash.locked:
-		match key:
-			"force_back", "dash_done":
-				choosing_force = false
-			"force_enable":
-				dash.arm(drive, Dash.Racing.MODES[choice])
-				if dash.feedback:
-					choosing_force = false
-			"force/0", "force/1", "force/2":
-				choice = int(key.right(1))
-		drive.panel.hover = ""
+	if key.begins_with("force/"):
+		dash.choose_mode(drive, key.trim_prefix("force/"))
 		drive.panel.queue_redraw()
 		return true
 	match key:
 		"tyre_check":
 			dash.tyre_check(drive, Time.get_ticks_usec())
-		"race_force":
-			if dash.feedback:
-				dash.hold()
-			elif dash.usb and not dash.testing and dash.state == Dash.State.READY:
-				choosing_force = true
-				drive.panel.hover = ""
 		"pair":
 			if not dash.usb:
 				dash.connect_rim(address.text, hardware.text)
 		"usb":
 			_fields_visible(false)
-			dash.connect_usb()
+			dash.connect_usb(true)
 		"output_off":
 			dash.disable()
 			_fields_visible(true)
@@ -138,9 +120,6 @@ func draw(ui):
 	var at: Vector2 = (ui.size - SIZE) * .5
 	ui.draw_rect(Rect2(Vector2.ZERO, ui.size), Color(.01, .02, .05, .6))
 	ui.box(Rect2(at, SIZE), ui.PANEL, 16)
-	if choosing_force and dash.usb and not dash.locked:
-		_force(ui, dash, at)
-		return
 	var route := "STOP" if dash.locked else ("USB" if dash.usb else "WI-FI")
 	ui.label(at + Vector2(32, 39), "SF1000     /     " + route, 15, ui.GREEN, true)
 	ui.label(at + Vector2(31, 80), "Wheel display", 29, ui.PAPER, true)
@@ -218,7 +197,6 @@ func _usb(ui, dash: Dash, at: Vector2):
 		ui.chip("tyre_check", Rect2(at + Vector2(32, 273), Vector2(170, 43)), "Stop check", true)
 		return
 	var ready := dash.state == Dash.State.READY and not dash.stopping
-	var racing := dash.feedback != null and not dash.stopping
 	var tyre := "Recorded GP has no wear reading for your car."
 	var rubber = Dash.Display.displayed_set(ui.view)
 	if rubber:
@@ -227,61 +205,40 @@ func _usb(ui, dash: Dash, at: Vector2):
 			roundi(rubber.temperature)
 		]
 	var source := "PRACTICE ESTIMATE" if rubber and not ui.view.interactive else "DRIVE"
-	ui.label(at + Vector2(32, 124), "TYRES     /     " + source, 13, ui.MUTED, true)
-	ui.label(at + Vector2(32, 154), tyre, 17, ui.PAPER, true)
-	ui.label(at + Vector2(32, 187), "Gear, speed, shift lights and lap times use the same USB connection.", 15, ui.MUTED)
-	var note := "Keep Wi-Fi off on the rim. Force feedback is off."
-	if dash.last_feedback:
-		note = dash.last_feedback
-	if racing:
-		note = "%s enabled for your next run. Pause to turn it off." % dash.feedback.title
+	ui.label(at + Vector2(32, 118), "TYRES     /     " + source, 13, ui.MUTED, true)
+	ui.label(at + Vector2(32, 144), tyre, 17, ui.PAPER, true)
+	var note := "Keep Wi-Fi off on the rim."
+	if ready and OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args():
+		ui.label(at + Vector2(32, 177), "FORCE FEEDBACK", 13, ui.MUTED, true)
+		var choices := ["all", "spring", "damper", "kerb", "off"]
+		for i in choices.size():
+			var key: String = choices[i]
+			var title: String = "Off" if key == "off" else Dash.Racing.NAMES[Dash.Racing.MODES.find(key)]
+			ui.chip(
+				"force/" + key, Rect2(at + Vector2(32 + 126 * i, 189), Vector2(116, 39)),
+				title, dash.mode == key
+			)
+		if dash.mode == "off":
+			note = "Display only. The wheel will still show race data."
+		elif not dash.can_run(ui.view):
+			note = "Select a calibrated TS-XW in wheel mode for steering feedback."
+		else:
+			note = "Active above 29 km/h on track. Space pauses the car and feedback."
+		if dash.last_feedback:
+			note = dash.last_feedback
+	elif ready:
+		ui.label(at + Vector2(32, 190), "Gear, speed, shift lights and lap times share the USB connection.", 15, ui.MUTED)
+	elif dash.base.pending:
+		note = "Keep clear while the wheel calibrates."
 	if dash.note:
 		note = dash.note
-	ui.label(at + Vector2(32, 245), note, 15, ui.AMBER if dash.needs_attention or racing else ui.MUTED, racing)
-	if not dash.stopping:
+	ui.label(at + Vector2(32, 253), note, 15, ui.AMBER if dash.needs_attention else ui.MUTED)
+	if not dash.stopping and not dash.base.pending:
 		ui.chip("output_off", Rect2(at + Vector2(32, 273), Vector2(154, 43)), "Turn off USB")
 	if dash.needs_attention:
 		ui.chip("usb", Rect2(at + Vector2(445, 273), Vector2(207, 43)), "Retry USB", true)
 	elif ready:
-		if not racing:
-			ui.chip("tyre_check", Rect2(at + Vector2(197, 273), Vector2(157, 43)), "Check tyres")
-		if OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args():
-			var title := "Disable feedback" if racing else "Force feedback   ›"
-			ui.chip("race_force", Rect2(at + Vector2(437, 273), Vector2(215, 43)), title)
-
-
-func _force(ui, dash: Dash, at: Vector2):
-	ui.label(at + Vector2(32, 39), "TS-XW     /     USB", 15, ui.GREEN, true)
-	ui.label(at + Vector2(32, 82), "Force feedback", 29, ui.PAPER, true)
-	ui.label(at + Vector2(32, 119), "Choose one effect for this run. Pausing turns it off.", 17, ui.MUTED)
-	for i in Dash.Racing.MODES.size():
-		ui.chip(
-			"force/%d" % i, Rect2(at + Vector2(32 + 210 * i, 149), Vector2(200, 46)),
-			Dash.Racing.NAMES[i], choice == i
-		)
-	var feel := [
-		"Pulls toward centre as the tyres load up. Eases when grip drops.",
-		"Resists turning the rim. The extra resistance fades at rest.",
-		"One short vibration as a tyre crosses onto a kerb."
-	]
-	ui.label(at + Vector2(32, 229), feel[choice], 16, ui.PAPER, true)
-	ui.label(at + Vector2(32, 260), "Feedback starts around 29 km/h and stays off in the pits.", 16, ui.MUTED)
-	ui.draw_rect(Rect2(at + Vector2(32, 290), Vector2(620, 1)), ui.RAIL)
-	ui.label(at + Vector2(32, 325), "EXPERIMENTAL     /     THE RIM CAN MOVE", 14, ui.AMBER, true)
-	ui.label(at + Vector2(32, 359), "Secure the base and wait for calibration to finish.", 16, ui.PAPER)
-	ui.label(at + Vector2(32, 390), "Keep both hands on the grips and the power plug within reach.", 16, ui.PAPER)
-	ui.label(at + Vector2(32, 421), "Press Space to stop. Cut power if movement continues or feels wrong.", 16, ui.PAPER)
-	var ready := dash.can_arm(ui.view)
-	var help := "After enabling, choose Done and resume when ready."
-	if not ready:
-		help = "Connect and calibrate a TS-XW in wheel mode. Keep Drive in front."
-		if dash.needs_attention or not FileAccess.file_exists(dash._race_path()):
-			help = "Check the USB connection and the racing helper in Wheel Tools."
-	ui.label(at + Vector2(32, 487), help, 15, ui.MUTED if ready else ui.AMBER)
-	ui.chip("force_back", Rect2(at + Vector2(32, 525), Vector2(138, 48)), "Back   ·   Esc")
-	if ready:
-		var title: String = "Enable " + Dash.Racing.NAMES[choice].to_lower()
-		ui.chip("force_enable", Rect2(at + Vector2(424, 525), Vector2(228, 48)), title, true)
+		ui.chip("tyre_check", Rect2(at + Vector2(197, 273), Vector2(157, 43)), "Check tyres")
 
 
 func _wifi(ui, dash: Dash, at: Vector2):

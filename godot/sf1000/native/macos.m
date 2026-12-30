@@ -285,7 +285,7 @@ static int run(DisplayDevice dev, enum operation op)
         int ff = probe_feedback(service);
         if (op == OP_FORCE) return ff && feedback();
         if (op == OP_PROBE_FORCE && !ff) {
-            fputs("Apple force feedback is unavailable. Use Drive with SF1000 USB.command for the display alone.\n", stderr);
+            fputs("Apple force feedback is unavailable. Use Drive with SF1000 USB.command for the native USB driver.\n", stderr);
             return 0;
         }
     }
@@ -343,17 +343,27 @@ int main(int argc, char **argv)
             perror("Cannot lock the SF1000 helper. Close other Drive sessions");
             return 1;
         }
-        IOHIDManagerRef manager = IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);
-        if (!manager) return 1;
-        NSDictionary *match = @{ @kIOHIDVendorIDKey: @(0x044f) };
-        IOHIDManagerSetDeviceMatching(manager, (__bridge CFDictionaryRef)match);
-        CFSetRef devices = IOHIDManagerCopyDevices(manager);
-        struct selection selected = {0};
-        if (devices) CFSetApplyFunction(devices, select_device, &selected);
-        if (selected.count != 1) fputs("Expected one TS-XW in B692 or B696 mode.\n", stderr);
-        int ok = selected.count == 1 && run(selected.dev, op);
-        if (devices) CFRelease(devices);
-        CFRelease(manager);
+        /* USB enumeration can precede the macOS joystick service after
+         * B691 disappears. Only the live display waits for HID to appear.
+         * No report or mode request is retried. */
+        int ok = 0;
+        for (unsigned attempt = 0; !stopping; attempt++) {
+            IOHIDManagerRef manager = IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);
+            if (!manager) break;
+            NSDictionary *match = @{ @kIOHIDVendorIDKey: @(0x044f) };
+            IOHIDManagerSetDeviceMatching(manager, (__bridge CFDictionaryRef)match);
+            CFSetRef devices = IOHIDManagerCopyDevices(manager);
+            struct selection selected = {0};
+            if (devices) CFSetApplyFunction(devices, select_device, &selected);
+            if (selected.count == 1) ok = run(selected.dev, op);
+            if (devices) CFRelease(devices);
+            CFRelease(manager);
+            if (selected.count || op != OP_LIVE || attempt == 10) {
+                if (selected.count != 1) fputs("Expected one TS-XW in B692 or B696 mode.\n", stderr);
+                break;
+            }
+            delay_ms(100);
+        }
         close(lock);
         return ok ? 0 : 1;
     }

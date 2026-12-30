@@ -78,7 +78,7 @@ static func lesson(ui):
 	var gas := "Hold W to accelerate."
 	var brake := "Hold S to brake. Release S to restore power."
 	var line := "Use A and D"
-	if c.wheel:
+	if c.wheel or ui.view.dashboard.base.pending or ui.view.dashboard.recoverable(c):
 		gas = "Use the right pedal to accelerate."
 		brake = "Press the brake to slow down and cut power."
 		line = "Turn the wheel"

@@ -15,7 +15,8 @@ static void delay_ms(unsigned ms) { now += ms; }
 
 static struct race_state state;
 static unsigned writes, fail_at, starts, stops, definitions, groups[4], cleanup;
-static uint64_t first, last, previous_start;
+static uint64_t first, last, previous_start[CHANNELS];
+static unsigned levels[CHANNELS], pulses, concurrent, combined_damper, combined_bump;
 static uint8_t message[128];
 static size_t length;
 static int quiet;
@@ -24,9 +25,12 @@ static int race_write(const uint8_t *b)
 {
     assert(b[0] == 0x60);
     if (cleanup) {
-        if (cleanup <= 2) assert(!memcmp(b, "\x60\0\1\x89\0", 5));
-        if (cleanup == 3) assert(b[1] == 1 && b[2] == 5);
-        if (cleanup == 4) assert(b[1] == 1 && b[2] == 0);
+        unsigned n = race_slots(&state);
+        if (cleanup <= 2 * n) {
+            assert(!b[1] && b[2] == 1 + (cleanup - 1) % n && b[3] == 0x89 && !b[4]);
+        }
+        if (cleanup == 2 * n + 1) assert(b[1] == 1 && b[2] == 5);
+        if (cleanup == 2 * n + 2) assert(b[1] == 1 && !b[2]);
         cleanup++;
     } else {
         if (writes) assert(now >= last + RACE_GAP_MS);
@@ -59,16 +63,19 @@ static int race_write(const uint8_t *b)
         assert(b[2] == 4 || b[2] == 5 || !b[2]);
         return 1;
     }
-    assert(b[1] == 0 && b[2] == 1);
+    assert(b[1] == 0 && b[2] >= 1 && b[2] <= race_slots(&state));
+    unsigned i = state.profile == RACE_ALL ? b[2] - 1u : (unsigned)state.profile - 1u;
     if (b[3] == 0x89 && !b[4]) {
         stops++;
-        previous_start = 0;
+        previous_start[i] = 0;
+        levels[i] = 0;
         return 1;
     }
-    assert(!quiet && !cleanup && !length && state.moving == 2);
+    assert(!quiet && !cleanup && state.moving == 2);
+    if (length) assert(i != PULSE && previous_start[i] && now - previous_start[i] >= 50);
     assert(now - state.seen < IDLE_MS);
     if (!first) first = now;
-    if (state.profile == RACE_KERB) {
+    if (i == PULSE) {
         if (b[3] == 0xeb) {
             definitions++;
             assert(race_word(b + 4) == 108 && race_word(b + 10) == 70 && race_word(b + 24) == 70);
@@ -77,14 +84,17 @@ static int race_write(const uint8_t *b)
         } else {
             assert(b[3] == 0x89 && b[4] == 1);
             starts++;
+            pulses++;
+            levels[i] = 333;
+            if (levels[ALIGN] && levels[DRAG]) concurrent++;
         }
     } else {
-        unsigned max = state.profile == RACE_SPRING ? 2182u : 655u;
-        if (previous_start) assert(now - previous_start >= 20 && now - previous_start < IDLE_MS);
-        previous_start = now;
+        unsigned max = i == ALIGN ? 2182u : 655u;
+        if (previous_start[i]) assert(now - previous_start[i] >= 20 && now - previous_start[i] < IDLE_MS);
+        previous_start[i] = now;
         if (b[3] == 0xe4) {
             definitions++;
-            assert(b[28] == (state.profile == RACE_SPRING ? 6 : 7));
+            assert(b[28] == (i == ALIGN ? 6 : 7));
             assert(race_word(b + 30) == 90 && race_word(b + 12) <= max);
         } else if (b[3] == 0x8e) {
             assert(b[4] == 0x73 && race_word(b + 9) <= max);
@@ -92,14 +102,32 @@ static int race_write(const uint8_t *b)
         } else {
             assert(b[3] == 0x89 && b[4] == 1);
             starts++;
+            assert(levels[i]);
+        }
+        if (b[3] != 0x89) {
+            /* Decode the saturation on the wire, independent of scheduler state. */
+            unsigned sat = race_word(b + (b[3] == 0xe4 ? 12 : 9));
+            const unsigned *ramp = i == ALIGN ? springs : dampers;
+            size_t n = i == ALIGN ? sizeof springs / sizeof *springs : sizeof dampers / sizeof *dampers;
+            unsigned match = 0;
+            for (size_t j = 0; j < n; j++) {
+                unsigned request = i == ALIGN ? ramp[j] * 5 / 6 : ramp[j];
+                if (request * 32768 / 10001 == sat) match = ramp[j];
+            }
+            assert(match);
+            levels[i] = match;
         }
     }
+    assert(levels[ALIGN] + levels[DRAG] + levels[PULSE] <= 800);
     return 1;
 }
 
 static void reset(enum race_profile profile)
 {
-    now = first = last = previous_start = 0;
+    now = first = last = 0;
+    memset(previous_start, 0, sizeof previous_start);
+    memset(levels, 0, sizeof levels);
+    combined_damper = combined_bump = pulses = concurrent = 0;
     writes = fail_at = starts = stops = definitions = cleanup = 0;
     length = 0;
     quiet = 0;
@@ -111,13 +139,19 @@ static void reset(enum race_profile profile)
 static void sample(uint8_t *p, unsigned amount, unsigned moving)
 {
     memset(p, 0, RACE_BYTES);
-    memcpy(p, "RAC1", 4);
+    memcpy(p, "RAC2", 4);
     for (unsigned i = 0; i < 4; i++) p[4 + i] = (uint8_t)(state.seq >> (8 * i));
-    p[8] = (uint8_t)amount;
-    p[9] = (uint8_t)(amount >> 8);
-    p[10] = (uint8_t)state.profile;
-    p[11] = (uint8_t)moving;
-    uint8_t *d = p + 12;
+    unsigned at = state.profile == RACE_ALL ? 8u : 8u + 2 * ((unsigned)state.profile - 1);
+    p[at] = (uint8_t)amount;
+    p[at+1] = (uint8_t)(amount >> 8);
+    if (state.profile == RACE_ALL) {
+        p[10] = (uint8_t)combined_damper;
+        p[12] = (uint8_t)combined_bump;
+        p[13] = (uint8_t)(combined_bump >> 8);
+    }
+    p[14] = (uint8_t)state.profile;
+    p[15] = (uint8_t)moving;
+    uint8_t *d = p + 16;
     memcpy(d, "DRV24", 5);
     d[8] = 200;
     d[9] = 5;
@@ -149,7 +183,7 @@ static void finish(int ok)
     int motor = state.attempted;
     cleanup = 1;
     assert(race_finish(&state) == ok);
-    assert(cleanup == (motor ? 5u : 1u));
+    assert(cleanup == (motor ? 2 * race_slots(&state) + 3 : 1u));
 }
 
 static void conditions(enum race_profile profile)
@@ -162,8 +196,8 @@ static void conditions(enum race_profile profile)
             unsigned amount = rolling ? (now >= 5000 && now < 7000 ? limit / 2 : limit) : 0;
             assert(tick(amount, rolling, lag));
             if (now == 495) assert(!state.attempted && !first);
-            if (now == 6000) assert(state.level && state.peak == limit);
-            if (now == 8000) assert(!state.level && stops >= 3);
+            if (now == 6000) assert(state.channel[profile - 1].level && state.peak == limit);
+            if (now == 8000) assert(!state.channel[profile - 1].level && stops >= 3);
         }
         assert(first >= 500 && definitions == 2 && starts > 120);
         assert(state.frames >= 200 && state.frames <= 300);
@@ -181,8 +215,75 @@ static void kerbs(void)
         assert(tick(touch ? 333u : 0u, 1, 8));
     }
     assert(starts == 3 && definitions == 3 && stops == 7 && state.frames > 65);
-    assert(state.peak == 333 && !state.level);
+    assert(state.peak == 333 && !state.channel[PULSE].level);
     finish(1);
+}
+
+static void combined(void)
+{
+    for (unsigned step = 1; step <= 5; step++) {
+        reset(RACE_ALL);
+        for (; now < 15000; now += step) {
+            unsigned rolling = now < 7000 || now >= 8000;
+            combined_damper = rolling ? 200 : 0;
+            combined_bump = rolling && now % 1000 >= 500 && now % 1000 < 600 ? 333 : 0;
+            assert(tick(rolling ? 800u : 0, rolling, 8));
+            if (now >= 3400 && now < 3400+step) {
+                assert(levels[ALIGN] >= 550 && levels[DRAG] >= 188);
+            }
+            if (now >= 7200 && now < 8000) assert(!levels[ALIGN] && !levels[DRAG] && !levels[PULSE]);
+        }
+        assert(concurrent == 14 && pulses == 14 && state.peak == 600);
+        assert(definitions == 18 && state.frames >= 200 && state.frames <= 300);
+        for (size_t i = 0; i < 4; i++) assert(groups[i] >= 50);
+        finish(1);
+    }
+    for (unsigned fail = 1; fail <= 150; fail++) {
+        reset(RACE_ALL);
+        fail_at = fail;
+        combined_damper = 120;
+        for (; now < 3500; now++) {
+            combined_bump = now % 500 < 70 ? 333 : 0;
+            if (!tick(750, 1, 1)) break;
+        }
+        assert(writes == fail && now < 3500);
+        finish(1);
+    }
+    for (unsigned fail = 1; fail <= 8; fail++) {
+        reset(RACE_ALL);
+        combined_damper = 200;
+        for (; now < 600; now++) assert(tick(800, 1, 1));
+        assert(!race_step(&state, now + 80));
+        fail_at = writes + fail;
+        finish(0);
+    }
+}
+
+/* Exercise the precise case where an unloading spring, a new kerb
+ * pulse and an LCD burst compete with the continuous damper. */
+static uint32_t jitter(uint32_t *seed)
+{
+    *seed = *seed * 1664525u + 1013904223u;
+    return *seed >> 8;
+}
+
+static void changing_grip(void)
+{
+    for (unsigned step = 1; step <= 9; step++) {
+        reset(RACE_ALL);
+        uint32_t seed = 1032;
+        unsigned spring = 0;
+        for (; now < 60000; now += 1u + jitter(&seed) % step) {
+            if (state.waiting && now - state.asked >= 8) {
+                spring = jitter(&seed) % 100u >= 17u ? 333 + jitter(&seed) % 468u : 0;
+                combined_damper = 79 + jitter(&seed) % 122u;
+                combined_bump = jitter(&seed) % 30u < 5 ? 333 : 0;
+            }
+            assert(tick(spring, 1, 8));
+        }
+        assert(state.frames > 360 && concurrent > 20 && levels[DRAG]);
+        finish(1);
+    }
 }
 
 static void failures(void)
@@ -212,22 +313,25 @@ static void validation(void)
     uint8_t p[RACE_BYTES];
     reset(RACE_SPRING);
     assert(race_ask(&state, now) && !race_ask(&state, now));
-    for (int i = 0; i < 13; i++) {
+    for (int i = 0; i < 16; i++) {
         sample(p, 800, 1);
         switch (i) {
         case 0: p[0] = 'X'; break;
         case 1: p[4]++; break;
-        case 2: p[10]++; break;
-        case 3: p[11] = 0; break;
-        case 4: p[12]++; break;
-        case 5: p[12+4] = 'R'; break;
-        case 6: p[12+6] = 2; break;
-        case 7: p[12+9] = 0; break;
-        case 8: p[12+61] = 1; break;
-        case 9: p[12+61] = 2; break;
+        case 2: p[14]++; break;
+        case 3: p[15] = 0; break;
+        case 4: p[16]++; break;
+        case 5: p[16+4] = 'R'; break;
+        case 6: p[16+6] = 2; break;
+        case 7: p[16+9] = 0; break;
+        case 8: p[16+61] = 1; break;
+        case 9: p[16+61] = 2; break;
         case 10: p[8]++; break;
         case 11: p[9] = 0; break;
-        case 12: p[12+60] = 6; break;
+        case 12: p[16+60] = 6; break;
+        case 13: p[10] = 79; break;
+        case 14: p[12] = 77; p[13] = 1; break;
+        case 15: p[15] = 2; break;
         }
         assert(!race_accept(&state, p, 1));
     }
@@ -237,7 +341,7 @@ static void validation(void)
     assert(race_step(&state, 2) && !state.attempted);
     assert(race_ask(&state, 16));
     sample(p, 800, 1);
-    p[12+78] = 2;
+    p[16+78] = 2;
     assert(!race_accept(&state, p, 17));
     assert(!race_step(&state, 81));
     reset(RACE_KERB);
@@ -260,6 +364,8 @@ int main(void)
     conditions(RACE_SPRING);
     conditions(RACE_DAMPER);
     kerbs();
+    combined();
+    changing_grip();
     failures();
     puts("Racing feedback and display passed with a simulated clock, wheel and USB failures.");
     return 0;

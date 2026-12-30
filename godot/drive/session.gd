@@ -237,6 +237,8 @@ func _connection_changed(id: int, connected: bool):
 	if controls.connection_changed(id, connected):
 		# The disconnected panel explains the pause until this device returns.
 		pause("", "Controller disconnected")
+		if controls.wheel:
+			dashboard.wheel_removed()
 	elif reconnecting and not controls.disconnected:
 		reason = "Controller reconnected. Check the controls."
 	panel.queue_redraw()
@@ -276,6 +278,7 @@ func resume():
 		not focused
 		or dashboard.locked
 		or dashboard.stopping
+		or dashboard.base.pending
 		or not controls.ready()
 		or car.stopped
 		or choosing
@@ -313,6 +316,7 @@ func resume():
 	if practice:
 		practice.configure(controls)
 	paused = false
+	dashboard.start_run(self)
 	started = true
 	reason = ""
 	history.cause = ""
@@ -506,6 +510,8 @@ func action(key: String):
 			if controls.wizard:
 				controls.wizard.confirm()
 				controls.poll(0.)
+			elif paused and dashboard.recoverable(controls):
+				dashboard.reconnect(self)
 			elif practice and practice.finished:
 				reset(false)
 			elif (event_race and event_race.finished) or (trial and trial.finished):
@@ -541,6 +547,9 @@ func action(key: String):
 			controls.flush()
 		"device":
 			controls.cycle_device()
+			reason = ""
+		"keyboard":
+			controls.select(-1)
 			reason = ""
 		"stick", "lever", "side", "twist", "wheel":
 			controls.choose_profile(key)

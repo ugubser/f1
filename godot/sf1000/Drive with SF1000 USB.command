@@ -9,8 +9,9 @@ sh "sf1000/Build USB.command"
 case "${1:-}" in
     --probe|--demo) exec ./build/sf1000 "$1" ;;
     --ffb) ./build/sf1000 --probe-force ;;
-    --steering-check) ;; # Open the paused test sheet without opening either HID helper.
-    *) ./build/sf1000 --probe ;;
+    # Godot prepares a B691 before opening the display. A display-only
+    # preflight here would prevent the game ever reaching that step.
+    *) ;;
 esac
 base="$PWD/sf1000"
 . "$base/tools/profile.sh"

@@ -5,7 +5,20 @@ is needed to try this build. It is ad hoc signed for local testing. Apple
 has not notarized it. Thrustmaster lists Xbox and Windows for the TS-XW.
 The wheel setup worked on an M3 MacBook Air with Drive 0.48.0.
 
-FIRST CONNECTION
+QUICK START   /   FULL DRIVE WITH AN SF1000
+
+Secure the base. Switch off Wi-Fi on the rim, close other wheel tools
+and open Drive with SF1000 USB.command. Stay clear during calibration.
+Drive checks for startup mode and switches the base to wheel mode if
+needed. Wait until it stops moving. There is no Terminal step.
+Release the pedals and press Return. Space pauses. SF1000 shows the
+tyres and feedback setting. All effects is selected by default.
+
+After sleep or a USB reset, press Return on Reconnect. Drive checks
+the base again and loads the saved controls when the wheel returns.
+If the game stays paused, wait for calibration to finish and resume.
+
+FIRST CONNECTION AND OPTIONAL INPUT CHECK
 
 1. Secure the base with the rim and pedals already attached. Keep hands,
    feet, loose objects and cables clear. The rim can spin rapidly through
@@ -28,7 +41,7 @@ FIRST CONNECTION
    input works, choose it in Check Wheel.command and use Open Drive.
    The small check package does not include the game.
 
-ONLY IF THE CHECK SHOWS STARTUP MODE   /   044f:b691
+MANUAL FALLBACK FOR THE STANDALONE CHECKER   /   044f:b691
 
 Close the check and the game. Secure the wheel and keep everyone clear
 of the rim and pedals. Open Prepare TS-XW.command. Read the warning.
@@ -38,8 +51,9 @@ touching any control. Allow the reconnected accessory if the Mac asks.
 
 This separate, experimental command asks a single TS-XW in startup mode
 to enter wheel mode once. It does not install drivers, update firmware,
-change system settings, send force effects or retry. Neither the game nor
-Check Wheel runs it. Run Check Wheel.command again after the base settles.
+change system settings, send force effects or retry. The USB game uses
+the same mode request automatically. The input checker is read-only.
+Run Check Wheel.command again after the base settles.
 If you still see no input, copy the report. Do not run the helper as root.
 
 IN DRIVE
@@ -59,12 +73,12 @@ smoothly. The clutch reduces drive power and engine braking. Wheel
 buttons lets you assign shifts, start/pause, camera, rear look, pit calls,
 tyres and advice. Each action needs its own button.
 
-Start with Solo practice, Guided, Early and Smooth. Centre the wheel and
-release all pedals, then press Enter. Space pauses. Switch circuits in
+Start with Solo practice, Guided, Early and Smooth. Release all pedals,
+then press Enter. Space pauses. Switch circuits in
 setup. For the Copilot use a regular launcher such as Drive Las Vegas.command
 or Drive Singapore.command.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.2 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.3 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the
@@ -97,8 +111,8 @@ the IP and pair again. Turn off stops sending. Forget removes the pairing.
 
 The regular Drive shortcuts start with display output off. All use your
 usual calibration and records. SF1000 also shows the last three pauses,
-even without a display. Centre the wheel and release every pedal before
-resuming. The game never starts the base mode helper.
+even without a display. Release the pedals to resume. You can leave the
+steering at its current angle.
 
 TYRES AND EXPERIMENTAL MAC FEEDBACK   /   TS-XW B692 OVER USB
 
@@ -107,13 +121,13 @@ for 32 seconds. Look for 20% and 70% wear, or 80% and 30% life left.
 Interactive uses your actual simulated racing set. The Medium readings
 in Solo, corner practice and Time Trial are estimates with no grip effect.
 
-Feedback starts off. Secure the base. Stay clear during calibration.
-Keep the power plug within reach. Choose a circuit and mode first.
-Select SF1000, Force feedback, Enable spring, then Done. Centre the wheel
-and release the pedals. Resume with Return. Keep both hands on the grips.
-Feedback starts around 29 km/h. Spring pulls toward centre. Damping
-resists turning. Kerbs gives one short buzz per contact. Choose only one.
-Space pauses and turns feedback off until you enable it again.
+All effects runs spring and damping together, with a short vibration
+when you cross a kerb. Spring pulls toward centre and damping resists
+turning. Feedback starts around 29 km/h and pauses in the pits.
+Choose Spring, Damping or Kerbs to isolate one effect. Off leaves the
+display active. Space pauses feedback and keeps your choice for Resume.
+The combination is experimental. Keep both hands on the grips while
+driving and keep the power plug accessible.
 If the rim pulls away, oscillates or continues moving, cut base power.
 If Drive cannot confirm a stop, disconnect base power and quit Drive.
 

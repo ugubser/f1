@@ -6,6 +6,7 @@ const Pairing = preload("res://sf1000/pairing.gd")
 const Display = preload("res://sf1000/display.gd")
 const USB = preload("res://sf1000/usb.gd")
 const Racing = preload("res://sf1000/race_usb.gd")
+const Base = preload("res://sf1000/base.gd")
 const RECHECK_MS := 60000
 var pair := Pairing.new()
 var state := State.OFF
@@ -13,7 +14,11 @@ var note := ""
 var output: Display
 var _suspended: USB
 var usb := false
+var base := Base.new()
+var mode := "all"
+var base_error := ""
 var feedback: Racing
+var _resume_controller := -1
 var last_feedback := ""
 var feedback_alert_until := 0
 var running: bool:
@@ -43,7 +48,7 @@ var _last_result := 0
 func setup(preferences: String, requested: bool, wired := false):
 	pair.setup(preferences)
 	if wired:
-		connect_usb()
+		connect_usb(true)
 	elif requested:
 		connect_rim(pair.ip, pair.mac)
 
@@ -52,7 +57,7 @@ func _usb_path() -> String:
 	if OS.has_feature("editor"):
 		var file := "sf1000.exe" if OS.get_name() == "Windows" else "sf1000"
 		return ProjectSettings.globalize_path("res://build/" + file)
-	# The macOS archive keeps the two native tools beside the app.
+	# The macOS archive keeps the native tools beside the app.
 	var base := OS.get_executable_path().get_base_dir()
 	return base.path_join("../../../Wheel Tools/sf1000").simplify_path()
 
@@ -61,25 +66,50 @@ func _race_path() -> String:
 	return _usb_path().get_base_dir().path_join("tsxw-race")
 
 
+func _base_path() -> String:
+	return _usb_path().get_base_dir().path_join("tsxw-start")
+
+
 func _wheel_ready(d) -> bool:
 	return Racing.selected(d.controls)
 
 
-func can_arm(d) -> bool:
+func can_run(d) -> bool:
 	return (
 		usb and not locked and not testing and state == State.READY and output is USB
 		and not feedback and "--ffb" not in OS.get_cmdline_user_args()
-		and d.paused and d.focused and d.dash_menu.opened and not d.controls.wizard
+		and d.focused and not d.controls.wizard and not base.pending
 		and not (d.force_tests and (d.force_tests.opened or d.force_tests.active))
 		and _wheel_ready(d) and FileAccess.file_exists(_race_path())
 	)
 
 
-func arm(d, choice: String):
-	if feedback or choice not in Racing.MODES or not can_arm(d):
+func choose_mode(d, choice: String):
+	if not usb or not d.paused or not d.dash_menu.opened or locked or testing or feedback:
+		return
+	if choice != "off" and choice not in Racing.MODES:
+		return
+	mode = choice
+	last_feedback = ""
+	feedback_alert_until = 0
+
+
+func start_run(d):
+	if d.paused or not usb or locked or base.pending or not _wheel_ready(d):
+		return
+	# A base can reappear in wheel mode before Resume, but the display
+	# helper still holds the previous HID handle. Open the new one once.
+	if state == State.FAILED:
+		connect_usb()
+	if mode not in Racing.MODES:
+		return
+	if state == State.CHECKING and not feedback:
+		_resume_controller = d.controls.device
+		return
+	if not can_run(d):
 		return
 	feedback = Racing.new(output as USB)
-	feedback.mode = Racing.MODES.find(choice)
+	feedback.mode = Racing.MODES.find(mode)
 	feedback.controller = d.controls.device
 	last_feedback = ""
 	feedback_alert_until = 0
@@ -103,13 +133,56 @@ func lock_output():
 		locked = true
 
 
-func connect_usb():
-	if locked or running:
+func connect_usb(prepare := false):
+	if locked or running or base.pending:
 		return
 	disable()
 	usb = true
 	state = State.CHECKING
+	if prepare and OS.get_name() == "macOS" and base.begin(_base_path()):
+		return
 	_start_usb()
+
+
+func recoverable(c) -> bool:
+	return (
+		usb and OS.get_name() == "macOS" and not locked and not running
+		and (c.waiting_for_wheel or (c.wheel and c.disconnected))
+		and FileAccess.file_exists(_base_path())
+	)
+
+
+func reconnect(d):
+	if not d.focused or not d.paused or base.pending or not recoverable(d.controls):
+		return
+	connect_usb(true)
+
+
+func wheel_removed():
+	# An SDL reconnection can reuse the same controller ID. Invalidate
+	# the old USB handle even when the game is already paused.
+	if usb and not locked and not base.pending and not feedback:
+		_fail_usb("Wheel disconnected. Reconnect the base to resume.")
+
+
+func _base_tick(d):
+	var allowed: bool = d != null and d.paused and d.focused and not locked and not running
+	var result := base.poll(allowed)
+	if not result:
+		return
+	if result == "ready":
+		if d and d.paused:
+			d.controls.reclaim_wheel(base.product)
+		if usb:
+			if base.product == 0xb693:
+				_fail_usb("USB display requires a B692 or B696 wheel.")
+			else:
+				_start_usb()
+		return
+	var message: String = Base.MESSAGES.get(result, Base.MESSAGES.error)
+	if usb:
+		_fail_usb(message)
+	base_error = message
 
 
 func _start_usb():
@@ -203,6 +276,8 @@ func disable():
 	if stopping:
 		return
 	_generation += 1
+	base.close()
+	base_error = ""
 	_pending_ip = ""
 	_pending_mac = ""
 	wanted = false
@@ -234,6 +309,7 @@ func forget():
 
 
 func hold():
+	_resume_controller = -1
 	if feedback:
 		if feedback.child.is_empty():
 			feedback = null
@@ -254,8 +330,8 @@ func close():
 		_probe.wait_to_finish()
 
 
-# Switch owners only after the previous process has exited. A new press
-# of Enable is required after any pause. A failed stop forbids all output.
+# Switch owners only after the previous process has exited. A failed
+# stop forbids all output.
 func _drive_feedback(d, now: int):
 	if feedback.child.is_empty():
 		if output:
@@ -280,6 +356,7 @@ func _drive_feedback(d, now: int):
 			state = State.READY
 		return
 	var unsafe := feedback.outcome == "unsafe"
+	var removed: bool = feedback.outcome == "disconnected" or (d != null and d.controls.disconnected)
 	last_feedback = feedback.summary()
 	if d and not d.paused:
 		feedback_alert_until = Time.get_ticks_msec() + 5000
@@ -292,6 +369,8 @@ func _drive_feedback(d, now: int):
 		if d:
 			d.pause(note, "Steering stop unconfirmed")
 			d.dash_menu.open(d)
+	elif removed:
+		wheel_removed()
 	else:
 		state = State.CHECKING
 		_start_usb()
@@ -301,6 +380,9 @@ func update(drive, now_usec: int) -> bool:
 	var before := state
 	var previous := _last_result
 	var now_ms := now_usec / 1000
+	if base.pending:
+		_base_tick(drive)
+		return true
 	if _probe.is_started() and not _probe.is_alive():
 		var result = _probe.wait_to_finish()
 		if _checking == _generation:
@@ -322,6 +404,13 @@ func update(drive, now_usec: int) -> bool:
 	if usb:
 		if state == State.CHECKING:
 			_start_usb()
+		if _resume_controller >= 0 and state != State.CHECKING:
+			var selected := _resume_controller
+			_resume_controller = -1
+			if drive and state == State.READY and drive.controls.device == selected:
+				start_run(drive)
+				if feedback:
+					return true
 		if output:
 			var sender := output as USB
 			sender.poll()
@@ -354,6 +443,8 @@ func status(paused: bool) -> String:
 	if locked:
 		return "Output locked"
 	if usb:
+		if base.pending:
+			return "Starting wheel…" if base.starting else "Checking wheel…"
 		if testing:
 			return "USB · Tyre display check"
 		if stopping:

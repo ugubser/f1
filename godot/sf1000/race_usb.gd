@@ -1,8 +1,8 @@
 extends RefCounted
-## One explicitly enabled run. The native helper asks for each fresh
+## One unpaused run. The native helper asks for each fresh
 ## snapshot. A stalled game cannot queue requests to be played later.
-const MODES := ["spring", "damper", "kerb"]
-const NAMES := ["Spring", "Damping", "Kerbs"]
+const MODES := ["spring", "damper", "kerb", "all"]
+const NAMES := ["Spring", "Damping", "Kerbs", "All effects"]
 const USB = preload("res://sf1000/usb.gd")
 const RESULTS := {
 	"stopped": "Stopped",
@@ -20,7 +20,7 @@ const RESULTS := {
 var child: Dictionary
 var frame := 0
 var display: USB
-var mode := 0
+var mode := 3
 var controller := -1
 var title: String:
 	get:
@@ -75,8 +75,7 @@ func shutdown():
 		child.clear()
 
 
-# The same load, grip and slip model as the Windows path. The Mac has
-# one observed slot. Never ask it to mix a spring with a damper or pulse.
+# Use the same load, grip and slip model as the Windows path.
 static func targets(car) -> Vector2:
 	var rubber = car.tyres
 	var moving := smoothstep(0.5, 12., car.speed)
@@ -110,27 +109,23 @@ static func flag_is_red(control) -> bool:
 	return control.phase in [control.Phase.STOPPING, control.Phase.RED]
 
 
-func target(car, now: int) -> int:
-	if MODES[mode] == "kerb":
-		return 333 if now < contact_until else 0
-	var force := targets(car)
-	if not force.is_finite():
-		return 0
-	if mode == 0:
-		return clampi(roundi(force.x), 333, 800) if force.x >= 200. else 0
-	return clampi(roundi(force.y), 79, 200)
-
-
 func sample(d, now: int) -> PackedByteArray:
 	display.track_lap(d)
-	var data := "RAC1".to_ascii_buffer()
-	data.resize(12)
+	var data := "RAC2".to_ascii_buffer()
+	data.resize(16)
 	frame += 1
 	data.encode_u32(4, frame)
-	data[10] = mode + 1
+	data[14] = mode + 1
 	if rolling(d):
-		data[11] = 1
-		data.encode_u16(8, target(d.car, now))
+		data[15] = 1
+		var force := targets(d.car)
+		if force.is_finite():
+			if mode in [0, 3] and force.x >= 200.:
+				data.encode_u16(8, clampi(roundi(force.x), 333, 800))
+			if mode in [1, 3]:
+				data.encode_u16(10, clampi(roundi(force.y), 79, 200))
+		if mode in [2, 3] and now < contact_until:
+			data.encode_u16(12, 333)
 	data.append_array(display.packets(d)[0])
 	display.frame += 1
 	return data
@@ -144,7 +139,7 @@ func consume(line: String, d, now: int) -> bool:
 	for i in range(2 if final else 1, fields.size()):
 		if not fields[i].is_valid_int() or int(fields[i]) < 0:
 			return false
-	if int(fields[2]) > [800, 200, 333][mode] or int(fields[2]) < peak_level or int(fields[3]) < effects:
+	if int(fields[2]) > [800, 200, 333, 800][mode] or int(fields[2]) < peak_level or int(fields[3]) < effects:
 		return false
 	peak_level = int(fields[2])
 	effects = int(fields[3])
@@ -164,7 +159,7 @@ func consume(line: String, d, now: int) -> bool:
 
 
 func tick(d, now: int):
-	if not ending and MODES[mode] == "kerb":
+	if not ending and mode in [2, 3]:
 		var moving := rolling(d)
 		var touching: bool = moving and d.car.tyres.on_kerb
 		if not moving:
@@ -195,5 +190,5 @@ func tick(d, now: int):
 
 func summary() -> String:
 	if outcome == "stopped":
-		return "%s off   ·   %d effect writes   ·   %d display updates" % [title, effects, frames]
+		return "%s   ·   %d effect writes   ·   %d display updates" % [title, effects, frames]
 	return "%s off   ·   %s" % [title, RESULTS.get(outcome, "Check the wheel")]

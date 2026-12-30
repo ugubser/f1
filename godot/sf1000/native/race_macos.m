@@ -1,4 +1,4 @@
-/* Explicit, one-run Mac feedback. This executable has no standalone motor
+/* Mac feedback for one unpaused run. This executable has no standalone motor
  * mode. It owns both locks and never opens a second HID connection. */
 #import <AppKit/AppKit.h>
 #include <IOKit/hid/IOHIDManager.h>
@@ -25,6 +25,7 @@ static unsigned inputs;
 static uint64_t last_input;
 static const char *reason;
 static int cleaning;
+static int detached;
 
 static void cancel(int sig)
 {
@@ -61,6 +62,7 @@ static int session_id(uint32_t *id)
 static void removed(void *context, IOReturn result, void *sender)
 {
     (void)context; (void)result; (void)sender;
+    detached = 1;
     reason = "disconnected";
     stopping = 1;
 }
@@ -102,7 +104,7 @@ static int ready(void)
 }
 
 /* Never overwrite a timed-out callback's storage, including during a stop.
- * At most one normal operation, four shutdown reports and one display end
+ * At most one normal operation, eight shutdown reports and one display end
  * can be pending. A late completion is not a confirmed stop. */
 struct operation { uint8_t bytes[SF_REPORT_BYTES]; int done; IOReturn result; };
 
@@ -117,9 +119,9 @@ static void complete(void *context, IOReturn result, void *sender, IOHIDReportTy
 
 static int race_write(const uint8_t *bytes)
 {
-    static struct operation ops[6];
+    static struct operation ops[1 + 2 * CHANNELS + 2 + 1];
     static unsigned slot;
-    if ((!cleaning && !ready()) || slot >= 6 || bytes[0] != 0x60) return 0;
+    if ((!cleaning && !ready()) || slot >= sizeof ops / sizeof *ops || bytes[0] != 0x60) return 0;
     /* The foreground application lookup can block. Recheck freshness
      * after it, immediately before submitting a report to the base. */
     if (!cleaning && (stopping || !race_fresh(&state, clock_ms()))) {
@@ -203,7 +205,10 @@ static const char *run(void)
     } else if (reason) outcome = reason;
     IOHIDDeviceUnscheduleFromRunLoop(device, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode);
     IOHIDDeviceClose(device, kIOHIDOptionsTypeNone);
-    return outcome;
+    /* The old handle cannot confirm stops after an actual USB removal.
+     * Discard the handle and let the next connection start a new session.
+     * A failed stop on a still-attached device remains a distinct fault. */
+    return detached ? "disconnected" : outcome;
 }
 
 int main(int argc, char **argv)
@@ -216,6 +221,7 @@ int main(int argc, char **argv)
     if (!strcmp(argv[3], "spring")) state.profile = RACE_SPRING;
     else if (!strcmp(argv[3], "damper")) state.profile = RACE_DAMPER;
     else if (!strcmp(argv[3], "kerb")) state.profile = RACE_KERB;
+    else if (!strcmp(argv[3], "all")) state.profile = RACE_ALL;
     else return 2;
     parent = (pid_t)pid;
     signal(SIGPIPE, SIG_IGN);
