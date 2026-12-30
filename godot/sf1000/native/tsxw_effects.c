@@ -14,13 +14,16 @@ static void pair(uint8_t *p, unsigned value)
     word(p + 2, value);
 }
 
-static void condition(uint8_t *r, int define, const struct force_sample *s)
+static void condition(uint8_t *r, int define, const struct force_sample *s, int firm)
 {
     /* The measured spring used a slope five times the requested saturation.
      * These integer conversions fit the ramps, including rounding. They do
      * not measure torque or establish a general DirectInput conversion. */
     int spring = s->spring != 0;
-    unsigned slope = spring ? (spring_slope(s->spring, 1) * 99u + 50u) / 100u : s->damper;
+    /* The calibrated racing range may use only a fraction of the base's
+     * travel. Firm reaches the same saturation with half the deflection. */
+    unsigned slope = spring ? (spring_slope(s->spring, 1) * (firm ? 198u : 99u) + 50u) / 100u
+                            : s->damper;
     unsigned level = spring ? s->spring * 5u / 6u : s->damper;
     unsigned coefficient = (slope + 10000u) * 65535u / 20001u - 32767u;
     unsigned saturation = level * 32768u / 10001u;
@@ -67,8 +70,8 @@ static void sine(uint8_t *r, int define, const struct force_sample *s)
     }
 }
 
-int tsxw_encode(struct tsxw_report *out, enum tsxw_command cmd,
-                const struct force_sample *s)
+int tsxw_encode_profile(struct tsxw_report *out, enum tsxw_command cmd,
+                        const struct force_sample *s, int firm)
 {
     if (!out || (s != NULL) != (cmd == TSXW_DEFINE || cmd == TSXW_UPDATE)) return 0;
     struct tsxw_report report = {{0x60, 0, 1}}; /* one observed effect slot */
@@ -94,7 +97,7 @@ int tsxw_encode(struct tsxw_report *out, enum tsxw_command cmd,
             if (s->period_ms != 70) return 0;
             sine(r, cmd == TSXW_DEFINE, s);
         } else {
-            condition(r, cmd == TSXW_DEFINE, s);
+            condition(r, cmd == TSXW_DEFINE, s, firm);
         }
         break;
     default:
@@ -102,4 +105,10 @@ int tsxw_encode(struct tsxw_report *out, enum tsxw_command cmd,
     }
     *out = report;
     return 1;
+}
+
+int tsxw_encode(struct tsxw_report *out, enum tsxw_command cmd,
+                const struct force_sample *s)
+{
+    return tsxw_encode_profile(out, cmd, s, 0);
 }

@@ -16,4 +16,8 @@ enum tsxw_command {
 int tsxw_encode(struct tsxw_report *out, enum tsxw_command cmd,
                 const struct force_sample *effect);
 
+/* The optional racing profile changes only the spring coefficient. */
+int tsxw_encode_profile(struct tsxw_report *out, enum tsxw_command cmd,
+                        const struct force_sample *effect, int firm);
+
 #endif

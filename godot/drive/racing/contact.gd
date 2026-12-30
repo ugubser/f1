@@ -182,11 +182,13 @@ func resolve(a: Entry, b: Entry, hit: Vector3, car: Car, time: float):
 		last_time = time
 		last_code = other.row.code
 		closing_speed = maxf(0., closing)
+		car.impact_speed = maxf(car.impact_speed, closing_speed)
 		var to_other := normal if a.human else -normal
 		side = Vector2.from_angle(car.heading).cross(to_other)
 	other.player_touch_until = time + .45
 	if closing > 18. and not crash and not (a.human and a.row.pit or b.human and b.row.pit):
 		crash = true
+		car.impact_speed = maxf(car.impact_speed, closing)
 		car.halt(true)
 
 

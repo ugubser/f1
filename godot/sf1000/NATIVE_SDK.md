@@ -43,7 +43,7 @@ updating a checkout.
 Every update carries speed, gear, RPM, available lap and position data,
 rev lights and explicit marshal lights. Up to four fragments carry one
 message. The extra groups rotate between pedals and race data, compound
-and wear, temperature and game ID, then sectors and gaps. The CLI reports
+and remaining life, temperature and game ID, then sectors and gaps. The CLI reports
 completed updates by group on exit. Both USB helpers advance the group
 when the complete message is written, so dropping outdated game frames
 cannot starve the tyre fields. Successful writes establish driver
@@ -93,12 +93,18 @@ varying the four identical slots in each property.
 | 30 | 3000 | 7000 | 15% |
 | 40 | 8000 | 7000 | 35% |
 
-Three readings agree with wear divided by 200, and the third agrees
-with state divided by 200. Both properties reached 20000 in the older
-tester recording. The provisional encoder now uses 20000 for a full
-scale on USB and retains 10000 in the Drive record. The page mapping
-and revised scale need another visual check. The comparison script
-uses the production encoder and does not alter the simulated tyres.
+All four readings match the smaller property divided by 200. The
+0.51.3 Mac check sent complementary percentages. With 20% wear the
+rim showed **20% left** instead of 80%. With 70% wear it correctly
+showed **30% left**. This also explains a new set showing 1%.
+
+Drive 0.51.4 sends the same remaining life to properties 36 and 77 on
+all four corners. The wire value is `20000 - 2 * wear_basis_points`.
+The [encoder test](../tests/sf1000_telemetry.c) checks both fields at
+every basis point from fresh to exhausted. The simulation, the DRV2
+wear value and Wi-Fi are unchanged. The minimum rule is inferred from
+this particular page. Check for 80% and 30% on the physical rim with
+[Check tyres](README.md#identifying-the-tyre-percentage).
 
 ### Windows feedback diagnostics
 
@@ -279,7 +285,7 @@ focus, a failed helper, retries and switching back to Wi-Fi.
 
 ### Mac racing feedback
 
-In 0.51.3 the [USB launcher](README.md#race-on-a-mac-with-usb)
+The [USB launcher](README.md#race-on-a-mac-with-usb)
 starts Drive paused. The [startup helper](../tools/tsxw/src/main.rs)
 recognises `044F:B691` as startup mode. On a USB launch or a reconnect,
 [Drive](base.gd) answers a single startup request on the child pipe.
@@ -299,27 +305,51 @@ requires one B692 and a local, foreground Drive or Godot parent. It does
 not change device gain. The display encoder keeps best laps, sector
 references, peak speed and timing lines across both writer changes.
 
-Each question from the helper requests a fresh 96-byte response. The
-16-byte `RAC2` header holds the signature, a little-endian u32 sequence,
-three u16 requests (spring, damper and kerb), a profile byte (1 spring,
-2 damper, 3 kerb or 4 all) and a driving flag. The remaining 80 bytes
-are a `DRV2` snapshot. The [scheduler](native/race_feedback.h) requires
-two fresh moving samples, forward gear and at least 28.8 km/h. Grip,
-slip and lateral load inform spring strength. Damping responds to speed,
-grip and kerb contact. An entry onto a kerb requests one 70 ms cycle
-at 333 with a 400 ms cooldown.
+A 0.51.3 All effects session reported 2,580 effect writes and a peak
+request of 600. The driver felt little resistance. That counter included
+parameter changes. A changing target could repeatedly update a condition
+without starting it. The helper now tracks the last explicit START for
+each condition and renews it independently of changes in load. A pending
+definition yields to an older active condition approaching its deadline.
+
+Each helper question requests one fresh 96-byte response. The 16-byte
+`RAC3` header holds the signature, little-endian u32 sequence, three u16
+requests (spring, damper and pulse), a profile byte (1 spring, 2 damper,
+3 kerb, 4 all, 5 collisions) and flags (1 moving, 2 impact, 4 crash,
+8 firm). The remaining 80 bytes are a `DRV2` snapshot. A question reports
+the sequence, peak request, effect writes and activity (0 idle, 1 steering,
+2 kerb, 3 impact). Activity follows completed START writes. The final
+response gives the reason, peak, writes, completed display frames and
+four START counts in spring, damper, kerb and collision order.
+
+The [scheduler](native/race_feedback.h) requires two fresh moving samples,
+forward gear and at least 28.8 km/h for steering and kerbs. Grip, slip
+and lateral load inform the spring. Damping responds to speed, grip
+and kerbs. Firm scales the request by 1.4 for spring and 2 for damping,
+within 800 and 200 respectively. It doubles the spring coefficient for
+shorter steering travel without raising the captured saturation ceiling.
+
+One kerb entry requests a 70 ms cycle at 333 with a 400 ms cooldown.
+A new player contact with a wall or rival takes priority over the kerb.
+Closing speed below 3 m/s requests 500, below 8.5 requests 650 and
+harder contacts request 800. The game preserves the strongest contact
+between samples for up to 80 ms. Impacts can occur at low speed. If a
+crash pauses Drive, a single 800-unit cycle can finish while the game
+responds with fresh idle frames. The helper then stops and exits.
+Manual pause and focus loss still cancel immediately.
 
 The [Windows capture](reference/README.md#isolated-force-feedback)
 establishes slot 1 for single effects. The experimental combined profile
-uses slots 1, 2 and 3 for spring, damper and kerb respectively. The
+uses slots 1 and 2 for steering. Kerbs and collisions share slot 3. The
 [Linux TS-XW adapter](https://github.com/Kimplul/hid-tmff2/blob/431d0b63e2b7bbd51251f07a5a65adb67b980564/src/tmtsxw/hid-tmtsxw.c#L263-L297)
 uses the [shared one-based report addressing](https://github.com/Kimplul/hid-tmff2/blob/431d0b63e2b7bbd51251f07a5a65adb67b980564/src/tmt300rs/hid-tmt300rs.c#L477-L523).
 Only effect operations change their slot byte. Session commands and
-dashboard addressing stay unchanged. Isolated spring and damper limits
-remain 800 and 200. Combined output reserves up to 600 for spring and
-200 for damping, then reduces those ceilings to 333 and 133 before a
-333-unit pulse. Requests stay within a combined 800 units out of 10000.
-Physical torque and perceived strength have not been measured.
+dashboard addressing stay unchanged. Standard reserves up to 600 for
+spring and 200 for damping, then reduces those ceilings to 333 and 133
+before a kerb. Firm permits 800 for spring and 200 for damping and
+limits spring to 466 on a kerb. An impact interrupts the spring in
+both settings. These are command units out of 10000. They cannot
+measure torque.
 
 Stale game data or a missed renewal (80 ms), invalid messages, missing
 steering input (325 ms), focus loss, cancellation or EOF end the run.
@@ -335,14 +365,17 @@ tests use inert processes. In the exported app, a simulated B691 produced
 one mode request. An active B692, a missing wheel and the ordinary
 Monaco launcher produced none.
 
-An offline run of the exported 0.51.3 game used assisted driving for ten
-laps at Monaco and three each at Monza, Singapore and Las Vegas. The
-scheduler accepted 165,208 samples over all four profiles. Every one of
-the 671 pit-lane samples per profile carried zero force. The Medium set
-showed 72.97% wear before the change to fresh Hards at 0%. The assisted
-line stayed off the kerbs, so positive pulses were checked separately
-with simulated contact. Combined motor feel, the physical tyre display
-and recovery from real Mac sleep still need an operator check.
+The exported 0.51.4 game completed ten assisted laps at Monaco and
+three each at Monza, Singapore and Las Vegas. Replaying the five modes
+and both strengths where applicable through a simulated USB endpoint
+accepted 330,416 samples. All 5,368 pit-lane samples carried zero force.
+All effects and Collisions each produced six pulses for the six player
+contacts. The longest steering renewal interval in this run was 58 ms.
+Both life properties matched the game on 82,123 tyre updates, including
+a change from 72.97% wear to fresh tyres. The assisted line stayed off
+kerbs, which the separate contact tests exercise. The physical feel,
+the updated tyre page and recovery from real Mac sleep still need
+an operator check.
 
 ### TS-XW force feedback on Mac
 

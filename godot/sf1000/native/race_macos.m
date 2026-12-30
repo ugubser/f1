@@ -152,10 +152,11 @@ static int transmit(DisplayDevice dev, const uint8_t *reports, size_t bytes)
 
 #include "display_session.h"
 
-static int reply(const char *format, unsigned seq)
+static int request_frame(uint64_t now)
 {
     char line[64];
-    int length = snprintf(line, sizeof line, format, seq, state.peak, state.effects);
+    int length = snprintf(line, sizeof line, "q %u %u %u %u\n", state.seq,
+                          state.peak, state.effects, race_activity(&state, now));
     return length > 0 && length < (int)sizeof line &&
         write(STDOUT_FILENO, line, (size_t)length) == length;
 }
@@ -175,8 +176,9 @@ static const char *drive(void)
             return "stopped";
         if (count < 0 && errno != EAGAIN && errno != EINTR) return "pipe";
         if (count > 0 && (count != RACE_BYTES || !race_accept(&state, b, now))) return "pipe";
-        if (race_ask(&state, now) && !reply("q %u %u %u\n", state.seq)) return "pipe";
+        if (race_ask(&state, now) && !request_frame(now)) return "pipe";
         if (!race_step(&state, now)) return reason ? reason : "write";
+        if (race_complete(&state)) return "stopped";
     }
     return reason ? reason : "stopped";
 }
@@ -222,6 +224,7 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[3], "damper")) state.profile = RACE_DAMPER;
     else if (!strcmp(argv[3], "kerb")) state.profile = RACE_KERB;
     else if (!strcmp(argv[3], "all")) state.profile = RACE_ALL;
+    else if (!strcmp(argv[3], "collision")) state.profile = RACE_COLLISION;
     else return 2;
     parent = (pid_t)pid;
     signal(SIGPIPE, SIG_IGN);
@@ -243,9 +246,10 @@ int main(int argc, char **argv)
             if (display >= 0) close(display);
             if (force >= 0) close(force);
         }
-        char line[100];
-        int n = snprintf(line, sizeof line, "end %s %u %u %u\n", outcome,
-                         state.peak, state.effects, state.frames);
+        char line[160];
+        int n = snprintf(line, sizeof line, "end %s %u %u %u %u %u %u %u\n", outcome,
+                         state.peak, state.effects, state.frames,
+                         state.starts[0], state.starts[1], state.starts[2], state.starts[3]);
         if (n > 0 && n < (int)sizeof line) (void)write(STDOUT_FILENO, line, (size_t)n);
         return strcmp(outcome, "stopped") != 0;
     }

@@ -244,12 +244,12 @@ func _connection_changed(id: int, connected: bool):
 	panel.queue_redraw()
 
 
-func pause(why := "", cause := "", before_speed := -1.):
+func pause(why := "", cause := "", before_speed := -1., impact := false):
 	if not paused:
 		history.record(self, cause if cause else why, before_speed)
 	if not paused or why != "Window lost focus":
 		reason = why
-	dashboard.hold()
+	dashboard.hold(impact)
 	paused = true
 	if force_tests:
 		force_tests.cancel()
@@ -754,10 +754,13 @@ func advance(delta: float, input: Vector3, digital: bool):
 				sound.mix_field(gp.opponents, delta)
 			return
 		delta = available
+	car.impact_speed = -1.
 	if interactive:
 		interactive.advance(delta, input, digital, sound.muted)
 	else:
 		car.advance(delta, input, digital, practice)
+	if car.impact_speed >= 0. and dashboard.feedback:
+		dashboard.feedback.collision(self, car.impact_speed, Time.get_ticks_usec())
 	present()
 	if gp:
 		gp.update(car, camera, previous_lap)
@@ -770,7 +773,8 @@ func advance(delta: float, input: Vector3, digital: bool):
 		pause(
 			"Car contact" if interactive and interactive.sim.contact.crash else incident,
 			"",
-			before_speed
+			before_speed,
+			car.crashed
 		)
 		if car.crashed and not sound.muted:
 			sound.road.hit_wall()

@@ -3,7 +3,7 @@
 ## Race on a Mac with USB
 
 1. Secure the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac), leave the original SF1000 on the base, turn off rim Wi-Fi and close other wheel tools.
-2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.51.3** folder. Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
+2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.51.4** folder. Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
 3. Pick Monza, Monaco, Singapore or Las Vegas. Choose **Interactive** to race a field and manage tyres. **Gears** opens the [paddle assignments](../DRIVE.md#gearbox-and-paddles). Release the pedals and press **Return**. The [dashboard](#checking-the-native-dashboard) starts when you drive.
 4. **Space** pauses. Open **SF1000** for feedback, tyres and [recent pauses](#read-a-stop). If **Reconnect** appears after sleep, press **Return** and wait for the wheel to settle. Drive checks the mode, reconnects the controls and reloads calibration. Resume when ready. If only the display went offline, **Retry USB** checks the connection again.
 
@@ -13,18 +13,27 @@ USB and Wi-Fi are alternative display routes. **Turn off USB** returns to Wi-Fi 
 
 ## Mac racing feedback
 
-With a calibrated TS-XW in wheel mode (`044F:B692`) the USB launcher
-selects **All effects**. Spring pulls toward centre as the front tyres
-load up. Damping resists turning. Crossing onto a kerb adds one short
-vibration. Choose **Spring**, **Damping** or **Kerbs** in **SF1000**
-to isolate an effect, or **Off** to keep the display alone. Changes
-take effect on the next start or resume. Pausing keeps your selection.
+With a calibrated TS-XW in wheel mode (`044F:B692`), the USB launcher
+selects **All effects** and **Firm** steering. Open **SF1000** while
+paused. Select **Standard** for lighter steering, **Off** for just the
+display, or one of the four effects to feel it on its own.
 
-Feedback starts around 29 km/h and stops in the pits, under start lights
-or red flags, on a crash or when the car stops. Switching windows or
-losing the controller pauses Drive. Release the pedals to resume at the
-current steering angle. The helper stops if it loses fresh data.
-**SF1000** shows the result of the last run.
+- **Spring** pulls toward centre as the front tyres load up. Hold a small steering angle to feel it. Firm builds the pull with less travel.
+- **Damping** resists turning while the rim is moving. Firm increases the resistance.
+- **Kerbs** give a short vibration as you cross onto one.
+- **Collisions** give one jolt for a new contact with a barrier or another car in Interactive. Harder hits give a stronger pulse. A continuing scrape does not repeat on every frame. Walls also work in practice and Time Trial. Recorded GP opponents are ghosts.
+
+Steering and kerbs start around 29 km/h. Collisions can register below
+that speed. If a crash stops the race, the final pulse can complete
+while the car stays paused. Pits, start lights and red flags stay quiet.
+Switching windows or losing the controller pauses Drive. Release the
+pedals to resume with your selection at the current steering angle.
+
+**FFB ready** means the helper is connected. Green indicates a successful
+USB start command. Open **SF1000** after pausing to see the last run's
+start counts. Spring and damping are renewed many times per second.
+Kerbs and collisions each count individual pulses. These counts confirm
+what the Mac sent. Only the driver can confirm what the rim felt like.
 
 Combined output is experimental. Keep both hands on the grips while
 driving and the power plug within reach. **Space** pauses the car and
@@ -127,13 +136,15 @@ sends no steering effects and leaves the race and lap records alone.
 From a checkout with Drive closed, `python godot/sf1000/tools/check_tyres.py`
 runs a separate 60-second version with ten-second intervals.
 
-| Speed marker | Compound | Temperature | Wear | Life remaining |
+| Speed marker | Compound | Temperature | Drive wear | Expected SF1000 life |
 | --- | --- | ---: | ---: | ---: |
 | 20 km/h | Medium | 80 C | 20% | 80% |
 | 70 km/h | Soft | 105 C | 70% | 30% |
 
-The two percentages travel in separate fields. Check the actual page
-against both columns. If it stays at 1% through both speed markers, record the layout and which tyre field stayed fixed. The precise SF1000 page mapping still needs confirmation.
+The USB encoder sends remaining life in both tyre properties. A new
+set should start near 100% and count down as wear increases. The
+[calibration results](NATIVE_SDK.md#tyre-percentage-calibration)
+explain why a fresh set previously appeared almost empty.
 
 ## Optional steering feedback
 

@@ -21,6 +21,9 @@ var tyres := Tyres.new()
 var practice_set: Stint
 var crashed := false
 var impact_time := 0.
+# Strongest new contact across the physics steps in one Drive update.
+# Zero is a glancing touch. A negative value means no new contact.
+var impact_speed := -1.
 var manual_brake := false
 var pending_brake := 0.
 var returning_power := false
@@ -130,6 +133,7 @@ func spawn(index: int):
 	stopped = false
 	crashed = false
 	impact_time = 0.
+	impact_speed = -1.
 	assist.reset(0.)
 	tyres.reset()
 	tyres.sample(track, station, position, Vector2.from_angle(heading), lateral)
@@ -268,8 +272,11 @@ func tick(commands: Vector3, digital: bool):
 		var normal := Vector2(hit.x, hit.y)
 		var inward := maxf(0., velocity.dot(normal))
 		lap.invalidate()
+		var hard := speed * inward >= 8.5 or hit.z > 1.
+		if impact_time <= 0. or hard:
+			impact_speed = maxf(impact_speed, speed * inward)
 		impact_time = .55
-		if speed * inward >= 8.5 or hit.z > 1.:
+		if hard:
 			halt(true)
 			return
 		# Remove the component into the wall and lose speed to scraping.

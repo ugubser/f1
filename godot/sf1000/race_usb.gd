@@ -1,8 +1,11 @@
 extends RefCounted
 ## One unpaused run. The native helper asks for each fresh
 ## snapshot. A stalled game cannot queue requests to be played later.
-const MODES := ["spring", "damper", "kerb", "all"]
-const NAMES := ["Spring", "Damping", "Kerbs", "All effects"]
+enum Mode { SPRING, DAMPER, KERB, ALL, COLLISION }
+enum Flag { MOVING = 1, IMPACT = 2, CRASH = 4, FIRM = 8 }
+enum Activity { IDLE, STEERING, KERB, HIT }
+const MODES := ["spring", "damper", "kerb", "all", "collision"]
+const NAMES := ["Spring", "Damping", "Kerbs", "All effects", "Collisions"]
 const USB = preload("res://sf1000/usb.gd")
 const RESULTS := {
 	"stopped": "Stopped",
@@ -20,7 +23,15 @@ const RESULTS := {
 var child: Dictionary
 var frame := 0
 var display: USB
-var mode := 3
+var mode: int = Mode.ALL
+var firm := true
+var impact_level := 0
+var impact_until := 0
+var final_impact := false
+var starts := Vector4i.ZERO
+var activity: int = Activity.IDLE
+var pulse_title := ""
+var pulse_seen_until := 0
 var controller := -1
 var title: String:
 	get:
@@ -63,6 +74,8 @@ func cancel():
 	if child.is_empty() or ending or finished:
 		return
 	ending = true
+	final_impact = false
+	impact_level = 0
 	deadline = Time.get_ticks_msec() + 1000
 	child.stdio.store_buffer("X".to_ascii_buffer())
 
@@ -87,10 +100,8 @@ static func targets(car) -> Vector2:
 	return Vector2(align, drag)
 
 
-static func rolling(d) -> bool:
-	if d.paused or not d.focused or d.car.crashed or d.car.stopped or d.controls.disconnected:
-		return false
-	if not is_finite(d.car.speed) or d.car.speed < 8. or d.car.gear < 1:
+static func on_track(d) -> bool:
+	if not d.focused or d.controls.disconnected:
 		return false
 	if d.event_race and (d.event_race.waiting() or d.event_race.finished):
 		return false
@@ -100,9 +111,32 @@ static func rolling(d) -> bool:
 			return false
 	if d.trial and (d.trial.finished or d.trial.countdown > 0.):
 		return false
-	if d.practice and (d.practice.finished or d.practice.countdown > 0.):
+	# In corner practice the same physics step that hits a wall also
+	# completes the attempt. Its final impact still belongs to this run.
+	if d.practice and (d.practice.countdown > 0. or (d.practice.finished and not d.car.crashed)):
 		return false
 	return true
+
+
+static func rolling(d) -> bool:
+	return (
+		not d.paused and not d.car.crashed and not d.car.stopped and d.car.gear >= 1
+		and is_finite(d.car.speed) and d.car.speed >= 8. and on_track(d)
+	)
+
+
+# Each contact is consumed at most once, by the next live helper request.
+# A crash stops simulation immediately. Only its final pulse can complete.
+func collision(d, speed: float, now: int):
+	if mode not in [Mode.ALL, Mode.COLLISION] or not frame or ending or finished or final_impact:
+		return
+	if d.paused or not on_track(d) or not is_finite(speed) or speed < 0.:
+		return
+	final_impact = d.car.crashed
+	var level := 800 if final_impact or speed >= 8.5 else (650 if speed >= 3. else 500)
+	impact_level = maxi(level, impact_level) if now < impact_until else level
+	impact_until = now + 80000
+	contact_until = 0
 
 
 static func flag_is_red(control) -> bool:
@@ -111,21 +145,29 @@ static func flag_is_red(control) -> bool:
 
 func sample(d, now: int) -> PackedByteArray:
 	display.track_lap(d)
-	var data := "RAC2".to_ascii_buffer()
+	var data := "RAC3".to_ascii_buffer()
 	data.resize(16)
 	frame += 1
 	data.encode_u32(4, frame)
 	data[14] = mode + 1
-	if rolling(d):
-		data[15] = 1
+	data[15] = Flag.FIRM if firm else 0
+	if rolling(d) and not final_impact:
+		data[15] |= Flag.MOVING
 		var force := targets(d.car)
 		if force.is_finite():
-			if mode in [0, 3] and force.x >= 200.:
-				data.encode_u16(8, clampi(roundi(force.x), 333, 800))
-			if mode in [1, 3]:
-				data.encode_u16(10, clampi(roundi(force.y), 79, 200))
-		if mode in [2, 3] and now < contact_until:
+			if mode in [Mode.SPRING, Mode.ALL] and force.x >= 200.:
+				data.encode_u16(8, clampi(roundi(force.x * (1.4 if firm else 1.)), 333, 800))
+			if mode in [Mode.DAMPER, Mode.ALL]:
+				data.encode_u16(10, clampi(roundi(force.y * (2. if firm else 1.)), 79, 200))
+		if mode in [Mode.KERB, Mode.ALL] and now < contact_until:
 			data.encode_u16(12, 333)
+	if impact_level:
+		if now < impact_until and on_track(d) and (not d.paused or final_impact):
+			data[15] |= Flag.IMPACT
+			if final_impact:
+				data[15] |= Flag.CRASH
+			data.encode_u16(12, impact_level)
+		impact_level = 0
 	data.append_array(display.packets(d)[0])
 	display.frame += 1
 	return data
@@ -133,13 +175,13 @@ func sample(d, now: int) -> PackedByteArray:
 
 func consume(line: String, d, now: int) -> bool:
 	var fields := line.split(" ", false)
-	var final := fields.size() == 5 and fields[0] == "end"
-	if finished or (not final and (fields.size() != 4 or fields[0] != "q")):
+	var final := fields.size() == 9 and fields[0] == "end"
+	if finished or (not final and (fields.size() != 5 or fields[0] != "q")):
 		return false
 	for i in range(2 if final else 1, fields.size()):
 		if not fields[i].is_valid_int() or int(fields[i]) < 0:
 			return false
-	if int(fields[2]) > [800, 200, 333, 800][mode] or int(fields[2]) < peak_level or int(fields[3]) < effects:
+	if int(fields[2]) > [800, 200, 333, 800, 800][mode] or int(fields[2]) < peak_level or int(fields[3]) < effects:
 		return false
 	peak_level = int(fields[2])
 	effects = int(fields[3])
@@ -147,19 +189,26 @@ func consume(line: String, d, now: int) -> bool:
 		if fields[1] not in RESULTS:
 			return false
 		frames = int(fields[4])
+		starts = Vector4i(int(fields[5]), int(fields[6]), int(fields[7]), int(fields[8]))
 		outcome = fields[1]
 		finished = true
 		return true
 	if ending:
 		return true
-	if int(fields[1]) != frame + 1:
+	if int(fields[1]) != frame + 1 or int(fields[4]) > Activity.HIT:
 		return false
+	activity = int(fields[4])
+	if activity in [Activity.KERB, Activity.HIT]:
+		pulse_title = "Kerb" if activity == Activity.KERB else "Impact"
+		pulse_seen_until = now + 350000
 	deadline = Time.get_ticks_msec() + 500
 	return child.stdio.store_buffer(sample(d, now))
 
 
 func tick(d, now: int):
-	if not ending and mode in [2, 3]:
+	if final_impact and (now >= impact_until + 300000 or (impact_level and now >= impact_until)):
+		cancel()
+	if not ending and mode in [Mode.KERB, Mode.ALL]:
 		var moving := rolling(d)
 		var touching: bool = moving and d.car.tyres.on_kerb
 		if not moving:
@@ -188,7 +237,19 @@ func tick(d, now: int):
 		cancel()
 
 
+func hud_status(now: int) -> String:
+	if not frame:
+		return "FFB starting"
+	if now < pulse_seen_until:
+		return "FFB · " + pulse_title
+	if activity == Activity.IDLE:
+		return "FFB ready"
+	return "FFB · " + title
+
+
 func summary() -> String:
 	if outcome == "stopped":
-		return "%s   ·   %d effect writes   ·   %d display updates" % [title, effects, frames]
+		return "Starts    Spring %d   ·   Damping %d   ·   Kerbs %d   ·   Collisions %d" % [
+			starts.x, starts.y, starts.z, starts.w
+		]
 	return "%s off   ·   %s" % [title, RESULTS.get(outcome, "Check the wheel")]

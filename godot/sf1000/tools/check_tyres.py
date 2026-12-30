@@ -29,8 +29,8 @@ def main():
             while (elapsed := time.monotonic() - start) < 60:
                 phase = int(elapsed // 10) % 2
                 if phase != previous:
-                    print("70 km/h   SOFT     105 C   70% worn   30% left" if phase else
-                          "20 km/h   MEDIUM    80 C   20% worn   80% left", flush=True)
+                    print("70 km/h   SOFT     105 C   Wheel 30% left   Drive 70% worn" if phase else
+                          "20 km/h   MEDIUM    80 C   Wheel 80% left   Drive 20% worn", flush=True)
                     previous = phase
                 process.stdin.write(tyre_sample(phase, group))
                 process.stdin.flush()

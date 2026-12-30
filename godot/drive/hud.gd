@@ -530,8 +530,10 @@ func driving():
 	elif view.dashboard.feedback:
 		var status := Rect2(size.x - 417, 26, 117, 40)
 		box(status, DARK, 7)
-		var label: String = "FFB · " + view.dashboard.feedback.title
-		caption(status, label if view.dashboard.feedback.frame else "FFB starting", 13, GREEN)
+		var feedback = view.dashboard.feedback
+		var now := Time.get_ticks_usec()
+		var active: bool = feedback.activity != 0 or now < feedback.pulse_seen_until
+		caption(status, feedback.hud_status(now), 13, GREEN if active else MUTED)
 	if car.wrong_way or car.outside:
 		warning()
 	elif (

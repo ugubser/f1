@@ -286,11 +286,12 @@ static size_t extras(uint8_t *p, const uint8_t *in)
             little_endian(p + 5, 35, 2);
             memcpy(p + 7, name, len);
             p += 7 + len;
-            /* DRV2 uses basis points. The SF1000 appears to use 200
-             * units per percentage point for these two tyre fields. */
-            uint32_t wear = 2u * read16(in + 62);
-            p += array4(p, 36, 2, 20000u - wear);
-            p += array4(p, 77, 2, wear);
+            /* The SF1000 page follows the lower of these two values in
+             * the calibration runs. Drive models one remaining life for
+             * the set, so give both fields that value at 200 units/%. */
+            uint32_t life = 20000u - 2u * read16(in + 62);
+            p += array4(p, 36, 2, life);
+            p += array4(p, 77, 2, life);
         }
         break;
     case 2:

@@ -98,20 +98,58 @@ func choose(mode: String):
 func begin(mode: int, scenario: String):
 	OS.set_environment("SF1000_RACE_CASE", scenario)
 	await choose(Racing.MODES[mode])
+	# The screenshot test window can lose focus while waiting for Metal.
+	# Simulate the return to Drive immediately before the resume action.
+	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	drive.resume()
 	expect(not drive.paused, "Could not resume")
 	var until := Time.get_ticks_msec() + 2500
 	while dash.feedback and dash.feedback.frame < 4 and Time.get_ticks_msec() < until:
 		if mode in [2, 3]:
 			drive.car.tyres.on_kerb = true
+		if mode == Racing.Mode.COLLISION and dash.feedback.frame == 1:
+			dash.feedback.collision(drive, 4., Time.get_ticks_usec())
 		await step()
 	if scenario not in ["lost", "late", "slow"]:
 		expect(dash.feedback and dash.feedback.frame >= 4 and not dash.output, "One active writer")
 		if dash.feedback:
 			expect(dash.feedback.effects > 0, "No moving requests")
 			var peak: int = dash.feedback.peak_level
-			expect(peak > 0 and peak <= [800, 200, 333, 800][mode], "Profile strength")
+			expect(peak > 0 and peak <= [800, 200, 333, 800, 800][mode], "Profile strength")
+			if mode == Racing.Mode.COLLISION:
+				expect(peak == 650 and dash.feedback.effects == 1, "One medium impact")
+				expect(dash.feedback.hud_status(Time.get_ticks_usec()) == "FFB · Impact", "Live hit receipt")
+			elif mode == Racing.Mode.SPRING:
+				expect(dash.feedback.hud_status(Time.get_ticks_usec()) == "FFB · Spring", "Live spring receipt")
 			await shot("feedback-driving")
+
+
+func barrier(corner: bool):
+	drive.change_mode("corner" if corner else "solo")
+	var car = drive.car
+	if corner:
+		drive.practice.countdown = 0.
+	car.rolling_start(drive.practice.section.start if corner else 1550, 174.)
+	await begin(Racing.Mode.ALL, "ok")
+	var driver = dash.feedback
+	car.assist.steering = 0
+	car.heading += .55
+	for tick in 90:
+		drive.advance(car.STEP, Vector3.UP, false)
+		if drive.paused:
+			break
+	expect(drive.paused and car.crashed and car.impact_speed >= 8.5, "Monaco barrier crash")
+	expect(driver.final_impact and dash.stopping, "Immediate pause retains the final hit")
+	await links_idle()
+	expect(driver.starts.w == 1 and driver.outcome == "stopped", "Exactly one crash pulse")
+	expect(not dash.stopping and dash.output, "Display restored after crash")
+	if corner:
+		expect(drive.practice.finished, "Corner completed on the crash step")
+		drive.change_mode("solo")
+	else:
+		await click("dashboard")
+		await shot("feedback-counts")
+		await click("dash_done")
 
 
 func session():
@@ -126,11 +164,25 @@ func session():
 	var car = drive.car
 	var sim = drive.interactive.sim
 	expect(Racing.rolling(drive) and not drive.paused, "Player is moving")
-	await shot("tyres-driving")
 	var tyre = sim.player.stint
 	expect(tyre.wear > .009 and tyre.wear < .02 and tyre.remaining == 99, "Expected first-lap wear")
 	var bridge := Racing.new()
+	expect(bridge.hud_status(0) == "FFB starting", "Starting feedback")
 	var record := bridge.sample(drive, Time.get_ticks_usec())
+	expect(bridge.hud_status(0) == "FFB ready", "Sending a request alone cannot show active")
+	expect(record[15] == (Racing.Flag.FIRM | Racing.Flag.MOVING), "Firm by default")
+	bridge.firm = false
+	var standard := bridge.sample(drive, Time.get_ticks_usec())
+	expect(record.decode_u16(8) >= standard.decode_u16(8)
+		and record.decode_u16(10) > standard.decode_u16(10), "Firmer steering requests")
+	bridge.collision(drive, 1., 100)
+	expect(bridge.sample(drive, 101).decode_u16(12) == 500, "Light hit")
+	expect(bridge.sample(drive, 102).decode_u16(12) == 0, "Single edge")
+	bridge.collision(drive, 11., 103)
+	bridge.collision(drive, .5, 104)
+	expect(bridge.sample(drive, 105).decode_u16(12) == 800, "Strongest of two simultaneous hits")
+	bridge.collision(drive, 12., 150)
+	expect(bridge.sample(drive, 80150).decode_u16(12) == 0, "Expired impact")
 	expect(record.decode_u16(78) == roundi(tyre.wear * 10000.), "Live game wear")
 	expect(record.decode_s32(80) == roundi(tyre.temperature * 1000.), "Live game temperature")
 	var speed: float = car.speed
@@ -139,6 +191,8 @@ func session():
 	car.speed = speed
 	sim.pit.locked = true
 	expect(not Racing.rolling(drive), "Automatic pit approach")
+	bridge.collision(drive, 12., 200)
+	expect(bridge.sample(drive, 201).decode_u16(12) == 0, "No pit pulse")
 	sim.pit.locked = false
 	car.crashed = true
 	expect(not Racing.rolling(drive), "Impact")
@@ -147,6 +201,7 @@ func session():
 	sim.control.phase = sim.control.Phase.RED
 	expect(not Racing.rolling(drive), "Red flag")
 	sim.control.phase = phase
+	await shot("tyres-driving")
 	dash.output.track_lap(drive)
 	dash.output.frame = 14
 	dash.output.peak = 341.2 / 3.6
@@ -156,8 +211,21 @@ func session():
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	expect(not dash.feedback and dash.output, "Disarm before resume")
 	drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	for mode in 4:
+	await click("dashboard")
+	await click("force/standard")
+	expect(not dash.firm and dash.mode == "spring", "Strength keeps profile selected")
+	await shot("feedback-standard")
+	await click("dash_done")
+	for mode in Racing.MODES.size():
+		if mode == Racing.Mode.DAMPER:
+			await click("dashboard")
+			await click("force/spring")
+			await click("force/firm")
+			await click("dash_done")
 		await begin(mode, "ok")
+		if not dash.feedback:
+			return
+		expect(dash.feedback.firm == (mode != Racing.Mode.SPRING), "Use selected strength")
 		var sender = dash.feedback.display
 		expect(not sender.worker.is_started() and sender.child.is_empty(), "Display pipe suspended")
 		var recorded := FileAccess.get_file_as_bytes(feedback_file)
@@ -174,6 +242,10 @@ func session():
 		dash.connect_usb()
 		dash.connect_rim("", "")
 		expect(dash.running and not dash.stopping and not dash.output, "Block a second USB writer")
+		var active = dash.feedback
+		if mode == Racing.Mode.ALL:
+			active.collision(drive, 4., Time.get_ticks_usec())
+			expect(active.impact_level == 650, "Pending contact before pause")
 		if mode == 0:
 			key(KEY_SPACE)
 		elif mode == 1:
@@ -186,7 +258,11 @@ func session():
 		drive.resume()
 		expect(drive.paused, "Wait for stop before resume")
 		await links_idle()
-		expect(not dash.locked and "effect writes" in dash.last_feedback, "Acknowledged stop")
+		expect(not dash.locked and "Starts" in dash.last_feedback, "Acknowledged stop")
+		if mode == Racing.Mode.ALL:
+			expect(active.impact_level == 0 and active.starts.w == 0, "Manual pause cancels queued impacts")
+		if mode == Racing.Mode.COLLISION:
+			expect("Collisions 1" in dash.last_feedback, "Confirmed impact count")
 		expect(dash.mode == Racing.MODES[mode], "Preserve feedback choice on pause")
 		drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 		expect(dash.output == sender and sender.worker.is_started(), "Display pipe restored")
@@ -200,6 +276,9 @@ func session():
 		expect(resumed.decode_u32(24) == 87123 and resumed.decode_u16(30) == 3412,
 			"Timing history survived return to display only")
 		drive.pause()
+	await barrier(false)
+	await barrier(true)
+	drive.car.rolling_start(1550, 174.)
 	drive.car.tyres.on_kerb = false
 	await begin(0, "late")
 	await links_idle()

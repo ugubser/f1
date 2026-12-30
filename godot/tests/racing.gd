@@ -155,6 +155,12 @@ func decisions():
 
 func collisions():
 	sim.restart(1)
+	var ai_pair: Array[Entry] = [sim.rivals[0], sim.rivals[1]]
+	place(ai_pair[0], 400., 0., 55.)
+	place(ai_pair[1], 405.45, 0., 45.)
+	sim.contact.solve(ai_pair, car, 1.)
+	check(sim.contact.rival_hits == 1 and car.impact_speed < 0., "Feedback for a rival-only hit")
+	sim.restart(1)
 	var rival := sim.rivals[0]
 	var pair: Array[Entry] = [sim.player, rival]
 	# The same close geometry is presentation-only in Recorded GP. It
@@ -171,17 +177,21 @@ func collisions():
 		"Interpenetration"
 	)
 	check(sim.contact.count == 1 and not car.stopped, "Glancing contact stopped the race")
+	check(car.impact_speed > 8. and car.impact_speed < 12., "Lost closing speed on first touch")
+	car.impact_speed = -1.
 	place(sim.player, 400., 0., 35.)
 	place(rival, 394.5, 0., 43.)
 	sim.contact.solve(pair, car, 1.1)
 	check(car.speed > 35. and rival.speed < 43., "Rival could drive through from behind")
 	check(sim.contact.count == 1, "Counted one scrape twice")
+	check(car.impact_speed < 0., "Repeated feedback for sustained contact")
 	place(sim.player, 400., 0., 35.)
 	place(rival, 400., 1.95, 35.)
 	rival.axis = rival.axis.rotated(-.09)
 	var heading := car.heading
 	sim.contact.solve(pair, car, 2.)
 	check(not is_equal_approx(car.heading, heading), "No side deflection")
+	check(car.impact_speed >= 0., "No feedback for a low-speed side contact")
 	check(Contact.overlap(sim.player, rival).z < .001, "Side contact unresolved")
 	place(rival, 400., -2.5, 35.)
 	check(Contact.overlap(sim.player, rival) == Vector3.ZERO, "Blocked clean pass")
@@ -197,9 +207,11 @@ func collisions():
 	sim.traffic.plan(sim.cars, 0.)
 	sim.advance(.125, POWER, false)
 	check(car.stopped and sim.contact.crash and car.station < 402., "Tunneled through stopped car")
+	check(car.impact_speed > 18., "Stopping the car erased the heavy hit")
 	var when := sim.time
 	place(rival, 370., 0., 0.)
 	check(sim.recover() and not car.stopped and not car.lap.valid, "Crash recovery")
+	check(car.impact_speed < 0., "Replayed impact after recovery")
 	check(sim.time == when and car.station < 370. and car.lap.next == 0, "Recovered onto traffic")
 	check(car.position.distance_to(rival.position) >= 10., "Unsafe recovery")
 

@@ -16,6 +16,7 @@ var _suspended: USB
 var usb := false
 var base := Base.new()
 var mode := "all"
+var firm := true
 var base_error := ""
 var feedback: Racing
 var _resume_controller := -1
@@ -29,7 +30,7 @@ var testing: bool:
 		return output is USB and output.test_start >= 0
 var stopping: bool:
 	get:
-		return feedback != null and feedback.ending
+		return feedback != null and (feedback.ending or feedback.final_impact)
 var locked := false
 var releasing_pid := 0
 var wanted := false
@@ -87,9 +88,12 @@ func can_run(d) -> bool:
 func choose_mode(d, choice: String):
 	if not usb or not d.paused or not d.dash_menu.opened or locked or testing or feedback:
 		return
-	if choice != "off" and choice not in Racing.MODES:
+	if choice in ["standard", "firm"]:
+		firm = choice == "firm"
+	elif choice == "off" or choice in Racing.MODES:
+		mode = choice
+	else:
 		return
-	mode = choice
 	last_feedback = ""
 	feedback_alert_until = 0
 
@@ -110,6 +114,7 @@ func start_run(d):
 		return
 	feedback = Racing.new(output as USB)
 	feedback.mode = Racing.MODES.find(mode)
+	feedback.firm = firm
 	feedback.controller = d.controls.device
 	last_feedback = ""
 	feedback_alert_until = 0
@@ -308,12 +313,12 @@ func forget():
 	note = "Pairing cleared." if pair.store("", "") else "Could not clear the saved pairing."
 
 
-func hold():
+func hold(impact := false):
 	_resume_controller = -1
 	if feedback:
 		if feedback.child.is_empty():
 			feedback = null
-		else:
+		elif not (impact and feedback.final_impact):
 			feedback.cancel()
 	if testing:
 		output.stop_test()
@@ -360,7 +365,9 @@ func _drive_feedback(d, now: int):
 	last_feedback = feedback.summary()
 	if d and not d.paused:
 		feedback_alert_until = Time.get_ticks_msec() + 5000
-	print("TS-XW ", last_feedback, "   peak request ", feedback.peak_level, " / 10000")
+	print("TS-XW ", feedback.title, " ", "Firm" if feedback.firm else "Standard",
+		" · ", last_feedback, " · ", feedback.effects, " effect writes · ",
+		feedback.frames, " display updates · peak request ", feedback.peak_level, " / 10000")
 	releasing_pid = feedback.child.pid
 	feedback.shutdown()
 	feedback = null
@@ -395,7 +402,8 @@ func update(drive, now_usec: int) -> bool:
 	if feedback:
 		if (
 			not drive or not drive.focused or drive.controls.device != feedback.controller
-			or not _wheel_ready(drive) or (drive.paused and not feedback.child.is_empty())
+			or not _wheel_ready(drive)
+			or (drive.paused and not feedback.child.is_empty() and not feedback.final_impact)
 		):
 			hold()
 		if feedback and (stopping or (drive and not drive.paused)):

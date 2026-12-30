@@ -15,7 +15,8 @@ static void delay_ms(unsigned ms) { now += ms; }
 
 static struct race_state state;
 static unsigned writes, fail_at, starts, stops, definitions, groups[4], cleanup;
-static uint64_t first, last, previous_start[CHANNELS];
+static uint64_t first, last, previous_start[CHANNELS], defined[CHANNELS];
+static unsigned last_pulse, played[4], firm;
 static unsigned levels[CHANNELS], pulses, concurrent, combined_damper, combined_bump;
 static uint8_t message[128];
 static size_t length;
@@ -49,7 +50,10 @@ static int race_write(const uint8_t *b)
             if (group == 1) {
                 assert(!memcmp(message + 42, "MEDIUM", 6));
                 assert(race_word(message + 55) == 36 && race_word(message + 72) == 77);
-                assert(race_word(message + 57) + race_word(message + 74) == 20000);
+                for (unsigned tyre = 0; tyre < 4; tyre++) {
+                    assert(race_word(message + 57 + 2 * tyre) == 19776);
+                    assert(race_word(message + 74 + 2 * tyre) == 19776);
+                }
             }
             if (group == 2) assert(race_word(message + 54) == 37);
             uint8_t expected[SF_DISPLAY_BYTES];
@@ -64,14 +68,15 @@ static int race_write(const uint8_t *b)
         return 1;
     }
     assert(b[1] == 0 && b[2] >= 1 && b[2] <= race_slots(&state));
-    unsigned i = state.profile == RACE_ALL ? b[2] - 1u : (unsigned)state.profile - 1u;
+    unsigned i = state.profile == RACE_ALL ? b[2] - 1u :
+                 state.profile == RACE_COLLISION ? PULSE : (unsigned)state.profile - 1u;
     if (b[3] == 0x89 && !b[4]) {
         stops++;
-        previous_start[i] = 0;
+        previous_start[i] = defined[i] = 0;
         levels[i] = 0;
         return 1;
     }
-    assert(!quiet && !cleanup && state.moving == 2);
+    assert(!cleanup && ((!quiet && state.moving == 2) || (i == PULSE && state.impact)));
     if (length) assert(i != PULSE && previous_start[i] && now - previous_start[i] >= 50);
     assert(now - state.seen < IDLE_MS);
     if (!first) first = now;
@@ -80,29 +85,37 @@ static int race_write(const uint8_t *b)
             definitions++;
             assert(race_word(b + 4) == 108 && race_word(b + 10) == 70 && race_word(b + 24) == 70);
         } else if (b[3] == 0x8e) {
-            assert(b[4] == 1 && race_word(b + 5) == 1091);
+            last_pulse = state.channel[PULSE].target;
+            assert(last_pulse == 333 || last_pulse == 500 || last_pulse == 650 || last_pulse == 800);
+            assert(b[4] == 1 && race_word(b + 5) == last_pulse * 32767 / 10000);
         } else {
             assert(b[3] == 0x89 && b[4] == 1);
             starts++;
             pulses++;
-            levels[i] = 333;
+            levels[i] = last_pulse;
+            played[last_pulse == 333 ? 2 : 3]++;
+            assert(state.impact == (last_pulse != 333));
             if (levels[ALIGN] && levels[DRAG]) concurrent++;
         }
     } else {
         unsigned max = i == ALIGN ? 2182u : 655u;
-        if (previous_start[i]) assert(now - previous_start[i] >= 20 && now - previous_start[i] < IDLE_MS);
-        previous_start[i] = now;
         if (b[3] == 0xe4) {
+            assert(!defined[i]);
+            defined[i] = now;
             definitions++;
             assert(b[28] == (i == ALIGN ? 6 : 7));
             assert(race_word(b + 30) == 90 && race_word(b + 12) <= max);
         } else if (b[3] == 0x8e) {
-            assert(b[4] == 0x73 && race_word(b + 9) <= max);
+            assert(previous_start[i] && b[4] == 0x73 && race_word(b + 9) <= max);
             assert(race_word(b + 9) == race_word(b + 11));
         } else {
             assert(b[3] == 0x89 && b[4] == 1);
             starts++;
-            assert(levels[i]);
+            played[i]++;
+            assert(levels[i] && defined[i]);
+            uint64_t age = now - (previous_start[i] ? previous_start[i] : defined[i]);
+            assert(age >= RACE_GAP_MS && age < IDLE_MS);
+            previous_start[i] = now;
         }
         if (b[3] != 0x89) {
             /* Decode the saturation on the wire, independent of scheduler state. */
@@ -116,9 +129,13 @@ static int race_write(const uint8_t *b)
             }
             assert(match);
             levels[i] = match;
+            unsigned slope = i == ALIGN ? (match * 5 * (firm ? 198u : 99u) + 50u) / 100u : match;
+            unsigned coefficient = race_word(b + (b[3] == 0xe4 ? 4 : 5));
+            assert(coefficient == (slope + 10000) * 65535 / 20001 - 32767 && coefficient < 32768);
         }
     }
-    assert(levels[ALIGN] + levels[DRAG] + levels[PULSE] <= 800);
+    assert(levels[ALIGN] + levels[PULSE] <= 800 && levels[DRAG] <= 200);
+    if (!firm) assert(levels[ALIGN] + levels[DRAG] + levels[PULSE] <= 800);
     return 1;
 }
 
@@ -126,6 +143,9 @@ static void reset(enum race_profile profile)
 {
     now = first = last = 0;
     memset(previous_start, 0, sizeof previous_start);
+    memset(defined, 0, sizeof defined);
+    memset(played, 0, sizeof played);
+    last_pulse = firm = 0;
     memset(levels, 0, sizeof levels);
     combined_damper = combined_bump = pulses = concurrent = 0;
     writes = fail_at = starts = stops = definitions = cleanup = 0;
@@ -139,9 +159,10 @@ static void reset(enum race_profile profile)
 static void sample(uint8_t *p, unsigned amount, unsigned moving)
 {
     memset(p, 0, RACE_BYTES);
-    memcpy(p, "RAC2", 4);
+    memcpy(p, "RAC3", 4);
     for (unsigned i = 0; i < 4; i++) p[4 + i] = (uint8_t)(state.seq >> (8 * i));
-    unsigned at = state.profile == RACE_ALL ? 8u : 8u + 2 * ((unsigned)state.profile - 1);
+    unsigned at = state.profile == RACE_ALL ? 8u : state.profile == RACE_COLLISION ? 12u :
+                  8u + 2 * ((unsigned)state.profile - 1);
     p[at] = (uint8_t)amount;
     p[at+1] = (uint8_t)(amount >> 8);
     if (state.profile == RACE_ALL) {
@@ -150,7 +171,7 @@ static void sample(uint8_t *p, unsigned amount, unsigned moving)
         p[13] = (uint8_t)(combined_bump >> 8);
     }
     p[14] = (uint8_t)state.profile;
-    p[15] = (uint8_t)moving;
+    p[15] = (uint8_t)(moving | (firm ? RACE_FIRM : 0));
     uint8_t *d = p + 16;
     memcpy(d, "DRV24", 5);
     d[8] = 200;
@@ -163,6 +184,10 @@ static void sample(uint8_t *p, unsigned amount, unsigned moving)
     d[64] = 0x80;
     d[65] = 0x38;
     d[66] = 1;
+    if ((moving & RACE_IMPACT) && !(moving & RACE_MOVING)) {
+        d[4] = 'N';
+        d[8] = d[9] = 0;
+    }
 }
 
 static int tick(unsigned amount, unsigned moving, unsigned response)
@@ -172,15 +197,22 @@ static int tick(unsigned amount, unsigned moving, unsigned response)
         uint8_t p[RACE_BYTES];
         sample(p, amount, moving);
         if (!race_accept(&state, p, now)) return 0;
-        quiet = !moving;
+        quiet = !(moving & RACE_MOVING);
     }
     race_ask(&state, now);
-    return race_step(&state, now);
+    if (!race_step(&state, now)) return 0;
+    unsigned activity = race_activity(&state, now);
+    if (activity == RACE_ON_KERB) assert(levels[PULSE] == 333 && played[2]);
+    else if (activity == RACE_HIT) assert(levels[PULSE] >= 500 && played[3]);
+    else if (activity == RACE_STEERING) assert(previous_start[ALIGN] || previous_start[DRAG]);
+    else assert(activity == RACE_IDLE);
+    return 1;
 }
 
 static void finish(int ok)
 {
     int motor = state.attempted;
+    assert(!memcmp(played, state.starts, sizeof played));
     cleanup = 1;
     assert(race_finish(&state) == ok);
     assert(cleanup == (motor ? 2 * race_slots(&state) + 3 : 1u));
@@ -259,6 +291,96 @@ static void combined(void)
     }
 }
 
+/* Inject exactly one edge into the stream, including while stopped. A
+ * subsequent idle reply must neither erase the event nor repeat it. */
+static void hit(unsigned amount, unsigned flags)
+{
+    unsigned driving = flags & RACE_MOVING;
+    for (unsigned i = 0; i < 300; i++, now++) {
+        unsigned send = !i ? 1 : 0;
+        if (send) assert(state.waiting && now - state.asked >= 1);
+        unsigned bump = send ? amount : 0;
+        combined_damper = driving && state.profile == RACE_ALL ? 200 : 0;
+        combined_bump = bump;
+        unsigned level = state.profile == RACE_COLLISION ? bump : driving ? 800 : 0;
+        assert(tick(level, send ? flags | RACE_IMPACT : driving, 1));
+        if (race_complete(&state)) {
+            assert((flags & RACE_CRASH) && i < 240);
+            return;
+        }
+    }
+    assert(!(flags & RACE_CRASH));
+}
+
+static void impacts(void)
+{
+    for (unsigned profile = RACE_ALL; profile <= RACE_COLLISION; profile++) {
+        for (unsigned power = 0; power <= 1; power++) {
+            reset((enum race_profile)profile);
+            firm = power;
+            unsigned level = profile == RACE_ALL ? 800 : 0;
+            combined_damper = level ? 200 : 0;
+            for (; now <= 1600; now++) assert(tick(level, 1, 1));
+            if (level) {
+                assert(levels[ALIGN] == (firm ? 800u : 600u) && levels[DRAG] == 200);
+                assert(race_activity(&state, now) == RACE_STEERING);
+                assert(played[0] >= 24 && played[1] >= 24);
+                /* Interrupt a playing kerb, ignoring its normal cooldown. */
+                combined_bump = 333;
+                while (!played[2] || !state.waiting) {
+                    assert(now < 1800 && tick(level, 1, 1));
+                    now++;
+                }
+            } else {
+                assert(!state.attempted && !starts && state.frames && race_activity(&state, now) == RACE_IDLE);
+            }
+            hit(500, RACE_MOVING);
+            assert(played[3] == 1 && last_pulse == 500 && !levels[PULSE]);
+            combined_bump = combined_damper = 0;
+            while (!state.waiting) { assert(tick(0, 0, 1)); now++; }
+            hit(650, 0);
+            assert(played[3] == 2 && last_pulse == 650 && !levels[PULSE]);
+            for (unsigned i = 0; i < 500 || !state.waiting; i++, now++) {
+                combined_damper = level ? 200 : 0;
+                assert(tick(level, 1, 1));
+            }
+            hit(800, RACE_CRASH);
+            assert(state.peak == 800 && played[3] == 3 && last_pulse == 800);
+            assert(!levels[ALIGN] && !levels[DRAG] && !levels[PULSE]);
+            assert(played[2] == (level ? 1u : 0u));
+            if (!state.waiting) assert(race_ask(&state, now + 16));
+            uint8_t p[RACE_BYTES];
+            sample(p, 0, RACE_MOVING);
+            assert(!race_accept(&state, p, now + 17));
+            finish(1);
+        }
+    }
+    reset(RACE_COLLISION);
+    uint8_t p[RACE_BYTES];
+    assert(race_ask(&state, 0));
+    sample(p, 500, RACE_IMPACT);
+    assert(!race_accept(&state, p, 1)); /* no hit on a new connection */
+    sample(p, 0, 0);
+    assert(race_accept(&state, p, 1) && race_ask(&state, 16));
+    for (unsigned i = 0; i < 9; i++) {
+        sample(p, 500, RACE_IMPACT);
+        switch (i) {
+        case 0: p[15] |= 16; break;
+        case 1: p[15] |= RACE_FIRM; break;
+        case 2: p[15] |= RACE_CRASH; break;
+        case 3: p[15] = 0; break;
+        case 4: p[12]++; break;
+        case 5: p[16+61] = 1; break;
+        case 6: p[16+61] = 2; break;
+        case 7: p[16+6] = 2; break;
+        case 8: sample(p, 800, RACE_IMPACT | RACE_MOVING | RACE_CRASH); break;
+        }
+        assert(!race_accept(&state, p, 17));
+    }
+    sample(p, 500, RACE_IMPACT);
+    assert(!race_accept(&state, p, 97) && !state.attempted);
+}
+
 /* Exercise the precise case where an unloading spring, a new kerb
  * pulse and an LCD burst compete with the continuous damper. */
 static uint32_t jitter(uint32_t *seed)
@@ -282,6 +404,42 @@ static void changing_grip(void)
             assert(tick(spring, 1, 8));
         }
         assert(state.frames > 360 && concurrent > 20 && levels[DRAG]);
+        finish(1);
+    }
+}
+
+/* In these four traces the spring drops out, then needs a new START
+ * just before damping expires. Include slow ticks, impacts and LCD
+ * fragments. No valid force or contact should be lost in the handoff. */
+static void reloading(void)
+{
+    const unsigned trials[] = {403, 525, 629, 1000};
+    const unsigned hits[] = {500, 650, 800};
+    for (unsigned t = 0; t < sizeof trials / sizeof *trials; t++) {
+        reset(RACE_ALL);
+        firm = trials[t] % 2;
+        uint32_t seed = 30287 * trials[t];
+        unsigned spring = 0, flags = 0, requested = 0;
+        uint64_t contact = 0;
+        for (; now < 20000; now += 1u + jitter(&seed) % 9u) {
+            if (state.waiting && now - state.asked >= 8) {
+                flags = jitter(&seed) % 200 >= 10 || now < 500 ? RACE_MOVING : 0;
+                if (now < 19700 && now - contact > 380 && jitter(&seed) % 25 == 0) {
+                    flags |= RACE_IMPACT;
+                    combined_bump = hits[jitter(&seed) % 3];
+                    contact = now;
+                    requested++;
+                } else {
+                    combined_bump = flags && jitter(&seed) % 30 < 5 ? 333u : 0;
+                }
+                spring = (flags & RACE_MOVING) && jitter(&seed) % 100 >= 12 ? 333 + jitter(&seed) % 468 : 0;
+                combined_damper = (flags & RACE_MOVING) ? 79 + jitter(&seed) % 122 : 0;
+            }
+            unsigned previous = played[3];
+            assert(tick(spring, flags, 8));
+            if (previous != played[3]) assert(now - contact < 160);
+        }
+        assert(requested > 10 && requested == played[3] && state.frames > 100);
         finish(1);
     }
 }
@@ -343,7 +501,7 @@ static void validation(void)
     sample(p, 800, 1);
     p[16+78] = 2;
     assert(!race_accept(&state, p, 17));
-    assert(!race_step(&state, 81));
+    assert(!race_step(&state, 81) && !race_complete(&state));
     reset(RACE_KERB);
     assert(race_ask(&state, 0));
     sample(p, 334, 1);
@@ -365,7 +523,9 @@ int main(void)
     conditions(RACE_DAMPER);
     kerbs();
     combined();
+    impacts();
     changing_grip();
+    reloading();
     failures();
     puts("Racing feedback and display passed with a simulated clock, wheel and USB failures.");
     return 0;

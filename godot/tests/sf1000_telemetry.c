@@ -426,7 +426,7 @@ static void extended(void)
             assert(a[26] == 36 && a[43] == 77);
             for (size_t i = 0; i < 4; i++) {
                 assert(!memcmp(a + 28 + 2 * i, "\x98\x3a", 2));
-                assert(!memcmp(a + 45 + 2 * i, "\x88\x13", 2));
+                assert(!memcmp(a + 45 + 2 * i, "\x98\x3a", 2));
             }
             break;
         case 2:
@@ -441,17 +441,18 @@ static void extended(void)
     }
     assert(!sf_drive_reports(r, sizeof r, p));
     p[7] = 1;
-    for (unsigned pct = 0; pct <= 100; pct += 10) {
-        unsigned basis_points = pct * 100;
+    /* Both sides of 50%, including 20% worn -> 80% left and
+     * 70% worn -> 30% left, must decrease as the tyre wears. */
+    for (unsigned basis_points = 0; basis_points <= 10000; basis_points++) {
         p[62] = (uint8_t)basis_points;
         p[63] = (uint8_t)(basis_points >> 8);
         assert(sf_drive_reports(r, sizeof r, p) == 256);
         for (size_t j = 0; j < 4; j++) memcpy(m + j * 32, r + j * 64 + 4, 32);
         for (size_t j = 0; j < 4; j++) {
-            const uint8_t *life = m + 41 + 28 + j * 2;
-            const uint8_t *wear = m + 41 + 45 + j * 2;
-            assert(life[0] + 256u * life[1] == (100 - pct) * 200);
-            assert(wear[0] + 256u * wear[1] == pct * 200);
+            const uint8_t *first = m + 41 + 28 + j * 2;
+            const uint8_t *second = m + 41 + 45 + j * 2;
+            assert(first[0] + 256u * first[1] == (10000 - basis_points) * 2);
+            assert(!memcmp(first, second, 2));
         }
     }
     p[60] = 6;

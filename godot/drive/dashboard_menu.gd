@@ -191,7 +191,7 @@ func _usb(ui, dash: Dash, at: Vector2):
 		ui.label(at + Vector2(32, 124), "DISPLAY CHECK     /     %d s left" % seconds, 14, ui.GREEN, true)
 		var marker := "70 km/h    ·    Soft    ·    105°C" if high else "20 km/h    ·    Medium    ·    80°C"
 		ui.label(at + Vector2(32, 164), marker, 20, ui.PAPER, true)
-		var expected := "70% worn    ·    30% left" if high else "20% worn    ·    80% left"
+		var expected := "Wheel 30% left    ·    Drive 70% worn" if high else "Wheel 80% left    ·    Drive 20% worn"
 		ui.label(at + Vector2(32, 199), expected, 18, ui.PAPER)
 		ui.label(at + Vector2(32, 245), "Compare the tyre page at each speed. Your race stays paused.", 15, ui.MUTED)
 		ui.chip("tyre_check", Rect2(at + Vector2(32, 273), Vector2(170, 43)), "Stop check", true)
@@ -210,12 +210,12 @@ func _usb(ui, dash: Dash, at: Vector2):
 	var note := "Keep Wi-Fi off on the rim."
 	if ready and OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args():
 		ui.label(at + Vector2(32, 177), "FORCE FEEDBACK", 13, ui.MUTED, true)
-		var choices := ["all", "spring", "damper", "kerb", "off"]
+		var choices := ["all", "spring", "damper", "kerb", "collision", "off"]
 		for i in choices.size():
 			var key: String = choices[i]
 			var title: String = "Off" if key == "off" else Dash.Racing.NAMES[Dash.Racing.MODES.find(key)]
 			ui.chip(
-				"force/" + key, Rect2(at + Vector2(32 + 126 * i, 189), Vector2(116, 39)),
+				"force/" + key, Rect2(at + Vector2(32 + 105 * i, 189), Vector2(95, 39)),
 				title, dash.mode == key
 			)
 		if dash.mode == "off":
@@ -223,7 +223,11 @@ func _usb(ui, dash: Dash, at: Vector2):
 		elif not dash.can_run(ui.view):
 			note = "Select a calibrated TS-XW in wheel mode for steering feedback."
 		else:
-			note = "Active above 29 km/h on track. Space pauses the car and feedback."
+			note = "Collisions give a short jolt. Stronger hits feel sharper."
+			if dash.mode in ["spring", "damper", "all"]:
+				note = "Firm builds resistance sooner." if dash.firm else "Standard uses gentler steering."
+			elif dash.mode == "kerb":
+				note = "A short vibration marks each kerb entry."
 		if dash.last_feedback:
 			note = dash.last_feedback
 	elif ready:
@@ -239,6 +243,9 @@ func _usb(ui, dash: Dash, at: Vector2):
 		ui.chip("usb", Rect2(at + Vector2(445, 273), Vector2(207, 43)), "Retry USB", true)
 	elif ready:
 		ui.chip("tyre_check", Rect2(at + Vector2(197, 273), Vector2(157, 43)), "Check tyres")
+		if OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args() and dash.mode in ["all", "spring", "damper"]:
+			ui.chip("force/standard", Rect2(at + Vector2(410, 273), Vector2(116, 43)), "Standard", not dash.firm)
+			ui.chip("force/firm", Rect2(at + Vector2(536, 273), Vector2(116, 43)), "Firm", dash.firm)
 
 
 func _wifi(ui, dash: Dash, at: Vector2):

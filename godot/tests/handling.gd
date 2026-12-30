@@ -220,13 +220,19 @@ func check_barriers():
 			car.heading += side * angle
 			car.speed = 50.
 			var contacts := 0
+			var pulses := 0
 			for i in 100:
+				car.impact_speed = -1.
 				car.advance(Car.STEP, Vector3.ZERO)
+				if car.impact_speed >= 0.:
+					pulses += 1
+					check((car.impact_speed >= 8.5) == (angle > .1), "Wrong barrier pulse strength")
 				if car.impact_time >= .549:
 					contacts += 1
 				if car.stopped:
 					break
 			check(contacts == 1 and not car.lap.valid, "Wall did not register exactly one hit")
+			check(pulses == 1, "One pulse per wall contact")
 			if angle < .1:
 				var axis := Vector2.from_angle(car.heading)
 				check(not car.stopped and car.speed > 25. and car.speed < 45., "No glancing loss")
