@@ -84,12 +84,17 @@ static enum bench_result finish_test(enum bench_result result)
 
 /* Fixed choices only. The original bench check is the first cycle of the
  * PC ramp. The two Drive bursts repeat the captured STOP / START pair. */
+static unsigned bench_cycles(unsigned level)
+{
+    return level == 333 ? 1u : tsxw_rumble_cycles(level, level == TSXW_HARD_HIT, 1);
+}
+
 static enum bench_result vibration_once(unsigned level)
 {
     static const struct force_sample initial = {0, 0, 33, 70};
     const struct force_sample first = {0, 0, level, 70};
-    if (level != 333 && level != 416 && level != 800) return BENCH_CANCELLED;
-    unsigned cycles = level == 333 ? 1u : 3u;
+    if (level != 333 && level != TSXW_FIRM_KERB && level != TSXW_HARD_HIT) return BENCH_CANCELLED;
+    unsigned cycles = bench_cycles(level);
     const enum tsxw_command setup[] = {
         TSXW_SESSION_BEGIN, TSXW_SESSION_BOUNDARY, TSXW_STOP, TSXW_DEFINE, TSXW_UPDATE
     };
@@ -115,7 +120,7 @@ static enum bench_result vibration_once(unsigned level)
             if (!bench_send(TSXW_STOP, NULL)) { result = BENCH_FAILED; break; }
             bench_wait(clock_ms() + 8, 1);
             if (!bench_ready()) { result = BENCH_CANCELLED; break; }
-            if (clock_ms() - begin >= 350) { result = BENCH_LATE; break; }
+            if (clock_ms() - begin >= 150 + 100 * i) { result = BENCH_LATE; break; }
         }
         uint64_t deadline = clock_ms() + first.period_ms;
         if (!bench_send(TSXW_START, NULL)) result = BENCH_FAILED;

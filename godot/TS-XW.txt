@@ -78,7 +78,7 @@ then press Enter. Space pauses. Switch circuits in
 setup. For the Copilot use a regular launcher such as Drive Las Vegas.command
 or Drive Singapore.command.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.5 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.51.6 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the
@@ -124,9 +124,9 @@ Interactive uses your actual simulated racing set. The Medium readings
 in Solo, corner practice and Time Trial are estimates with no grip effect.
 
 All effects combines spring, damping, kerbs and collisions. Firm builds
-resistance sooner. Choose Standard for gentler steering. Spring pulls
+resistance sooner. Standard softens steering and rumble. Spring pulls
 toward centre and damping resists turning from around 29 km/h. Kerb
-entries and collisions request three short vibration cycles per hit.
+entries request three cycles. Firm collisions use three to five cycles.
 An impact can finish when the hit stops the car. The pits stay quiet.
 Choose Spring, Damping, Kerbs or Collisions to isolate one effect.
 Off leaves the display active. Space pauses and keeps your choice.

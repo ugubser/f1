@@ -238,7 +238,9 @@ func _usb(ui, dash: Dash, at: Vector2):
 			note = "Select a calibrated TS-XW in wheel mode for steering feedback."
 		else:
 			note = "Collisions give a short jolt. Stronger hits feel sharper."
-			if dash.mode in ["spring", "damper", "all"]:
+			if dash.mode == "all":
+				note = "Firm adds steering resistance and stronger rumble." if dash.firm else "Standard softens steering and rumble."
+			elif dash.mode in ["spring", "damper"]:
 				note = "Firm builds resistance sooner." if dash.firm else "Standard uses gentler steering."
 			elif dash.mode == "kerb":
 				note = "A short vibration marks each kerb entry."
@@ -257,7 +259,7 @@ func _usb(ui, dash: Dash, at: Vector2):
 		ui.chip("usb", Rect2(at + Vector2(445, 273), Vector2(207, 43)), "Retry USB", true)
 	elif ready:
 		ui.chip("tyre_check", Rect2(at + Vector2(197, 273), Vector2(157, 43)), "Check tyres")
-		if OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args() and dash.mode in ["all", "spring", "damper", "kerb"]:
+		if OS.get_name() == "macOS" and "--ffb" not in OS.get_cmdline_user_args() and dash.mode in ["all", "spring", "damper", "kerb", "collision"]:
 			ui.chip("force/standard", Rect2(at + Vector2(410, 273), Vector2(116, 43)), "Standard", not dash.firm)
 			ui.chip("force/firm", Rect2(at + Vector2(536, 273), Vector2(116, 43)), "Firm", dash.firm)
 

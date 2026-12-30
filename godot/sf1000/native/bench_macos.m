@@ -31,8 +31,8 @@ static struct steering_check steering, after_confirmation;
 static int steering_test;
 static int rumble_test;
 static const struct { const char *name; unsigned slot, level; } bursts[] = {
-    {"Kerb", 1, 416}, {"Collision", 1, 800},
-    {"Kerb", 3, 416}, {"Collision", 3, 800},
+    {"Kerb", 1, TSXW_FIRM_KERB}, {"Collision", 1, TSXW_HARD_HIT},
+    {"Kerb", 3, TSXW_FIRM_KERB}, {"Collision", 3, TSXW_HARD_HIT},
     {"Original kerb check", 1, 333}
 };
 static unsigned burst;
@@ -328,7 +328,8 @@ static void complete(void *ctx, IOReturn result, void *sender, IOHIDReportType t
 static int bench_send(enum tsxw_command cmd, const struct force_sample *s)
 {
     static struct write_op ops[MAX_WRITES];
-    if (!confirmed || write_count >= (steering_test ? MAX_WRITES : rumble_test ? 14 : 10)) return 0;
+    unsigned cycles = rumble_test ? bench_cycles(bursts[burst].level) : 1;
+    if (!confirmed || write_count >= (steering_test ? MAX_WRITES : 8 + 2 * cycles)) return 0;
     int output = cmd == TSXW_DEFINE || cmd == TSXW_UPDATE || cmd == TSXW_START;
     if (output && !bench_ready()) return 0;
     if (steering_test) {
@@ -343,7 +344,7 @@ static int bench_send(enum tsxw_command cmd, const struct force_sample *s)
     } else if (rumble_test) {
         if (s && (s->spring || s->damper || s->period_ms != 70 ||
                   s->bump != (cmd == TSXW_DEFINE ? 33u : bursts[burst].level))) return 0;
-        if (cmd == TSXW_START && refreshes >= (burst == 4 ? 1u : 3u)) return 0;
+        if (cmd == TSXW_START && refreshes >= cycles) return 0;
     } else if (effect != TEST_KERB || (s && (s->spring || s->damper || s->period_ms != 70 ||
         s->bump != (cmd == TSXW_DEFINE ? 33u : 333u)))) return 0;
     struct write_op *op = &ops[write_count];
@@ -550,6 +551,8 @@ static int rumble_menu(void)
     puts("\nTS-XW rumble only   /   No steering or display output");
     puts("Secure the base and wait for calibration. Keep clear of the spokes.");
     puts("Cut base power for unexpected or continuing movement. Ctrl+C stops the test.\n");
+    printf("Firm   /   Kerb %u x %u   /   Collision %u x %u   /   70 ms each\n",
+           bursts[0].level, bench_cycles(bursts[0].level), bursts[1].level, bench_cycles(bursts[1].level));
     puts("                  Kerb      Collision");
     puts("Slot 1  Single      1           2");
     puts("Slot 3  All         3           4");
@@ -587,8 +590,8 @@ static int rumble_menu(void)
             note(@"Stop unconfirmed. Disconnect base power now.");
         else if (result != BENCH_COMPLETE)
             note(@"Burst interrupted. %s", sensor_error ? sensor_error : "Check wheel input and USB.");
-        note(@"%u  %s · slot %u · %u starts · %u/%zu USB writes · %u input samples · peak change %u counts",
-             burst + 1, bursts[burst].name, bursts[burst].slot, refreshes, accepted, write_count, observed, peak_motion);
+        note(@"%u  %s · slot %u · level %u · %u starts · %u/%zu USB writes · %u input samples · peak change %u counts",
+             burst + 1, bursts[burst].name, bursts[burst].slot, bursts[burst].level, refreshes, accepted, write_count, observed, peak_motion);
         for (size_t i = 0; i < write_count; i++)
             if (writes[i] != kIOReturnSuccess) note(@"Write %zu failed (0x%08X).", i + 1, (unsigned)writes[i]);
         save_summary();

@@ -90,8 +90,8 @@ static int race_accept(struct race_state *s, const uint8_t b[RACE_BYTES], uint64
     if (terminal && (!impact || moving || bump != 800)) return 0;
     if (impact) {
         if (!s->started || (s->profile != RACE_ALL && s->profile != RACE_COLLISION) ||
-            (bump != 500 && bump != 650 && bump != 800)) return 0;
-    } else if (bump && ((bump != 333 && !(firm && bump == 416)) ||
+            (bump != 500 && bump != 650 && !(firm && bump == 733) && bump != TSXW_HARD_HIT)) return 0;
+    } else if (bump && ((bump != 333 && !(firm && bump == TSXW_FIRM_KERB)) ||
                         (s->profile != RACE_ALL && s->profile != RACE_KERB))) {
         return 0;
     }
@@ -205,7 +205,7 @@ static unsigned race_cap(const struct race_state *s, unsigned i)
     if (pulse->target || pulse->stops) {
         if (i == ALIGN) {
             if (pulse->target >= 500) return 0;
-            return s->firm ? (pulse->target == 416 ? 383u : 466u) : 333u;
+            return s->firm ? 466u : 333u;
         }
         if (s->firm) return DAMPER_LIMIT;
         return pulse->target == 800 ? 0 : 133u;
@@ -307,7 +307,7 @@ static int race_step(struct race_state *s, uint64_t now)
         s->pulse_until = 0;
         /* Repeat the captured fixed-length sine with a STOP and a
          * separate START. Never extend the duration on the device. */
-        if (pulse->target && s->cycles < 3) {
+        if (pulse->target && s->cycles < tsxw_rumble_cycles(pulse->target, s->impact, s->firm)) {
             pulse->stops = 1;
             pulse->level = 2;
         } else {

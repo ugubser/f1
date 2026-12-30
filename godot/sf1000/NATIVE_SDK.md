@@ -348,19 +348,31 @@ perceptible rumble. Two other sessions ended on a missed 80 ms deadline.
 The old diagnostic could not distinguish delayed game data from a
 missed steering renewal. A single late frame ended feedback until Resume.
 
-Drive 0.51.5 counts kerb entries at the physics rate. A contact can
-begin and end between renders. A kerb entry now requests three 70 ms
-sine cycles at 333 for Standard or 416 for Firm, with a 400 ms cooldown
-from the first START. The helper repeats the captured STOP and START
-sequence between cycles. Each cycle still has a finite duration. The
-kerb and collision counters advance on the first START of each burst.
+Since 0.51.5, Drive counts kerb entries at the physics rate so a contact
+can begin and end between renders. The driver felt all five standalone
+tests on the Mac. The kerbs at 416 on slots 1 and 3 and the original
+single cycle at 333 felt weaker than the hits at 800. Both slots work
+in isolation. The test omits simultaneous steering and display traffic.
+
+Drive 0.51.6 uses these requests. Each cycle lasts 70 ms. The helper
+repeats the captured STOP and START sequence between cycles, counts
+the event on the first START and enforces a 400 ms kerb cooldown from
+that START. The impact flag distinguishes a medium Firm hit from a
+Firm kerb even though both request 733.
+
+| Event | Standard level × cycles | Firm level × cycles |
+| --- | --- | --- |
+| Kerb | 333 × 3 | 733 × 3 |
+| Contact below 3 m/s | 500 × 3 | 650 × 3 |
+| Contact from 3 to below 8.5 m/s | 650 × 3 | 733 × 4 |
+| Contact at 8.5 m/s or more, or final crash | 800 × 3 | 800 × 5 |
+
 A new player contact with a wall or rival takes priority over the kerb.
-Closing speed below 3 m/s requests 500, below 8.5 requests 650 and
-harder contacts request 800. The game preserves the strongest contact
-between samples for up to 80 ms. Impacts can occur at low speed. If a
-crash pauses Drive, one three-cycle burst at 800 can finish while the game
-responds with fresh idle frames. The helper then stops and exits.
-Manual pause and focus loss still cancel immediately.
+The game preserves the strongest contact between samples for up to
+80 ms. Impacts can occur at low speed. If a crash pauses Drive, the
+final hit can finish while the game responds with fresh idle frames.
+The helper then stops and exits. Manual pause and focus loss still
+cancel immediately.
 
 The [Windows capture](reference/README.md#isolated-force-feedback)
 establishes slot 1 for single effects. The experimental combined profile
@@ -370,10 +382,10 @@ uses the [shared one-based report addressing](https://github.com/Kimplul/hid-tmf
 Only effect operations change their slot byte. Session commands and
 dashboard addressing stay unchanged. Standard reserves up to 600 for
 spring and 200 for damping, then reduces those ceilings to 333 and 133
-before a kerb. Firm permits 800 for spring and 200 for damping and
-limits spring to 383 during a 416-unit kerb burst. An impact interrupts the spring in
-both settings. These are command units out of 10000. They cannot
-measure torque.
+before a kerb. Firm permits 800 for spring and 200 for damping. It pauses
+the spring during the stronger kerb and ramps it back up afterwards.
+Damping stays available. An impact interrupts the spring in both
+settings. The levels are requests out of 10000. Actual torque is unknown.
 
 Stale game data or a missed renewal (80 ms) triggers two stops per slot.
 Only after all stops succeed can the same helper wait up to 450 ms for

@@ -130,9 +130,9 @@ func begin(mode: int, scenario: String):
 		if dash.feedback:
 			expect(dash.feedback.effects > 0, "No moving requests")
 			var peak: int = dash.feedback.peak_level
-			expect(peak > 0 and peak <= [800, 200, 416, 800, 800][mode], "Profile strength")
+			expect(peak > 0 and peak <= [800, 200, 733, 800, 800][mode], "Profile strength")
 			if mode == Racing.Mode.COLLISION:
-				expect(peak == 650 and dash.feedback.effects == 1, "One medium impact")
+				expect(peak == 733 and dash.feedback.effects == 1, "One medium impact")
 				expect(dash.feedback.hud_status(Time.get_ticks_usec()) == "FFB · Impact", "Live hit receipt")
 			elif mode == Racing.Mode.SPRING:
 				expect(dash.feedback.hud_status(Time.get_ticks_usec()) == "FFB · Spring", "Live spring receipt")
@@ -186,6 +186,10 @@ func session():
 	var record := bridge.sample(drive, Time.get_ticks_usec())
 	expect(bridge.hud_status(0) == "FFB ready", "Sending a request alone cannot show active")
 	expect(record[15] == (Racing.Flag.FIRM | Racing.Flag.MOVING), "Firm by default")
+	for speed in [2.99, 3., 8.49, 8.5]:
+		bridge.collision(drive, speed, 50)
+		var level := bridge.sample(drive, 51).decode_u16(12)
+		expect(level == (650 if speed < 3. else (733 if speed < 8.5 else 800)), "Firm hit at %s m/s" % speed)
 	bridge.firm = false
 	var standard := bridge.sample(drive, Time.get_ticks_usec())
 	expect(record.decode_u16(8) >= standard.decode_u16(8)
@@ -255,7 +259,7 @@ func session():
 			if mode == 3:
 				var first := recorded.slice(recorded.size() - 96 * dash.feedback.frame)
 				expect(first.decode_u16(8) > 0 and first.decode_u16(10) > 0
-					and first.decode_u16(12) == 416, "Spring, damper and firm kerb requested together")
+					and first.decode_u16(12) == 733, "Spring, damper and firm kerb requested together")
 			expect(latest.decode_u32(40) == 87123 and latest.decode_u16(46) == 3412,
 				"Timing history survived switching to feedback")
 		else:
@@ -266,7 +270,7 @@ func session():
 		var active = dash.feedback
 		if mode == Racing.Mode.ALL:
 			active.collision(drive, 4., Time.get_ticks_usec())
-			expect(active.impact_level == 650, "Pending contact before pause")
+			expect(active.impact_level == 733, "Pending contact before pause")
 		if mode == 0:
 			key(KEY_SPACE)
 		elif mode == 1:

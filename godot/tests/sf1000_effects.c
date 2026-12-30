@@ -171,16 +171,17 @@ static void check_kerb(void)
         assert(starts == (unsigned)(i >= 6));
     }
     for (unsigned i = 0; i < 2; i++) {
-        vibration = i ? 800 : 416;
-        assert(attempt(0, UINT64_MAX, 1) == BENCH_COMPLETE && calls == 14 && starts == 3);
-        for (unsigned j = 5; j <= 9; j += 2) {
+        vibration = i ? 800 : 733;
+        unsigned count = i ? 5 : 3, last = 5 + 2 * (count - 1);
+        assert(attempt(0, UINT64_MAX, 1) == BENCH_COMPLETE && calls == 8 + 2 * count && starts == count);
+        for (unsigned j = 5; j <= last; j += 2) {
             assert(sent[j] == TSXW_START && sent[j+1] == TSXW_STOP);
             assert(submitted[j+1] - submitted[j] == 70);
-            if (j < 9) assert(submitted[j+2] - submitted[j+1] == 9);
+            if (j < last) assert(submitted[j+2] - submitted[j+1] == 9);
         }
         assert(attempt(0, 120, 1) == BENCH_CANCELLED && starts == 1);
         assert(attempt(7, UINT64_MAX, 1) == BENCH_FAILED && starts == 1);
-        assert(attempt(11, UINT64_MAX, 1) == BENCH_STOP_FAILED && starts == 3);
+        assert(attempt(last + 2, UINT64_MAX, 1) == BENCH_STOP_FAILED && starts == count);
     }
     vibration = 333;
 }

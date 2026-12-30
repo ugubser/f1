@@ -33,9 +33,9 @@ with open(os.environ["SF1000_RACE_RECORDS"], "ab", buffering=0) as records:
         assert not spring or (mode in (1, 4) and 333 <= spring <= 800)
         assert not damper or (mode in (2, 4) and 79 <= damper <= 200)
         if impact:
-            assert count and mode in (4, 5) and bump in (500, 650, 800)
+            assert count and mode in (4, 5) and bump in ((650, 733, 800) if firm else (500, 650, 800))
         else:
-            assert not bump or (mode in (3, 4) and bump == (416 if firm else 333))
+            assert not bump or (mode in (3, 4) and bump == (733 if firm else 333))
         assert not crash or (impact and bump == 800 and not rolling)
         if spring or damper or bump:
             assert not (frame[77] & 3) and frame[22] != 2

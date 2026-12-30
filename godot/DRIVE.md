@@ -1,6 +1,6 @@
 # Drive at Las Vegas, Singapore, Monaco and Monza
 
-**Drive 0.51.5 · 30 December 2026**
+**Drive 0.51.6 · 30 December 2026**
 
 Open [Drive Las Vegas.command](Drive%20Las%20Vegas.command), [Drive Singapore.command](Drive%20Singapore.command), [Drive Monaco.command](Drive%20Monaco.command) or [Drive Monza.command](Drive%20Monza.command) beside the app. For the [TS-XW wheel](#ts-xw-on-mac) and SF1000, open **Drive with SF1000 USB.command**. Keep the extracted folder together. The four tracks share the [G51b graphics](REFRESH.md). Press **Shift+C** in the car to see the TV pod. Open **Review Visuals.command** for the [offline comparison](VISUALS.md).
 
@@ -36,7 +36,7 @@ For wireless display output, select **Turn off USB** first, then follow the [Wi-
 
 **SF1000 → Check tyres** runs a 32-second display check while the car stays paused. Expect 80% left at 20 km/h and 30% left at 70 km/h. At 2 km/h the temperature changes from 93°C to 105°C while life stays at 98%. **Interactive** uses the racing set. Solo, corner practice and Time Trial estimate a Medium set without changing grip or timing. After racing with Mac feedback, **Last USB** shows the last readings the helper finished sending. [Tyre page guide](sf1000/README.md#identifying-the-tyre-percentage)
 
-**Mac racing feedback is experimental.** USB selects **All effects** and **Firm** steering on a calibrated B692. Above 29 km/h, spring pulls towards centre and damping resists turning. Kerb entries and collisions request three short vibration cycles each. An impact can finish as the crashed car stops. Open **SF1000** for individual effects, **Standard** strength, results from the last run or **Off** for display only. A brief frame delay stops the effects until fresh input arrives. If **FFB off** stays visible, pause and check **SF1000** for the reason. **Space** stops feedback until you resume. Disconnect base power for unexpected or continuing movement. See the [setup guide](sf1000/README.md#mac-racing-feedback).
+**Mac racing feedback is experimental.** USB selects **All effects** and **Firm** steering on a calibrated B692. Above 29 km/h, spring pulls towards centre and damping resists turning. Kerbs give three short vibrations. Firm increases kerb strength and gives three, four or five vibrations as collision speed rises. Standard keeps three cycles for every hit. An impact can finish as the crashed car stops. Open **SF1000** for individual effects, **Standard** strength, results from the last run or **Off** for display only. A brief frame delay stops the effects until fresh input arrives. If **FFB off** stays visible, pause and check **SF1000** for the reason. **Space** stops feedback until you resume. Disconnect base power for unexpected or continuing movement. See the [setup guide](sf1000/README.md#mac-racing-feedback).
 
 The checkout also has [separate steering tests](sf1000/README.md#spring-and-damping-on-mac) and a [read-only USB probe](sf1000/README.md#experimental-macos-usb-port).
 
@@ -60,7 +60,7 @@ Each controller remembers its choice. Wheel and stick profiles are independent. 
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **v0.51.5** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **v0.51.6** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.

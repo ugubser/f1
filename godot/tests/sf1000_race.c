@@ -86,7 +86,7 @@ static int race_write(const uint8_t *b)
             assert(race_word(b + 4) == 108 && race_word(b + 10) == 70 && race_word(b + 24) == 70);
         } else if (b[3] == 0x8e) {
             last_pulse = state.channel[PULSE].target;
-            assert(last_pulse == 333 || (firm && last_pulse == 416) ||
+            assert(last_pulse == 333 || (firm && last_pulse == 733) ||
                    last_pulse == 500 || last_pulse == 650 || last_pulse == 800);
             assert(b[4] == 1 && race_word(b + 5) == last_pulse * 32767 / 10000);
         } else {
@@ -94,9 +94,11 @@ static int race_write(const uint8_t *b)
             starts++;
             pulses++;
             levels[i] = last_pulse;
-            if (!state.cycles) played[last_pulse < 500 ? 2 : 3]++;
-            assert(state.impact == (last_pulse >= 500));
-            assert(state.cycles < 3);
+            if (!state.cycles) played[state.impact ? 3 : 2]++;
+            assert(state.impact ? last_pulse >= 500 : last_pulse == 333 || last_pulse == 733);
+            unsigned cycles = firm && state.impact && last_pulse == 800 ? 5u :
+                              firm && state.impact && last_pulse == 733 ? 4u : 3u;
+            assert(state.cycles < cycles);
             if (levels[ALIGN] && levels[DRAG]) concurrent++;
         }
     } else {
@@ -204,7 +206,7 @@ static int tick(unsigned amount, unsigned moving, unsigned response)
     race_ask(&state, now);
     if (!race_step(&state, now)) return 0;
     unsigned activity = race_activity(&state, now);
-    if (activity == RACE_ON_KERB) assert((levels[PULSE] == 333 || levels[PULSE] == 416) && played[2]);
+    if (activity == RACE_ON_KERB) assert((levels[PULSE] == 333 || levels[PULSE] == 733) && played[2]);
     else if (activity == RACE_HIT) assert(levels[PULSE] >= 500 && played[3]);
     else if (activity == RACE_STEERING) assert(previous_start[ALIGN] || previous_start[DRAG]);
     else if (activity == RACE_RECOVERING) assert(!levels[ALIGN] && !levels[DRAG] && !levels[PULSE]);
@@ -256,11 +258,11 @@ static void kerbs(void)
 
     reset(RACE_KERB);
     firm = 1;
-    for (; now < 900; now++) assert(tick(now < 80 ? 416 : 0, 1, 8));
-    assert(played[2] == 1 && pulses == 3 && state.peak == 416);
+    for (; now < 900; now++) assert(tick(now < 80 ? 733 : 0, 1, 8));
+    assert(played[2] == 1 && pulses == 3 && state.peak == 733);
     /* Losing forward motion midway through the next burst cancels
      * both remaining cycles, even when the car starts again. */
-    for (; pulses == 3; now++) assert(now < 1100 && tick(416, 1, 8));
+    for (; pulses == 3; now++) assert(now < 1100 && tick(733, 1, 8));
     for (; now < 1600; now++) assert(tick(0, now >= 1300, 8));
     assert(played[2] == 2 && pulses == 4 && !levels[PULSE]);
     finish(1);
@@ -312,7 +314,8 @@ static void hit(unsigned amount, unsigned flags)
 {
     unsigned driving = flags & RACE_MOVING;
     unsigned before = pulses;
-    for (unsigned i = 0; i < 450; i++, now++) {
+    unsigned cycles = firm && amount == 800 ? 5u : firm && amount == 733 ? 4u : 3u;
+    for (unsigned i = 0; i < 600; i++, now++) {
         unsigned send = !i ? 1 : 0;
         if (send) assert(state.waiting && now - state.asked >= 1);
         unsigned bump = send ? amount : 0;
@@ -321,11 +324,11 @@ static void hit(unsigned amount, unsigned flags)
         unsigned level = state.profile == RACE_COLLISION ? bump : driving ? 800 : 0;
         assert(tick(level, send ? flags | RACE_IMPACT : driving, 1));
         if (race_complete(&state)) {
-            assert((flags & RACE_CRASH) && i < 400 && pulses == before + 3);
+            assert((flags & RACE_CRASH) && i < 550 && pulses == before + cycles);
             return;
         }
     }
-    assert(!(flags & RACE_CRASH) && pulses == before + 3);
+    assert(!(flags & RACE_CRASH) && pulses == before + cycles);
 }
 
 static void impacts(void)
@@ -342,7 +345,7 @@ static void impacts(void)
                 assert(race_activity(&state, now) == RACE_STEERING);
                 assert(played[0] >= 24 && played[1] >= 24);
                 /* Interrupt a playing kerb, ignoring its normal cooldown. */
-                combined_bump = 333;
+                combined_bump = firm ? 733 : 333;
                 while (!played[2] || !state.waiting) {
                     assert(now < 1800 && tick(level, 1, 1));
                     now++;
@@ -350,12 +353,13 @@ static void impacts(void)
             } else {
                 assert(!state.attempted && !starts && state.frames && race_activity(&state, now) == RACE_IDLE);
             }
-            hit(500, RACE_MOVING);
-            assert(played[3] == 1 && last_pulse == 500 && !levels[PULSE]);
+            unsigned light = firm ? 650 : 500, medium = firm ? 733 : 650;
+            hit(light, RACE_MOVING);
+            assert(played[3] == 1 && last_pulse == light && !levels[PULSE]);
             combined_bump = combined_damper = 0;
             while (!state.waiting) { assert(tick(0, 0, 1)); now++; }
-            hit(650, 0);
-            assert(played[3] == 2 && last_pulse == 650 && !levels[PULSE]);
+            hit(medium, 0);
+            assert(played[3] == 2 && last_pulse == medium && !levels[PULSE]);
             for (unsigned i = 0; i < 500 || !state.waiting; i++, now++) {
                 combined_damper = level ? 200 : 0;
                 assert(tick(level, 1, 1));
@@ -446,7 +450,7 @@ static void reloading(void)
                     contact = now;
                     requested++;
                 } else {
-                    combined_bump = flags && jitter(&seed) % 30 < 5 ? 333u : 0;
+                    combined_bump = flags && jitter(&seed) % 30 < 5 ? (firm ? 733u : 333u) : 0;
                 }
                 spring = (flags & RACE_MOVING) && jitter(&seed) % 100 >= 12 ? 333 + jitter(&seed) % 468 : 0;
                 combined_damper = (flags & RACE_MOVING) ? 79 + jitter(&seed) % 122 : 0;
@@ -492,12 +496,12 @@ static void missed_frames(void)
     combined_damper = 200;
     for (; now < 800; now++) assert(tick(800, RACE_MOVING, 1));
     assert(state.life_bp == 9888 && state.temp_milli == 80000);
-    combined_bump = 416;
+    combined_bump = 733;
     while (!pulses || !state.waiting || !length) {
         assert(now < 1200 && tick(800, RACE_MOVING, 1));
         now++;
     }
-    assert(pulses == 1 && levels[PULSE] == 416 && levels[ALIGN] <= 383);
+    assert(pulses == 1 && levels[PULSE] == 733 && !levels[ALIGN] && levels[DRAG]);
     unsigned before = writes, played_before = starts;
     combined_bump = 800;
     sample(p, 800, RACE_MOVING | RACE_IMPACT);
@@ -596,7 +600,7 @@ static void validation(void)
     assert(race_ask(&state, 0));
     sample(p, 334, 1);
     assert(!race_accept(&state, p, 1));
-    sample(p, 416, 1);
+    sample(p, 733, 1);
     assert(!race_accept(&state, p, 1)); /* Firm only */
     reset(RACE_DAMPER);
     assert(race_ask(&state, 0));

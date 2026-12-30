@@ -137,7 +137,9 @@ func collision(d, speed: float, now: int):
 	if d.paused or not on_track(d) or not is_finite(speed) or speed < 0.:
 		return
 	final_impact = d.car.crashed
-	var level := 800 if final_impact or speed >= 8.5 else (650 if speed >= 3. else 500)
+	var level := 800
+	if not final_impact and speed < 8.5:
+		level = (733 if firm else 650) if speed >= 3. else (650 if firm else 500)
 	impact_level = maxi(level, impact_level) if now < impact_until else level
 	impact_until = now + 80000
 	contact_until = 0
@@ -164,7 +166,7 @@ func sample(d, now: int) -> PackedByteArray:
 			if mode in [Mode.DAMPER, Mode.ALL]:
 				data.encode_u16(10, clampi(roundi(force.y * (2. if firm else 1.)), 79, 200))
 		if mode in [Mode.KERB, Mode.ALL] and now < contact_until:
-			data.encode_u16(12, 416 if firm else 333)
+			data.encode_u16(12, 733 if firm else 333)
 	if impact_level:
 		if now < impact_until and on_track(d) and (not d.paused or final_impact):
 			data[15] |= Flag.IMPACT
@@ -185,7 +187,7 @@ func consume(line: String, d, now: int) -> bool:
 	for i in range(2 if final else 1, fields.size()):
 		if not fields[i].is_valid_int() or int(fields[i]) < (-1 if i >= 12 else 0):
 			return false
-	var limit: int = [800, 200, 416 if firm else 333, 800, 800][mode]
+	var limit: int = [800, 200, 733 if firm else 333, 800, 800][mode]
 	if int(fields[2]) > limit or int(fields[2]) < peak_level or int(fields[3]) < effects:
 		return false
 	peak_level = int(fields[2])
@@ -236,7 +238,7 @@ func surface(d, now: int):
 
 
 func tick(d, now: int):
-	if final_impact and (now >= impact_until + 450000 or (impact_level and now >= impact_until)):
+	if final_impact and (now >= impact_until + 600000 or (impact_level and now >= impact_until)):
 		cancel()
 	if not ending:
 		surface(d, now)

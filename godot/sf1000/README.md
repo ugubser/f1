@@ -3,7 +3,7 @@
 ## Race on a Mac with USB
 
 1. Secure the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac), leave the original SF1000 on the base, turn off rim Wi-Fi and close other wheel tools.
-2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.51.5** folder. Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
+2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.51.6** folder. Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
 3. Pick Monza, Monaco, Singapore or Las Vegas. Choose **Interactive** to race a field and manage tyres. **Gears** opens the [paddle assignments](../DRIVE.md#gearbox-and-paddles). Release the pedals and press **Return**. The [dashboard](#checking-the-native-dashboard) starts when you drive.
 4. **Space** pauses. Open **SF1000** for feedback, tyres and [recent pauses](#read-a-stop). If **Reconnect** appears after sleep, press **Return** and wait for the wheel to settle. Drive checks the mode, reconnects the controls and reloads calibration. Resume when ready. If only the display went offline, **Retry USB** checks the connection again.
 
@@ -14,14 +14,14 @@ USB and Wi-Fi are alternative display routes. **Turn off USB** returns to Wi-Fi 
 ## Mac racing feedback
 
 With a calibrated TS-XW in wheel mode (`044F:B692`), the USB launcher
-selects **All effects** and **Firm** steering. Open **SF1000** while
-paused. Select **Standard** for lighter steering, **Off** for just the
+selects **All effects** and **Firm**. Open **SF1000** while
+paused. Select **Standard** for lighter steering and rumble, **Off** for just the
 display, or one of the four effects to feel it on its own.
 
 - **Spring** pulls toward centre as the front tyres load up. Hold a small steering angle to feel it. Firm builds the pull with less travel.
 - **Damping** resists turning while the rim is moving. Firm increases the resistance.
-- **Kerbs** request three 70 ms vibration cycles as you cross onto one. Firm increases their strength.
-- **Collisions** request a stronger three-cycle burst for a new contact with a barrier or another car in Interactive. Harder hits give a stronger response. A continuing scrape does not repeat on every frame. Walls also work in practice and Time Trial. Recorded GP opponents are ghosts.
+- **Kerbs** request three 70 ms vibration cycles as you cross onto one. Firm pauses the spring during the stronger vibration and keeps damping active in All effects.
+- **Collisions** give a burst for each new contact with a barrier or another car in Interactive. Firm uses three cycles for light contact, four for medium and five for hard hits. Standard uses three cycles at all speeds. A continuing scrape does not repeat on every frame. Walls also work in practice and Time Trial. Recorded GP opponents are ghosts.
 
 Steering and kerbs start around 29 km/h. Collisions can register below
 that speed. If a crash stops the race, the final burst can complete
@@ -292,9 +292,12 @@ To repeat a specific test, type its number and press **Enter**.
 | 4 | Hard collision | 3 · All effects |
 | 5 | Original single kerb vibration | 1 · Reference |
 
-Enter cycles through 1–4. Each requests three 70 ms cycles without
-spring, damping or display traffic. Compare 1 with 3 and 2 with 4 to
-isolate the slot. **Q** then **Enter** quits. **Ctrl+C** interrupts.
+Enter cycles through 1–4. Tests 1 and 3 request three 70 ms cycles
+at 733. Tests 2 and 4 request five at 800. Test 5 keeps one cycle at
+333 for comparison. These are driver settings in units of 1/10000.
+There is no spring, damping or display traffic. Compare 3 with 4 for
+the two Firm effects on the slot used in All effects.
+**Q** then **Enter** quits. **Ctrl+C** interrupts.
 Disconnect base power for abnormal or continuing movement. The latest
 session's USB results and steering changes are saved in
 `godot/build/tsxw-rumble.log`. The sensor measures movement, not torque.
