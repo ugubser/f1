@@ -1,7 +1,6 @@
-extends "street_session.gd"
+extends "daylight_session.gd"
 ## Three laps through the normal offline Baku controls including the
 ## through-pit timing line. No replay, injected progress or wheel settings.
-const Surface = preload("res://visuals/surface.gd")
 
 
 func run():
@@ -9,7 +8,7 @@ func run():
 		quit(1)
 		return
 	check(dry.get_shader_parameter("road_style") == Surface.Finish.BAKU, "Generic street surface")
-	check(not dry.get_shader_parameter("baku_skyline"), "Loaded panoramas on a dry grid")
+	check(not dry.get_shader_parameter("daylight_skyline"), "Loaded panoramas on a dry grid")
 	check_shadow(true)
 	check_bay()
 	await service_lap()
@@ -23,15 +22,6 @@ func run():
 	await process_frame
 	print("Baku session • ", checks, " checks • failures = ", failures)
 	quit(int(failures > 0))
-
-
-func check_shadow(detailed: bool):
-	var sun: DirectionalLight3D = viewer.sun
-	check(
-		(sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS) == detailed,
-		"Daylight shadow profile"
-	)
-	check(sun.directional_shadow_blend_splits == detailed, "Cascades")
 
 
 func check_bay():
@@ -97,14 +87,9 @@ func service_lap():
 
 
 func storm_lap():
-	await choose("weather/3")
+	await storm_grid()
 	var fx := event.weather_view
-	check(not fx.night and fx.road and fx.depth and fx.asphalt.size() > 1000, "Wet streets")
-	var atlas: Texture2D = fx.road.get_shader_parameter("baku_skyline")
-	check(atlas and atlas.get_size() == Vector2(512, 8192), "Skyline atlas")
-	check(viewer.sun.light_energy < energy and fx.storm > .6, "Missing storm light")
-	check_road()
-	check_tread("WET")
+	check(fx.asphalt.size() > 1000, "Incomplete street batches")
 	await lights(false)
 	await reach(3.)
 	await section("storm-launch", 2.)
@@ -119,15 +104,4 @@ func storm_lap():
 		key(KEY_C)
 	await drive_to(1, 4120.)
 	await section("wet-boulevard", 5.)
-	check_road()
-	check(fx.field.spray.emitters[16].visible, "No player spray")
-	if not movie:
-		viewer.set_quality(1)
-		check_shadow(false)
-		check(not viewer.env.ssr_enabled, "Screen-space reflections on Low")
-		check(fx.road.get_shader_parameter("baku_skyline") == atlas, "Lost offscreen reflections")
-		await show("wet-light")
-		viewer.set_quality(3)
-		check_shadow(true)
-	drive.pause()
-	await process_frame
+	await finish_storm()

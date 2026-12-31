@@ -710,6 +710,10 @@ def overcast(world):
 
 
 def finish(views, markers, native_dir=None, *, sun_position=pt(375, 230, 555), notes="README.md", clouds=False):
+    if native_dir and "--drive-profile" in sys.argv:
+        # The profile pass consumes the completed road in memory. It has
+        # no cameras or scene file and must leave the study untouched.
+        return
     group("11   /   Atmosphere")
     if night:
         world = bpy.data.worlds.new("City sky")

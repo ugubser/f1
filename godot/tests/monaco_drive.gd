@@ -46,6 +46,18 @@ const CASES := {
 		"section": "Sphere",
 		"marker": 1512
 	},
+	V.MIAMI:
+	{
+		"size": 5350,
+		"turns": 19,
+		"impact": 4060,
+		"reset": 4010,
+		"bend": 4812.,
+		"min_speed": 24.,
+		"corner": 5,
+		"section": "Turnpike",
+		"marker": 1470
+	},
 	V.BAKU:
 	{
 		"size": 5962,
@@ -94,7 +106,7 @@ func run():
 	root.add_child(app)
 	app.set_process(false)
 	if not app.drive or app.race.circuit not in CASES:
-		push_error("Launch the test with -- --drive Monaco, Singapore, Vegas or Baku")
+		push_error("Launch the test with -- --drive Monaco, Singapore, Vegas, Baku or Miami")
 		quit(1)
 		return
 	app.set_quality(3)
@@ -125,7 +137,16 @@ func run():
 
 
 func check_walls():
-	if track.id == V.BAKU:
+	if track.id == V.MIAMI:
+		var edge := track.surface.edges[5240]
+		check(absf(edge.y - 6.28) < .005 and edge.x > 6.8, "Pit divider paint")
+		check(absf(track.surface.barrier(5240, true) - 7.18) < .002, "T19 pit wall")
+		check(track.surface.kind(3377, -6.85) == Surface.Kind.KERB, "T14 left kerb")
+		check(track.surface.kind(3398, 6.95) == Surface.Kind.KERB, "T15 right kerb")
+		check(track.surface.barrier(4812, true) > 35., "Hairpin escape road")
+		check(track.road.line[3377].y - track.road.line[3171].y > 2., "Turnpike ramp")
+		check(track.sectors == [1775, 3642], "Timing loop registration")
+	elif track.id == V.BAKU:
 		var edge := track.surface.edges[262]
 		check(edge.x < 2. and edge.y > 7., "Changed divider at T1")
 		check(track.surface.kind(262, -edge.x - .38) == Surface.Kind.KERB, "T1 inside kerb")
@@ -248,7 +269,7 @@ func check_laps():
 				check(c.lap.last_splits.size() == 3 and c.lap.sector == 1, "Sector timing " + name)
 				check(
 					(
-						topped > (78. if track.id in [V.VEGAS, V.BAKU] else 55.)
+						topped > (78. if track.id in [V.VEGAS, V.BAKU, V.MIAMI] else 55.)
 						and slowest < probe.min_speed
 					),
 					"Speed envelope " + name

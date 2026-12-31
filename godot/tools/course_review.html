@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drive · Circuit review</title>
+<style>
+:root{--ink:#172937;--quiet:#506472;--line:#cdd8da;--aqua:#087d72;--gold:#ffb452;--red:#ff776b}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1088px;padding:clamp(14px,3vw,34px);font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:#f6f7f4}
+h1,h2,h3,p,ul{margin:0}
+h1{font-size:clamp(25px,4vw,40px);font-weight:680;letter-spacing:-.045em}
+h2{font-size:21px;letter-spacing:-.025em}
+h3,label,.mono{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.065em;text-transform:uppercase}
+header,nav,footer,#track,.grid,#summary,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav,#track{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+header span,.mono,label,h3{color:var(--aqua)}
+#summary{margin:16px 0 22px;column-gap:22px;color:var(--quiet);font-size:14px}
+strong{color:var(--ink);font-size:18px;letter-spacing:-.03em}
+button,select{background:white;color:inherit;border:1px solid var(--line);border-radius:7px;min-height:38px;font:inherit;padding:6px 12px}
+button{cursor:pointer}
+button:hover{border-color:var(--aqua);color:var(--aqua)}
+:focus-visible{outline:3px solid #039d90;outline-offset:3px}
+select{font-size:16px;font-weight:600;min-width:185px}
+nav{margin-bottom:13px}
+nav div{display:flex;gap:6px;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);align-items:start;gap:clamp(16px,3vw,32px)}
+section{min-width:0}
+#track,output,input{font:500 13px ui-monospace,monospace}
+figure{margin:0;background:#102631;color:#f3f9fa;border-radius:14px;padding:18px}
+#map{width:100%;height:310px;display:block;cursor:crosshair}
+.legend{font-size:12px;gap:14px}
+.legend span:before{content:"";display:inline-block;background:var(--c);width:12px;height:4px;margin:0 5px 3px 0;border-radius:2px}
+#range{width:100%;accent-color:#49daca;margin:8px 0;cursor:pointer}
+#targets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+#targets button{font-size:13px;padding:4px 9px;min-height:32px}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;line-height:1.8;margin:8px 0 16px}
+dt{color:var(--quiet)}
+dd{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;margin:0}
+dt,dd{border-bottom:1px solid var(--line);padding:3px 0}
+li{margin:6px 0}
+ul{padding-left:1.1em}
+footer{margin-top:22px;font-size:13px;color:var(--quiet);border-top:1px solid var(--line);padding-top:12px}
+#status{font-size:14px;color:var(--quiet);margin:3px 0 14px}
+@media(max-width:695px){.grid{grid-template-columns:1fr}#map{height:246px}#summary{gap:5px 14px}header .mono{display:none}}
+@media(max-width:460px){label{position:absolute;clip-path:inset(50%)}nav div{width:100%}select{flex:1;min-width:0}#map{height:210px}#track{gap:4px}figure{padding:12px}}
+</style>
+<header><h1>Drive <span aria-hidden="true">/</span> Circuit review</h1><span class="mono">Track preparation</span></header>
+<div id="summary"></div>
+<nav aria-label="Survey selection">
+  <div><label for="study">Survey</label>
+    <button id="prev" aria-label="Previous survey">←</button><select id="study"></select>
+    <button id="next" aria-label="Next survey">→</button>
+  </div>
+  <span id="meta" class="mono"></span>
+</nav>
+<main class="grid">
+<section aria-label="Course map">
+  <figure>
+    <div id="track"><output id="station" for="range"></output><span id="near"></span></div>
+    <svg id="map" role="img" aria-label="Course with pit road and inspection locations"></svg>
+    <input type="range" id="range" min="0" step="1" aria-label="Inspect road station">
+    <figcaption class="legend">
+      <span style="--c:#c6d5de">Road</span><span id="pit-key" style="--c:#4fd8c2">Pit</span>
+      <span id="wall-key" style="--c:var(--gold)">Wall review</span><span id="gate-key" style="--c:#b1a1ff">Sector gate</span><span id="check-key" style="--c:var(--red)">Check geometry</span>
+    </figcaption>
+  </figure>
+  <div id="targets" aria-label="Jump to inspection location"></div>
+</section>
+<section aria-live="polite">
+  <h2 id="state"></h2><p id="status"></p>
+  <dl id="metrics"></dl>
+  <h3 id="review"></h3><ul id="issues"></ul>
+</section>
+</main>
+<footer>Gate buttons use the released stations on playable circuits and the measured stations on drafts. Click the road, move the slider or choose a shortcut below the map. A draft stays outside Drive until it has been reviewed and tested.</footer>
+<script>
+'use strict';
+const surveys = /* SURVEYS */ [];
+const byId = id => document.getElementById(id);
+const choice = byId('study'), slider = byId('range'), map = byId('map');
+function append(parent, type, text) {
+  const child = document.createElement(type);
+  child.textContent = text;
+  parent.append(child);
+  return child;
+}
+function shape(type, options) {
+  const item = document.createElementNS('http://www.w3.org/2000/svg', type);
+  for (const [key, value] of Object.entries(options)) item.setAttribute(key, value);
+  map.append(item);
+  return item;
+}
+function show(index) {
+  const data = surveys[(index + surveys.length) % surveys.length];
+  const {study, active, pit, line, lane, corners, geometry, event, reviewed, files = [], inspect = []} = data;
+  choice.value = study;
+  const field = files.includes('opponents.json'), draft = files.includes('course.json');
+  byId('meta').textContent = 'Session ' + data.session + '  ·  ' + data.turns + ' turns';
+  byId('state').textContent = active ? 'Playable' : field ? 'Course and race drafts' : draft ? 'Course draft' : 'Survey only';
+  byId('status').textContent = active ?
+    (event || geometry ? 'Compare the automatic measurements with the settings used in Drive.' : 'This circuit is available in Drive.') :
+    field ? 'The timing, starting grid and tyre plans passed the initial checks.' :
+    draft ? 'The recorded field still needs review.' : 'A separate course survey is needed for this layout.';
+  const metrics = byId('metrics');
+  metrics.replaceChildren();
+  function metric(label, value) {
+    append(metrics, 'dt', label);
+    append(metrics, 'dd', value);
+  }
+  metric('Road samples', line.length.toLocaleString('en-US'));
+  metric('Pit samples', lane.length);
+  if (pit) metric('Largest pit join gap', Math.max(...pit.join_error_m).toFixed(3) + ' m');
+  const pair = values => values.map(x => x ?? '—').join(' / ');
+  const lap = ref => 'L' + ref.lap + ' · ' + (ref.durationMs / 1000).toFixed(3) + ' s';
+  if (geometry) {
+    metric('Kerb strips', geometry.kerbs);
+    metric('Min. wall clearance', geometry.wall_clearance_m + ' m');
+  }
+  if (reviewed) {
+    if (reviewed.wall_delta_mm != null) {
+      metric('Max. wall difference', reviewed.wall_delta_mm + ' mm');
+      metric('Kerb comparison', reviewed.same_kerbs ? 'Exact' : 'Check');
+    }
+    metric('Drive gates', pair(reviewed.sectors));
+    metric('Drive lap', lap(reviewed.reference));
+    if (reviewed.pit_starts.length) metric('Pit starts', reviewed.pit_starts.map(n => '#' + n).join(', '));
+  }
+  if (event) {
+    metric('Mapped boxes', event.boxes + ' / ' + event.drivers);
+    if (event.reference) metric('Measured lap', lap(event.reference));
+    metric('Measured gates', pair(event.sectors));
+    metric('Laps sampled', event.samples.toLocaleString('en-US'));
+  }
+  const notes = [...data.issues];
+  if (reviewed && event) {
+    if (reviewed.sector_delta.every(n => n === 0)) notes.push('Both sector gates match the released course.');
+    for (const [i,n] of reviewed.sector_delta.entries()) {
+      if (n) notes.push('Gate ' + (i+1) + ' falls ' + Math.abs(n) + (Math.abs(n) === 1 ? ' sample ' : ' samples ') +
+        (n < 0 ? 'earlier.' : 'later.'));
+    }
+    if (event.reference && event.reference.lap !== reviewed.reference.lap) {
+      const ms = event.reference.durationMs - reviewed.reference.durationMs;
+      notes.push('The measured lap ' + (ms === 0 ? 'ties the Drive time.' :
+        'is ' + Math.abs(ms) + ' ms ' + (ms < 0 ? 'faster.' : 'slower.')) + ' Drive keeps lap ' + reviewed.reference.lap + '.');
+    }
+  }
+  byId('review').textContent = active ? 'Survey notes' : 'Before road testing';
+  const issues = byId('issues');
+  issues.replaceChildren();
+  for (const text of notes) append(issues, 'li', text);
+  if (!notes.length) append(issues, 'li', active ? 'No outstanding survey warnings.' : 'Check all values marked null in the draft.');
+  const xs = line.map(p => p[0]), ys = line.map(p => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+  const unit = Math.max(w / 45, h / 26);
+  map.replaceChildren();
+  map.setAttribute('viewBox', [x-unit, y-unit, w+2*unit, h+2*unit].join(' '));
+  function road(points, color, width) {
+    shape('polyline', {points:points.join(' '), fill:'none', stroke:color, 'stroke-width':unit*width,
+      'stroke-linejoin':'round','stroke-linecap':'round'});
+  }
+  function mark(k) {
+    shape('circle', {cx:line[k][0], cy:line[k][1], r:unit*.49, fill:'#ff776b', stroke:'#102631', 'stroke-width':unit*.12});
+  }
+  const targets = byId('targets');
+  targets.replaceChildren();
+  function jump(text, k) {
+    append(targets, 'button', text).onclick = () => point(k);
+  }
+  const walls = geometry?.wall_ranges ?? [];
+  byId('wall-key').hidden = walls.length === 0;
+  byId('check-key').hidden = inspect.length === 0 && !pit?.join_error_m.some(m => m >= .1);
+  byId('pit-key').hidden = lane.length === 0;
+  road([...line,line[0]], '#c6d5de', .38);
+  for (const [a,b,side] of walls) {
+    road(line.slice(a,b+1), '#ffb452', .55);
+    jump((side < 0 ? 'L ' : 'R ') + a + '–' + b, a);
+  }
+  if (pit) {
+    road(lane, '#4fd8c2', .28);
+    for (const [i,k] of [pit.pit_in,pit.pit_out].entries()) {
+      if (pit.join_error_m[i] >= .1) mark(k);
+      jump(i === 0 ? 'Pit entry' : 'Pit exit', k);
+    }
+  }
+  for (const k of inspect) {
+    mark(k);
+    jump('Check ' + k, k);
+  }
+  const gates = reviewed?.sectors ?? event?.sectors ?? [];
+  byId('gate-key').hidden = !gates.some(Number.isInteger);
+  for (const [i,k] of gates.entries()) {
+    if (!Number.isInteger(k)) continue;
+    shape('circle', {cx:line[k][0], cy:line[k][1], r:unit*.47, fill:'#b1a1ff', stroke:'#102631','stroke-width':unit*.12});
+    jump('Gate ' + (i + 1), k);
+    const estimate = event?.sectors[i];
+    if (reviewed && Number.isInteger(estimate) && estimate !== k) jump('Measured ' + (i+1), estimate);
+  }
+  jump('Turn 1', corners[0]);
+  jump('Last turn', corners.at(-1));
+  const cursor = shape('circle', {r:unit*.77, fill:'none', stroke:'#fff','stroke-width':unit*.18});
+  slider.max = line.length - 1;
+  function point(k) {
+    slider.value = k;
+    cursor.setAttribute('cx', line[k][0]);
+    cursor.setAttribute('cy', line[k][1]);
+    const distance = i => Math.min(Math.abs(i-k), line.length-Math.abs(i-k));
+    const nearest = corners.reduce((a,b) => distance(a) <= distance(b) ? a : b);
+    byId('near').textContent = 'Nearest turn ' + (corners.indexOf(nearest)+1);
+    byId('station').textContent = 'Station ' + k;
+    slider.setAttribute('aria-valuetext', 'Station ' + k + ', nearest turn ' + (corners.indexOf(nearest)+1));
+  }
+  map.onclick = e => {
+    // The viewBox and the displayed rectangle can have different proportions.
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(map.getScreenCTM().inverse());
+    let closest = 0, best = Infinity;
+    for (const [index, [x, y]] of line.entries()) {
+      const distance = (p.x - x)**2 + (p.y - y)**2;
+      if (distance < best) { best = distance; closest = index; }
+    }
+    point(closest);
+  };
+  slider.oninput = () => point(Number(slider.value));
+  point(inspect[0] ?? walls[0]?.[0] ?? gates[0] ?? pit?.pit_in ?? corners[0]);
+}
+if (surveys.length) {
+  const has = name => surveys.filter(row => row.files?.includes(name)).length;
+  for (const [name, count] of [['surveys',surveys.length], ['playable',surveys.filter(x => x.active).length],
+    ['course drafts',has('course.json')], ['wall profiles',has('drive.json')], ['field drafts',has('opponents.json')]]) {
+    const stat = append(byId('summary'), 'span', '');
+    append(stat,'strong',count);
+    stat.append(' ' + (count === 1 && name.endsWith('s') ? name.slice(0,-1) : name));
+  }
+  surveys.sort((a,b) => a.study.localeCompare(b.study));
+  for (const item of surveys) choice.add(new Option(item.study.replace(/([a-z])([A-Z0-9])/g,'$1 $2'), item.study));
+  choice.onchange = () => show(choice.selectedIndex);
+  byId('prev').onclick = () => show(choice.selectedIndex - 1);
+  byId('next').onclick = () => show(choice.selectedIndex + 1);
+  const initial = surveys.findIndex(row => row.files?.includes('opponents.json'));
+  show(initial < 0 ? 0 : initial);
+}
+</script>
+</html>

@@ -15,6 +15,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "blender"))
 import grid_paint
+from road_normals import pavement_normals
 
 dest = Path(sys.argv[-1])
 scene = bpy.context.scene
@@ -269,6 +270,11 @@ def bake():
             road = obj.name.startswith(
                 ("Boulevard", "Pit lane", "Road   •", "Grid and tyre marks", "Grid   •")
             )
+            # On grades, use a continuous road normal across the two halves
+            # of every quad. No change to tyre contact, edges or markings.
+            smooth_deck = None
+            if obj.name in ("Road   •   Racing surface", "Pit lane") and "strip_lengths" in obj:
+                smooth_deck = pavement_normals(pos, list(obj["strip_lengths"]))
             if road:
                 ids = [i for i, m in enumerate(m.materials) if m.name == "Aggregate"]
                 contact.extend(
@@ -309,6 +315,19 @@ def bake():
                         finishes[i] = 0.61
                     elif mat.name.startswith(("Glazing", "Midnight glass")):
                         finishes[i] = 0.65
+                    elif venue == "miami":
+                        if mat.name.startswith(("Kerb · pumpkin", "Runoff paint")):
+                            finishes[i] = 0.55
+                        elif mat.name.startswith(("Solar glazing", "Plexiglass")):
+                            finishes[i] = 0.61
+                        elif mat.name.startswith(("Paddock · brushed", "Stadium · aluminium", "Louvres")):
+                            finishes[i] = 0.74
+                        elif mat.name.startswith(("Dock · plank", "Planks")):
+                            finishes[i] = 0.38
+                        elif mat.name.startswith(("Vinyl water", "Canopy · PTFE")):
+                            finishes[i] = 0.41
+                        elif mat.name.startswith(("Florida · MSE", "Concrete girder", "Turnpike sill")):
+                            finishes[i] = 0.20
                     elif venue == "baku" and mat.name.startswith(
                         ("Landing · tile", "Caspian promenade", "Promenade · tile", "Sandstone", "Old City ·")
                     ):
@@ -352,7 +371,7 @@ def bake():
                 if not len(ids):
                     continue
                 verts = index[ids][:, ::-1].flatten()
-                normal = normals[ids].repeat(3, 0)
+                normal = smooth_deck[verts] if smooth_deck is not None else normals[ids].repeat(3, 0)
                 color = rgba[ids].repeat(3, 0)
                 if "tint_material" in obj:
                     smooth = (mid[ids] == obj["tint_material"]).repeat(3)

@@ -248,6 +248,17 @@ func load_city(id: int, fallback: Dictionary = {}, year := 2024):
 				env.ambient_light_energy = .58
 				env.fog_light_color = Color("c2c8d4")
 				env.fog_density = .000097
+			elif id == Venues.MIAMI:
+				# Bright afternoon sun, blue skylight under the grandstands
+				# and humid haze over the far side of the campus.
+				sun.light_color = Color("fff2e0")
+				sun.light_energy = 1.84
+				env.ambient_light_color = Color("d0e3fa")
+				env.ambient_light_energy = .54
+				env.fog_light_color = Color("c9dded")
+				env.fog_density = .000123
+				env.ssao_radius = 1.12
+				env.ssao_intensity = 2.5
 			elif id == Venues.BAKU:
 				sun.light_color = Color("ffe8ce")
 				env.fog_light_color = Color("dbdedc")
@@ -349,15 +360,17 @@ func apply_quality():
 	sun.directional_shadow_max_distance = [140, 70, 140, 260][profile]
 	# Keep the balcony rails and car shadow in the near cascades. The sun
 	# is reused when switching circuits and reducing the quality setting.
-	var old_town := race.circuit == Venues.BAKU and samples != Viewport.MSAA_DISABLED
+	var fine_shadows := (
+		race.circuit in Surface.DAYLIGHT_PROBES and samples != Viewport.MSAA_DISABLED
+	)
 	sun.directional_shadow_mode = (
 		DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-		if old_town
+		if fine_shadows
 		else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	)
-	sun.directional_shadow_blend_splits = old_town
-	sun.shadow_normal_bias = 1.18 if old_town else 2.
-	sun.shadow_bias = .065 if old_town else .1
+	sun.directional_shadow_blend_splits = fine_shadows
+	sun.shadow_normal_bias = 1.18 if fine_shadows else 2.
+	sun.shadow_bias = .065 if fine_shadows else .1
 	if venue.has("park_sun") and camera.position.y > 160 and profile != 1:
 		sun.directional_shadow_max_distance = maxf(400., camera.position.y * 2.28)
 	for instance in foliage:
@@ -473,8 +486,8 @@ func open_drive(id := -1):
 	if id == -1:
 		if drive:
 			return
-		id = race.circuit if race.circuit in Drive.CIRCUITS else Venues.MONZA
-	if id not in Drive.CIRCUITS or (drive and (not drive.paused or id == drive.track.id)):
+		id = race.circuit if race.circuit in Drive.Catalog.entries else Venues.MONZA
+	if id not in Drive.Catalog.entries or (drive and (not drive.paused or id == drive.track.id)):
 		return
 	# Carry the controller and local game choice across a circuit change.
 	# A recorded challenge is opened only on an explicit selection.

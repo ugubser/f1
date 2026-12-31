@@ -55,10 +55,10 @@ func check_sections():
 	for i in car.track.sections.size():
 		var p := Practice.new(i, records, car.track.sections)
 		var s := p.section
-		var marker: int = Monza.TURNS[s.turn][0]
+		var marker: int = car.track.turns[s.turn][0]
 		check(s.start < marker and s.finish > marker, "Missing first corner")
 		check(s.start > 0 and s.finish < car.track.length, "Section crosses the stripe")
-		for turn in Monza.TURNS:
+		for turn in car.track.turns:
 			if s.start <= turn[0] and turn[0] < s.finish:
 				covered.append(turn)
 		for level in [2, 1]:
@@ -92,7 +92,7 @@ func check_sections():
 				times[p.key] = p.time_ms
 		manual(60, .14, .25, p)
 		print("%s • rolling start %d km/h • manual %.3f s" % [s.name, s.kmh, p.time_ms * .001])
-	check(covered == Monza.TURNS, "Lost or duplicated a turn")
+	check(covered == car.track.turns, "Lost or duplicated a turn")
 	check(records.size() == 3 * car.track.sections.size(), "Overlapping aid groups")
 
 

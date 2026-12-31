@@ -9,9 +9,11 @@ root = Path(__file__).resolve().parent
 sys.path[:0] = [str(root), str(root.parent)]
 import autodrome as track
 import gardens
+import miami_campus as campus
 import stadium
 import studio as s
 from events import Venue
+from miami_survey import LIMITER, taper
 from trackside import Z
 
 if s.key != "Miami":
@@ -114,9 +116,9 @@ def pit_edge(r, lane):
                 s.box(a + Z * 1.98, 0.16, 0.16, 2.68, s.white)
                 s.box(a + Z * 3.34, 0.72, 0.33, 0.29, s.iron)
         s.flush("Pit fascia")
-    for i, d in [(185, 1), (492, 1)]:
+    for i in LIMITER:
         u = s.unit(lane(i + 3, 0) - lane(i - 3, 0))
-        p = lane(i, d * 5.24)
+        p = lane(i, 5.24)
         foot = p.copy()
         foot.z = r.floor(p) - 0.18
         s.rod(foot, p + Z * 4.75, 0.12, s.steel)
@@ -132,6 +134,7 @@ def roadbed(r):
     s.group("02   /   Racing surface and service road")
     lane = track.service_lane(r, 183, 613)
     pit_edge(r, lane)
+    campus.pit_marks(lane)
     water = s.mat("Runoff paint", "05b9c1", grain=6)
     cyan = s.mat("Runoff paint", "2e9eca", grain=6)
     orchid = s.mat("Runoff paint", "8257ad", grain=6)
@@ -226,16 +229,10 @@ def finish():
     s.finish(views, markers, s.native_dir, sun_position=s.pt(-284, 154, 568), notes="MIAMI.md")
 
 
-track.start_survey("miami", service=(216, 436))
+track.start_survey("miami", service=(216, 489), reach=(2.65, 5.4))
 floor = track.landscape()
 road = track.Autodrome(WIDTH, WALL, floor, "miami")
-# The wall is the median here. At its narrowest the pit centre is
-# only 9.8 m to the right of the lap. Taper the track-side border
-# instead of moving either surveyed centreline.
-for i in range(5205, 5278):
-    weight = min(1, (i - 5205) / 22, (5278 - i) / 30)
-    road.edge[1][i] += (6.28 - road.edge[1][i]) * weight
-    road.wall[1][i] += (7.18 - road.wall[1][i]) * weight
+taper(road.edge, road.wall)
 roadbed(road)
 venue = Venue(road)
 for seat, hexcode in zip(venue.crowd.seat, ["04889b", "13818b", "1a97a4", "36adb1"]):

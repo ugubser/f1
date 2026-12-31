@@ -5,6 +5,7 @@ const MONZA := 9590
 const SINGAPORE := 9606
 const VEGAS := 9644
 const BAKU := 9598
+const MIAMI := 9507
 var dry_materials: int
 
 

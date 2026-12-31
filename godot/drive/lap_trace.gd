@@ -64,6 +64,17 @@ func time_at(s: float, max_gap_ms := INF) -> float:
 	return lerpf(times[i - 1], times[i], w)
 
 
+## At racing speed two cars can be closer than the 30 Hz recording
+## interval. Interpolate up to the current observation only. Never add a
+## future sample, extend the saved trace or span a source gap.
+func passage_at(s: float, current: float, ms: float, max_gap_ms: float) -> float:
+	if stations.is_empty() or s <= stations[-1]:
+		return time_at(s, max_gap_ms)
+	if s > current or ms < times[-1] or ms - times[-1] > max_gap_ms:
+		return -1.
+	return lerpf(times[-1], ms, inverse_lerp(stations[-1], current, s))
+
+
 func valid(length: int) -> bool:
 	if (
 		duration < 45000

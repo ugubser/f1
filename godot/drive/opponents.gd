@@ -178,7 +178,7 @@ func draw_field(car: Car, camera: Camera3D):
 	# A reverse crossing before the next gate is behind the stripe.
 	if not car.lap.next and car.station > track.length * .5:
 		progress -= track.length
-	board.rank(progress)
+	board.rank(progress, ms == 0.)
 
 
 ## Also run on camera cuts while the recording is still on the grid. The

@@ -182,7 +182,7 @@ func preview():
 	await choose("views")
 	check(views.editing and drive.paused, "Cannot open driver views")
 	await choose("pod")
-	var eye := Rig.Pod.MONZA
+	var eye := Rig.Pod.mount(drive.track.id)
 	var expected := parked * Vector3(eye.x, eye.y, 0.)
 	check(views.rig.pod and drive.onboard, "Cockpit not active")
 	check(viewer.camera.position.is_equal_approx(expected), "Unmatched TV mount")
@@ -209,7 +209,7 @@ func preview():
 	check(views.rig.settings.height == 114 and views.rig.settings.lens == 64, "Steppers")
 	await choose("store/0")
 	var saved: Transform3D = viewer.camera.transform
-	check(views.bookmark(0).marker.z == 690., "Braking view not saved")
+	check(views.bookmark(0).marker.z == drive.track.marks[1][0], "First preview not saved")
 	await shot("boards")
 	await mirror_pixels()
 	await choose("mirror/2")
@@ -219,7 +219,7 @@ func preview():
 	await choose("mark/3")
 	await choose("chase")
 	await choose("store/2")
-	await shot("ascari")
+	await shot("ascari" if drive.track.id == Rig.Pod.Venues.MONZA else "last-marker")
 	await choose("load/0")
 	check(saved.is_equal_approx(viewer.camera.transform) and views.rig.mirrors == 1, "Recall")
 	key(KEY_H)
@@ -296,6 +296,12 @@ func run():
 	drive = viewer.drive
 	views = drive.views
 	drive.controls.select(-1)
+	var circuit: int = drive.track.id
+	var section := "cameras" if circuit == Rig.Pod.Venues.MONZA else "cameras-%d" % circuit
+	var marks: Array = drive.track.marks
+	if circuit == Rig.Pod.Venues.MONZA:
+		check(marks[1][0] == 690 and marks[3][0] == 3894, "Monza preview anchors moved")
+	check(views.bookmarks == section, "Camera slots shared between circuits")
 	var file: String = drive.controls.file
 	drive.controls.config.set_value("unrelated", "calibration", {"axis": 2})
 	geometry()
@@ -310,9 +316,10 @@ func run():
 	viewer.open_drive()
 	drive = viewer.drive
 	views = drive.views
+	check(drive.track.id == circuit, "Re-entered Drive at a different circuit")
 	check(views.rig.mirrors == 2 and views.rig.onboard, "Lost active camera")
 	check(
-		views.bookmark(0).marker.z == 690. and views.bookmark(2).marker.z == 3894.,
+		views.bookmark(0).marker.z == marks[1][0] and views.bookmark(2).marker.z == marks[3][0],
 		"Saved camera positions did not survive re-entry"
 	)
 	check(
@@ -322,7 +329,7 @@ func run():
 	for malformed in [
 		false, {"marker": Vector4.ZERO}, {"marker": Vector4(1., 1., NAN, .3), "rig": {}}
 	]:
-		drive.controls.config.set_value("cameras", "C", malformed)
+		drive.controls.config.set_value(section, "C", malformed)
 		check(views.bookmark(2).is_empty(), "Corrupt shot loaded")
 	drive.change_mode("trial")
 	key(KEY_ENTER)

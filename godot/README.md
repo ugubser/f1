@@ -1,10 +1,10 @@
-# F1 Replay in Godot · 0.52.0
+# F1 Replay in Godot · 0.53.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
 
 ### Visual review
 
-[G51b](REFRESH.md) is the default in Tour, historical replay and Drive. Try **Shift+C** while following a car in a replay or driving at Baku, Las Vegas, Singapore, Monza or Monaco. The **TV pod** frames the helmet, steering wheel and halo. Press **V** in Drive to adjust the mount or choose **TV pod** for one replay pane in **Cameras**.
+[G51b](REFRESH.md) is the default in Tour, historical replay and Drive. Try **Shift+C** while following a car in a replay or driving at Miami, Baku, Las Vegas, Singapore, Monza or Monaco. The **TV pod** frames the helmet, steering wheel and halo. Press **V** in Drive to adjust the mount or choose **TV pod** for one replay pane in **Cameras**.
 
 Open [Review Visuals.command](Review%20Visuals.command) beside the Mac app or run `godot --path godot -- --visual-study` for the seven matched runs at Monza, Monaco and Singapore. Press **1–7** to choose a run, **F** for the reference frame, **Tab** to switch between Classic and G51b, and **C** to change cameras. The [G51a study](VISUALS.md) documents the reference footage and original measurements. Review settings stay in that window.
 
@@ -12,13 +12,19 @@ Open [Review Visuals.command](Review%20Visuals.command) beside the Mac app or ru
 
 On the M3 MacBook Air, keep the extracted folder together. Read the [startup precautions](TS-XW.txt) before connecting power. Once the wheel has stopped moving, open [Check Wheel.command](Check%20Wheel.command) to test the base, Ferrari rim and pedals. Use **Open Drive** in the full download or [Drive TS-XW.command](Drive%20TS-XW.command) to start at Monaco. The [wheel guide](DRIVE.md#ts-xw-on-mac) covers calibration, shortcuts, switching to the Copilot and the optional startup helper.
 
-For a TS-XW with the original SF1000, turn off rim Wi-Fi and open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command). Drive prepares a base in startup mode and opens Monaco paused. Stay clear until calibration ends. All five circuits use the same dashboard. In a checkout the shortcut builds the USB helpers with Xcode Command Line Tools and Rust. The full download includes them in `Wheel Tools`.
+For a TS-XW with the original SF1000, turn off rim Wi-Fi and open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command). Drive prepares a base in startup mode and opens Monaco paused. Stay clear until calibration ends. All six circuits use the same dashboard. In a checkout the shortcut builds the USB helpers with Xcode Command Line Tools and Rust. The full download includes them in `Wheel Tools`.
 
 Open **SF1000** to see the compound, wear, remaining life and temperature. **Check tyres** compares two known sets on the rim while paused. On a calibrated TS-XW in wheel mode, [experimental Mac racing feedback](sf1000/README.md#mac-racing-feedback) starts with **All effects** and **Firm** steering. Adjust **Kerbs** and **Collisions** independently from 1× to 2× under Firm. Select **Standard** for lighter steering or **Collisions** to isolate impacts with barriers and other cars. **Space** pauses the car and force output. **Resume** restores the selection. Choose **Off** for the display alone. After sleep, press **Return** if Drive shows **Reconnect**.
 
 For a Wi-Fi SF1000, open [Drive with SF1000.command](Drive%20with%20SF1000.command) or select **SF1000** while paused. The [display and pause history](sf1000/README.md) live in the regular app alongside your calibration and lap records. The screen shows the first cause of a pause and the last three stops. Display output is opt-in.
 
 Open **Gears** in setup to choose **Automatic**, **Assisted manual** or **Manual**. Assign downshift to the left paddle and upshift to the right. **Z** and **X** work in both manual modes. See the [gearbox guide](DRIVE.md#gearbox-and-paddles) for the limiter, shift cues and time trials.
+
+### Drive Miami
+
+Open [Drive Miami.command](Drive%20Miami.command) for the Copilot or keyboard, [Drive Miami with SF1000 USB.command](Drive%20Miami%20with%20SF1000%20USB.command) for the wired TS-XW and rim, or [Drive Miami with SF1000.command](Drive%20Miami%20with%20SF1000.command) for a paired Wi-Fi dashboard. Keep clear during wheel calibration. From a checkout use `godot --path godot -- --drive Miami`.
+
+Practise **Turnpike** first, then try **Interactive → 3 laps → Club** with a lap-one stop. Watch for the lap change before the Ferrari garage. **Time trial → Leclerc · Lap 56** and **Recorded GP** from P2 use your replay API. The [Miami guide](MIAMI_DRIVE.md) covers the seven sections, pit lane and race checks. The [preparation guide](DRIVE_PREPARATION.md) explains how the six courses share one loader and how to draft another circuit without changing the game.
 
 ### Drive Baku
 
@@ -72,7 +78,7 @@ Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for 1, 3 or 53 laps agains
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.52.0** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.53.0** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -278,7 +284,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.52.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.53.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -338,7 +344,7 @@ To use the local Node server, start it as described in the [project README](../R
 | O / P | Sessions / Settings, including version, server status, GPU, graphics and frame timing |
 | Z | Switch offline circuit |
 | B | Open the current circuit’s reference race or return to its offline tour |
-| F3 | Enter Drive at Baku, Las Vegas, Singapore, Monaco or Monza from that circuit. Other venues open Monza. |
+| F3 | Enter Drive at Miami, Baku, Las Vegas, Singapore, Monaco or Monza from that circuit. Other venues open Monza. |
 | Ctrl + 2 / Shift + R | Switch between full map and 3D / reset the replay clock |
 | V / Tab | Cycle layouts / select next pane |
 | X / M | Expand selected pane / toggle map and standings |
@@ -469,6 +475,14 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G56.2 · Old City and seafront | Compare the balcony shadows, piers and wet boulevard from the TV pod. |
 | G56.3 · Recorded field | [Challenge lap 44](BAKU_DRIVE.md#time-trial) or take pole with Hamilton and Ocon in the pit lane. |
 | G56.4 · Interactive | Try 1, 3, 10 or 51 laps. Exit the pits between Turns 1 and 2. |
+| G57.1 · Miami | [Learn the 19 turns](MIAMI_DRIVE.md#solo-practice) in seven groups. |
+| G57.2 · Campus | Inspect the stadium, marina, Beach Club and Turnpike in dry and wet light. |
+| G57.3 · Recorded Miami | Compare with [lap 56](MIAMI_DRIVE.md#time-trial) or race from P2. |
+| G57.4 · Interactive | Plan the Ferrari stop and rejoin on the right after Turn 2. |
+| G58.1 · Shared courses | [Load all six circuits](drive/catalog.gd) with the same measured limits, recovery and timing. |
+| G58.2 · Course drafts | Prepare [Melbourne and Bahrain](DRIVE_PREPARATION.md) without adding either to the menu. |
+| G58.3 · Verification | Check all layouts and reproduce the reviewed race summaries from the originals. |
+| G58.4 · Circuit selection | Switch circuits without recalibrating. Test all three Mac launch paths per course. |
 
 The backend remains authoritative for recorded race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser. Interactive runs its own local simulation and never supplies positions or results to replay.
 
@@ -587,7 +601,7 @@ For a game-only export without the checker or the helper, use Godot alone.
 mkdir -p godot/build
 godot --headless --editor --path godot --import
 godot --headless --path godot --export-release macOS build/Monaco-macOS.zip
-zip -j godot/build/Monaco-macOS.zip 'godot/Drive Baku.command' 'godot/Drive Baku with SF1000.command' 'godot/Drive Las Vegas.command' 'godot/Drive Las Vegas with SF1000.command' 'godot/Drive Singapore.command' 'godot/Drive Singapore with SF1000.command' 'godot/Drive with SF1000.command' 'godot/Drive Monaco.command' 'godot/Drive Monza.command' 'godot/Drive TS-XW.command' 'godot/Review Visuals.command'
+zip -j godot/build/Monaco-macOS.zip 'godot/Drive Monza.command' 'godot/Drive Miami.command' 'godot/Drive Baku.command' 'godot/Drive Las Vegas.command' 'godot/Drive Singapore.command' 'godot/Drive Monaco.command' 'godot/Review Visuals.command'
 ```
 
 The local arm64 test build uses ad hoc signing and has no Apple notarization. macOS may block downloaded copies. Running from the installed editor is the simplest review path. Keep exported applications out of Git. Engine and dependency notices are in [THIRD_PARTY.txt](THIRD_PARTY.txt).

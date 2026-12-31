@@ -76,6 +76,7 @@ def gravel(side, i, start, end, edge, far):
 
 def kerbs(r):
     """Three raised longitudinal stripes with a second green and white lip."""
+    r.kerb_ranges.extend((a, b, side, width + outer) for a, b, side, width, outer in KERBS)
     lengths = []
     for a, b, side, width, outer in KERBS:
 

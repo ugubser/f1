@@ -3,13 +3,7 @@ extends Node3D
 ## historical view. Leaving Drive disposes the player, ghost and grid.
 const Track = preload("res://drive/track.gd")
 const Venues = preload("res://venues.gd")
-const CIRCUITS := {
-	Venues.MONZA: preload("res://drive/monza.gd"),
-	Venues.MONACO: preload("res://drive/monaco.gd"),
-	Venues.SINGAPORE: preload("res://drive/singapore.gd"),
-	Venues.VEGAS: preload("res://drive/vegas.gd"),
-	Venues.BAKU: preload("res://drive/baku.gd"),
-}
+const Catalog = preload("res://drive/catalog.gd")
 const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")
 const GrandPrix = preload("res://drive/grand_prix.gd")
@@ -71,8 +65,9 @@ var aids_locked: bool:
 static func launch(args: PackedStringArray) -> int:
 	var i := args.find("--drive")
 	if i >= 0 and i + 1 < args.size():
-		for id in CIRCUITS:
-			if args[i + 1].to_lower() in [Venues.RACES[id].slug, Venues.RACES[id].title.to_lower()]:
+		for id in Catalog.entries:
+			var item: Dictionary = Catalog.entries[id]
+			if args[i + 1].to_lower() in [item.slug, item.label.to_lower(), Venues.RACES[id].title.to_lower()]:
 				return id
 	return Venues.MONZA
 
@@ -86,7 +81,7 @@ func setup(
 	controls = (
 		existing if existing else Controls.new(preferences, "--wheel" in OS.get_cmdline_user_args())
 	)
-	track = CIRCUITS[viewer.race.circuit].new(road)
+	track = Catalog.create(viewer.race.circuit, road)
 	dashboard = previous_dashboard if previous_dashboard else Dashboard.new()
 	views.setup(self)
 	sound.muted = controls.config.get_value("driver", "muted", false) == true
@@ -391,8 +386,9 @@ func reset(fresh: bool):
 
 
 func switch_circuit(id: int):
-	if not paused or choosing or views.editing or controls.wizard or id not in CIRCUITS:
+	if not paused or choosing or views.editing or controls.wizard or id not in Catalog.entries:
 		return
+	panel.tabs.reveal(id)
 	if id == track.id:
 		pending_circuit = 0
 	elif started and pending_circuit != id:
@@ -444,6 +440,12 @@ func action(key: String):
 		force_tests.action(self, key)
 		return
 	if dash_menu.action(self, key) or wheel_buttons.action(self, key):
+		return
+	if key in ["tracks/back", "tracks/more"]:
+		if paused and not choosing and not views.editing and not controls.wizard:
+			pending_circuit = 0
+			panel.tabs.browse(1 if key == "tracks/more" else -1)
+			panel.queue_redraw()
 		return
 	if key.begins_with("circuit/"):
 		switch_circuit(int(key.get_slice("/", 1)))
@@ -641,7 +643,7 @@ func handle(event: InputEvent):
 				else:
 					pause("", "Keyboard pause")
 			KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
-				var ids := CIRCUITS.keys()
+				var ids := Catalog.entries.keys()
 				var step := 1 if event.keycode == KEY_BRACKETRIGHT else -1
 				switch_circuit(ids[posmod(ids.find(track.id) + step, ids.size())])
 			KEY_C:

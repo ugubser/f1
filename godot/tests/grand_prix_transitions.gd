@@ -220,7 +220,10 @@ func test_recovery():
 	check(gp.board.distance == 3 and not api.motion.state.playback.playing, "Lost distance")
 	drive.action("distance/%d" % gp.board.full)
 	check(
-		gp.board.distance == {9523: 76, 9590: 53, 9598: 51, 9606: 62, 9644: 50}[drive.track.id],
+		(
+			gp.board.distance
+			== {9507: 57, 9523: 76, 9590: 53, 9598: 51, 9606: 62, 9644: 50}[drive.track.id]
+		),
 		"Cannot select full distance"
 	)
 	print("Track recovery, restart and distance selection passed")
@@ -436,6 +439,46 @@ func _baku_stops():
 		check(not replay.models[n].visible and gp.board.field[n].done, "Late exit #%d" % n)
 
 
+func _miami_stops():
+	press(KEY_L)
+	# From the stationary fixes, including the unchanged set on #20's final visit.
+	await check_stops(
+		[
+			[23, 967.889, 411],
+			[18, 1057.779, 366],
+			[2, 1064.219, 411],
+			[77, 1069.149, 456],
+			[10, 1153.359, 389],
+			[27, 1156.189, 477],
+			[11, 1602.300, 279],
+			[16, 1783.299, 322],
+			[31, 2098.939, 390],
+			[14, 2101.179, 366],
+			[20, 2113.519, 477],
+			[1, 2162.759, 278],
+			[63, 2285.686, 301],
+			[44, 2469.676, 300],
+			[81, 2539.796, 345],
+			[55, 2541.586, 323],
+			[11, 2665.726, 278],
+			[22, 2676.406, 434],
+			[24, 2695.106, 455],
+			[3, 2698.366, 434],
+			[18, 2705.316, 366],
+			[27, 2707.626, 478],
+			[20, 2746.286, 478],
+			[4, 2764.186, 345],
+			[77, 2848.177, 455],
+			[20, 3094.506, 478],
+			[81, 3927.256, 345],
+			[23, 5154.917, 412],
+		]
+	)
+	press(KEY_L)
+	await checkpoint(2584.1)
+	check(gp.board.field[2].done and not replay.models[2].visible, "Sargeant retirement")
+
+
 func check_stops(marks: Array):
 	for mark in marks:
 		var n: int = mark[0]
@@ -449,7 +492,7 @@ func check_stops(marks: Array):
 		check_pose()
 		await checkpoint(mark[1] + 32.)
 		check(not gp.board.field[n].pit, "Stuck on the apron after service")
-	print("All %d recorded services and exits passed" % marks.size())
+	print("All %d recorded stops and exits passed" % marks.size())
 
 
 func test_recording():
@@ -461,10 +504,12 @@ func test_recording():
 		await _vegas_stops()
 	elif baku:
 		await _baku_stops()
+	elif drive.track.id == 9507:
+		await _miami_stops()
 	else:
 		await _monza_stops()
 	await checkpoint(gp.board.last_ms * .001 - .65)
-	var last_car: int = {9523: 10, 9590: 43, 9598: 24, 9606: 55, 9644: 30}[drive.track.id]
+	var last_car: int = {9507: 23, 9523: 10, 9590: 43, 9598: 24, 9606: 55, 9644: 30}[drive.track.id]
 	check(gp.opponents.visible_count == 1 and replay.models[last_car].visible, "Last recorded car")
 	drive.started = true
 	gp.countdown = 0.
@@ -587,7 +632,7 @@ func run():
 	baku = drive.track.id == 9598
 	grid_count = 18 if baku else (19 if vegas else 20)
 	original_session = drive.track.id
-	slot = 1 if monaco or baku else (9 if singapore else 4)
+	slot = {9523: 1, 9598: 1, 9606: 9, 9507: 2}.get(drive.track.id, 4)
 	drive.controls.select(-1)
 	replay = viewer.race
 	api = replay.api

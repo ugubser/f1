@@ -115,3 +115,33 @@ test('switching to live does not report loading progress from the paused replay'
     assert.deepEqual((await views.snapshot(v.id)).progress,{completed:0,total:0,missingDrivers:[]});
   }finally{views.close();}
 });
+test('an empty post-flag pulse requires confirmation before it is dropped from replay', async () => {
+  for (const mode of ['classified', 'partial', 'unknown', 'other session', 'unconfirmed']) {
+    const base = fixtureLoad();
+    let requests = 0;
+    const load = async (endpoint, params) => {
+      if (endpoint === 'session_result') {
+        requests++;
+        if (mode === 'unknown') throw Error('Source unavailable');
+        return [{session_key: mode === 'other session' ? 9507 : 9590, position: 1,
+          driver_number: 1, number_of_laps: mode === 'unconfirmed' ? 3 : 2}];
+      }
+      const rows = await base(endpoint, params);
+      if (endpoint === 'laps') rows.push({driver_number: 1, lap_number: 3, lap_duration: null,
+        date_start: new Date(start+160155).toISOString(), duration_sector_1: mode === 'partial' ? 20 : null});
+      return rows;
+    };
+    const history = new HistoryService({load, loadCircuit: fixtureCircuit});
+    const views = new ViewService({history});
+    try {
+      const v = views.create({source: 'history', raceId: 9590});
+      await ready(views, v.id);
+      const expected = mode === 'classified' ? 2 : 3;
+      const state = await views.snapshot(v.id);
+      assert.equal(requests, mode === 'partial' ? 0 : 1, mode);
+      assert.equal(state.totalLaps, expected, mode);
+      assert.equal(v.history.driverLaps.get(1).at(-1).lap_number, expected, mode);
+      assert.equal(state.playback.end, start + (expected === 2 ? 160000 : 160155), mode);
+    } finally { views.close(); }
+  }
+});

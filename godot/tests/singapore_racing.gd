@@ -1,7 +1,6 @@
 extends "street_racing.gd"
 ## Marina Bay 2024. Both the timed start and the service route straddle
 ## station zero. Test the complete field at game speed without the renderer.
-const Singapore = preload("res://drive/singapore.gd")
 
 
 func _initialize():
@@ -9,7 +8,7 @@ func _initialize():
 	var path := PackedVector3Array()
 	for point in survey.path:
 		path.append(Vector3(point[0], point[1], point[2]))
-	track = Singapore.new(Road.new(path, survey.pit, survey))
+	track = Catalog.create(V.SINGAPORE, Road.new(path, survey.pit, survey))
 	car = Car.new(track)
 	car.assist.steering = 2
 	car.assist.braking = 2
@@ -101,12 +100,12 @@ func pit_clearance():
 	# simulated chassis to the fences, including its yaw as it blends in.
 	var divider := PackedVector2Array()
 	for station in range(4585, track.length + 392):
-		divider.append(left_wall(station % track.length))
-	var entrance := PackedVector2Array([left_wall(4530)])
+		divider.append(pit_wall(station % track.length))
+	var entrance := PackedVector2Array([pit_wall(4530)])
 	var exit := PackedVector2Array()
 	for j in range(9, 170):
 		entrance.append(outer_fence(j, maxf(3.54, 9.26 - (j - 9) * .147)))
 	for j in range(552, 762):
 		exit.append(outer_fence(j, minf(15.34, 3.54 + maxi(0, j - 719) * .39)))
-	exit.append(left_wall(446))
+	exit.append(pit_wall(446))
 	check_route(divider, entrance, exit)

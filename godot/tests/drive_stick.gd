@@ -813,7 +813,8 @@ func _check_circuits():
 	check(drive.track.id == drive.Venues.MONZA and drive.controls == controls, "Copilot in Monza")
 	check(controls.binding.save() == saved and drive.paused, "New track or profile mismatch")
 	# Traverse the street circuits, then wrap to Monza with the same binding.
-	var streets := [drive.Venues.BAKU, drive.Venues.VEGAS, drive.Venues.SINGAPORE]
+	var streets: Array = drive.Catalog.entries.keys().slice(2)
+	streets.reverse()
 	for circuit in streets:
 		tap(KEY_BRACKETLEFT)
 		drive = viewer.drive
@@ -837,7 +838,8 @@ func _check_circuits():
 		tap(KEY_SPACE)
 		# Confirm the circuit change before the next iteration.
 		tap(KEY_BRACKETRIGHT if circuit == streets.back() else KEY_BRACKETLEFT)
-	for circuit in [drive.Venues.VEGAS, drive.Venues.BAKU]:
+	streets.reverse()
+	for circuit in streets.slice(1):
 		tap(KEY_BRACKETRIGHT)
 		drive = viewer.drive
 		await process_frame

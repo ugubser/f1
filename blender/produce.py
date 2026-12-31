@@ -14,35 +14,8 @@ from review import combine, review
 ROOT = Path(__file__).resolve().parents[1]
 STUDIES = ROOT / "blender/studies"
 # The reference session also selects the offline study in the native viewer.
-STUDY = {
-    "Monaco": ("monaco", 9523),
-    "LasVegas": ("vegas", 9644),
-    "Singapore": ("singapore", 9606),
-    "Baku": ("baku", 9598),
-    "Miami": ("miami", 9507),
-    "Melbourne": ("melbourne", 9488),
-    "Shanghai": ("shanghai", 9673),
-    "Suzuka": ("suzuka", 9496),
-    "Montreal": ("montreal", 9531),
-    "Barcelona": ("barcelona", 9539),
-    "Spielberg": ("spielberg", 9550),
-    "Silverstone": ("silverstone", 9558),
-    "Spa": ("spa", 9574),
-    "Hungaroring": ("hungaroring", 9566),
-    "Zandvoort": ("zandvoort", 9582),
-    "Monza": ("monza", 9590),
-    "Madrid": ("madrid", 11369),
-    "Sepang": ("sepang", 11731),
-    "Austin": ("austin", 9617),
-    "Mexico": ("mexico", 9625),
-    "Interlagos": ("interlagos", 9636),
-    "Lusail": ("lusail", 9655),
-    "AbuDhabi": ("abudhabi", 9662),
-    "Bahrain": ("bahrain", 9472),
-    "Jeddah": ("jeddah", 9480),
-    "Imola": ("imola", 9515),
-    "Shanghai2026": ("shanghai", 11245),
-}
+SURVEYS = json.loads((ROOT / "godot/art/circuits.json").read_text())["studies"]
+STUDY = {key: (row["slug"], row["session"]) for key, row in SURVEYS.items()}
 PASSES = {
     "onboard": "onboard",
     "chase": "chase",
@@ -118,7 +91,7 @@ def build(name, folder, blender, godot, stills):
 
 
 def reference_year(study):
-    return 2026 if study in ("Shanghai2026", "Madrid", "Sepang") else 2024
+    return SURVEYS[study]["year"]
 
 
 def art_hash(study):

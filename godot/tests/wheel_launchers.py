@@ -1,10 +1,12 @@
 """Test Finder launchers in a directory with spaces. No real USB access."""
 
+import json
 import os
 import plistlib
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -12,6 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
 
 
 class Launchers(unittest.TestCase):
@@ -55,6 +58,66 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
             timeout=5,
             stdin=subprocess.DEVNULL,
         ).splitlines()
+
+    def test_all_circuit_shortcuts(self):
+        launchers = runpy.run_path(str(ROOT / "tools/package_mac.py"))[
+            "game_launchers"
+        ]()
+        catalog = json.loads((ROOT / "art/circuits.json").read_text())
+        for item in catalog["drive"]:
+            slug = catalog["studies"][item["study"]]["slug"]
+            for suffix, flags in [
+                ("", ""),
+                (" with SF1000", " --wheel --sf1000"),
+                (" with SF1000 USB", " --wheel --sf1000-usb"),
+            ]:
+                name = "Drive " + item["label"] + suffix
+                with self.subTest(name=name):
+                    self.assertIn(name, launchers)
+                    self.assertEqual(
+                        self.launch(name, "--windowed"),
+                        [f"game 1/0/0 --windowed -- --drive {slug}{flags}"],
+                    )
+
+    def test_block_unfinished_mac_course(self):
+        launchers = runpy.run_path(str(ROOT / "tools/package_mac.py"))["game_launchers"]
+        art = self.folder / "art"
+        circuit = art / "miami"
+        circuit.mkdir(parents=True)
+        catalog = json.loads((ROOT / "art/circuits.json").read_text())
+        catalog["drive"] = [d for d in catalog["drive"] if d["study"] == "Miami"]
+        (art / "circuits.json").write_text(json.dumps(catalog))
+        for asset in ["drive", "grand_prix", "opponents"]:
+            shutil.copy2(ROOT / "art/miami" / (asset + ".json"), circuit)
+        course = json.loads((ROOT / "art/miami/course.json").read_text())
+        with patch.dict(launchers.__globals__, ROOT=self.folder):
+            for field, value, error in [
+                ("draft", True, "draft"),
+                ("session", 9590, "session"),
+                ("gantry", None, "course.gantry"),
+            ]:
+                with (
+                    self.subTest(field=field),
+                    self.assertRaisesRegex(ValueError, error),
+                ):
+                    (circuit / "course.json").write_text(
+                        json.dumps({**course, field: value})
+                    )
+                    launchers()
+            (circuit / "course.json").write_text(json.dumps(course))
+            for name in ("drive", "grand_prix", "opponents"):
+                path = circuit / (name + ".json")
+                source = path.read_text()
+                path.write_text(json.dumps({**json.loads(source), "draft": True}))
+                with (
+                    self.subTest(name=name),
+                    self.assertRaisesRegex(ValueError, "draft"),
+                ):
+                    launchers()
+                path.write_text(source)
+            (circuit / "drive.json").unlink()
+            with self.assertRaisesRegex(ValueError, "surface"):
+                launchers()
 
     def test_packaged_helpers_follow_arm64_game_target(self):
         build = runpy.run_path(str(ROOT / "tools/package_mac.py"))["build_display"]
@@ -126,6 +189,17 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
                 "build build/sf1000",
                 "checkout 1/0/0 -- --drive baku --wheel --sf1000-usb",
             ],
+        )
+
+    def test_miami(self):
+        self.assertEqual(self.launch("Drive Miami"), ["game 1/0/0 -- --drive miami"])
+        self.assertEqual(
+            self.launch("Drive Miami with SF1000", "--standard"),
+            ["game // -- --drive miami --wheel --sf1000"],
+        )
+        self.assertEqual(
+            self.launch("Drive Miami with SF1000 USB", "--windowed"),
+            ["game 1/0/0 --windowed -- --drive miami --wheel --sf1000-usb"],
         )
 
     def test_wheel(self):

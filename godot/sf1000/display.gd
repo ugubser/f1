@@ -9,10 +9,9 @@ const H := 24
 const PORT := 20777
 const INTERVAL := 50000  # microseconds, 20 Hz
 const RUBBER := {"SOFT": 16, "MEDIUM": 17, "HARD": 18, "INTERMEDIATE": 7, "WET": 8}
-# The rim's F1 2020 packet has no Las Vegas ID. Send signed -1 in
-# that byte while keeping the actual lap distance and pit limit.
-const UNKNOWN_TRACK := 0xff
-const TRACKS := {9523: 5, 9590: 11, 9598: 20, 9606: 12}
+# The F1 2020 packet has no Miami or Las Vegas ID. The catalog
+# returns the signed -1 byte for any circuit outside that protocol.
+const Catalog = preload("res://drive/catalog.gd")
 var worker := Thread.new()
 var wake := Semaphore.new()
 var gate := Mutex.new()
@@ -198,7 +197,7 @@ func session(d) -> PackedByteArray:
 	p[H + 3] = d.event_race.board.distance if d.event_race else 0
 	p.encode_u16(H + 4, d.track.length)
 	p[H + 6] = 10 if d.event_race else (12 if d.trial else 1)
-	p[H + 7] = TRACKS.get(d.track.id, UNKNOWN_TRACK)
+	p[H + 7] = Catalog.track_id_2020(d.track.id)
 	p[H + 13] = d.track.pit_kmh
 	return p
 

@@ -44,9 +44,9 @@ func run():
 		await paddle_test()
 		await timed_modes()
 		await laps()
-		for id in [
-			drive.Venues.MONZA, drive.Venues.SINGAPORE, drive.Venues.VEGAS, drive.Venues.BAKU
-		]:
+		for id in drive.Catalog.entries:
+			if id == drive.Venues.MONACO:
+				continue  # Covered by the initial run before changing circuits.
 			await click("circuit/%d" % id)
 			drive = viewer.drive
 			await process_frame
@@ -55,7 +55,7 @@ func run():
 			await laps()
 		await restart_game()
 		var args := OS.get_cmdline_user_args()
-		for id in [drive.Venues.SINGAPORE, drive.Venues.VEGAS, drive.Venues.BAKU]:
+		for id in drive.Catalog.entries:
 			if "--" + drive.Venues.RACES[id].slug not in args:
 				continue
 			viewer.open_drive(id)
@@ -290,13 +290,7 @@ func restart_game():
 	idle()
 	frames()
 	check(c.transmission == Box.Mode.MANUAL and c.ready(), "Saved transmission")
-	for circuit in [
-		drive.Venues.MONACO,
-		drive.Venues.SINGAPORE,
-		drive.Venues.VEGAS,
-		drive.Venues.BAKU,
-		drive.Venues.MONZA
-	]:
+	for circuit in drive.Catalog.entries:
 		if drive.track.id != circuit:
 			viewer.open_drive(circuit)
 			drive = viewer.drive
@@ -310,7 +304,14 @@ func restart_game():
 				"Ghost " + trial.key
 			)
 		drive.action("solo")
-	check(bests.size() == 15 and drive.history.recent.size() == 3, "Lost records")
+	check(
+		bests.size() == drive.Catalog.entries.size() * 3 and drive.history.recent.size() == 3,
+		"Lost records"
+	)
+	# The default interactive test starts in Monza.
+	viewer.open_drive(drive.Venues.MONZA)
+	drive = viewer.drive
+	await process_frame
 
 
 func interactive_test():

@@ -1,0 +1,39 @@
+{
+  "studies": {
+    "Monaco": {"slug": "monaco", "session": 9523, "year": 2024},
+    "LasVegas": {"slug": "vegas", "session": 9644, "year": 2024},
+    "Singapore": {"slug": "singapore", "session": 9606, "year": 2024},
+    "Baku": {"slug": "baku", "session": 9598, "year": 2024},
+    "Miami": {"slug": "miami", "session": 9507, "year": 2024},
+    "Melbourne": {"slug": "melbourne", "session": 9488, "year": 2024},
+    "Shanghai": {"slug": "shanghai", "session": 9673, "year": 2024},
+    "Suzuka": {"slug": "suzuka", "session": 9496, "year": 2024},
+    "Montreal": {"slug": "montreal", "session": 9531, "year": 2024},
+    "Barcelona": {"slug": "barcelona", "session": 9539, "year": 2024},
+    "Spielberg": {"slug": "spielberg", "session": 9550, "year": 2024},
+    "Silverstone": {"slug": "silverstone", "session": 9558, "year": 2024},
+    "Spa": {"slug": "spa", "session": 9574, "year": 2024},
+    "Hungaroring": {"slug": "hungaroring", "session": 9566, "year": 2024},
+    "Zandvoort": {"slug": "zandvoort", "session": 9582, "year": 2024},
+    "Monza": {"slug": "monza", "session": 9590, "year": 2024},
+    "Madrid": {"slug": "madrid", "session": 11369, "year": 2026},
+    "Sepang": {"slug": "sepang", "session": 11731, "year": 2026},
+    "Austin": {"slug": "austin", "session": 9617, "year": 2024},
+    "Mexico": {"slug": "mexico", "session": 9625, "year": 2024},
+    "Interlagos": {"slug": "interlagos", "session": 9636, "year": 2024},
+    "Lusail": {"slug": "lusail", "session": 9655, "year": 2024},
+    "AbuDhabi": {"slug": "abudhabi", "session": 9662, "year": 2024},
+    "Bahrain": {"slug": "bahrain", "session": 9472, "year": 2024},
+    "Jeddah": {"slug": "jeddah", "session": 9480, "year": 2024},
+    "Imola": {"slug": "imola", "session": 9515, "year": 2024},
+    "Shanghai2026": {"slug": "shanghai", "session": 11245, "year": 2026}
+  },
+  "drive": [
+    {"study": "Monza", "label": "Monza", "trackId2020": 11},
+    {"study": "Monaco", "label": "Monaco", "trackId2020": 5},
+    {"study": "Singapore", "label": "Singapore", "trackId2020": 12},
+    {"study": "LasVegas", "label": "Las Vegas", "trackId2020": null},
+    {"study": "Baku", "label": "Baku", "trackId2020": 20},
+    {"study": "Miami", "label": "Miami", "trackId2020": null}
+  ]
+}

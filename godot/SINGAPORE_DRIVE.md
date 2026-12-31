@@ -24,7 +24,7 @@ Press **P** in Solo setup and choose a section. Start with **Guided** steering, 
 
 **C** switches chase and onboard. **Shift+C** toggles the TV pod. **I** changes mirrors and holding **Q** looks behind. Use **V** for the **Bridge**, **Hairpin** and **Flyer** viewpoints. The [camera slots](DRIVE.md#driver-views), section bests and lap records are separate for each circuit.
 
-The [driving profile](drive/singapore.gd) uses the [Marina Bay survey](../blender/studies/SINGAPORE.md). Each of the 4,864 stations has its own left and right road edges and walls. Car contact uses the nose, sides and tail. Tyre positions determine when the whole car has left the track. Survey stations are local distances along the modelled line. Expect differences from a surveyed race circuit, particularly on corner exits.
+The [driving profile](art/singapore/course.json) uses the [Marina Bay survey](../blender/studies/SINGAPORE.md). Each of the 4,864 stations has its own left and right road edges and walls. Car contact uses the nose, sides and tail. Tyre positions determine when the whole car has left the track. Survey stations are local distances along the modelled line. Expect differences from a surveyed race circuit, particularly on corner exits.
 
 ## Night conditions
 

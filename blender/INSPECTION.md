@@ -107,12 +107,17 @@ node godot/tests/registration.mjs
 
 ## Rebuild Miami
 
-Use the [Miami survey notes](studies/MIAMI.md) and the [Florida map subset](studies/maps/README.md#miami). The driver view should clear the start of pit lane, the three Turnpike ramps and the parallel stretch behind Turn 19. In addition to the visibility rays, the inspector now checks local crowd geometry and the distance from plantings and equipment to either road.
+Use the [Miami survey notes](studies/MIAMI.md) and the [Florida map subset](studies/maps/README.md#miami). The driver view should clear the start of pit lane, the three Turnpike ramps and the parallel stretch behind Turn 19. The inspector checks sight lines, crowd rows, the marina deck, freeway structure and clearance to both roads. The build writes `native.blend` to the working folder and replaces the Godot districts. Bake the 512 wet panoramas with a graphics driver after the geometry is final. For driving tests see [Miami verification](../godot/MIAMI_DRIVE.md#verification).
 
 ```bash
 node blender/studies/boards.mjs Miami
 python3 blender/produce.py Miami "$work/miami" --build --stills
-python3 blender/produce.py Miami "$work/miami-check" --capture
+python3 godot/tools/miami_limits.py
+python3 godot/tools/miami_limits.py --check
+godot --headless --editor --path godot --import
+godot --path godot --script res://tools/daylight_reflections.gd -- miami
+godot --headless --editor --path godot --import
+python3 blender/produce.py Miami "$work/miami-check" --capture all --year 2024 --quality 3 --stride 1
 node godot/tools/record.mjs 9507 "$work/miami-start" --shotlist blender/studies/reviews/Miami/start.json --fps 30 --size 1280x720
 node godot/tools/record.mjs 9507 "$work/miami-lap" --driver 81 --lap 43 --fps 30 --size 1280x720
 ```

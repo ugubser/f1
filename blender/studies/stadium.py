@@ -3,7 +3,9 @@
 from itertools import pairwise
 from math import pi
 
+import miami_campus as campus
 import studio as s
+from miami_survey import GARAGES
 from trackside import Z, footing
 
 U = s.unit(s.pt(249, 153))
@@ -200,6 +202,7 @@ def stadium(v):
             if j > 0:
                 s.rod(q, p((j - 15) * 5.34, d * 58.5, 56.1), 0.095, snow, 5)
     s.flush("White canopy · cable trusses and open roof")
+    campus.stadium(v, p, U, V)
     # Gold disc and hand-set roof lettering, visible in high shots.
     for d in [-1, 1]:
         mid = p(0, 91 * d, 56.29)
@@ -229,35 +232,40 @@ def paddock(v):
 
     s.group("04   /   Paddock Club and starting straight")
     staff = Pit(v)
-    v.exclude(at(34.7, 37), U, 282, 33)
-    # 37 shutter widths. The western thirty carry team garages, with
-    # seven further bays at the race-control end of the building.
-    step = 277.2 / 37
-    for j in range(10):
-        x = -104 + (9 - j) * 3 * step + 1.5 * step
-        h = s.data["pit"][round(x) + 305][2]
-        staff.garage(j, at(x, 24.73 + 0.0044 * x, h), -U, width=3 * step - 0.08, reach=3.41, doors=3)
-        if j < 9:
-            station = round(x) % s.N
-            staff.desk(j, v.road.roadside(station, 1, 0.12), -U, 2.05)
+    # The numbered door drawing looks towards the garages from the
+    # fast lane. The start of the fast lane is on the viewer's right.
+    # Centre each group on its stationary 2024 fixes in the service lane.
+    v.exclude(at(40, 37), U, 292, 33)
+    for j, index in enumerate(GARAGES):
+        point = s.pt(*s.data["pit"][index])
+        x = (point - ORIGIN).dot(U)
+        staff.garage(j, at(x, 24.73 + 0.0044 * x, point.z), -U, width=20.9, reach=3.41, doors=3)
+        staff.desk(j, v.road.roadside(round(x) % s.N, 1, 0.12), -U, 2.05)
+        # Service corridors occupy the space between neighbouring garages.
+        if j:
+            gap = x - previous - 20.9
+            block(x - 10.45 - gap / 2, 29.87, 3.08, gap, 9.72, 4.83, s.iron)
+        previous = x
+    step = (s.pt(*s.data["pit"][GARAGES[0]]).dot(U) - ORIGIN.dot(U) - 10.45 + 104) / 7
     for j in range(7):
-        x = 173.2 - step * (j + 0.5)
+        x = -104 + step * (j + 0.5)
         block(x, 30.55, 3.15, step - 0.05, 10.52, 4.48, snow)
         block(x, 25.18, 2.95, step - 0.44, 0.42, 3.62, s.slate)
         for t in range(10):
             block(x, 24.93, 1.31 + 0.33 * t, step - 0.53, 0.085, 0.063, s.steel)
         v.graphics.panel(at(x, 24.91, 4.97), -U, step - 0.21, 0.65, "grandprix")
-    block(34.6, 43.12, 3.03, 277.2, 18.1, 5.31, s.concrete)
+    step = 288 / 37
+    block(40, 43.12, 3.03, 288, 18.1, 5.31, s.concrete)
     for z, h, w in [(5.76, 0.47, 31.7), (10.42, 0.58, 32.43), (15.65, 0.54, 32.84)]:
-        block(34.6, 36.23, z, 277.44, w, h, snow)
-    plate = enclosure(s.flush("Paddock Club · public decks"), at(34.6, 36.23, 10), U, 277.44, 32.84)
+        block(40, 36.23, z, 288.24, w, h, snow)
+    plate = enclosure(s.flush("Paddock Club · public decks"), at(40, 36.23, 10), U, 288.24, 32.84)
     plate["support_layer"] = "seats"
     for j in range(37):
         x = -104 + (j + 0.5) * step
         for z, y, m in [(6, 25.05, tint), (10.71, 26.95, ink)]:
             block(x, (y + 51.66) * 0.5, z + 2.145, step - 0.066, 51.66 - y, 4.29, m)
             for k in range(5):
-                block(x + step * (k / 5 - 0.5), y - 0.09, z + 2.19, 0.091, 0.19, 4.41, snow)
+                block(x + step * (k / 5 - 0.5), y - 0.09, z + 2.19, 0.091, 0.19, 4.41, s.steel)
             block(x, 21.06, z + 0.43, step, 0.13, 0.85, snow)
             block(x, 21.03, z + 1.02, step, 0.095, 0.052, s.chrome)
             for h in (0.67, 0.86):
@@ -276,7 +284,7 @@ def paddock(v):
         for y in [24.16, 46.71]:
             block(x - 3.37, y, 17.78, 0.24, 0.25, 3.81, snow)
             block(x, y, 19.74, step, 0.28, 0.61, snow)
-        block(x, 20.32, 16.53, step, 0.18, 1.24, snow)
+        block(x, 20.32, 16.33, step, 0.13, 0.79, ink)
         for h in (16.32, 16.74, 17.2):
             block(x, 20.16, h, step, 0.093, 0.079, s.steel)
         for y in [44.6, 49.1]:
@@ -286,6 +294,7 @@ def paddock(v):
         for z, y in [(6.0, 22.6), (10.71, 22.2), (10.71, 24.3), (15.92, 21.7)]:
             v.crowd.row(at(x, y, z), -U, step - 0.85, 0.76, True)
     s.flush("Club louvres · balustrades and roof shades")
+    campus.hospitality(v, at, -U, step)
     for x in [-58, 43, 143]:
         for z in [6.1, 10.79]:
             block(x, 71, z, 6.73, 42, 0.34, snow)

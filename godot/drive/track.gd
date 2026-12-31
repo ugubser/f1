@@ -60,6 +60,7 @@ var points := PackedVector2Array()
 var widths := PackedFloat32Array()
 var surface: Surface
 var length: int
+var strips: int
 
 
 func _init(survey: Road, session: int):
@@ -68,6 +69,7 @@ func _init(survey: Road, session: int):
 	directory = "res://art/%s/" % Venues.RACES[id].slug
 	road = survey
 	length = road.main_size
+	load_course()
 	var file := Venues.directory(id) + "road.json"
 	var faces: Array = JSON.parse_string(FileAccess.get_file_as_string(file))
 	for i in length:
@@ -87,6 +89,67 @@ func _init(survey: Road, session: int):
 	assert(gates[-1] < pit_in and gates.has(sectors[0]) and gates.has(sectors[1]))
 
 
+## This profile contains reviewed landmarks and pit geometry. Keep station indices integral even though JSON uses floats.
+func load_course():
+	var path := directory + "course.json"
+	var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert(course.session == id and course.survey.stations == length)
+	assert(course.survey.pit == road.line.size() - length)
+	assert(course.survey.banking == road.banking.size())
+	strips = int(course.survey.strips)
+	event = course.event
+	approach = int(course.approach)
+	rolling_kmh = course.rolling_kmh
+	for row in course.turns:
+		turns.append([int(row[0]), int(row[1]), row[2], int(row[3])])
+	for section in course.sections:
+		for key in ["start", "finish", "kmh", "turn"]:
+			section[key] = int(section[key])
+		sections.append(section)
+	checkpoints = indices(course.checkpoints)
+	gates = indices(course.gates)
+	sectors = indices(course.sectors)
+	panels = indices(course.panels)
+	recorded_slot = int(course.recorded_slot)
+	grid_range = station_pair(course.grid_range)
+	full_laps = int(course.full_laps)
+	pace_ms = course.pace_ms
+	for mark in course.marks:
+		marks.append([int(mark[0]), mark[1]])
+	for zone in course.passing_zones:
+		passing_zones.append(station_pair(zone))
+	queue_zone = station_pair(course.queue_zone)
+	tunnel = station_pair(course.tunnel)
+	gantry = int(course.gantry)
+	gantry_height = course.gantry_height
+
+	var pit: Dictionary = course.pit
+	pit_in = int(pit.pit_in)
+	pit_out = int(pit.pit_out)
+	pit_kmh = int(pit.pit_kmh)
+	pit_side = pit.pit_side
+	pit_approach_distance = pit.pit_approach_distance
+	pit_approach_lane = pit.pit_approach_lane
+	shared_entry_end = pit.shared_entry_end
+	entry_clearance = pit.entry_clearance
+	limit_start = pit.limit_start
+	limit_end = pit.limit_end
+	merge_lane = pit.merge_lane
+	merge_start = pit.merge_start
+	service_offset = pit.service_offset
+	safety_bay = pit.safety_bay
+	safety_offset = pit.safety_offset
+	uniform_pit = pit.uniform_pit
+
+
+static func indices(data: Array) -> Array:
+	return data.map(func(i): return int(i))
+
+
+static func station_pair(pair: Array) -> Vector2i:
+	return Vector2i(int(pair[0]), int(pair[1]))
+
+
 func can_pass(i: int) -> bool:
 	for span in passing_zones:
 		if i >= span.x and i <= span.y:
@@ -100,11 +163,8 @@ func line_scale(i: int) -> float:
 	return .61 if surface.street else 1.
 
 
-func build_surface(_faces: Array):
-	assert(false, "Missing driving surface")
-
-
-func build_street_surface(faces: Array, strips: int):
+func build_surface(faces: Array):
+	assert(strips > 0 and faces.size() >= 2 * strips * length)
 	var data: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(directory + "drive.json")
 	)

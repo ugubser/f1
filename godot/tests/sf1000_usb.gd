@@ -9,9 +9,14 @@ class Wired:
 	extends TestDash
 	var missing := false
 
+	# The external test script also runs against the exported PCK. The
+	# inert fixtures always stay beside it, outside the shipping game.
+	func fixture(file: String) -> String:
+		var script: Script = Engine.get_main_loop().get_script()
+		return ProjectSettings.globalize_path(script.resource_path.get_base_dir().path_join(file))
+
 	func _usb_path() -> String:
-		var path := "res://tests/sf1000_usb_fixture.py"
-		return ProjectSettings.globalize_path(path + (".missing" if missing else ""))
+		return fixture("sf1000_usb_fixture.py" + (".missing" if missing else ""))
 
 
 func count() -> int:
@@ -83,21 +88,23 @@ func handoff():
 	expect(drive.paused and dash.output.frame == 2, "USB sent on pause")
 	drive.change_mode("interactive")
 	var generation := frame.decode_u16(78)
-	for id in [9590, 9606, 9644, 9598, 9523]:
+	var circuits: Array = drive.Catalog.entries.keys()
+	circuits.erase(drive.track.id)
+	circuits.append(drive.track.id)
+	for id in circuits:
 		app.open_drive(id)
 		drive = app.drive
 		drive.sound.muted = true
 		expect(drive.paused and drive.interactive and drive.track.id == id, "Circuit switch")
 		expect(drive.dashboard == dash and dash.output.child.pid == child, "Reopened USB")
-		if id == 9598:
-			drive.action("distance/51")
+		drive.action("distance/%d" % drive.track.full_laps)
 		drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 		drive.resume()
 		frame = await read_sample()
 		expect(frame[7] == 0 and frame.decode_u16(78) != generation, "Stale display session")
 		expect(frame[60] == 2 and frame.decode_u16(18) == 20, "Interactive tyres and grid")
-		if id == 9598:
-			expect(frame.decode_u16(28) == 51 and frame.decode_u16(16) == 1, "Baku pole and distance")
+		expect(frame.decode_u16(28) == drive.track.full_laps, "Wrong USB lap count")
+		expect(frame.decode_u16(16) == drive.track.recorded_slot, "Wrong USB grid position")
 		generation = frame.decode_u16(78)
 		drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 		drive._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)

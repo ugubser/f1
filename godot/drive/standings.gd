@@ -41,6 +41,7 @@ var player := Entry.new(SEAT, "YOU", Color("ff394b"))
 var order: Array[Entry] = []
 var recorded: Array[Entry] = []
 var position := 0
+var grid_order: Array[Entry] = []
 var chequered_ms := 0
 var last_ms := 0
 var missing := 0
@@ -72,7 +73,14 @@ func matches(state: Dictionary, cars: Dictionary) -> bool:
 		or state.session.key != course.session
 		or state.playback.start != course.get("playbackStart", course.start)
 		or state.playback.end < course.start + last_recorded_ms
-		or state.totalLaps != full + skipped
+		or (
+			state.totalLaps != full + skipped
+			and not (
+				course.has("legacyTotalLaps")
+				and state.totalLaps == course.legacyTotalLaps
+				and state.playback.end == course.start + last_recorded_ms
+			)
+		)
 		or cars.size() != course.targets.size() + withdrawn.size()
 	):
 		return false
@@ -132,6 +140,16 @@ func setup(cars: Dictionary, laps: int):
 			order.append(row)
 			if row.laps == laps and (not chequered_ms or row.score_ms < chequered_ms):
 				chequered_ms = row.score_ms
+	# At rest the recorded grid outranks a projection onto the racing
+	# line. Miami's third and fourth fixes overlap in longitudinal distance.
+	grid_order.clear()
+	grid_order.resize(order.size())
+	for row in order:
+		var start = cars[row.number].get("position")
+		if not start or start < 1 or start > order.size() or grid_order[int(start) - 1]:
+			grid_order.clear()
+			break
+		grid_order[int(start) - 1] = row
 	if laps == full:
 		recorded.sort_custom(
 			func(a: Entry, b: Entry):
@@ -176,7 +194,7 @@ func observe(row: Entry, station: float, length: int, lap_hint: int):
 	row.missing = false
 
 
-func rank(progress: float):
+func rank(progress: float, on_grid := false):
 	if player.done:
 		return
 	player.progress = progress
@@ -184,7 +202,10 @@ func rank(progress: float):
 	for row in order:
 		if row.missing:
 			missing += 1
-	order.sort_custom(running_ahead)
+	if on_grid and not grid_order.is_empty():
+		order.assign(grid_order)
+	else:
+		order.sort_custom(running_ahead)
 	position = order.find(player) + 1 if not missing else 0
 
 

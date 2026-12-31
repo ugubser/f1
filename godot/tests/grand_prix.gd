@@ -158,7 +158,8 @@ func run():
 	var singapore: bool = drive.track.id == 9606
 	var vegas: bool = drive.track.id == 9644
 	var baku: bool = drive.track.id == 9598
-	var pole := 1 if monaco or baku else (9 if singapore else 4)
+	var miami: bool = drive.track.id == 9507
+	var pole: int = {9523: 1, 9598: 1, 9606: 9, 9507: 2}.get(drive.track.id, 4)
 	if drive.track.surface.street and not push:
 		guided = true
 	if not guided:
@@ -198,6 +199,10 @@ func run():
 			check(gp.board.full == 62 and gp.feed.origin == 1727006637136, "Wrong race")
 			check(absf(drive.car.station - 4858.) < 1., "Wrong P9 position")
 			check(drive.car.lap.opening, "P9 must cross the stripe before lap one")
+		elif miami:
+			check(gp.board.full == 57 and gp.feed.origin == 1714939403795, "Miami clock")
+			check(absf(drive.car.station - 80.) < 1. and not drive.car.lap.opening, "Miami P2")
+			check(gp.board.order[0].number == 1 and gp.board.order[2].number == 55, "Front rows")
 		elif baku:
 			check(gp.board.full == 51 and gp.feed.origin == 1726398250844, "Wrong Baku start")
 			check(absf(drive.car.station - 65.) < 1. and not drive.car.lap.opening, "Pole")
@@ -216,7 +221,13 @@ func run():
 		else:
 			check(245 < drive.car.station and drive.car.station < 246, "Wrong grid station")
 	check(not replay.models[16].visible and drive.model.visible, "Two Ferraris in the player slot")
-	if baku:
+	if miami:
+		var fix: Vector3 = drive.track.road.world(Vector2(2779, -464))
+		var offset: float = drive.track.direction(80).cross(
+			drive.car.position - Vector2(fix.x, fix.z)
+		)
+		check(absf(offset - 2.75) < .001, "Miami P2 side")
+	elif baku:
 		# Offsets apply to the recorded start fix, which lies 115 mm
 		# to the right of the surveyed lap underneath the grid.
 		var fix: Vector3 = drive.track.road.world(Vector2(1865, -258))
@@ -342,6 +353,11 @@ func run():
 			gp.board.recorded[8].number == 44 and gp.board.recorded[14].number == 31, "Pit results"
 		)
 		check(gp.board.recorded[16].laps == 49 and gp.board.recorded[17].laps == 49, "Lap 50")
+	elif laps == 57:
+		check(gp.board.player.laps < 57 and gp.board.position == 19, "Miami lapped finish")
+		check(gp.board.recorded[0].score_ms == 5449876, "Norris result")
+		check(gp.board.recorded[2].score_ms == 5459796, "Leclerc result")
+		check(gp.board.recorded[19].laps == 27 and gp.board.field[2].retired, "Sargeant DNF")
 	elif laps == 62:
 		check(gp.board.player.laps < laps and gp.board.position == 19, "Wrong lapped finish")
 		check(

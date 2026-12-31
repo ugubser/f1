@@ -24,7 +24,7 @@ Press **P** in Solo setup to choose a section. Try **Guided** steering, **Early*
 
 **C** switches chase and onboard, **Shift+C** toggles the TV pod, **I** changes mirrors and **Q** looks back while held. Use **V** for the Sphere, Strip and Harmon views. [Camera settings](DRIVE.md#driver-views), lap records and practice bests stay separate by circuit.
 
-The [driving profile](drive/vegas.gd) uses the [Las Vegas model](../blender/studies/LASVEGAS.md). The profile follows the banked road mesh with separate road edges and wall distances at 6,155 positions. The car's body determines wall contact and its tyres determine track limits. There are 20 timing gates and 23 recovery points. Distances follow the modelled driving line. Wall positions, grid offsets and the fitted line are estimates. The [FIA circuit map](https://www.fia.com/sites/default/files/decision-document/2024%20Las%20Vegas%20Grand%20Prix%20-%20Event%20Notes%20-%20Circuit%20Map%20and%20Red%20Zones.pdf#page=2) shows the race layout.
+The [driving profile](art/vegas/course.json) uses the [Las Vegas model](../blender/studies/LASVEGAS.md). The profile follows the banked road mesh with separate road edges and wall distances at 6,155 positions. The car's body determines wall contact and its tyres determine track limits. There are 20 timing gates and 23 recovery points. Distances follow the modelled driving line. Wall positions, grid offsets and the fitted line are estimates. The [FIA circuit map](https://www.fia.com/sites/default/files/decision-document/2024%20Las%20Vegas%20Grand%20Prix%20-%20Event%20Notes%20-%20Circuit%20Map%20and%20Red%20Zones.pdf#page=2) shows the race layout.
 
 ## Night conditions
 

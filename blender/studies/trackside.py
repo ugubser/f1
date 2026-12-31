@@ -1,11 +1,10 @@
 """Reusable track construction. Stations follow the surveyed lap, in local metres."""
 
-from bisect import bisect_right
-
 import bpy
 
 import studio as s
 from clearance import on_runoff
+from cross_sections import interpolate as interpolate
 from artwork import Graphics as BoardSheet, attribute as attribute, texture, textured as material_with_texture
 
 Z = s.Z
@@ -62,25 +61,12 @@ class Graphics(BoardSheet):
         super().__init__(s, directory)
 
 
-def interpolate(keys, n):
-    """Continuous periodic profile, including across the start line."""
-    xs = sorted(keys)
-    ys = [keys[x] for x in xs]
-    xs = [xs[-1] - n, *xs, xs[0] + n]
-    ys = [ys[-1], *ys, ys[0]]
-    result = []
-    for i in range(n):
-        k = bisect_right(xs, i)
-        f = (i - xs[k - 1]) / (xs[k] - xs[k - 1])
-        result.append(ys[k - 1] + (ys[k] - ys[k - 1]) * f)
-    return result
-
-
 class Road:
     """Continuous cross sections, independently profiled at either side of the road."""
 
     def __init__(self, verges, walls, graphics, floor):
         self.runoff = None
+        self.kerb_ranges = []
         self.graphics = graphics
         self.floor = floor
         self.n = s.N
@@ -213,6 +199,7 @@ class Road:
         )
 
     def kerbs(self, ranges, colors=None, *, height=0.062):
+        self.kerb_ranges.extend(ranges)
         lengths = []
         for start, stop, side, w in ranges:
 

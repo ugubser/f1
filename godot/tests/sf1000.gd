@@ -244,7 +244,9 @@ func packets(expected: Array, frame: int):
 			expect(data[-1] == drive.car.gearbox.suggested(), "Shift cue on rim")
 		elif kind == 1:
 			expect(
-				data[31] == {9523: 5, 9590: 11, 9606: 12, 9644: 255, 9598: 20}[drive.track.id],
+				data[31] == {9523: 5, 9590: 11, 9606: 12, 9644: 255, 9598: 20, 9507: 255}.get(
+					drive.track.id, drive.Catalog.track_id_2020(drive.track.id)
+				),
 				"Track ID"
 			)
 			expect(data.decode_u16(28) == drive.track.length, "Circuit length")
@@ -365,7 +367,7 @@ func run():
 	drive = app.drive
 	if (
 		not drive
-		or drive.track.id not in [9523, 9590, 9606, 9644, 9598]
+		or drive.track.id not in drive.Catalog.entries
 		or rx.bind(0, "127.0.0.1") != OK
 	):
 		push_error("Need Drive and a loopback socket")

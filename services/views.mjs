@@ -183,7 +183,7 @@ export class ViewService {
       playback: {time, start: v.source === 'history' ? d?.start ?? null : null, end: v.source === 'history' ? d?.end ?? null : null, playing: v.playing, speed: v.speed, supportedSpeeds: [1,5,10,30,60], delayMs: delay},
       rendering: {maxGapMs: 5000, staleAfterMs: 2000, liveBufferMs: 300},
       settings: {selectedDriver: v.selectedDriver, selectedTurn: v.selectedTurn, notifications: v.notifications, overlays: {...v.overlays, ...(d?.linePlan ? {estimatedLines: estimatesEnabled(v)} : {})}, cameras: v.cameras, liveDelayMs: v.liveDelayMs}, radio: v.radio && {...v.radio},
-      progress: {completed: d?.completed ?? 0, total: d?.total ?? 0, missingDrivers: d?.errors.slice() ?? []}, cars, lap: live ? live.lapCount.CurrentLap ?? null : cars.reduce((max,c) => Math.max(max,c.lap ?? 0),0), totalLaps: live ? live.lapCount.TotalLaps ?? null : d?.laps.length ? Math.max(...d.laps.map(l => l.lap_number)) : null,
+      progress: {completed: d?.completed ?? 0, total: d?.total ?? 0, missingDrivers: d?.errors.slice() ?? []}, cars, lap: live ? live.lapCount.CurrentLap ?? null : cars.reduce((max,c) => Math.max(max,c.lap ?? 0),0), totalLaps: live ? live.lapCount.TotalLaps ?? null : d?.totalLaps ?? null,
       events: {total: events.length, items: events.slice(eventOffset,eventOffset + eventLimit)}, geometryRevision, ...(geometry ? {geometry: shape} : {}), availability: live ? {turns: {status: 'unavailable', message: 'Turn markers are not supplied by the live feed.'}, car_data: {status: 'unavailable', completed: 0, total: 0, missingDrivers: [], message: 'Car telemetry is not supplied for live views.'}} : {...d?.availability}};
   }
   motionEpoch(v, live) {

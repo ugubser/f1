@@ -4,7 +4,15 @@ set -eu
 cd "$(dirname "$0")"
 circuit=monza
 case "${1:-}" in
-    --monaco|--singapore|--vegas|--baku) circuit=${1#--}; shift ;;
+    --circuit)
+        case "${2:-}" in
+            ''|*[!a-z0-9]*) echo 'Choose a circuit shortcut from the Drive folder.' >&2; exit 2 ;;
+        esac
+        circuit=$2
+        shift 2
+        ;;
+    # Previous shortcuts and the original TS-XW launcher.
+    --monaco|--singapore|--vegas|--baku|--miami) circuit=${1#--}; shift ;;
 esac
 wheel=false
 if [ "${1:-}" = "--wheel" ]; then

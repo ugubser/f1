@@ -1,6 +1,6 @@
 import {estimatedLines} from '../domain/estimated-lines.mjs';
 import {upstream, circuitMetadata} from '../providers.mjs';
-import {upperBound, referenceLap, sectorsFromLap, alignCorners, buildEvents, indexIntervals, pitLaneFromStops} from '../domain/replay.mjs';
+import {emptyLastLap, classifiedLaps, upperBound, referenceLap, sectorsFromLap, alignCorners, buildEvents, indexIntervals, pitLaneFromStops} from '../domain/replay.mjs';
 import {telemetryStore} from '../domain/telemetry.mjs';
 import {ApiError, positiveId} from '../api-errors.mjs';
 
@@ -76,6 +76,13 @@ export class HistoryService {
       if (!drivers.length) throw Error('No driver data is available for this race.');
       d.drivers = [...drivers].sort((a,b) => a.driver_number - b.driver_number); d.total = drivers.length;
       d.laps = (await get('laps')).filter(l => Number.isFinite(Date.parse(l.date_start))).sort((a,b) => Date.parse(a.date_start) - Date.parse(b.date_start)); if (!active()) return;
+      const last = emptyLastLap(d.laps);
+      if (last !== null) {
+        try { d.laps = classifiedLaps(d.laps, last, await get('session_result'), d.id); }
+        catch { /* With no classification retain the original laps. */ }
+        if (!active()) return;
+      }
+      d.totalLaps = d.laps.length ? Math.max(...d.laps.map(l => l.lap_number)) : null;
       const positions = await get('position'); if (!active()) return;
       const first = d.laps.filter(l => l.lap_number === 1);
       d.start = first.length ? Math.min(...first.map(l => Date.parse(l.date_start))) : Date.parse(session.date_start);

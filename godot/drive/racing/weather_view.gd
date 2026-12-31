@@ -2,6 +2,7 @@ extends Node3D
 ## Owned by one Interactive event. Use private resources so the dry tour,
 ## recorded race, driver views and other venues keep their own lighting.
 const Venues = preload("res://venues.gd")
+const Surface = preload("res://visuals/surface.gd")
 const Race = preload("res://drive/racing/race.gd")
 const Weather = preload("res://drive/racing/weather.gd")
 const Grid = preload("res://drive/racing/water_grid.gd")
@@ -75,9 +76,10 @@ func prepare(viewer, conditions: Weather):
 					host.scenery.materials.append(road)
 				else:
 					road.set_shader_parameter("overcast", sky.get_shader_parameter("rain_sky"))
-					if host.race.circuit == Venues.BAKU:
+					var id: int = host.race.circuit
+					if id in Surface.DAYLIGHT_PROBES:
 						road.set_shader_parameter(
-							"baku_skyline", load("res://art/baku/skyline.png")
+							"daylight_skyline", load(Venues.directory(id) + "skyline.png")
 						)
 			mesh.material_override = road
 	rain = volume()

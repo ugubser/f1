@@ -27,7 +27,7 @@ func hit_test(point: Vector2) -> String:
 	return ""
 
 
-func chip(action: String, rect: Rect2, title: String, selected := false):
+func chip(action: String, rect: Rect2, title: String, selected := false, font_size := 14):
 	box(rect, Color("d72e41") if selected else Color("202b3c"), 7)
 	button(action, rect)
 	draw_string(
@@ -36,7 +36,7 @@ func chip(action: String, rect: Rect2, title: String, selected := false):
 		title,
 		HORIZONTAL_ALIGNMENT_CENTER,
 		rect.size.x,
-		14,
+		font_size,
 		Color.WHITE
 	)
 

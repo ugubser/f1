@@ -14,7 +14,7 @@ class Simulated:
 		return c.device == 11 and c.ready() and c.name == "Test TS-XW" and c.wheel
 
 	func _race_path() -> String:
-		return ProjectSettings.globalize_path("res://tests/sf1000_race_fixture.py")
+		return fixture("sf1000_race_fixture.py")
 
 
 func fit_wheel():
@@ -124,16 +124,17 @@ func begin(mode: int, scenario: String):
 		if mode == Racing.Mode.ALL and dash.feedback.frame == 1 and not crossed:
 			crossed = true
 			# Cross between two live requests, after the helper has opened.
-			# The right kerb at Sainte Dévote or the approach to T1 in Baku.
+			# Use a real right-hand kerb on the selected circuit.
 			var tyres = drive.car.tyres
 			var entries: int = tyres.kerb_entries
-			var axis: Vector2 = drive.track.direction(166)
+			var station := 344 if drive.track.id == drive.Venues.MIAMI else 166
+			var axis: Vector2 = drive.track.direction(station)
 			var edge := 3.6
-			if drive.track.id == drive.Venues.BAKU:
-				edge = drive.track.surface.edge(166, 1.) - .34
+			if drive.track.id in [drive.Venues.BAKU, drive.Venues.MIAMI]:
+				edge = drive.track.surface.edge(station, 1.) - .34
 			for lateral in [0., edge, edge, 0.]:
-				var point: Vector2 = drive.track.point(166) + Vector2(-axis.y, axis.x) * lateral
-				tyres.sample(drive.track, 166, point, axis, lateral)
+				var point: Vector2 = drive.track.point(station) + Vector2(-axis.y, axis.x) * lateral
+				tyres.sample(drive.track, station, point, axis, lateral)
 			expect(tyres.kerb_entries == entries + 1 and not tyres.on_kerb, "One brief physical kerb")
 		if mode == Racing.Mode.KERB:
 			drive.car.tyres.on_kerb = true
@@ -162,7 +163,9 @@ func barrier(corner: bool):
 	var car = drive.car
 	if corner:
 		drive.practice.countdown = 0.
-	car.rolling_start(drive.practice.section.start if corner else 1550, 174.)
+	# The old fixed station is in a 43 m run-off at Miami. Use the
+	# rolling start on the approach to the timed lap for this impact.
+	car.rolling_start(drive.practice.section.start if corner else drive.track.approach, 174.)
 	await begin(Racing.Mode.ALL, "ok")
 	var driver = dash.feedback
 	await await_request()

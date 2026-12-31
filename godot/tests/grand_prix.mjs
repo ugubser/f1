@@ -9,9 +9,10 @@ import {resolve} from 'node:path';
 import {pipeline} from 'node:stream/promises';
 import assert from 'node:assert/strict';
 
-const venues = [
-  ['monza', 9590], ['monaco', 9523], ['singapore', 9606], ['vegas', 9644], ['baku', 9598],
-];
+import {readFile} from 'node:fs/promises';
+
+const {drive, studies} = JSON.parse(await readFile(new URL('../art/circuits.json', import.meta.url)));
+const venues = drive.map(({study}) => [studies[study].slug, studies[study].session]);
 const selected = venues.filter(([slug]) => process.argv.includes('--' + slug));
 assert(selected.length <= 1, 'Choose one venue');
 const [venue, session] = selected[0] || venues[0];

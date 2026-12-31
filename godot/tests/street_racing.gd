@@ -1,5 +1,6 @@
 extends SceneTree
 ## Street race test driver shared across pit lanes with different limits.
+const Catalog = preload("res://drive/catalog.gd")
 const V = preload("res://venues.gd")
 const Road = preload("res://replay/road.gd")
 const Track = preload("res://drive/track.gd")
@@ -26,12 +27,33 @@ func check(ok: bool, label: String):
 			push_error(label)
 
 
-func lane_checks():
+func distance_test(laps: int, level: int, sky: int, stop_lap: int):
+	check(laps in track.distances, "Invalid distance")
+	check(level >= 0 and level < sim.course.LEVELS.size(), "Invalid pace")
+	check(sky >= 0 and sky < Weather.NAMES.size(), "Invalid weather")
+	if failures:
+		return
+	car.assist.braking = 1 if level == 1 else 2
+	var dry := sky in [MODE.DRY, MODE.FOG]
+	var stop := 4 if laps == 10 else stop_lap
+	race(laps, level, stop if dry and laps >= 10 else 0, sky)
+	for driver in sim.cars:
+		check(not driver.row.ruling.disqualified, "Tyre disqualification " + driver.row.code)
+		if laps == 1 or (dry and laps == 3):
+			check(not driver.visits, "Unplanned short stop " + driver.row.code)
+		elif dry:
+			check(driver.visits > 0, "Missed tyre stop " + driver.row.code)
+
+
+func lane_checks(garage_side := -1.):
 	var lane := track.pit_path
 	check(is_equal_approx(lane.progress(lane.stripe) + track.pit_in, float(track.length)), "Stripe")
 	check(absf(lane.advance(lane.span - .01, .3) - lane.span - .29) < .002, "Lost merge tick")
 	check(
-		is_equal_approx(sim.course.limit * 3.6, track.pit_kmh) and track.service_offset < 0.,
+		(
+			is_equal_approx(sim.course.limit * 3.6, track.pit_kmh)
+			and signf(track.service_offset) == garage_side
+		),
 		"Limiter or garage side"
 	)
 	# Start just shy of the speed line. A pre-step-only check used to
@@ -87,14 +109,14 @@ func grid_recovery():
 	# Singapore's P9 is only six metres behind the stripe.
 	for i in 60 if track.id == V.SINGAPORE else 120:
 		sim.advance(Car.STEP, Vector3.UP, false)
-	if track.id in [V.VEGAS, V.BAKU]:
+	var opening := track.grid_progress(sim.course.indices[track.recorded_slot - 1]) < 0.
+	if not opening:
 		# The Ferrari starts beyond the stripe. The back half of the
 		# grid occupies its recovery point until those cars have passed.
 		check(not sim.recover() and car.lap.valid, "Reset into moving traffic")
 		for i in 480:
 			sim.advance(Car.STEP, Vector3.UP, false)
 	var start := sim.player.row.progress
-	var opening := track.grid_progress(sim.course.indices[track.recorded_slot - 1]) < 0.
 	check((start < 0.) == opening and car.lap.opening == opening, "Opening stripe")
 	check(sim.recover(), "Grid recovery")
 	check(sim.player.row.progress <= start and not sim.pit.requested, "Reset gained distance")
@@ -323,15 +345,18 @@ func check_route(
 	sim.restart(3)
 
 
-func left_wall(i: int) -> Vector2:
+func pit_wall(i: int) -> Vector2:
 	var axis := track.direction(i)
-	return track.points[i] + Vector2(axis.y, -axis.x) * track.surface.barrier(i, false)
+	return (
+		track.points[i]
+		+ Vector2(-axis.y, axis.x) * track.pit_side * track.surface.barrier(i, track.pit_side > 0.)
+	)
 
 
 func outer_fence(j: int, offset: float) -> Vector2:
 	var points := track.pit_path.points
 	var axis := points[j - 1].direction_to(points[j + 1])
-	return points[j] + Vector2(axis.y, -axis.x) * offset
+	return points[j] + Vector2(-axis.y, axis.x) * track.pit_side * offset
 
 
 func clears_fence(wall: PackedVector2Array) -> bool:
@@ -354,18 +379,19 @@ func pit_priority(merge: int):
 	var rival := sim.rivals[0]
 	var pair: Array[Race.Entry] = [player, rival]
 	# Allow a stranded car to be passed even on the pit approach.
-	# A left-side pass would block its committed turn into the pits.
+	# Keep the side committed to the pit fork clear.
+	var fork := track.pit_side
 	player.pit_start = track.pit_in
 	player.row.progress = track.pit_in - 105.
 	player.lane = 0.
 	player.speed = 0.
 	rival.row.progress = player.row.progress - 19.
-	rival.lane = -.6
+	rival.lane = fork * .6
 	sim.course.sample(player)
 	sim.course.sample(rival)
 	sim.traffic.overtake(rival, pair, player, 4., 0.)
-	check(rival.target > 2.6, "Blocked the left-hand pit fork")
-	# A fast car catching the player on the left at the exit has priority.
+	check(rival.target * fork < -2.6, "Blocked the pit fork")
+	# A fast car catching the player on the pit side at the exit has priority.
 	# The same car on the far side should not hold us in the pit lane.
 	var path := track.pit_path
 	player.row.pit = true
@@ -378,7 +404,7 @@ func pit_priority(merge: int):
 		rival.lane = side * 2.
 		sim.course.sample(rival)
 		sim.traffic.lane_plan(player, pair)
-		check((player.limit < 50.) == (side < 0.), "Incorrect pit exit priority")
+		check((player.limit < 50.) == (side == fork), "Incorrect pit exit priority")
 	sim.restart(3)
 
 
@@ -389,7 +415,8 @@ func check_layout(
 	count_standing: int,
 	before_line: int,
 	stops: int,
-	bay: int
+	bay: int,
+	pole := 1.
 ):
 	var garages := {}
 	var visits := 0
@@ -408,7 +435,7 @@ func check_layout(
 			var box: Dictionary = entry.spec.box
 			var fix := Track.flat(track.road.world(Vector2(box.x, box.y)))
 			var delta := entry.tangent.cross(entry.position - fix)
-			check(absf(delta - (2.75 if i % 2 == 0 else -2.75)) < .001, "Grid lane %d" % i)
+			check(absf(delta - pole * (2.75 if i % 2 == 0 else -2.75)) < .001, "Grid lane %d" % i)
 			check(
 				not track.contact(entry.position, entry.axis, entry.station, entry.lane).z,
 				"Grid wall"
@@ -439,7 +466,7 @@ func check_layout(
 				check(stop.lap >= 3 and stop.lap <= 7, "Sprint window")
 
 
-func approach_line():
+func approach_line(distance := 195.):
 	# A through car can arrive at nearly twice the speed of a car
 	# entering the pits. Test the whole shared approach to the divider.
 	sim.restart(track.full_laps)
@@ -447,17 +474,18 @@ func approach_line():
 	var player := sim.player
 	var pair: Array[Race.Entry] = [rival, player]
 	rival.pit_start = track.pit_in
-	rival.row.progress = track.pit_in - 360.
+	var fork := track.pit_side
+	rival.row.progress = track.pit_in - track.pit_approach_distance + 5.
 	rival.speed = 74.
 	rival.lane = 0.
 	rival.commit_until = 0.
 	sim.course.sample(rival)
 	player.row.progress = rival.row.progress - 2.
-	player.lane = -3.6
+	player.lane = 3.6 * fork
 	player.speed = 80.
 	sim.course.sample(player)
 	sim.traffic.choose(rival, pair, 2.)
-	check(rival.target >= -1., "Pit entry cut off a car alongside")
+	check(rival.target * fork <= 1., "Pit entry cut off a car alongside")
 	player.row.progress -= 200.
 	sim.course.sample(player)
 	var protected := 0
@@ -465,8 +493,8 @@ func approach_line():
 		if tick % 6 == 0:
 			sim.traffic.plan(pair, 2. + tick * Car.STEP)
 		sim.course.move(rival, 2. + tick * Car.STEP, track.full_laps)
-		if rival.station >= track.pit_in - 195.:
-			check(rival.lane < -2.65, "Braking on racing line at %.1f" % rival.station)
+		if rival.station >= track.pit_in - distance:
+			check(rival.lane * fork > 2.65, "Braking on racing line at %.1f" % rival.station)
 			protected += 1
 		if rival.row.pit and sim.course.pit_index(rival) > track.shared_entry_end:
 			break

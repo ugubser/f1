@@ -295,7 +295,9 @@ func show_recorded(ms: float):
 		reference_path.stations.append(maxf(s, previous))
 	var behind := car.station <= s
 	var crossing := (
-		reference_path.time_at(car.station, max_gap_ms) if behind else car.trace.time_at(s)
+		reference_path.passage_at(car.station, s, ms, max_gap_ms)
+		if behind
+		else car.trace.passage_at(s, car.station, ms, max_gap_ms)
 	)
 	if crossing >= 0.:
 		gap_ms = (ms - crossing) * (1. if behind else -1.)

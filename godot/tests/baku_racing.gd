@@ -1,6 +1,5 @@
 extends "street_racing.gd"
 ## Azerbaijan 2024. Pole is past the stripe, with two simultaneous pit starts.
-const Baku = preload("res://drive/baku.gd")
 
 
 func _initialize():
@@ -8,7 +7,7 @@ func _initialize():
 	var path := PackedVector3Array()
 	for point in survey.path:
 		path.append(Vector3(point[0], point[1], point[2]))
-	track = Baku.new(Road.new(path, survey.pit, survey))
+	track = Catalog.create(V.BAKU, Road.new(path, survey.pit, survey))
 	car = Car.new(track)
 	car.assist.steering = 2
 	car.assist.braking = 2
@@ -18,7 +17,7 @@ func _initialize():
 		var level := int(args[args.find("--full") + 1])
 		var sky := int(args[args.find("--weather") + 1]) if "--weather" in args else MODE.DRY
 		var laps := int(args[args.find("--laps") + 1]) if "--laps" in args else track.full_laps
-		distance_test(laps, level, sky)
+		distance_test(laps, level, sky, 16)
 	elif "--matrix" in args:
 		matrix()
 	else:
@@ -36,24 +35,6 @@ func _initialize():
 		race(3, 0, 1)
 	print("Baku Interactive • %d checks • %d failures" % [checks, failures])
 	quit(int(failures > 0))
-
-
-func distance_test(laps: int, level: int, sky: int):
-	check(laps in track.distances, "Invalid distance")
-	check(level >= 0 and level < sim.course.LEVELS.size(), "Invalid pace")
-	check(sky >= 0 and sky < Weather.NAMES.size(), "Invalid weather")
-	if failures:
-		return
-	car.assist.braking = 1 if level == 1 else 2
-	var dry := sky in [MODE.DRY, MODE.FOG]
-	var stop := 4 if laps == 10 else 16
-	race(laps, level, stop if dry and laps >= 10 else 0, sky)
-	for driver in sim.cars:
-		check(not driver.row.ruling.disqualified, "Tyre disqualification " + driver.row.code)
-		if laps == 1 or (dry and laps == 3):
-			check(not driver.visits, "Unplanned short stop " + driver.row.code)
-		elif dry:
-			check(driver.visits > 0, "Missed tyre stop " + driver.row.code)
 
 
 func layout():
@@ -152,12 +133,12 @@ func pit_clearance():
 	# Match azadliq.merging_barriers and both straight runs outside the garages.
 	var divider := PackedVector2Array()
 	for station in range(5702, track.length + 403):
-		divider.append(left_wall(station % track.length))
-	var entrance := PackedVector2Array([left_wall(5650)])
+		divider.append(pit_wall(station % track.length))
+	var entrance := PackedVector2Array([pit_wall(5650)])
 	var exit := PackedVector2Array()
 	for j in range(27, 200):
 		entrance.append(outer_fence(j, maxf(3.47, 6.42 - (j - 26) * .128) if j < 82 else 3.44))
 	for j in range(549, 789):
 		exit.append(outer_fence(j, 3.44))
-	exit.append(left_wall(465))
+	exit.append(pit_wall(465))
 	check_route(divider, entrance, exit)

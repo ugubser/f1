@@ -141,7 +141,9 @@ func restart(laps: int):
 		else:
 			rivals.append(entry)
 	select_rules(rules)
-	board.rank()
+	# Keep the declared starting slots until the first racing tick. Two
+	# staggered boxes can have nearly identical longitudinal fixes.
+	board.position = board.order.find(board.player) + 1
 
 
 func select_rules(level: int):

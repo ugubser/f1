@@ -14,6 +14,7 @@ uniform sampler2D paving : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D brick : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic;
 #include "res://visuals/baku.gdshaderinc"
+#include "res://visuals/daylight.gdshaderinc"
 varying vec3 world;
 varying vec3 axis;
 
@@ -38,7 +39,9 @@ void fragment() {
 		if (water_uv.x > 0.) {
 			vec3 incoming = mat3(INV_VIEW_MATRIX)*(-VIEW);
 			float coat = wet_finish(road, UV, world, incoming);
-			if (road_style == BAKU) baku_reflection(road, UV.y, incoming, n, coat);
+			if (road_style == BAKU || road_style == MIAMI) {
+				daylight_reflection(road, UV.y, incoming, n, coat);
+			}
 			rain_rings(road, world, coat);
 		} else if (damp > 0.) {
 			float film = damp * (.78 + .22*road.stain - .31*road.wear);
@@ -101,7 +104,15 @@ void fragment() {
 		} else if (COLOR.a < 0.375) {
 			ALBEDO = texture(blocks, uv * 0.85).rgb * 1.1;
 		} else if (COLOR.a < 0.425) {
-			if (road_style == BAKU) {
+			if (road_style == MIAMI) {
+				// The marina has real plank joints and a stretched vinyl
+				// surface beneath the yachts. Keep its printed turquoise.
+				vec2 deck = world.xz * vec2(.41, 2.42);
+				float grain = texture(plaster, deck).g;
+				bool timber = COLOR.a < .395;
+				ALBEDO = tint * (.79 + .41 * grain);
+				bump = (texture(plaster_normal,deck).rg * 2. - 1.) * (timber ? .23 : .048);
+			} else if (road_style == BAKU) {
 				ALBEDO = baku_paving(tint, world.xz, COLOR.a);
 			} else {
 				ALBEDO = texture(paving, uv).rgb * 0.86;
@@ -114,7 +125,7 @@ void fragment() {
 			float wear = texture(asphalt_rough, world.xz * 0.72).r;
 			ALBEDO = tint * (0.26 + 0.82 * wear);
 		}
-		ROUGHNESS = 0.84;
+		ROUGHNESS = road_style == MIAMI && COLOR.a > .39 && COLOR.a < .425 ? .39 : .84;
 	} else if (COLOR.a < 0.625) {
 		// Mirrored façades on the bay. The sloping crown catches sky
 		// while the upright panels reflect the darker horizon.

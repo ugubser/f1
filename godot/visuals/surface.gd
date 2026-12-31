@@ -2,9 +2,10 @@ extends RefCounted
 ## Decorative rubber and paving only. Sample the *physical* ribbon once when
 ## loading a city. No dependency on a driver, event clock or starting grid.
 # Keep the first three entries paired with the fitted G51a materials.
-enum Finish { ORIGINAL, MONZA, MONACO, SINGAPORE, PARK, STREET, FLOODLIT, STRIP, BAKU }
+enum Finish { ORIGINAL, MONZA, MONACO, SINGAPORE, PARK, STREET, FLOODLIT, STRIP, BAKU, MIAMI }
 const Venues = preload("res://venues.gd")
 const VERGE = preload("res://visuals/verge.gdshader")
+const DAYLIGHT_PROBES := [Venues.BAKU, Venues.MIAMI]
 const CIRCUIT_FINISH := {
 	Venues.MONZA: Finish.MONZA,
 	Venues.MONACO: Finish.MONACO,
@@ -12,7 +13,7 @@ const CIRCUIT_FINISH := {
 	Venues.VEGAS: Finish.STRIP,
 	Venues.BAKU: Finish.BAKU,
 	Venues.MELBOURNE: Finish.STREET,
-	Venues.MIAMI: Finish.STREET,
+	Venues.MIAMI: Finish.MIAMI,
 	Venues.MADRID: Finish.STREET,
 }
 

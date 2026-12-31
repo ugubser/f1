@@ -1,6 +1,5 @@
 extends "street_racing.gd"
 ## Las Vegas 2024. Verify both sides of the stripe and the separate pit start.
-const Vegas = preload("res://drive/vegas.gd")
 
 
 func _initialize():
@@ -8,7 +7,7 @@ func _initialize():
 	var path := PackedVector3Array()
 	for point in survey.path:
 		path.append(Vector3(point[0], point[1], point[2]))
-	track = Vegas.new(Road.new(path, survey.pit, survey))
+	track = Catalog.create(V.VEGAS, Road.new(path, survey.pit, survey))
 	car = Car.new(track)
 	car.assist.steering = 2
 	car.assist.braking = 2
@@ -97,12 +96,12 @@ func pit_clearance():
 	# whole chassis at yaw, from both extremes of the entry as well as centre.
 	var divider := PackedVector2Array()
 	for station in range(5942, track.length + 307):
-		divider.append(left_wall(station % track.length))
-	var entrance := PackedVector2Array([left_wall(5884)])
+		divider.append(pit_wall(station % track.length))
+	var entrance := PackedVector2Array([pit_wall(5884)])
 	var exit := PackedVector2Array()
 	for j in range(6, 178):
 		entrance.append(outer_fence(j, maxf(3.57, 10.36 - (j - 6) * .14)))
 	for j in range(515, 660):
 		exit.append(outer_fence(j, 3.57 + maxi(0, j - 635) * .145))
-	exit.append(left_wall(416))
+	exit.append(pit_wall(416))
 	check_route(divider, entrance, exit)

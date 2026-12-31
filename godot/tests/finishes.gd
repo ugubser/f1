@@ -51,7 +51,11 @@ func materials(id: int, label: String):
 	var style := Surface.style(id)
 	styles[style] = true
 	check((style == Surface.Finish.BAKU) == (id == V.BAKU), label + " Baku material")
-	check(viewer.sun.directional_shadow_blend_splits == (id == V.BAKU), label + " shadow leak")
+	check((style == Surface.Finish.MIAMI) == (id == V.MIAMI), label + " Miami material")
+	check(
+		viewer.sun.directional_shadow_blend_splits == (id in [V.BAKU, V.MIAMI]),
+		label + " shadow leak"
+	)
 	for node in viewer.city.get_children():
 		if node.name.begins_with(prefix):
 			if not material:

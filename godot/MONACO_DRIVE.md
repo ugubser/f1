@@ -65,7 +65,7 @@ Try **10 laps → Club → Standard → Medium → Hard → Plan lap 4**. Watch 
 
 ## Verification
 
-The [Monaco profile](drive/monaco.gd) uses 3,277 road stations, 19 gates, 16 recovery points and 672 pit samples. These are indices in the model. The [pit route](drive/pit_path.gd) measures travel along the lane separately from progress along the race lap. Its timing crossing is the intersection with the start-line plane. The safety car, limiter and contact solver share the route.
+The [Monaco profile](art/monaco/course.json) uses 3,277 road stations, 19 gates, 16 recovery points and 672 pit samples. These are indices in the model. The [pit route](drive/pit_path.gd) measures travel along the lane separately from progress along the race lap. Its timing crossing is the intersection with the start-line plane. The safety car, limiter and contact solver share the route.
 
 The [data builder](tools/monaco_race.mjs) checks OpenF1 session 9523. The restart anchor is the last stationary pole-car sample at 13:47:04.470 UTC on 26 May 2024. It estimates lights out to the resolution of the feed. The [recorded targets](art/monaco/grand_prix.json) store timings and results. Driver positions still come from the authenticated historical view. No missing positions are filled in.
 

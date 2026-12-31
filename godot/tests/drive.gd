@@ -147,7 +147,7 @@ func check_dynamics():
 	)
 	check(not car.lap.valid and car.lap.completed == 0, "Recovery awarded a lap")
 	car.restart()
-	check(car.lap.number == 0 and car.station == Monza.APPROACH, "Fresh start")
+	check(car.lap.number == 0 and car.station == track.approach, "Fresh start")
 	var left := Car.new(track)
 	var right := Car.new(track)
 	for i in 80:

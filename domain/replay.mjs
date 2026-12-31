@@ -1,4 +1,24 @@
 // Points: [UTC milliseconds, x, y, z]. No dependency on UI or data transport.
+// A post-flag timing pulse can open an empty extra lap (Miami 2024).
+// Keep partial laps and retirements. Only a matching official result can
+// disqualify a terminal row with no timed sectors.
+export function emptyLastLap(laps) {
+  const last = Math.max(0, ...laps.map(row => row.lap_number));
+  if (!Number.isSafeInteger(last) || last < 2) return null;
+  const tail = laps.filter(row => row.lap_number === last);
+  if (!tail.length || !tail.every(row => [row.lap_duration, row.duration_sector_1, row.duration_sector_2,
+    row.duration_sector_3].every(value => value == null))) return null;
+  return last;
+}
+
+export function classifiedLaps(laps, last, results, session) {
+  const winner = results.find(row => row.session_key === session && row.position === 1);
+  if (!winner || winner.number_of_laps !== last - 1) return laps;
+  const confirmed = new Set(results.filter(row => row.session_key === session && Number.isInteger(row.driver_number) &&
+    row.number_of_laps === last - 1).map(row => row.driver_number));
+  return laps.filter(row => row.lap_number !== last || !confirmed.has(row.driver_number));
+}
+
 export function upperBound(rows, time, timestamp = row => row[0]) {
   let lo = 0, hi = rows.length;
   while (lo < hi) { const mid = (lo + hi) >>> 1; if (timestamp(rows[mid]) <= time) lo = mid + 1; else hi = mid; }

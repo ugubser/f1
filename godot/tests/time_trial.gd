@@ -8,6 +8,7 @@ const MISSED := {
 	V.SINGAPORE: [3, "Anderson Bridge", 2730],
 	V.VEGAS: [3, "Sphere", 1940],
 	V.BAKU: [3, "Castle", 2710],
+	V.MIAMI: [5, "Turnpike", 3370],
 }
 var viewer
 var drive
@@ -86,7 +87,18 @@ func start():
 	check(trial.countdown == 0., "Countdown did not end")
 
 
+func check_close_pass():
+	var trace := preload("res://drive/lap_trace.gd").new()
+	trace.stations = PackedFloat32Array([0., 2.])
+	trace.times = PackedInt32Array([0, 32])
+	check(trace.passage_at(2.5, 3., 48., 50.) == 40., "Lost sub-frame delta")
+	check(trace.passage_at(3.1, 3., 48., 50.) == -1., "Extrapolated past current car")
+	check(trace.passage_at(2.5, 3., 120., 50.) == -1., "Bridged lost samples")
+	check(trace.time_at(2.5) == -1. and trace.times.size() == 2, "Mutated saved trace")
+
+
 func run():
+	check_close_pass()
 	if scenario and not OS.get_environment("F1_API_URL").begins_with("http://127.0.0.1:"):
 		quit(1)
 		return
@@ -271,6 +283,7 @@ func recorded():
 	var feed = trial.feed
 	check(trial.online and api.active and feed.verified, "Unchecked reference")
 	var reference: Array = {
+		9507: [56, [30383, 65400, 91084]],
 		9523: [71, [19719, 55220, 75162]],
 		9590: [29, [27336, 55637, 83229]],
 		9598: [44, [38405, 81926, 107067]],

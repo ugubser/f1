@@ -59,6 +59,16 @@ func accept_window(window: Variant) -> String:
 	if window.packet and not motion.coordinates(window.packet, elapsed):
 		return "Invalid coordinates"
 	if elapsed == 0:
+		if board.course.session == 9507:
+			if motion.state.totalLaps != 57:
+				return "Post-flag timing pulse counted as a lap"
+			var old: Dictionary = motion.state.duplicate()
+			old.totalLaps = 58
+			if not board.matches(old, motion.cars):
+				return "The prior API recording should work"
+			old.totalLaps = 56
+			if board.matches(old, motion.cars):
+				return "Accepted a different race distance"
 		if not board.matches(motion.state, motion.cars) or not field.load_grid():
 			return "Wrong grid"
 		board.setup(motion.cars, board.full)
@@ -134,6 +144,14 @@ func baku_results() -> String:
 
 
 func check_results() -> String:
+	if board.course.session == 9507:
+		if board.position != 19 or not board.field[2].retired or board.field[2].laps != 27:
+			return "Incorrect Miami retirement or player finish"
+		if board.recorded[0].score_ms != 5449876 or board.recorded[2].score_ms != 5459796:
+			return "Changed Miami results"
+		if board.recorded[18].number != 20 or board.recorded[18].score_ms != 5534559:
+			return "Lost post-race time adjustment"
+		return ""
 	if board.course.session == 9598:
 		return baku_results()
 	if board.course.session == 9644:

@@ -30,7 +30,7 @@ Try **Solo practice → P → Castle** with **Guided** steering, **Early** corne
 
 **C** changes between chase and cockpit. **Q** looks back while held. **I** changes mirrors. **V** opens the [view controls](DRIVE.md#driver-views) with Castle, Downhill and Boulevard presets. Practice records, saved viewpoints and lap ghosts stay separate for each circuit.
 
-The [course](drive/baku.gd) uses [the same city and elevation profile as the replay](../blender/studies/BAKU.md). Its 5,962 road stations follow Norris’s lap 42. Each side has its own road edge and wall clearance. The car body determines impacts and the four tyres determine track limits. There are 32 kerbs, 24 timing gates and 31 recovery points. The wall spacing at the tower tapers to [7.6 metres](https://www.youtube.com/watch?v=MAgRg4crMCI). The course gains over 25 metres from Turn 7 to the crest. The route, kerb sizes, wall positions and approaches are estimates based on the study and the timing feed.
+The [course](art/baku/course.json) uses [the same city and elevation profile as the replay](../blender/studies/BAKU.md). Its 5,962 road stations follow Norris’s lap 42. Each side has its own road edge and wall clearance. The car body determines impacts and the four tyres determine track limits. There are 32 kerbs, 24 timing gates and 31 recovery points. The wall spacing at the tower tapers to [7.6 metres](https://www.youtube.com/watch?v=MAgRg4crMCI). The course gains over 25 metres from Turn 7 to the crest. The route, kerb sizes, wall positions and approaches are estimates based on the study and the timing feed.
 
 ## Old City and waterfront
 

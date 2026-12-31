@@ -5,6 +5,7 @@ import json
 
 from circuit import floor_at, ground_index
 from clearance import rise
+from cross_sections import envelope, interpolate, protect_edges
 import studio as s
 from trackside import Z, Road, Graphics, ground_material, footing
 
@@ -325,24 +326,6 @@ def landscape(walls=None):
     return lambda p: floor_at(base, p.x, p.y)
 
 
-def envelope(offsets, width):
-    """Preserve usable lanes on both surveys, including passing and tyre overhang.
-
-    A sliding maximum protects a wheelbase either side of the sample. Blend the
-    boundary to keep the painted edge smooth as the lines cross one another.
-    """
-    n = len(offsets)
-    result = {}
-    for d in (-1, 1):
-        edge = []
-        for i, other in enumerate(offsets):
-            extra = max(0, width[i] - 12.24 - abs(other)) * 0.5
-            edge.append(6.12 + max(0, d * other) + extra)
-        safe = [max(edge[(i + j) % n] for j in range(-5, 6)) for i in range(n)]
-        result[d] = [sum(safe[(i + j) % n] for j in range(-5, 6)) / 11 for i in range(n)]
-    return result
-
-
 def survey_variant(variant, names):
     """Drape a second recorded line on the same asphalt, without changing plan coordinates."""
     deck = ground_index([s.bpy.data.objects["Road   •   Racing surface"]])
@@ -359,8 +342,6 @@ def survey_variant(variant, names):
 
 class Autodrome(Road):
     def __init__(self, widths, walls, floor, directory):
-        from trackside import interpolate
-
         super().__init__({-1: {0: 7}, 1: {0: 7}}, walls, Graphics(directory), floor)
         self.banking = s.data.get("banking")
         if self.banking:
@@ -373,9 +354,7 @@ class Autodrome(Road):
         }
         offsets = s.data.get("variant", {}).get("lateral", [0.0] * s.N)
         self.edge = envelope(offsets, interpolate(widths, s.N))
-        for d in (-1, 1):
-            for i in range(s.N):
-                self.wall[d][i] = max(self.wall[d][i], self.edge[d][i] + 1.75)
+        protect_edges(self.wall, self.edge)
         self.blue = s.mat("Runoff paint", "32789a", grain=4)
         self.buff = s.mat("Runoff paint", "d8c671", grain=4)
         self.olive = s.mat("Runoff paint", "5e7649", grain=4)

@@ -4,6 +4,7 @@ from itertools import pairwise
 from math import cos, floor, pi, sin
 
 import autodrome as track
+import miami_campus as campus
 import studio as s
 from trackside import Z, footing
 
@@ -139,7 +140,8 @@ def marina(v):
     for i in range(1365, 1586, 6):
         u = s.heading(i, 6)
         for x in [13.1, 20.88, 22.9]:
-            v.crowd.row(at(i, x, 1.71), u, 3.03, 0.83, True)
+            v.crowd.row(at(i, x, 1.71), u, 3.56, 0.83, True)
+    campus.pontoons(at)
     # Stern-to moorings, with room for the bows at the tight end.
     for j, (i, length) in enumerate(
         [
@@ -159,6 +161,7 @@ def marina(v):
         p = at(i, 25.5, 1.26)
         u = -r.right[i]
         s.yacht(p.x, -p.y, u, length, waterline=p.z)
+        campus.aft_deck(p, u, length, j)
         s.box(p - u * 1.07 + Z * 0.51, 3.64, 1.13, 0.19, s.white, u)
         for d in (-1, 1):
             a = p + s.left(u) * (1.52 * d) + u * 1.4 + Z * 1.72
@@ -176,7 +179,8 @@ def interchange(v):
     tarmac = s.mat("Turnpike asphalt", "605f60")
     beam = s.mat("Concrete girder", "b5b2a7")
     flange = s.mat("Turnpike sill", "d8d6ce")
-    plate = s.mat("Girder web", "456c66")
+    plate = s.mat("Girder web", "165955")
+    teal = s.mat("Turnpike · bottom flange", "246d6b")
     feet = []
 
     def viaduct(ids, lanes, peak, approach, departure, spacing=32):
@@ -226,7 +230,9 @@ def interchange(v):
                 d = (j / (lanes + 1) - 0.5) * (width - 2.2)
                 for offset, h, w, m in [(-0.89, 1.17, 0.28, plate), (-1.44, 0.15, 0.93, beam)]:
                     a, b = point(i, d, offset), point(i + 1, d, offset)
-                    s.span(a, b, w, h, m)
+                    s.span(a, b, w, h, teal if m == beam and peak >= 10 else m)
+            if s.nearest(locs[i][0])[1] < 80 and locs[i][0].z > 4:
+                campus.expressway(point, i, width, lanes + 2, peak >= 10)
         last = 0
         for i, (along, _) in enumerate(samples[1:-1], 1):
             center, x = locs[i]
@@ -256,6 +262,7 @@ def interchange(v):
     viaduct([1233167504, 619748375, 39361952, 39361954], 1, 13.76, 236, 242)
     viaduct([39374256, 39361975, 1309852911], 2, 20.64, 315, 267)
     footing(s.flush("Turnpike · express lanes and curved ramps"), "freeway piers", feet)
+    campus.wing_walls(v)
 
 
 def beach(v):
@@ -316,7 +323,9 @@ def beach(v):
                         ],
                         pink,
                     )
-                if k % 3 == 1:
+                if z > 0:
+                    campus.terrace(lip, u, (b - a).length / bays, k + j)
+                elif k % 3 == 1:
                     s.box(inner - w * 3.5 + Z * 3.41, 3.92, 5.7, 0.14, pink if j % 2 else white, u)
                 if j % 2 == 0:
                     s.box(inner - Z * 0.01 + Z * 0.41, 2.34, 1, 0.81, s.slate, u)
@@ -327,23 +336,7 @@ def beach(v):
     v.graphics.panel(s.pt(653, 202, 5.67), s.Y, 10, 5.61, "video")
     s.box(s.pt(652.35, 202, 5.67), 1.22, 10.24, 5.88, indigo)
     s.box(s.pt(651.33, 202, 2.07), 2.27, 6.64, 4.51, indigo)
-    # Keep the stage apron continuous between the pools and the
-    # curve of the VIP terrace.
-    s.solid([a - Z * 1.76 for a in edge], [a - Z * 0.29 for a in edge], s.sand)
-    center = s.pt(553, 185, 1.19)
-    s.box(center + Z * 0.29, 41, 104, 1.77, s.sand)
-    for x, y, d in [(587, 199, 52), (565, 146, 33)]:
-        p = s.pt(x, y, 1.44)
-        s.box(p, 47, d, 1.85, white)
-        s.box(p + Z * 0.945, 36, d - 6, 0.22, indigo)
-        s.box(p + Z * 1.08, 35.15, d - 6.88, 0.12, s.aqua)
-        for k in range(2, d - 2, 4):
-            for sign in (-1, 1):
-                q = p + Z * 1.13 + s.pt(20 * sign, k - d / 2)
-                s.box(q, 2.21, 0.77, 0.33, white)
-                s.box(q + s.X * 0.72 * sign + Z * 0.26, 0.57, 0.75, 0.29, s.mint)
-                if k % 8 == 2:
-                    parasol(v, q + s.pt(1 * sign, 1.5, -0.21), s.X, s.coral)
+    campus.boardwalk(v, edge, parasol)
     # Main double-sided video wall and sound towers.
     p = s.pt(530, 189, 2.4)
     s.box(p - Z * 1.2, 18, 47, 3.12, s.iron)
@@ -357,6 +350,7 @@ def beach(v):
         s.box(p + Z * 17.64, 7.34, 42, 0.78, indigo)
     v.graphics.panel(p + s.X * 3.72 + Z * 17.64, -s.Y, 18, 0.75, "rock")
     s.flush("Beach Club · stage and pools")
+    campus.stage(p)
 
 
 def clubs(v):
@@ -433,6 +427,7 @@ def clubs(v):
             if s.nearest(p)[1] > 26 and not (j < 2 and k < 3):
                 parasol(v, p, s.X, s.azure)
     s.flush("Yacht Club · plaza")
+    campus.yacht_club(v)
 
 
 def production(v, staff):
