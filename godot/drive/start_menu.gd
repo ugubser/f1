@@ -8,7 +8,7 @@ const Weather = preload("res://drive/racing/weather.gd")
 const Controls = preload("res://drive/controls.gd")
 const Garage = preload("res://drive/garage.gd")
 const Aids = preload("res://drive/aids_hud.gd")
-const HOME := ["single", "solo", "trial", "gp", "race", "tour", "settings"]
+const HOME := ["single", "campaign", "solo", "trial", "gp", "race", "tour", "settings"]
 const FIELDS := ["year", "circuit", "driver", "distance", "pace", "rules", "weather"]
 const TITLES := {
 	"year": "Season",
@@ -26,6 +26,7 @@ const WHEEL := {
 	"camera_button": "back"
 }
 var page := ""
+var campaign := preload("res://drive/campaign/menu.gd").new()
 var opened: bool:
 	get:
 		return not page.is_empty()
@@ -53,12 +54,14 @@ func open(drive, single := false, choice: SingleRace = null):
 	drive.views.release()
 	drive.pending_circuit = 0
 	drive.wheel_buttons.close()
-	draft = choice if choice else drive.race_choices()
+	draft = choice if choice else drive.race_choices(not single)
 	editing = drive.started and not drive.finished
 	if single:
 		configure("driver" if not draft.number else "grid")
 	else:
 		home()
+		if drive.championship and not editing:
+			focus = "campaign"
 	if DisplayServer.get_name() != "headless" and not garage:
 		garage = Garage.new()
 		drive.add_child(garage)
@@ -288,6 +291,9 @@ func back(drive):
 		"picker":
 			configure(field)
 		"single":
+			if drive.championship:
+				draft = drive.race_choices(true)
+				preview()
 			home()
 		"settings":
 			home()
@@ -320,7 +326,9 @@ func action(drive, key: String):
 	if not opened:
 		return
 	redraw(drive)
-	if key == "back":
+	if page == "campaign":
+		campaign.action(self, drive, key)
+	elif key == "back":
 		back(drive)
 	elif key == "previous" or key == "next":
 		move(1 if key == "next" else -1)
@@ -352,7 +360,12 @@ func action(drive, key: String):
 	elif key in actions:
 		match key:
 			"single":
+				if drive.championship:
+					draft = drive.race_choices()
+					preview()
 				configure("grid")
+			"campaign":
+				campaign.open(self, drive)
 			"end":
 				commit(drive, pending)
 			"settings":

@@ -9,6 +9,7 @@ const Controls = preload("res://drive/controls.gd")
 const GrandPrix = preload("res://drive/grand_prix.gd")
 const Interactive = preload("res://drive/racing/event.gd")
 const SingleRace = preload("res://drive/single_race.gd")
+const Saves = preload("res://drive/campaign/saves.gd")
 const Roster = preload("res://drive/racing/roster.gd")
 const Trial = preload("res://drive/trial.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
@@ -29,6 +30,19 @@ var history := preload("res://drive/pause_history.gd").new()
 var model: MeshInstance3D
 var number := Roster.DEFAULT
 var warmup: SingleRace
+var campaigns: Saves
+var championship: Saves.Championship
+var round_index := -1
+var save_error := ""
+var discard_prompt := false
+var pending_result: bool:
+	get:
+		return (
+			championship
+			and interactive
+			and interactive.finished
+			and championship.next == round_index
+		)
 var camera: Camera3D
 var panel := preload("res://drive/hud.gd").new()
 var cue := preload("res://drive/brake_cue.gd").new()
@@ -190,7 +204,11 @@ func select_car(value: int):
 	add_child(model)
 
 
-func race_choices() -> SingleRace:
+func race_choices(preview_season := false) -> SingleRace:
+	if championship and not preview_season:
+		# A season-long substitution belongs only to that campaign.
+		var field := track.event_roster
+		return SingleRace.new(field, number if field.drivers.has(number) else Roster.DEFAULT)
 	var choice := SingleRace.new(track.roster, number)
 	if interactive:
 		choice.read_race(interactive.sim)
@@ -200,6 +218,8 @@ func race_choices() -> SingleRace:
 
 
 func open_start():
+	if pending_result:
+		return
 	if not paused:
 		pause("", "Start menu")
 	# A Mac USB launch can spend several frames checking the base. Keep
@@ -210,7 +230,7 @@ func open_start():
 
 
 func prepare_race(settings: SingleRace, practice_laps := false):
-	if not paused or not settings.number or controls.wizard:
+	if not paused or pending_result or not settings.number or controls.wizard:
 		return
 	if dashboard.stopping or dashboard.locked or dashboard.base.pending:
 		return
@@ -221,6 +241,8 @@ func prepare_race(settings: SingleRace, practice_laps := false):
 
 
 func change_mode(mode: String, settings: SingleRace = null, fresh := false):
+	if pending_result:
+		return
 	if menu.opened:
 		menu.close(self)
 	var current := "gp" if gp else ("trial" if trial else "solo")
@@ -237,11 +259,16 @@ func change_mode(mode: String, settings: SingleRace = null, fresh := false):
 		and (
 			mode not in ["interactive", "solo"]
 			or settings.roster.id != track.id
-			or not track.roster.drivers.has(settings.number)
+			or not settings.roster.drivers.has(settings.number)
 		)
 	):
 		return
 	close()
+	championship = settings.championship if settings else null
+	round_index = settings.round_index if settings else -1
+	track.roster = settings.roster if championship else track.event_roster
+	save_error = ""
+	discard_prompt = false
 	warmup = settings if mode == "solo" else null
 	select_car(settings.number if settings else Roster.DEFAULT)
 	started = false
@@ -410,7 +437,7 @@ func resume():
 
 
 func reset(fresh: bool):
-	if controls.wizard:
+	if controls.wizard or (championship and finished):
 		return
 	choosing = false
 	var cause := "Restart" if fresh else "Recovery requested"
@@ -471,7 +498,14 @@ func reset(fresh: bool):
 
 
 func switch_circuit(id: int):
-	if not paused or choosing or views.editing or controls.wizard or id not in Catalog.entries:
+	if (
+		championship
+		or not paused
+		or choosing
+		or views.editing
+		or controls.wizard
+		or id not in Catalog.entries
+	):
 		return
 	panel.tabs.reveal(id)
 	if id == track.id:
@@ -514,7 +548,12 @@ func setup_option(key: String) -> bool:
 				trial.configure(controls, false)
 			panel.queue_redraw()
 		return true
-	if aid == "distance" and not started and key.get_slice("/", 1).is_valid_int():
+	if (
+		aid == "distance"
+		and not championship
+		and not started
+		and key.get_slice("/", 1).is_valid_int()
+	):
 		var laps := int(key.get_slice("/", 1))
 		if gp and laps in gp.board.distances:
 			gp.configure(laps)
@@ -537,6 +576,36 @@ func toggle_sound():
 	controls.flush()
 
 
+# Wait for all cars and the steward decisions. Publishing replaces the
+# immutable snapshot. Keep round_index pointing at the race on screen.
+func save_round():
+	if not pending_result or not interactive.sim.finished:
+		return
+	discard_prompt = false
+	if campaigns.finish(championship, round_index, interactive.sim):
+		championship = campaigns.slots[championship.slot]
+		save_error = ""
+	else:
+		save_error = campaigns.message
+	panel.queue_redraw()
+
+
+func can_quit() -> bool:
+	if pending_result:
+		# The window can close between the player's flag and the next frame.
+		interactive.sim.complete(320 * 120)
+		save_round()
+	return not pending_result
+
+
+func show_campaign():
+	if not championship or pending_result:
+		return
+	menu.open(self)
+	if menu.opened:
+		menu.campaign.open(menu, self, championship.slot)
+
+
 func action(key: String):
 	if force_tests and (force_tests.opened or (key == "force_tests" and not dash_menu.opened)):
 		force_tests.action(self, key)
@@ -545,6 +614,50 @@ func action(key: String):
 		return
 	if key.begins_with("start/"):
 		menu.action(self, key.trim_prefix("start/"))
+		return
+	if pending_result:
+		if key in ["pause", "confirm", "campaign"]:
+			save_round()
+		elif save_error and key in ["discard", "tour"]:
+			if discard_prompt:
+				# Only an explicit, repeated discard can leave a failed save.
+				# The last good snapshot still starts this round on the grid.
+				var slot := championship.slot
+				campaigns.reload_slot(slot)
+				championship = null
+				change_mode("solo", null, true)
+				menu.open(self)
+				if menu.opened:
+					menu.campaign.open(menu, self, slot)
+			else:
+				discard_prompt = true
+				panel.queue_redraw()
+		if key not in ["results", "best_laps", "earlier", "later", "fullscreen"]:
+			return
+	if (
+		championship
+		and (
+			key.get_slice("/", 0)
+			in [
+				"edit_driver",
+				"single_race",
+				"distance",
+				"pace",
+				"rules",
+				"weather",
+				"drill",
+				"tracks",
+				"circuit",
+				"interactive",
+				"solo",
+				"gp",
+				"trial"
+			]
+		)
+	):
+		return
+	if key == "campaign" or (championship and finished and key in ["pause", "confirm"]):
+		show_campaign()
 		return
 	if key == "start":
 		open_start()
@@ -759,6 +872,8 @@ func handle(event: InputEvent):
 					reset(true)
 				elif not paused:
 					pause("", "Keyboard pause")
+				elif championship and not pending_result:
+					action("campaign")
 				else:
 					action("tour")
 			KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
@@ -833,6 +948,8 @@ func update(delta: float):
 		# cross the line in short bursts while the results panel is visible.
 		interactive.sim.complete(120)
 		panel.queue_redraw()
+	if pending_result and not save_error:
+		save_round()
 	if trial and paused and not trial.finished:
 		var available := trial.available
 		var status := trial.feed.status
@@ -856,7 +973,10 @@ func update(delta: float):
 		pending_start = false
 		if not dashboard.locked and not dashboard.needs_attention and not controls.disconnected:
 			menu.open(self)
-	if menu.opened and (dashboard.base.pending or dashboard.locked or controls.disconnected):
+	if (
+		menu.opened
+		and (dashboard.base.pending or dashboard.locked or (controls.disconnected and not finished))
+	):
 		menu.close(self)
 	if changed or not paused or not controls.keyboard or controls.value != previous:
 		panel.queue_redraw()
@@ -903,6 +1023,7 @@ func advance(delta: float, input: Vector3, digital: bool):
 		trial.update(camera, previous_lap)
 	if (event_race and event_race.finished) or (trial and trial.finished):
 		pause("", "Finish")
+		save_round()
 	elif car.stopped:
 		var incident := "Barrier impact" if car.crashed else "Outside track limits"
 		pause(

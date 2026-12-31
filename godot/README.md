@@ -1,4 +1,4 @@
-# F1 Replay in Godot · 0.54.0
+# F1 Replay in Godot · 0.55.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
 
@@ -6,7 +6,9 @@ The viewer starts offline above Fairmont. Press **O** to browse completed races 
 
 Open a Drive shortcut or press **F3** in the native viewer. [Single Race](DRIVE.md#single-race) offers all 20 starting places at each of six 2024 meetings. Choose **Circuit → Miami**, **Driver → Lando Norris** and **Go to grid**. Try the default ten laps with a stop on lap 4. Choose **Warm-up** first for an untimed dry practice run in the selected car. Pause and press **P** to return to the grid.
 
-[Start](DRIVE.md#start-menu) also offers Practice, Time Trial, Historical Challenge, Replay, Tour and Settings. Use the paddles, Start / pause and Camera to move, select and go back once mapped. **F3** opens Start during a session. The mapped Pit request does the same while paused, except in warm-up where it returns to the grid. [Campaign](DRIVE.md#gameplay-roadmap) is planned for G60.
+Choose [**Campaign**](DRIVE.md#campaign) for a 2024 season on the six reviewed tracks. Select a driver, pace, rules, weather and distance. **Create season** opens the overview. Select **Race** to prepare your grid or **Warm-up** to practise first. After the flag, wait for **Round saved** and press **Enter** or the wheel’s mapped **Start / pause**. Select **Drivers** or **Constructors** for standings, or choose a finished race for its classification. Reopen **Start → Campaign** to resume from your last completed round.
+
+[Start](DRIVE.md#start-menu) also offers Practice, Time Trial, Historical Challenge, Replay, Tour and Settings. Use the paddles, Start / pause and Camera to move, select and go back once mapped. **F3** opens Start during a session. The mapped Pit request does the same while paused, except in warm-up where it returns to the grid.
 
 ### Visual review
 
@@ -84,7 +86,7 @@ Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for 1, 3 or 53 laps agains
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.54.0** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.55.0** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -290,7 +292,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.54.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.55.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -493,6 +495,7 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G59.2 · Drivers | Choose among all 20 event entries and preview the selected team, car, teammate, circuit and starting place. |
 | G59.3 · Grid and pits | Start in the correct slot or pit queue and bring the car to its own garage. Check the driver and order on the HUD and in the appropriate dashboard packets. |
 | G59.4 · Single Race | Try [four distances](DRIVE.md#single-race), inspect the fastest lap and decisions, then race again or change seats. |
+| G60 · Campaign | [Carry a driver through six races](DRIVE.md#campaign), compare the driver and constructor standings, and resume from a local save. |
 
 The backend remains authoritative for recorded race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser. Interactive runs its own local simulation and never supplies positions or results to replay.
 

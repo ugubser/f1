@@ -3,6 +3,7 @@ extends "res://panel.gd"
 const Controls = preload("res://drive/controls.gd")
 const Track = preload("res://drive/track.gd")
 const StartHUD = preload("res://drive/start_hud.gd")
+const CampaignHUD = preload("res://drive/campaign/hud.gd")
 const RaceHUD = preload("res://drive/race_hud.gd")
 const GameHUD = preload("res://drive/racing/hud.gd")
 const TrialHUD = preload("res://drive/trial_hud.gd")
@@ -81,7 +82,10 @@ func _draw():
 		ViewsHUD.editor(self, view.views)
 		return
 	if view.menu.opened:
-		StartHUD.draw(self, view.menu)
+		if view.menu.page == "campaign":
+			CampaignHUD.draw_campaign(self, view.menu)
+		else:
+			StartHUD.draw(self, view.menu)
 		return
 	if view.choosing:
 		PracticeHUD.picker(self, view.trial)
@@ -106,7 +110,15 @@ func _draw():
 			box(tag, DARK, 9)
 			caption(
 				tag,
-				"Single Race   ·   Contact on" if view.interactive else "Recorded   ·   No contact",
+				(
+					"Campaign   ·   Contact on"
+					if view.championship
+					else (
+						"Single Race   ·   Contact on"
+						if view.interactive
+						else "Recorded   ·   No contact"
+					)
+				),
 				14
 			)
 		if view.interactive:
@@ -121,15 +133,23 @@ func setup_screen():
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, .018, .05, .15))
 	if not view.controls.wizard:
 		chip("start", Rect2(42, 30, 80, 40), "Start  F3")
-		chip(
-			"solo",
-			Rect2(129, 30, 77, 40),
-			"Full lap" if view.practice else "Practice",
-			not view.event_race and not view.trial and not view.practice
-		)
-		chip("trial", Rect2(213, 30, 78, 40), "Trial", view.trial != null)
-		chip("gp", Rect2(298, 30, 109, 40), "Recorded GP", view.gp != null)
-		chip("single_race", Rect2(414, 30, 108, 40), "Single Race", view.interactive != null)
+		if view.championship:
+			chip("campaign", Rect2(129, 30, 209, 40), "Season overview    Esc", true)
+			var title := (
+				"Round %d of %d" % [view.round_index + 1, view.championship.calendar.events.size()]
+			)
+			box(Rect2(347, 30, 175, 40), DARK, 7)
+			caption(Rect2(347, 30, 175, 40), title, 15, PAPER)
+		else:
+			chip(
+				"solo",
+				Rect2(129, 30, 77, 40),
+				"Full lap" if view.practice else "Practice",
+				not view.event_race and not view.trial and not view.practice
+			)
+			chip("trial", Rect2(213, 30, 78, 40), "Trial", view.trial != null)
+			chip("gp", Rect2(298, 30, 109, 40), "Recorded GP", view.gp != null)
+			chip("single_race", Rect2(414, 30, 108, 40), "Single Race", view.interactive != null)
 		Aids.settings(self)
 		if view.gp:
 			RaceHUD.event_card(self, view.gp)
@@ -144,8 +164,18 @@ func setup_screen():
 	chip(
 		"mute", Rect2(x - 140, 30, 130, 40), "Sound off   M" if view.sound.muted else "Sound on   M"
 	)
-	chip("tour", Rect2(x, 30, 88, 40), "Tour")
-	chip("race", Rect2(x + 98, 30, 134, 40), "Race replay")
+	if view.championship:
+		if not view.controls.wizard:
+			box(Rect2(x, 30, 232, 40), DARK, 7)
+			caption(
+				Rect2(x, 30, 232, 40),
+				"Season slot %d    ·    2024" % (view.championship.slot + 1),
+				14,
+				PAPER
+			)
+	else:
+		chip("tour", Rect2(x, 30, 88, 40), "Tour")
+		chip("race", Rect2(x + 98, 30, 134, 40), "Race replay")
 	var host = view.parent_view
 	chip("quality", Rect2(x + 242, 30, 128, 40), host.PROFILES[host.profile] + "    G")
 	chip("fullscreen", Rect2(x + 380, 30, 66, 40), "F11")
@@ -156,7 +186,7 @@ func setup_screen():
 		box(cause, DARK, 8)
 		caption(cause, "Paused    ·    " + view.history.cause, 14, AMBER)
 	box(Rect2(at, Vector2(480, 568)), PANEL, 18)
-	if c.wizard:
+	if c.wizard or view.championship:
 		label(at + Vector2(26, 33), str(view.track.roster.year), 13, MUTED, true)
 		label(at + Vector2(108, 33), view.track.title, 13, PAPER, true)
 	else:
@@ -198,7 +228,7 @@ func setup_screen():
 			30,
 			color
 		)
-		if (view.interactive or view.warmup) and not c.wizard:
+		if (view.interactive or view.warmup) and not c.wizard and not view.championship:
 			button("edit_driver", Rect2(at + Vector2(21, 44), Vector2(437, 49)))
 	var select := Rect2(at + Vector2(28, 100), Vector2(424, 43))
 	box(select, SURFACE, 7)
@@ -254,6 +284,8 @@ func setup_screen():
 		keys = "C  Camera      L  Ghost      R  Restart      Space  Pause      Esc  Tour"
 	if view.practice:
 		keys = "C   Camera      P   Corners      R   Retry      Space   Pause      Esc   Tour"
+	if view.championship:
+		keys = "C   Camera       R   Recover       Space   Pause       Esc   Season"
 	if c.wizard:
 		keys = "Esc   Cancel calibration and keep the previous controls"
 	if view.pending_circuit:

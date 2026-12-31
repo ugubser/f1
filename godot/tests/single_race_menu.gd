@@ -36,7 +36,7 @@ func inspect(label: String):
 func check_menu():
 	var menu: Menu = drive.menu
 	check(menu.page == "home" and menu.focus == "single", "Default page")
-	check("campaign" not in menu.actions and menu.draft.years() == [2024], "Unreviewed content")
+	check("campaign" in menu.actions and menu.draft.years() == [2024], "Unreviewed content")
 	check(menu.draft.events(2024).size() == 6 and menu.draft.events(2023).is_empty(), "Events")
 	drive.resume()
 	check(drive.paused and not drive.started, "Start bypassed")

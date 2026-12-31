@@ -126,7 +126,11 @@ func run():
 		await capture("start")
 		click(d.panel, "start/solo")
 	else:
-		command(KEY_DOWN)
+		for i in d.menu.actions.size():
+			if d.menu.focus == "solo":
+				break
+			command(KEY_DOWN)
+		check(d.menu.focus == "solo", "Practice unreachable from Start")
 		command(KEY_ENTER)
 	await process_frame
 	check(not d.menu.opened and not d.event_race, "Practice did not open")

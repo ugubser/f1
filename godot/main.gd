@@ -11,6 +11,7 @@ const SPEEDS := [0.5, 1.0, 2.0]
 const TOUR_RATE := 24.0
 const PROFILES := ["Auto", "Eco", "Balanced", "High"]
 var drive: Drive
+var campaigns: Drive.Saves
 var review := false
 var world := WorldEnvironment.new()
 var city: Node3D
@@ -404,6 +405,8 @@ func sample_performance(delta: float):
 
 func _notification(what):
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if drive and not drive.can_quit():
+			return
 		store_camera()
 		if race.api.active or race.api.changing_view:
 			get_tree().create_timer(1.5).timeout.connect(get_tree().quit)
@@ -495,6 +498,8 @@ func open_drive(id := -1, settings: Drive.SingleRace = null, warmup := false):
 		return
 	if settings and (settings.roster.id != id or not settings.number):
 		return
+	if not campaigns:
+		campaigns = Drive.Saves.new(preferences)
 	# Carry the controller and local game choice across a circuit change.
 	# A recorded challenge is opened only on an explicit selection.
 	var controls = drive.controls if drive else null
@@ -519,6 +524,7 @@ func open_drive(id := -1, settings: Drive.SingleRace = null, warmup := false):
 	hud.hover = ""
 	hud.hide()
 	drive = Drive.new()
+	drive.campaigns = campaigns
 	add_child(drive)
 	drive.setup(self, race.road, tour_camera, preferences, controls, dashboard)
 	if mode != "solo" or settings:

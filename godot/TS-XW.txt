@@ -17,7 +17,7 @@ Go to grid. Review your tyres and plan a stop for a ten-lap dry race.
 Release the pedals and press Return. Space pauses. SF1000 shows the
 tyres and feedback setting. All effects and Firm are selected by default.
 
-START   /   DRIVE 0.54.0
+START   /   DRIVE 0.55.0
 
 F3 opens Start and pauses a run. Arrows move or change a value.
 Return selects and Esc goes back. In Settings choose Controls, cameras
@@ -39,7 +39,27 @@ After sleep or a USB reset, press Return on Reconnect. Drive checks
 the base again and loads the saved controls when the wheel returns.
 If the game stays paused, wait for calibration to finish and resume.
 
-MIAMI   /   FULL DRIVE 0.54.0
+CAMPAIGN   /   2024 SEASON
+
+Open Campaign from Start. Choose your driver, distance, rival pace,
+rules and weather. Create season saves your choices in a local slot.
+For a quick drive, try 1 lap and Club. For strategy, try 10 laps and
+Mixed calendar. Check the forecast and plan your tyres on each grid.
+
+Every season opens in Miami, then moves to Monaco, Monza, Baku,
+Singapore and Las Vegas. Your driver keeps the same seat all season.
+The 2024 grids include pit starts. Practice in Warm-up or select Race.
+
+Wait for ROUND SAVED after the flag. Press Start / pause or Return for
+the season overview. Select Drivers or Constructors for the points
+tables. Open a past round to review its result. Select the next race
+to continue. Paddles still select best laps and stewards at the flag.
+
+Reopen Campaign and choose a slot to resume. The game saves finished
+rounds and settings on this computer. Quitting mid-race restarts that
+round on the grid. A failed save offers Retry before you leave.
+
+MIAMI   /   FULL DRIVE 0.55.0
 
 Start in Practice. Press P to choose Turnpike for Turns 13 to 16.
 Use Shift+C for the TV pod. For a short race choose Single Race, 3 laps
@@ -47,7 +67,7 @@ and Club pace. Try a lap 1 stop. Call before Turn 17, then follow the
 right fork after Turn 18. The lap changes just before your team box.
 Look left before you rejoin. Try Storm to see the wet circuit.
 
-Solo, My best and Single Race all run offline. Connect the replay API
+Solo, My best, Campaign and Single Race run offline. Connect the replay API
 for Leclerc's lap 56 and the 57-lap Recorded GP from P2. Press Space
 to pause. Switch tracks with the tabs or bracket keys. Confirm End run?
 to leave a paused race. Your wheel calibration follows you.
@@ -123,7 +143,7 @@ Start with Practice, Guided, Early and Smooth. Release all pedals,
 then press Enter. Space pauses. For the Copilot or keyboard open
 Drive Miami.command or the equivalent shortcut for another track.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.54.0 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.55.0 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the

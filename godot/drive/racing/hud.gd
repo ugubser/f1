@@ -41,6 +41,12 @@ static func incidents(event: Event, include_laps := false) -> String:
 	return "    ·    ".join(labels)
 
 
+static func race_title(ui) -> String:
+	if ui.view.championship:
+		return "Campaign R%d" % (ui.view.round_index + 1)
+	return "Single Race"
+
+
 static func setup(ui, event: Event):
 	var sim := event.sim
 	var b := event.board
@@ -60,8 +66,13 @@ static func setup(ui, event: Event):
 	ui.label(
 		at + Vector2(22, 29),
 		(
-			"SINGLE RACE     /     %s  %d     /     %s"
-			% [sim.course.track.title, sim.course.track.roster.year, sim.player.spec.code]
+			"%s     /     %s  %d     /     %s"
+			% [
+				race_title(ui).to_upper(),
+				sim.course.track.title,
+				sim.course.track.roster.year,
+				sim.player.spec.code
+			]
 		),
 		13,
 		ui.GREEN,
@@ -73,18 +84,23 @@ static func setup(ui, event: Event):
 	if not settings:
 		paused(ui, at, event)
 		return
-	choices(
-		ui,
-		at + Vector2(22, 43),
-		"Race distance",
-		"distance",
-		["1 lap", "3 laps", "10 laps", "Full · %d" % b.full],
-		b.distance
-	)
-	choices(ui, at + Vector2(22, 84), "Rival pace", "pace", Course.LEVELS, level)
-	choices(ui, at + Vector2(22, 125), "Race rules", "rules", Ruling.LEVELS, sim.rules)
-	choices(ui, at + Vector2(22, 166), "Flag drill", "drill", Director.DRILLS, sim.control.drill)
-	choices(ui, at + Vector2(22, 207), "Weather", "weather", Weather.NAMES, sim.preset)
+	if ui.view.championship:
+		round_setup(ui, at, event)
+	else:
+		choices(
+			ui,
+			at + Vector2(22, 43),
+			"Race distance",
+			"distance",
+			["1 lap", "3 laps", "10 laps", "Full · %d" % b.full],
+			b.distance
+		)
+		choices(ui, at + Vector2(22, 84), "Rival pace", "pace", Course.LEVELS, level)
+		choices(ui, at + Vector2(22, 125), "Race rules", "rules", Ruling.LEVELS, sim.rules)
+		choices(
+			ui, at + Vector2(22, 166), "Flag drill", "drill", Director.DRILLS, sim.control.drill
+		)
+		choices(ui, at + Vector2(22, 207), "Weather", "weather", Weather.NAMES, sim.preset)
 	ui.label(at + Vector2(22, 271), "Starting tyres", 15, ui.PAPER, true)
 	Strategy.sets(ui, at + Vector2(193, 248), "start_set", rubber.compound)
 	var note: String = PACE[level]
@@ -133,6 +149,54 @@ static func setup(ui, event: Event):
 		ui.PAPER,
 		true
 	)
+
+
+static func points_text(amount: int) -> String:
+	return "1 pt" if amount == 1 else "%d pts" % amount
+
+
+static func round_setup(ui, at: Vector2, event: Event):
+	var s = ui.view.championship
+	var sim := event.sim
+	var field := sim.course.track.roster
+	var driver = s.table.drivers[s.player]
+	var team = s.table.teams[s.info.team]
+	var pos := at + Vector2(22, 49)
+	ui.box(Rect2(pos, Vector2(616, 180)), ui.SURFACE, 11)
+	var title := (
+		"Season opener"
+		if not s.next
+		else "P%d   ·   %s" % [driver.rank, points_text(driver.points)]
+	)
+	ui.label(pos + Vector2(16, 37), title, 23, ui.PAPER, true)
+	var details := (
+		"%s    /    %s" % [s.info.team, field.driver_name(field.teammate(s.player).number)]
+	)
+	if s.next:
+		details = "%s    ·    P%d    ·    %s" % [team.name, team.rank, points_text(team.points)]
+	ui.label(pos + Vector2(17, 67), details, 16, ui.MUTED)
+	ui.caption(
+		Rect2(pos + Vector2(416, 15), Vector2(182, 50)),
+		"Start    /    " + Roster.start_label(sim.player.spec),
+		19,
+		ui.GREEN
+	)
+	ui.draw_rect(Rect2(pos + Vector2(16, 84), Vector2(584, 1)), ui.RAIL)
+	var distance := event.board.distance
+	var plan := (
+		"%s   ·   %s   ·   %s pace   ·   %s rules"
+		% [
+			"1 lap" if distance == 1 else "%d laps" % distance,
+			Weather.NAMES[sim.preset],
+			Course.LEVELS[sim.course.level],
+			Ruling.LEVELS[sim.rules]
+		]
+	)
+	ui.label(pos + Vector2(17, 118), plan, 17, ui.PAPER, true)
+	var note := "Points for the first ten. Fastest lap adds one in the top ten."
+	if sim.player.row.ruling.compulsory:
+		note = "Use two different slick compounds unless you race on rain tyres."
+	ui.label(pos + Vector2(17, 151), note, 15, ui.MUTED)
 
 
 static func choices(ui, at: Vector2, title: String, key: String, labels: Array, selection: int):
@@ -203,7 +267,7 @@ static func timing(ui, event: Event):
 	var at := Vector2(28, 26)
 	ui.label(
 		at + Vector2(16, 276),
-		"Single Race   ·   %s   ·   Contact" % event.sim.player.spec.code,
+		"%s   ·   %s   ·   Contact" % [race_title(ui), event.sim.player.spec.code],
 		13,
 		ui.GREEN,
 		true
@@ -258,8 +322,9 @@ static func results(ui, event: Event):
 	ui.label(
 		at + Vector2(32, 49),
 		(
-			"SINGLE RACE    /    %s  %d    /    %d LAP%s    /    SIMULATED"
+			"%s    /    %s  %d    /    %d LAP%s    /    SIMULATED"
 			% [
+				race_title(ui).to_upper(),
 				event.sim.course.track.title,
 				event.sim.course.track.roster.year,
 				b.distance,
@@ -271,6 +336,8 @@ static func results(ui, event: Event):
 		true
 	)
 	var status := "FINISHED" if event.sim.finished else "FINISHING   %d / 20" % b.classified
+	if ui.view.championship and event.sim.finished:
+		status = "NOT SAVED" if ui.view.pending_result else "ROUND SAVED"
 	ui.draw_string(
 		ui.bold,
 		at + Vector2(680, 49),
@@ -291,7 +358,45 @@ static func results(ui, event: Event):
 		note += "    ·    %d rival pit stops" % visits
 	ui.label(at + Vector2(33, 552), Strategy.history(event), 15, ui.PAPER, true)
 	ui.label(at + Vector2(33, 576), note, 14, ui.MUTED)
+	if ui.view.championship:
+		round_result(ui, at + Vector2(32, 595))
+		return
 	ui.chip("restart", Rect2(at + Vector2(32, 595), Vector2(280, 55)), "Race again    Enter", true)
 	ui.chip("single_race", Rect2(at + Vector2(324, 595), Vector2(205, 55)), "New race")
 	ui.chip("start", Rect2(at + Vector2(541, 595), Vector2(194, 55)), "Start menu    F3")
 	ui.chip("tour", Rect2(at + Vector2(747, 595), Vector2(194, 55)), "Tour    Esc")
+
+
+static func round_result(ui, p: Vector2):
+	var drive = ui.view
+	if drive.pending_result:
+		if drive.save_error:
+			ui.label(p + Vector2(0, 15), drive.save_error, 15, ui.AMBER, true)
+			ui.chip(
+				"campaign", Rect2(p + Vector2(0, 25), Vector2(240, 41)), "Retry save    Enter", true
+			)
+			var label := "Confirm discard    Esc" if drive.discard_prompt else "Discard result…"
+			ui.chip("discard", Rect2(p + Vector2(255, 25), Vector2(265, 41)), label)
+		else:
+			ui.label(
+				p + Vector2(0, 34),
+				"Waiting for the final classification before saving…",
+				17,
+				ui.AMBER
+			)
+		return
+	var s = drive.championship
+	var you: Dictionary = s.results[drive.round_index].player
+	var rank = s.table.drivers[s.player]
+	var points := "+" + points_text(you.points)
+	if you.bonus:
+		points += "  ·  Fastest lap"
+	ui.chip("campaign", Rect2(p, Vector2(277, 55)), "Season overview    Enter", true)
+	ui.label(p + Vector2(308, 19), points, 18, ui.GREEN, true)
+	ui.label(
+		p + Vector2(308, 46),
+		"Championship    ·    P%d    ·    %s" % [rank.rank, points_text(rank.points)],
+		16,
+		ui.PAPER
+	)
+	ui.chip("start", Rect2(p + Vector2(715, 0), Vector2(194, 55)), "Start menu    F3")

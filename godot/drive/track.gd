@@ -12,6 +12,7 @@ const Roster = preload("res://drive/racing/roster.gd")
 # timing gates. Only the circuit knows where those are. Distances are local
 # survey stations, not official race lengths.
 var id: int
+var event_roster: Roster
 var roster: Roster
 var title: String
 var directory: String
@@ -95,7 +96,8 @@ func _init(survey: Road, session: int):
 func load_course():
 	var path := directory + "course.json"
 	var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	roster = Roster.new(id, course)
+	event_roster = Roster.new(id, course)
+	roster = event_roster
 	assert(course.session == id and course.survey.stations == length)
 	assert(course.survey.pit == road.line.size() - length)
 	assert(course.survey.banking == road.banking.size())

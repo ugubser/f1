@@ -37,6 +37,10 @@ static func draw(ui, menu: Menu):
 			settings(ui, at + Vector2(0, 83), menu)
 		"confirm":
 			confirm(ui, at, menu)
+	footer(ui, at)
+
+
+static func footer(ui, at: Vector2):
 	var c = ui.view.controls
 	var hint := "↑ ↓   Move      ← →   Change      Enter   Select      Esc   Back"
 	if (
@@ -79,6 +83,12 @@ static func header(ui, at: Vector2, menu: Menu):
 		title = "Leave session"
 	elif menu.page == "settings":
 		title = "Settings"
+	elif menu.page == "campaign":
+		var campaign := menu.campaign
+		var page: String = campaign.PAGES.get(campaign.screen, "")
+		if campaign.screen == "picker":
+			page = Menu.TITLES[campaign.field]
+		title = "Campaign     /     " + page
 	ui.label(at + Vector2(209, 39), "/     " + title, 21, ui.MUTED, true)
 	var version: String = ProjectSettings.get_setting("application/config/version")
 	right(ui, at + Vector2(882, 36), "F1 REPLAY     /     " + version, 294, 15, ui.MUTED)
@@ -107,10 +117,23 @@ static func home(ui, at: Vector2, menu: Menu):
 	ui.label(single + Vector2(23, 74), "Your driver, circuit and race strategy", 16, ui.PAPER)
 	ui.label(single + Vector2(405, 63), "›", 37, ui.PAPER, true)
 	var next := at + Vector2(0, 173)
-	ui.box(Rect2(next, Vector2(451, 76)), PLATE, 10)
-	ui.label(next + Vector2(23, 34), "Campaign", 21, ui.MUTED, true)
-	ui.label(next + Vector2(23, 57), "A season with championship standings", 14, ui.MUTED)
-	ui.label(next + Vector2(331, 33), "COMING NEXT", 13, BLUE, true)
+	item(ui, "campaign", Rect2(next, Vector2(451, 84)), menu.focus == "campaign")
+	var store = ui.view.campaigns
+	var latest: int = store.latest()
+	var description := "Six races for the driver and constructor titles"
+	var tag := "2024"
+	if latest >= 0:
+		var season = store.slots[latest]
+		tag = "%s    /    %d of %d" % [season.info.code, season.next, season.calendar.events.size()]
+		description = (
+			"Season complete   ·   View standings"
+			if season.finished
+			else ("Next race    /    " + season.calendar.circuit(season.next))
+		)
+	ui.label(next + Vector2(23, 35), "Campaign", 23, ui.PAPER, true)
+	ui.label(next + Vector2(23, 62), description, 15, ui.MUTED)
+	right(ui, next + Vector2(244, 34), tag, 152, 14, BLUE)
+	ui.label(next + Vector2(409, 53), "›", 27, ui.PAPER, true)
 	var rows := [
 		["solo", "Practice", "Free laps and individual corners"],
 		["trial", "Time Trial", "Beat a personal best or a recorded lap"],
@@ -181,31 +204,36 @@ static func settings(ui, at: Vector2, menu: Menu):
 		)
 
 
+static func field_row(ui, point: Vector2, key: String, value: String, ink: Color, arrows := true):
+	var active: bool = ui.view.menu.focus == key
+	ui.box(Rect2(point, Vector2(451, 45)), SECONDARY if active else SURFACE, 8)
+	if active:
+		ui.draw_rect(Rect2(point + Vector2(0, 9), Vector2(4, 27)), ui.GREEN)
+	ui.label(point + Vector2(16, 28), Menu.TITLES[key], 15, ui.MUTED)
+	ui.caption(Rect2(point + Vector2(159, 0), Vector2(242, 45)), value, 17, ink)
+	if arrows:
+		ui.button("start/" + key, Rect2(point, Vector2(124, 45)))
+		ui.button("start/value/" + key, Rect2(point + Vector2(165, 0), Vector2(235, 45)))
+		for j in 2:
+			var rect := Rect2(
+				point + Vector2(124 if j == 0 else 400, 0), Vector2(41 if j == 0 else 51, 45)
+			)
+			ui.caption(rect, "‹" if not j else "›", 23, ui.MUTED)
+			ui.button("start/" + ("inc/" if j else "dec/") + key, rect)
+	else:
+		ui.button("start/" + key, Rect2(point, Vector2(451, 45)))
+
+
 static func setup(ui, at: Vector2, menu: Menu):
 	ui.label(at + Vector2(0, 30), "Race setup", 27, ui.PAPER, true)
 	button(ui, at + Vector2(351, 0), Vector2(100, 42), "back", "‹  Back")
 	for i in Menu.FIELDS.size():
 		var key: String = Menu.FIELDS[i]
 		var point := at + Vector2(0, 57 + 51 * i)
-		var active: bool = menu.focus == key
-		ui.box(Rect2(point, Vector2(451, 45)), SECONDARY if active else SURFACE, 8)
-		if active:
-			ui.draw_rect(Rect2(point + Vector2(0, 9), Vector2(4, 27)), ui.GREEN)
-		ui.label(point + Vector2(16, 28), Menu.TITLES[key], 15, ui.MUTED)
-		var value := menu.label(key, menu.value(key))
 		var ink: Color = ui.AMBER if key == "driver" and not menu.draft.number else ui.PAPER
-		ui.caption(Rect2(point + Vector2(159, 0), Vector2(242, 45)), value, 17, ink)
-		if menu.choices(key).size() > 1:
-			ui.button("start/" + key, Rect2(point, Vector2(124, 45)))
-			ui.button("start/value/" + key, Rect2(point + Vector2(165, 0), Vector2(235, 45)))
-			for j in 2:
-				var rect := Rect2(
-					point + Vector2(124 if j == 0 else 400, 0), Vector2(41 if j == 0 else 51, 45)
-				)
-				ui.caption(rect, "‹" if not j else "›", 23, ui.MUTED)
-				ui.button("start/" + ("inc/" if j else "dec/") + key, rect)
-		else:
-			ui.button("start/" + key, Rect2(point, Vector2(451, 45)))
+		field_row(
+			ui, point, key, menu.label(key, menu.value(key)), ink, menu.choices(key).size() > 1
+		)
 	var ready := menu.draft.number != 0
 	var text := "Review tyres, assists and controls on the grid."
 	if not ready:

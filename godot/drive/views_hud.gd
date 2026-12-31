@@ -22,7 +22,9 @@ static func editor(ui, views: Views):
 	var rig := views.rig
 	ui.box(Rect2(at, Vector2(320, 724)), ui.PANEL, 18)
 	var mode: String = ui.view.track.title
-	if ui.view.interactive:
+	if ui.view.championship:
+		mode = "CAMPAIGN   /   R%d   /   #%d" % [ui.view.round_index + 1, ui.view.number]
+	elif ui.view.interactive:
 		mode = "SINGLE RACE    /    #%d" % ui.view.number
 	elif ui.view.gp:
 		mode = "RECORDED GP"

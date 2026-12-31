@@ -6,6 +6,9 @@ const Roster = preload("res://drive/racing/roster.gd")
 const Race = preload("res://drive/racing/race.gd")
 const Weather = preload("res://drive/racing/weather.gd")
 const Ruling = preload("res://drive/racing/ruling.gd")
+const Championship = preload("res://drive/campaign/championship.gd")
+var championship: Championship
+var round_index := -1
 var roster: Roster
 var code: String
 var number: int:

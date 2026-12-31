@@ -94,7 +94,9 @@ func _press(drive, c: Controls, button: int) -> bool:
 		return false
 	if button == c.auxiliary("pause_button"):
 		# A wheel switch must never discard a run or restart from a result.
-		if drive.paused:
+		if drive.championship and drive.finished:
+			drive.action("campaign")
+		elif drive.paused:
 			drive.resume()
 		else:
 			drive.pause("", "Wheel pause button")

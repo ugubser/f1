@@ -3,13 +3,15 @@
 ## Race on a Mac with USB
 
 1. Secure the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac), leave the original SF1000 on the base, turn off rim Wi-Fi and close other wheel tools.
-2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.54.0** folder. For Miami use [Drive Miami with SF1000 USB.command](../Drive%20Miami%20with%20SF1000%20USB.command). For Azerbaijan use [Drive Baku with SF1000 USB.command](../Drive%20Baku%20with%20SF1000%20USB.command). Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
+2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.55.0** folder. For Miami use [Drive Miami with SF1000 USB.command](../Drive%20Miami%20with%20SF1000%20USB.command). For Azerbaijan use [Drive Baku with SF1000 USB.command](../Drive%20Baku%20with%20SF1000%20USB.command). Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
 3. Open [Single Race](../DRIVE.md#single-race) and pick [Miami](../MIAMI_DRIVE.md), Monza, Monaco, Singapore, Las Vegas or [Baku](../BAKU_DRIVE.md). Choose your driver and **Go to grid**. **Gears** opens the [paddle assignments](../DRIVE.md#gearbox-and-paddles). Release the pedals and press **Return**. The [dashboard](#checking-the-native-dashboard) starts when you drive.
 4. **Space** pauses. Open **SF1000** for feedback, tyres and [recent pauses](#read-a-stop). If **Reconnect** appears after sleep, press **Return** and wait for the wheel to settle. Drive checks the mode, reconnects the controls and reloads calibration. Resume when ready. If only the display went offline, **Retry USB** checks the connection again.
 
 **Start menu and results.** Open **Settings → Controls, cameras and calibration** for wheel setup. Once assigned, use the paddles to move, Start / pause to select and Camera to go back. The Pit request button opens Start when paused and requests a stop on track. In a paused warm-up it returns to the grid. At the finish, upshift shows best laps and downshift shows stewards’ decisions.
 
 **Driver selection in 0.54.0.** Wi-Fi participant packets send the selected name, race number and [2020 team slot](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#team-ids). Aston Martin, Alpine, RB and Kick Sauber use the Racing Point, Renault, AlphaTauri and Alfa Romeo slots. The wired DRV2 report supplies running order, field size, laps, pit status and tyre data. It has no field for a driver name. The [seat test](../tests/single_race.gd) checks both encoders. The 0.54.0 Mac app and physical rim still need a test together.
+
+**Campaign in 0.55.0.** Use [Start → Campaign](../DRIVE.md#campaign) for all six races. After **Round saved**, the mapped **Start / pause** button opens the overview. Paddles move through the actions, **Start / pause** selects and **Camera** goes back. The next round carries the same controller and SF1000 session. Opening a new circuit still pauses feedback until you start. The season standings appear in Drive. The rim shows the active car and race.
 
 You can also select **SF1000 → Use USB** while paused. The full Apple silicon download includes the three USB helpers in `Wheel Tools`. The checkout launcher uses Xcode Command Line Tools and Rust. [Native diagnostics](#experimental-macos-usb-port) and [steering checks](#spring-and-damping-on-mac) are separate checkout tools.
 
@@ -25,7 +27,7 @@ display, or one of the four effects to feel it on its own.
 - **Spring** pulls toward centre as the front tyres load up. Hold a small steering angle to feel it. Firm builds the pull with less travel.
 - **Damping** resists turning while the rim is moving. Firm increases the resistance.
 - **Kerbs** request three 70 ms vibration cycles as you cross onto one.
-- **Collisions** give a burst for each new contact with a barrier or another car in Single Race. Firm uses three cycles for light contact, four for medium and five for hard hits. Standard uses three cycles at all speeds. A continuing scrape does not repeat on every frame. Walls also work in practice and Time Trial. Recorded GP opponents are ghosts.
+- **Collisions** give a burst for each new contact with a barrier or another car in Single Race or Campaign. Firm uses three cycles for light contact, four for medium and five for hard hits. Standard uses three cycles at all speeds. A continuing scrape does not repeat on every frame. Walls also work in practice and Time Trial. Recorded GP opponents are ghosts.
 
 To raise vibration, pause and open **SF1000 → All effects → Firm**.
 Select **1×**, **1.5×** or **2×** separately for **Kerbs** and
@@ -99,7 +101,7 @@ The first stop reason stays above setup while the pedal prompt changes. The thre
 - **Window lost focus**. Return to Drive, centre the wheel and release all pedals before pressing Return.
 - **Controller disconnected**. Reconnect, check the bars and resume explicitly. You can also switch to the keyboard.
 - **Barrier impact**, **Outside track limits** or **Car contact**. Choose **Recover on track** or press **R**. A recovery invalidates the lap. Time trials restart at the flying start.
-- Recorded challenges can pause if a recording is interrupted. Finishes have their own entry. Solo and Single Race racing work offline.
+- Recorded challenges can pause if a recording is interrupted. Finishes have their own entry. Solo, Single Race and Campaign work offline.
 
 ## Drive on Windows over USB
 
@@ -137,8 +139,8 @@ the compound, temperature and remaining life with Drive. A fresh Medium
 set starts near 94 degrees Celsius. Temperature changes much sooner than
 the rounded wear percentage. Drive models a single set, so all four
 positions and both temperature readings use the same simulation value.
-Pause and open **SF1000** for the values in Drive. Single Race uses the
-set that determines grip. Solo, corner practice and Time Trial show a
+Pause and open **SF1000** for the values in Drive. Single Race and
+Campaign use the set that determines grip. Solo, corner practice and Time Trial show a
 Medium estimate at normal wear rates. These estimates cannot change
 grip or lap times. Recorded GP has no wear reading for your car. The
 sender has no fuel, ERS, DRS, damage, pressure or brake temperature data.
