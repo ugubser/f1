@@ -1,12 +1,14 @@
 # Singapore Drive · Marina Bay 2024
 
-**Drive 0.51.1 · G54 · Ferrari #16**
+**Drive 0.54.0 · 2024**
+
+Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Lando Norris from pole or Charles Leclerc from ninth. The grid includes Daniel Ricciardo in RB #3. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
 On Apple silicon, unzip the complete **F1-Drive** download and keep its contents together. For a paired Wi-Fi rim, open [Drive Singapore with SF1000.command](Drive%20Singapore%20with%20SF1000.command). For a joystick, keyboard or USB controls alone, use [Drive Singapore.command](Drive%20Singapore.command). The [wheel guide](DRIVE.md#ts-xw-on-mac) covers first connection, calibration and button assignments. Both shortcuts use your existing Drive settings.
 
 From a checkout with Godot 4.8, run `godot --path godot -- --drive Singapore`. **F3** enters Drive from the Singapore tour or replay. In setup or while paused, click **Singapore** or press **[** or **]**. Confirm **End run?** only if you want to abandon an active run.
 
-For a quick introduction, practise Anderson Bridge in the TV pod. Then start a three-lap Interactive race, plan a stop for lap 1 and look left as you approach the Flyer. Try the same run in the rain to see where light reflects off the water and how the braking points change.
+For a quick introduction, practise Anderson Bridge in the TV pod. Then start a three-lap Single Race race, plan a stop for lap 1 and look left as you approach the Flyer. Try the same run in the rain to see where light reflects off the water and how the braking points change.
 
 ## Solo practice
 
@@ -28,7 +30,7 @@ The [driving profile](art/singapore/course.json) uses the [Marina Bay survey](..
 
 ## Night conditions
 
-In **Interactive**, compare Dry with Rain, Showers, Storm and Fog. The latter changes visibility on a dry road. Watch the front tyres, the wet strip under the floodlights and the spray from traffic. Onboard and TV pod have lens droplets. Check the mirrors before changing lanes. If the frame rate is low, try **Balanced** or **Eco** with **G**.
+In **Single Race**, compare Dry with Rain, Showers, Storm and Fog. The latter changes visibility on a dry road. Watch the front tyres, the wet strip under the floodlights and the spray from traffic. Onboard and TV pod have lens droplets. Check the mirrors before changing lanes. If the frame rate is low, try **Balanced** or **Eco** with **G**.
 
 The road shader uses the local water grid and a [map of 1,624 light banks](visuals/street_lights.gd) from the Blender trusses. Even when the lamps are above the camera, their highlights follow the wet road. Look for the break in the overhead lights at Anderson Bridge. These are approximations of light reflected by the water. The weather scenarios are local driving exercises. Replay and the historical challenges keep their own conditions.
 
@@ -42,9 +44,11 @@ With the [replay API configured](README.md#try-it-on-a-mac), choose **Leclerc ·
 
 Choose **1**, **3** or **Full · 62 laps**. The game connects to the replay API for the 2024 Singapore Grand Prix, session 9606. You replace Leclerc in ninth place. Eight grid positions are ahead of the timing stripe. The first crossing from your grid box starts lap one. The 19 opponents follow the original race, including pit visits and retirements. **L** can show Leclerc as a separate reference without scoring him twice.
 
-The grid comes from recorded fixes with estimated lateral placement. Nearby recorded cars can fade through you. Contact, strategy changes and player pit entry belong to Interactive. If the recorded feed runs out, the clock pauses until a fresh buffer is available. In the full race, a lapped player finishes at the first crossing after the winner. The results retain the [2024 classification](https://www.fia.com/events/fia-formula-one-world-championship/season-2024/singapore-grand-prix/race-classification) for comparison.
+The grid comes from recorded fixes with estimated lateral placement. Nearby recorded cars can fade through you. Contact, strategy changes and player pit entry belong to Single Race. If the recorded feed runs out, the clock pauses until a fresh buffer is available. In the full race, a lapped player finishes at the first crossing after the winner. The results retain the [2024 classification](https://www.fia.com/events/fia-formula-one-world-championship/season-2024/singapore-grand-prix/race-classification) for comparison.
 
-## Interactive
+<a id="interactive"></a>
+
+## Single Race
 
 The full field runs locally, including overtaking, contact, tyres, pit service and race control. The [starting order, pace and strategies](art/singapore/opponents.json) use the 2024 field. Rivals react to the current race. You still need to brake for traffic with Guided and Early enabled.
 

@@ -78,11 +78,17 @@ func handle(drive, event: InputEvent) -> bool:
 
 
 func _press(drive, c: Controls, button: int) -> bool:
+	if drive.paused and not c.wizard and button == c.auxiliary("pit_button"):
+		drive.action("return_grid" if drive.warmup else "start")
+		return true
 	for key in PADDLES:
 		if button == c.auxiliary(key):
 			if button not in held:
 				held.append(button)
-				drive.shift(PADDLES[key])
+				if drive.interactive and drive.interactive.finished:
+					drive.action("best_laps" if key == "up_button" else "results")
+				else:
+					drive.shift(PADDLES[key])
 			return true
 	if not c.wheel:
 		return false

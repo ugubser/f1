@@ -360,6 +360,8 @@ func run():
 		check(drive.dash_menu.opened and not drive.dashboard.output, "Unpaired wheel sent data")
 		await click("dash_done")
 		check(not drive.dash_menu.opened, "Cannot continue with USB only")
+	await click("start/settings")
+	await click("start/controls")
 	c = drive.controls
 	if Input.get_connected_joypads().is_empty():
 		check(c.keyboard and c.waiting_for_wheel, "Wait for wheel at startup")

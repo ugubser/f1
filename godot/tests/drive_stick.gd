@@ -97,6 +97,7 @@ func run():
 	# Start the baseline at Rettifilo even when the default tour is Monaco.
 	viewer.open_drive(viewer.Venues.MONZA)
 	drive = viewer.drive
+	drive.action("start/solo")
 	controls = drive.controls
 	controls.select(-1)
 	# Feed the exact Mac profile using an unused pad ID. No OS device is
@@ -570,7 +571,12 @@ func check_interactive():
 	twist(.0039)
 	step()
 	var profile: Dictionary = controls.binding.save()
-	await click("interactive")
+	await click("single_race")
+	await click("start/distance")
+	await click("start/pick/0")
+	await click("start/grid")
+	if drive.menu.page == "confirm":
+		await click("start/end")
 	var race = drive.interactive
 	check(race and race.models.size() == 19, "No local grid with stick")
 	await click("views")

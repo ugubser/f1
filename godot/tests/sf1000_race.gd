@@ -422,6 +422,8 @@ func run():
 	root.add_child(app)
 	app.set_process(false)
 	drive = app.drive
+	drive.action("start/settings")
+	drive.action("start/controls")
 	drive.sound.muted = true
 	drive.controls.select(-1)
 	dash = Simulated.new()

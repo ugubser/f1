@@ -6,11 +6,13 @@ const Vehicle = preload("res://replay/vehicle.gd")
 const Surface = preload("res://drive/surface.gd")
 const PitPath = preload("res://drive/pit_path.gd")
 const Venues = preload("res://venues.gd")
+const Roster = preload("res://drive/racing/roster.gd")
 
 # The surveys have different origins, grid sides, baked road strips and
 # timing gates. Only the circuit knows where those are. Distances are local
 # survey stations, not official race lengths.
 var id: int
+var roster: Roster
 var title: String
 var directory: String
 var event: String
@@ -93,6 +95,7 @@ func _init(survey: Road, session: int):
 func load_course():
 	var path := directory + "course.json"
 	var course: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	roster = Roster.new(id, course)
 	assert(course.session == id and course.survey.stations == length)
 	assert(course.survey.pit == road.line.size() - length)
 	assert(course.survey.banking == road.banking.size())
@@ -112,7 +115,7 @@ func load_course():
 	panels = indices(course.panels)
 	recorded_slot = int(course.recorded_slot)
 	grid_range = station_pair(course.grid_range)
-	full_laps = int(course.full_laps)
+	full_laps = roster.full_laps
 	pace_ms = course.pace_ms
 	for mark in course.marks:
 		marks.append([int(mark[0]), mark[1]])

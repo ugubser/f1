@@ -203,7 +203,18 @@ static func guidance(ui, pit: Pit):
 	var path := pit.course.track.pit_path
 	var metres := pit.course.pit_metres(pit.driver) if pit.in_lane else 0.
 	var kmh := pit.course.track.pit_kmh
-	if pit.in_lane:
+	if pit.driver.row.queued:
+		title = "PIT START    /    %.1f s" % maxf(0., pit.driver.launch - pit.car.running_time)
+		info = "Hold position until release"
+	elif pit.launching:
+		title = "PIT EXIT   /   %d m" % ceili(path.length - metres)
+		info = exit_instruction(pit)
+		if pit.driver.limit >= 50.:
+			tint = ui.GREEN
+			if pit.car.speed < 1.:
+				title = "GO    /    PIT EXIT"
+				info = "Release brake and apply throttle"
+	elif pit.in_lane:
 		if pit.driver.stopped:
 			if pit.penalty_left > .000001:
 				title = "PENALTY    %.1f s" % pit.penalty_left
@@ -220,7 +231,7 @@ static func guidance(ui, pit: Pit):
 					"FITTING %s     %.1f s" % [Stint.label(pit.visit.departure), pit.service_left]
 				)
 				info = "Car held    ·    Release on green"
-		elif not pit.visit.fitted:
+		elif pit.visit and not pit.visit.fitted:
 			title = "BOX IN  %d m" % ceili(path.distance_at(pit.driver.box) - metres)
 			info = (
 				"Guided    ·    %d km/h limiter" % kmh
@@ -244,7 +255,10 @@ static func guidance(ui, pit: Pit):
 	ui.caption(Rect2(at + Vector2(0, 40), Vector2(380, 28)), info, 15)
 	var bar := Rect2(at + Vector2(16, 69), Vector2(348, 3))
 	ui.draw_rect(bar, ui.RAIL)
-	bar.size.x *= clampf(metres / path.length, 0., 1.)
+	if pit.driver.row.queued:
+		bar.size.x *= clampf(pit.car.running_time / pit.driver.launch, 0., 1.)
+	else:
+		bar.size.x *= clampf(metres / path.length, 0., 1.)
 	ui.draw_rect(bar, tint)
 
 

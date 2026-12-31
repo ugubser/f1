@@ -36,6 +36,9 @@ var requested := 0
 var locked := false
 var entry_axis: Vector2
 var flag := false
+var launching: bool:
+	get:
+		return not driver.row.pit_launch.is_empty()
 var in_lane: bool:
 	get:
 		return driver.row.pit
@@ -67,13 +70,28 @@ func _init(route: Course, vehicle: Car, human: Entry, laps: int, change: String)
 	driver = human
 	distance = laps
 	next_tyre = change
-	var service: Dictionary = driver.spec.strategy[0]
+	# A retirement can leave the driver with no observed stop. Use the
+	# teammate's surveyed garage without inventing a historical visit.
+	var stops: Array = driver.spec.strategy
+	if stops.is_empty():
+		for other in course.grid:
+			if other.chassis == driver.spec.chassis and other.strategy:
+				stops = other.strategy
+				break
+	assert(not stops.is_empty())
+	var service: Dictionary = stops[0]
 	driver.box = service.bay
-	service_seconds = service.stationary * .001
+	# A long repair or penalty in the source race does not belong to us.
+	service_seconds = clampf(service.stationary * .001, 2., 3.4)
+	locked = launching
+
+
+func can_plan() -> bool:
+	return not locked or (launching and car.running_time == 0.)
 
 
 func available_lap() -> int:
-	if locked or flag or driver.row.done:
+	if not can_plan() or flag or driver.row.done:
 		return 0
 	# Once past the decision point the car needs another lap to approach
 	# the limiter safely. A crossing on the final lap ends the race.
@@ -90,7 +108,7 @@ func available_lap() -> int:
 
 
 func toggle() -> bool:
-	if locked:
+	if not can_plan():
 		return false
 	book(0 if requested else available_lap())
 	return requested > 0
@@ -105,16 +123,19 @@ func suggested_lap() -> int:
 
 
 func book(lap: int):
-	if locked or lap < 0 or lap >= distance:
+	if not can_plan() or lap < 0 or lap >= distance:
 		return
 	if lap and (not available_lap() or lap < available_lap()):
 		return
 	requested = lap
-	driver.pit_start = (requested - 1) * course.length + course.track.pit_in if requested else INF
+	if not launching:
+		driver.pit_start = (
+			(requested - 1) * course.length + course.track.pit_in if requested else INF
+		)
 
 
 func select(rubber: String):
-	if not locked and rubber in compounds:
+	if can_plan() and rubber in compounds:
 		next_tyre = rubber
 
 
@@ -177,7 +198,7 @@ func speed_limit(metres: float) -> float:
 	if metres < course.limit_start:
 		var left := course.limit_start - metres
 		return minf(cap, sqrt(course.limit * course.limit + 22. * left))
-	if not visit.fitted:
+	if visit and not visit.fitted:
 		var remaining := path.distance_at(driver.box) - metres
 		return minf(cap, minf(course.limit, sqrt(maxf(.01, 18. * remaining))))
 	if metres < course.limit_end:
@@ -205,7 +226,7 @@ func drive(input: Vector3) -> float:
 	car.speed = clampf(old + car.acceleration(0.) * STEP, 0., cap)
 	car.speed = course.regulated(metres, old, car.speed)
 	var travel := (old + car.speed) * .5 * STEP
-	if not visit.fitted:
+	if visit and not visit.fitted:
 		var remaining := course.track.pit_path.distance_at(driver.box) - metres
 		if travel >= remaining - .0001:
 			travel = maxf(0., remaining)
@@ -242,6 +263,14 @@ func service(input: Vector3):
 
 func tick(input: Vector3):
 	driver.previous = driver.row.progress
+	# The release delay counts towards race time. Stay in the actual queue
+	# until the exit opens. A launch never enters the service state machine.
+	if driver.row.queued:
+		if car.running_time + STEP < driver.launch:
+			car.running_time += STEP
+			car.lap.advance(car.station, car.station, course.length, STEP, true)
+			return
+		driver.row.queued = false
 	var axis := driver.axis
 	if driver.stopped:
 		service(input)
@@ -262,8 +291,13 @@ func tick(input: Vector3):
 		driver.move = Entry.Move.LINE
 		car.assist.reset(driver.lane)
 		car.tyres.reset()
-		visit.out_time = car.running_time
-		cancel()
+		if launching:
+			driver.row.pit_launch = {}
+			locked = false
+			book(requested)
+		else:
+			visit.out_time = car.running_time
+			cancel()
 	course.sample(driver)
 	if in_lane and index < 24.:
 		driver.axis = entry_axis.slerp(driver.axis, smoothstep(0., 24., index))

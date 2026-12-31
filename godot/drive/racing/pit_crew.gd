@@ -1,5 +1,5 @@
 extends Node3D
-## One local bay for #16. Everything, including the lifting of the car,
+## One local team bay. Everything, including the lifting of the car,
 ## is evaluated from a pit visit and the fixed simulation clock.
 const Kit = preload("res://art/monza/PitKit.glb")
 const Pit = preload("res://drive/racing/player_pit.gd")
@@ -16,10 +16,36 @@ var closeup := false
 var camera_side := -1.
 var lift := 0.
 var age := -2.
+var trim := Color("ffcd2a")
+
+
+## Recolour the painted panels from blender/pit_crew.py once per mesh.
+## All fourteen mechanics share the resulting parts. Never edit the GLB
+## resources, as another team can use them immediately after a race.
+static func uniform(source: Mesh, tint: Color) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	var cloth := tint.srgb_to_linear()
+	for index in source.get_surface_count():
+		var data := source.surface_get_arrays(index)
+		var colors: PackedColorArray = data[Mesh.ARRAY_COLOR]
+		for i in colors.size():
+			var c := colors[i]
+			# RED, DARK and FIRE are three shades of the team fabric.
+			if c.r > .2 and c.g < .03 and c.b < .04:
+				colors[i] = cloth * clampf(c.r / .65, .4, 1.18)
+				colors[i].a = 1.
+			elif c.r > .95 and c.g > .5 and c.b < .03:
+				colors[i] = Color("dfe8ef").srgb_to_linear()
+			elif c.g > .22 and c.r < .02 and c.b < .12:
+				colors[i] = cloth.darkened(.45)
+		data[Mesh.ARRAY_COLOR] = colors
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+		result.surface_set_material(index, source.surface_get_material(index))
+	return result
 
 
 func _init(pit: Pit, model: MeshInstance3D):
-	name = "FerrariBox"
+	name = "Box_%d" % pit.driver.number
 	visible = false
 	var course := pit.course
 	var j := int(pit.driver.box)
@@ -34,9 +60,13 @@ func _init(pit: Pit, model: MeshInstance3D):
 		surface.y += .5 - height
 	transform = Transform3D(Basis(forward, Vector3.UP, right), surface)
 	var library := Kit.instantiate()
-	var kit := {}
+	var kit := {"number": str(pit.driver.number)}
+	var ferrari := course.track.roster.team(pit.driver.number) == "Ferrari"
+	if not ferrari:
+		trim = pit.driver.row.color
 	for piece in library.get_children():
-		kit[str(piece.name)] = piece.mesh
+		var key := str(piece.name)
+		kit[key] = piece.mesh if ferrari or key.begins_with("Digit") else uniform(piece.mesh, trim)
 	library.free()
 	for axle in vehicle.axles[model]:
 		var team := Team.new(kit, axle, teams.size())
@@ -81,7 +111,6 @@ func lamp(z: float, color: Color) -> MeshInstance3D:
 
 func build_station():
 	var carbon := Color("151b22")
-	var gold := Color("ffcd2a")
 	# Mount the release light on the garage side so its post never
 	# comes between the pit camera and the front tyre crew.
 	var garage := -camera_side
@@ -90,10 +119,10 @@ func build_station():
 	beam(Vector3(3.46, 2.23, 1.32 * garage), Vector3(.10, .095, 2.91), carbon)
 	beam(Vector3(3.46, 2.02, 0.), Vector3(.14, .46, .93), carbon)
 	for side in [-1, 1]:
-		beam(Vector3(3.46, 2.03, side * .47), Vector3(.14, .436, .02), gold)
-		beam(Vector3(side * 1.79, .009, 0.), Vector3(.092, .008, 2.62), gold)
+		beam(Vector3(3.46, 2.03, side * .47), Vector3(.14, .436, .02), trim)
+		beam(Vector3(side * 1.79, .009, 0.), Vector3(.092, .008, 2.62), trim)
 		beam(Vector3(0., .009, side * 1.105), Vector3(5.76, .008, .05), Color.WHITE)
-		beam(Vector3(side * 2.77, .009, 0.), Vector3(.28, .008, .064), gold)
+		beam(Vector3(side * 2.77, .009, 0.), Vector3(.28, .008, .064), trim)
 	red = lamp(.223, Color(4., .019, .01))
 	green = lamp(-.223, Color(.018, 3.1, .39))
 
@@ -119,7 +148,7 @@ func preview(away: bool):
 
 func animate(pit: Pit):
 	var offset := pit.index - pit.driver.box
-	if not pit.in_lane or offset < -220. or offset > 138.:
+	if not pit.in_lane or not pit.visit or offset < -220. or offset > 138.:
 		if visible:
 			clear()
 		return
@@ -135,6 +164,8 @@ func animate(pit: Pit):
 	var t := -sqrt(maxf(0., -offset) / 4.5)
 	if visit.work_time > 0.:
 		t = pit.car.running_time - visit.work_time
+		# The jack must be down before even the quickest team releases.
+		t *= maxf(1., 2.72 / pit.service_seconds)
 	elif pit.driver.row.ruling.outstanding:
 		t = -1.
 	t = clampf(t, -1., 3.)

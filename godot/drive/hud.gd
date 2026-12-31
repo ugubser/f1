@@ -2,6 +2,7 @@ extends "res://panel.gd"
 ## Shared cockpit and control setup. Race-specific panels live in RaceHUD.
 const Controls = preload("res://drive/controls.gd")
 const Track = preload("res://drive/track.gd")
+const StartHUD = preload("res://drive/start_hud.gd")
 const RaceHUD = preload("res://drive/race_hud.gd")
 const GameHUD = preload("res://drive/racing/hud.gd")
 const TrialHUD = preload("res://drive/trial_hud.gd")
@@ -79,6 +80,9 @@ func _draw():
 	if view.views.editing:
 		ViewsHUD.editor(self, view.views)
 		return
+	if view.menu.opened:
+		StartHUD.draw(self, view.menu)
+		return
 	if view.choosing:
 		PracticeHUD.picker(self, view.trial)
 	elif view.practice and view.practice.finished:
@@ -102,7 +106,7 @@ func _draw():
 			box(tag, DARK, 9)
 			caption(
 				tag,
-				"Interactive   ·   Contact on" if view.interactive else "Recorded   ·   No contact",
+				"Single Race   ·   Contact on" if view.interactive else "Recorded   ·   No contact",
 				14
 			)
 		if view.interactive:
@@ -116,16 +120,16 @@ func _draw():
 func setup_screen():
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, .018, .05, .15))
 	if not view.controls.wizard:
-		var solo := "Full circuit" if view.practice else "Solo practice"
+		chip("start", Rect2(42, 30, 80, 40), "Start  F3")
 		chip(
 			"solo",
-			Rect2(42, 30, 116, 40),
-			solo,
+			Rect2(129, 30, 77, 40),
+			"Full lap" if view.practice else "Practice",
 			not view.event_race and not view.trial and not view.practice
 		)
-		chip("trial", Rect2(165, 30, 100, 40), "Time trial", view.trial != null)
-		chip("gp", Rect2(272, 30, 122, 40), "Recorded GP", view.gp != null)
-		chip("interactive", Rect2(401, 30, 119, 40), "Interactive", view.interactive != null)
+		chip("trial", Rect2(213, 30, 78, 40), "Trial", view.trial != null)
+		chip("gp", Rect2(298, 30, 109, 40), "Recorded GP", view.gp != null)
+		chip("single_race", Rect2(414, 30, 108, 40), "Single Race", view.interactive != null)
 		Aids.settings(self)
 		if view.gp:
 			RaceHUD.event_card(self, view.gp)
@@ -153,7 +157,7 @@ func setup_screen():
 		caption(cause, "Paused    ·    " + view.history.cause, 14, AMBER)
 	box(Rect2(at, Vector2(480, 568)), PANEL, 18)
 	if c.wizard:
-		label(at + Vector2(26, 33), "2024", 13, MUTED, true)
+		label(at + Vector2(26, 33), str(view.track.roster.year), 13, MUTED, true)
 		label(at + Vector2(108, 33), view.track.title, 13, PAPER, true)
 	else:
 		tabs.draw(self, at, view.track.id, view.pending_circuit)
@@ -166,7 +170,8 @@ func setup_screen():
 		13,
 		MUTED
 	)
-	var title := "Ferrari SF-24"
+	var roster: Track.Roster = view.track.roster
+	var title := roster.driver_name(view.number)
 	if view.started:
 		title = "Race paused" if view.event_race else "Practice paused"
 		if view.trial:
@@ -175,12 +180,26 @@ func setup_screen():
 			title = "Barrier impact" if view.car.crashed else "Off track"
 			if view.interactive and view.interactive.sim.contact.crash:
 				title = "Car contact"
-	label(at + Vector2(26, 78), title, 32, PAPER, true)
+	var title_size := (
+		30 if bold.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x < 332. else 26
+	)
+	label(at + Vector2(26, 78), title, title_size, PAPER, true)
 	if view.started:
 		var elapsed: float = view.car.running_time if view.practice else view.car.lap.elapsed
 		label(at + Vector2(346, 73), clock(elapsed), 19, MUTED, true)
 	else:
-		label(at + Vector2(398, 78), "16", 32, RED, true)
+		var color := Color(roster.drivers[view.number].color)
+		draw_string(
+			bold,
+			at + Vector2(366, 78),
+			"#%d" % view.number,
+			HORIZONTAL_ALIGNMENT_RIGHT,
+			83,
+			30,
+			color
+		)
+		if (view.interactive or view.warmup) and not c.wizard:
+			button("edit_driver", Rect2(at + Vector2(21, 44), Vector2(437, 49)))
 	var select := Rect2(at + Vector2(28, 100), Vector2(424, 43))
 	box(select, SURFACE, 7)
 	var connecting: bool = view.dashboard.base.pending
@@ -421,6 +440,8 @@ func primary(at: Vector2, c: Controls):
 			if not view.started
 			else "Race clock paused."
 		)
+		if not view.started and view.interactive and view.interactive.sim.pit.launching:
+			note = "Pit start. Wait for release before applying the throttle."
 	elif note.is_empty() and view.trial:
 		note = (
 			"Timing starts at the stripe after the countdown."
@@ -686,7 +707,11 @@ func minimap(at: Vector2):
 		for n in field.dots:
 			var point := map_point(field.dots[n])
 			draw_circle(point, 4.2, DARK, true, -1, true)
-			var team: Color = RaceHUD.REF if n == 16 else view.event_race.board.field[n].color
+			var team: Color = (
+				RaceHUD.REF
+				if view.gp and n == RaceHUD.Standings.SEAT
+				else view.event_race.board.field[n].color
+			)
 			draw_circle(point, 3.1, team, true, -1, true)
 	var dot := map_point(view.car.position)
 	if view.trial and view.trial.ghost.visible:
@@ -694,7 +719,7 @@ func minimap(at: Vector2):
 			map_point(Track.flat(view.trial.ghost.position)), 5., TrialHUD.BLUE, true, -1., true
 		)
 	draw_circle(dot, 8., DARK, true, -1, true)
-	draw_circle(dot, 6., RED, true, -1, true)
+	draw_circle(dot, 6., Color(view.track.roster.drivers[view.number].color), true, -1, true)
 	draw_circle(dot, 2.5, Color.WHITE, true, -1, true)
 	draw_set_transform(Vector2.ZERO)
 

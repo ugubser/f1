@@ -11,6 +11,13 @@ var limbs := []
 func _init(prototypes: Dictionary):
 	kit = prototypes
 	suit = part("Suit")
+	var number: String = kit.number
+	for i in number.length():
+		var digit := MeshInstance3D.new()
+		digit.name = "Number%d" % i
+		digit.mesh = kit["Digit" + number[i]]
+		digit.position.z = .128 * (i - (number.length() - 1) * .5)
+		suit.add_child(digit)
 	helmet = part("Helmet")
 	for i in 2:
 		limbs.append(

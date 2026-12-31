@@ -1,4 +1,4 @@
-"""Original modular Monza pit crew, in metres. Run in Blender 4.5 background mode.
+"""Original modular Drive pit crew, in metres. Run in Blender 4.5 background mode.
 
 Each exported node is a mesh prototype. The game poses the people against the
 actual car hubs, so no armature, animation clips or external textures are needed.
@@ -60,23 +60,27 @@ def torso():
         )
         box((0.155, 0.287, side * 0.071), (0.012, 0.014, 0.07), WHITE)
         box((0.116, 0.453, side * 0.106), (0.023, 0.022, 0.103), WHITE)
-    # Race number and the tricolour patch on the back.
+    # A dark number plate receives one or two of the raised digits below.
+    box((-0.151, 0.273, 0), (0.018, 0.19, 0.256), CARBON)
     for i, color in enumerate((ITALY, WHITE, RED)):
         box((-0.126, 0.422, (i - 1) * 0.061), (0.029, 0.032, 0.061), color)
-    for x, rows in enumerate(
-        (("010", "110", "010", "010", "111"), ("111", "100", "111", "101", "111"))
-    ):
-        for y, row in enumerate(rows):
-            for z, filled in enumerate(row):
-                if filled == "1":
-                    box(
-                        (-0.143, 0.339 - y * 0.033, (z + 4 * x - 3.5) * 0.032),
-                        (0.024, 0.033, 0.032),
-                        WHITE,
-                    )
     box((-0.13, 0.08, -0.136), (0.076, 0.143, 0.064), CARBON)
     tube((-0.14, 0.14, -0.137), (-0.16, 0.26, -0.137), 0.007, BLACK)
     mesh("Suit")
+
+
+def digits():
+    # Shared 3 x 5 numerals. Local -X faces the camera behind a mechanic.
+    for digit, rows in enumerate((
+        (7, 5, 5, 5, 7), (2, 6, 2, 2, 7), (7, 1, 7, 4, 7), (7, 1, 7, 1, 7),
+        (5, 5, 7, 1, 1), (7, 4, 7, 1, 7), (7, 4, 7, 5, 7), (7, 1, 2, 2, 2),
+        (7, 5, 7, 5, 7), (7, 5, 7, 1, 7),
+    )):
+        for y, row in enumerate(rows):
+            for z in range(3):
+                if row & (4 >> z):
+                    box((-0.163, 0.339 - y * 0.033, (z - 1) * 0.032), (0.008, 0.033, 0.032), WHITE)
+        mesh(f"Digit{digit}")
 
 
 def helmet():
@@ -200,6 +204,7 @@ def equipment():
 
 
 torso()
+digits()
 helmet()
 limbs()
 equipment()

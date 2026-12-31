@@ -169,6 +169,8 @@ func run():
 		quit(1)
 		return
 	drive.controls.select(-1)
+	drive.action("start/settings")
+	drive.action("start/controls")
 	drive.sound.muted = true
 	dash = Wired.new()
 	dash.port = rx.get_local_port()

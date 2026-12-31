@@ -294,6 +294,7 @@ func run():
 	viewer.set_quality(3)
 	viewer.open_drive()
 	drive = viewer.drive
+	drive.action("start/solo")
 	views = drive.views
 	drive.controls.select(-1)
 	var circuit: int = drive.track.id

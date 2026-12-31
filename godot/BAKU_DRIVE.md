@@ -1,6 +1,8 @@
 # Baku Drive · Azerbaijan 2024
 
-**Drive 0.52.0 · G56 · Ferrari SF-24 #16**
+**Drive 0.54.0 · 2024**
+
+Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Oliver Bearman in Haas #50, or queue with Hamilton #44 and Ocon #31 in the pit lane. Wait for the release prompt before accelerating. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
 Unzip the Apple silicon download and keep the folder together. The app still has Monaco in its name. Use the shortcut for your controls to open **Baku** paused.
 
@@ -16,7 +18,7 @@ From a checkout with Godot 4.8, run `godot --path godot -- --drive Baku` from th
 
 ## Solo practice
 
-Try **Solo practice → P → Castle** with **Guided** steering, **Early** corner braking and **Smooth** power return. Start in neutral with **Enter**, then accelerate during the countdown. You approach Turn 8 at 135 km/h. The road narrows beside the stone tower and rises through the next four turns. Use **Shift+C** to see the gap to the inside wall from the TV pod. Press **R** to retry or **P** to change section.
+Try **Practice → P → Castle** with **Guided** steering, **Early** corner braking and **Smooth** power return. Start in neutral with **Enter**, then accelerate during the countdown. You approach Turn 8 at 135 km/h. The road narrows beside the stone tower and rises through the next four turns. Use **Shift+C** to see the gap to the inside wall from the TV pod. Press **R** to retry or **P** to change section.
 
 | Section | Turns | What to practise |
 | --- | --- | --- |
@@ -36,7 +38,7 @@ The [course](art/baku/course.json) uses [the same city and elevation profile as 
 
 Use **High** quality to see afternoon shadows from the railings, cornices and window frames. Look for the cut stone arches, lamps and flag above the Double Gates. In Tour, **2** frames the climb, **3** the gates and **5** the seafront. The [Blender scene](../blender/studies/baku_streets.py) includes the planting along the promenade and the open approaches to the piers.
 
-In **Interactive**, repeat the climb in **Storm**. The wet road blends [512 views of the circuit](tools/baku_reflections.gd) according to the camera angle and the amount of water on the road. These reflections can include buildings behind the driver. They approximate the static city. Water depth, spray, moving tyre tracks and lens drops come from the local weather simulation. **G** changes quality. On the lightest profile the wet skyline remains available with fewer shadow cascades.
+In **Single Race**, repeat the climb in **Storm**. The wet road blends [512 views of the circuit](tools/baku_reflections.gd) according to the camera angle and the amount of water on the road. These reflections can include buildings behind the driver. They approximate the static city. Water depth, spray, moving tyre tracks and lens drops come from the local weather simulation. **G** changes quality. On the lightest profile the wet skyline remains available with fewer shadow cascades.
 
 ## Time trial
 
@@ -52,13 +54,15 @@ The [starting grid](https://www.formula1.com/en/results/2024/races/1245/azerbaij
 
 There is no player contact in Recorded GP. Opponents follow the original positions and fade on overlap. Pause holds both clocks. If the stream loses sync, Drive waits for a fresh buffer. A lapped player finishes at the first crossing after the winner. The [actual race result](https://www.formula1.com/en/results/2024/races/1245/azerbaijan/race-result) stays separate from your result.
 
-## Interactive
+<a id="interactive"></a>
+
+## Single Race
 
 Race 19 local opponents with contact, overtaking, tyre wear and race control. The [starting order, pace and planned stops](art/baku/opponents.json) come from 2024. The rivals then respond to you and to each other. Hamilton and Ocon start in separate positions along the pit exit. Their last stationary sample is **10.900 s** after the start. The local queue releases from that point and keeps the cars separated as they merge. Neither driver earns a lap or a tyre stop for the pit start.
 
 | Laps | Wear | Suggested run |
 | --- | --- | --- |
-| 1 | 1× | Start on pole and defend into Turn 1. The aids slow you for corners. You brake for traffic. |
+| 1 | 1× | Start on pole with Leclerc and defend into Turn 1. The aids slow you for corners. You brake for traffic. |
 | 3 | 1× | Try Club pace and schedule a lap-one stop to see the crew. |
 | 10 | 5.1× | Start on Medium and take Hard around lap 4. In Showers try **B** to accept a pit suggestion. |
 | 51 | 1× | Try Leclerc’s recorded Medium to Hard change on lap 16 or plan a longer first stint. |

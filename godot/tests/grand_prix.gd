@@ -154,6 +154,7 @@ func run():
 	viewer.set_quality(3)
 	drive = viewer.drive
 	drive.controls.select(-1)
+	drive.action("start/solo")
 	var monaco: bool = drive.track.id == 9523
 	var singapore: bool = drive.track.id == 9606
 	var vegas: bool = drive.track.id == 9644

@@ -92,6 +92,22 @@ func grid_start(slot: Transform3D, index: int):
 	assist.reset(lateral)
 
 
+func pit_start(at: float, position_on_lane: Vector2, axis: Vector2, offset: float):
+	# The queue is already beyond the stripe and behind the first gate.
+	# Its index belongs to the pit survey, never the main road.
+	assert(at >= 0. and at < track.gates[0])
+	practice_set = null
+	lap = Lap.new(track.gates, track.sectors)
+	running_time = 0.
+	spawn(int(at))
+	position = position_on_lane
+	station = at
+	lateral = offset
+	heading = axis.angle()
+	lap.start_grid()
+	tyres.pit_surface()
+
+
 func flying_start():
 	rolling_start(track.approach, track.rolling_kmh)
 

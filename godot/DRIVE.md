@@ -1,10 +1,27 @@
 # Drive at Miami, Baku, Las Vegas, Singapore, Monaco and Monza
 
-**Drive 0.53.0 · 31 December 2026**
+**Drive 0.54.0 · 31 December 2026**
 
 Open **Drive Miami.command** or the shortcut for any other circuit beside the app. Each circuit has two more shortcuts for the [TS-XW and SF1000](#ts-xw-on-mac). Choose **with SF1000 USB** for the wired rim and **with SF1000** for a paired Wi-Fi display. Keep clear during calibration. Keep the extracted folder together. The six tracks share the [G51b graphics](REFRESH.md). Press **Shift+C** in the car to see the TV pod. Open **Review Visuals.command** for the [offline comparison](VISUALS.md).
 
-Drive Ferrari #16 at [Miami](MIAMI_DRIVE.md), [Baku](BAKU_DRIVE.md), [Las Vegas](LAS_VEGAS_DRIVE.md), [Singapore](SINGAPORE_DRIVE.md), [Monaco](MONACO_DRIVE.md) or Monza. Use **[** or **]** in setup or while paused to change circuit. Try [a ten-lap race in changing weather](#weather-at-monza) in Interactive. Start with [Solo practice](#first-lap) or chase a ghost in [Time trial](#time-trial). For a race, choose [Interactive](#interactive) for offline opponents with contact or [Recorded GP](#italian-grand-prix) to race the original field. All four modes share the car, controls, cameras and driver aids. Your inputs, laps and results stay on this machine. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
+**Single Race** lets you drive any of the 20 entries from [Miami](MIAMI_DRIVE.md), [Baku](BAKU_DRIVE.md), [Las Vegas](LAS_VEGAS_DRIVE.md), [Singapore](SINGAPORE_DRIVE.md), [Monaco](MONACO_DRIVE.md) or Monza in 2024. Your controls, lap records and results stay local. Entering Drive releases this client’s previous replay view and leaves any shared live connection running.
+
+## Start menu
+
+Open a **Drive** shortcut or press **F3** in Tour or Replay. Use the arrows to navigate and change options, **Enter** to select and **Esc** to go back. Click a value for the complete list. **F3** during a run pauses it and opens Start. Press **F3** again to discard unfinished selections and return to the paused session. Confirm **End and continue** to replace an active run.
+
+| Choose | What opens |
+| --- | --- |
+| [Single Race](#single-race) | Your choice of driver, circuit, pace, rules, weather and race length. Runs offline with 19 simulated opponents and contact. |
+| [Practice](#first-lap) | Free laps and timed [corner practice](#corner-practice) with Ferrari #16. |
+| [Time Trial](#time-trial) | Race a saved personal best offline or compare a lap with Leclerc through the API. |
+| [Historical Challenge](#italian-grand-prix) | Recorded GP. Replace Leclerc in the real recording at 1× with contact disabled. |
+| Replay and Tour | Return to the viewer for the current circuit’s replay or explore its scenery offline. |
+| Settings | Adjust graphics, sound, driving aids and gearbox. Choose **Controls, cameras and calibration** for the current device and the full setup screen. |
+
+**Campaign** is a preview of [G60](#gameplay-roadmap). There is no season save or championship scoring in this release.
+
+On a calibrated wheel, assign **Downshift**, **Upshift**, **Start / pause**, **Camera** and **Pit request** in **Gears**. In Start, the paddles move through the list, Start / pause selects a row, and Camera goes back. With a paused car the Pit request button opens Start. In a paused warm-up it returns you to the grid instead. While racing it still calls for service. Wait for calibration and any pairing prompts to finish before navigating.
 
 ## TS-XW on Mac
 
@@ -21,20 +38,20 @@ For a first setup or missing input, use the following checks.
 1. Open [Check Wheel.command](Check%20Wheel.command). It shows the Thrustmaster USB IDs separately from the inputs Godot receives. If the controller has a generic name, use **Choose device**. Turn both ways, press and release each pedal separately and tap the paddles. Green bars show the movement range. **Try Standard input** or **Try IOKit input** restarts the checker with the other controller driver for this process only.
 2. **Manual fallback for the standalone checker in startup mode `044f:b691`**. Close Drive and the checker. Secure the base and clear the area again. Open [Prepare TS-XW.command](Prepare%20TS-XW.command). Read the warning, then type **WHEEL** and press Return if ready. Any other response cancels. Wait for all movement to stop before touching the controls or reopening the checker. The [helper](tools/tsxw/src/main.rs) verifies the same single USB device before requesting [wheel mode](https://github.com/her001/tmdrv/blob/master/tmdrv_devices/thrustmaster_tsxw.py) once. It never retries, installs a driver or updates firmware. Do not use sudo.
 3. If the axes are missing, choose **Copy report** in each input mode. The report includes product IDs, controller count, axis ranges and observed buttons. It omits serial numbers and device names. Nothing is uploaded. Save the report for a development session on the Mac.
-4. With working inputs, click **Open Drive** in the full package to keep the successful input mode. [Drive TS-XW.command](Drive%20TS-XW.command) starts Monaco directly with IOKit. Select **Switch** if needed, then **Wheel + pedals → Calibrate wheel and pedals**. Cycle each pedal once and release it. Straighten the wheel and click **Set centre**. Turn about half a turn to the left for full in-game steering, then return to centre. Repeat to the right. Press and release the accelerator, brake and optional clutch individually. Choose **Skip clutch** if it has no independent signal.
+4. With working inputs, click **Open Drive** in the full package to keep the successful input mode. [Drive TS-XW.command](Drive%20TS-XW.command) opens Start at Monaco with IOKit. Choose **Settings → Controls, cameras and calibration**. Select **Switch** if needed, then **Wheel + pedals → Calibrate wheel and pedals**. Cycle each pedal once and release it. Straighten the wheel and click **Set centre**. Turn about half a turn to the left for full in-game steering, then return to centre. Repeat to the right. Press and release the accelerator, brake and optional clutch individually. Choose **Skip clutch** if it has no independent signal.
 5. If you see **Press** beside a pedal, press and release it once so Drive can read that axis. Check direction and pedal percentages. A shared brake and accelerator axis allows one pedal at a time. With separate axes, the brake cuts power even with the accelerator held. Releasing the brake restores power smoothly to the current demand. Pressing the clutch reduces drive power. **Recentre** corrects a small steering offset while paused with pedals released. **Recalibrate** sets new steering limits.
-6. **Wheel buttons** opens the [gearbox and button assignments](#gearbox-and-paddles). Select an action and press a button or paddle. Choose **Clear assignment** to release a button. Start / pause, Camera and Rear look work across Drive. Pit request, Next set and Engineer apply in Interactive. The brake and reverse controls are reserved. The input-only launcher leaves force feedback off.
-7. Start with **Solo practice → Guided → Early → Smooth**. Release the pedals and press **Enter**. Disconnecting pauses the car. Reconnect, check neutral and resume explicitly. Use **Switch** in setup to return to the Copilot or keyboard. Wheel and stick calibration and shortcuts are stored separately.
+6. **Wheel buttons** opens the [gearbox and button assignments](#gearbox-and-paddles). Select an action and press a button or paddle. Choose **Clear assignment** to release a button. Start / pause, Camera and Rear look work across Drive. Pit request, Next set and Engineer apply in Single Race. The brake and reverse controls are reserved. The input-only launcher leaves force feedback off.
+7. Start with **Practice → Guided → Early → Smooth**. Release the pedals and press **Enter**. Disconnecting pauses the car. Reconnect, check neutral and resume explicitly. Use **Switch** in setup to return to the Copilot or keyboard. Wheel and stick calibration and shortcuts are stored separately.
 
 The [wheel input checks](tests/wheel_inputs.gd) exercise alternate layouts, rest positions and stored settings. The [Drive test](tests/drive_wheel.gd) injects Godot events to exercise the wheel, pedals and circuit changes. The tests do not measure macOS USB detection, physical travel, the optional mode request or Metal rendering. The [Mac package](README.md#optional-macos-build) is ad hoc signed for testing and has no Apple notarization.
 
 ### SF1000 dashboard and pause diagnostics
 
-For the original SF1000 on a TS-XW in wheel mode, turn rim Wi-Fi off. Open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command) or select **SF1000 → Use USB** while paused. This shortcut opens Monaco paused. [Drive Baku with SF1000 USB.command](Drive%20Baku%20with%20SF1000%20USB.command) opens Baku with the same settings. Choose a circuit, then **Interactive** for opponents, tyres and pit stops. Gear, speed and rev lights also work in Solo and Time Trial. Keep the extracted app, shortcuts and `Wheel Tools` together.
+For the original SF1000 on a TS-XW in wheel mode, turn rim Wi-Fi off. Open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command) or select **SF1000 → Use USB** while paused. This shortcut opens Start at Monaco. [Drive Baku with SF1000 USB.command](Drive%20Baku%20with%20SF1000%20USB.command) opens Baku with the same settings. Choose **Single Race**, a circuit, a driver and **Go to grid** to review your strategy. Gear, speed and rev lights also work in Solo and Time Trial. Keep the extracted app, shortcuts and `Wheel Tools` together.
 
 For wireless display output, select **Turn off USB** first, then follow the [Wi-Fi pairing guide](sf1000/README.md#pair-the-wi-fi-edition). [Drive with SF1000.command](Drive%20with%20SF1000.command) requests Wi-Fi at startup. Both display routes share your calibration, assignments and lap records. Ordinary launches leave display output off.
 
-**SF1000 → Check tyres** runs a 32-second display check while the car stays paused. Expect 80% left at 20 km/h and 30% left at 70 km/h. At 2 km/h the temperature changes from 93°C to 105°C while life stays at 98%. **Interactive** uses the racing set. Solo, corner practice and Time Trial estimate a Medium set without changing grip or timing. After racing with Mac feedback, **Last USB** shows the last readings the helper finished sending. [Tyre page guide](sf1000/README.md#identifying-the-tyre-percentage)
+**SF1000 → Check tyres** runs a 32-second display check while the car stays paused. Expect 80% left at 20 km/h and 30% left at 70 km/h. At 2 km/h the temperature changes from 93°C to 105°C while life stays at 98%. **Single Race** uses the racing set. Solo, corner practice and Time Trial estimate a Medium set without changing grip or timing. After racing with Mac feedback, **Last USB** shows the last readings the helper finished sending. [Tyre page guide](sf1000/README.md#identifying-the-tyre-percentage)
 
 **Mac racing feedback is experimental.** USB selects **All effects** and **Firm** steering on a calibrated B692. Above 29 km/h, spring pulls towards centre and damping resists turning. Kerbs give three short vibrations. Under **SF1000 → All effects → Firm**, choose **1×**, **1.5×** or **2×** separately for kerbs and collisions. The choices apply on Resume and stay with the calibrated wheel. They scale vibration amplitude only. Firm gives three, four or five vibrations as collision speed rises. Firm briefly pauses steering effects and wheel display updates during the vibration. Standard keeps the display live and uses three cycles per hit. An impact can finish as the crashed car stops. Open **SF1000** for individual effects, **Standard** strength, results from the last run or **Off** for display only. A brief delay in game frames or wheel reports stops the effects until fresh input arrives. If **FFB off** stays visible, pause and check **SF1000** for the reason. **Space** stops feedback until you resume. Disconnect base power for unexpected or continuing movement. See the [setup guide](sf1000/README.md#mac-racing-feedback).
 
@@ -60,7 +77,7 @@ Each controller remembers its choice. Wheel and stick profiles are independent. 
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **v0.53.0** and the joystick name. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **0.54.0** and the joystick name. Select **Practice**. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -88,6 +105,7 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 
 | Control | Action |
 | --- | --- |
+| F3 | Open Start and pause the current run. Close Start to return to setup. |
 | Z / X | Shift down / up in Assisted manual or Manual |
 | W / ↑, S / ↓, A / ←, D / → | Accelerate, brake, steer left or right. Hold W and use S like the brake button |
 | Enter or Space | Calibrate, start, pause, resume or recover according to the current screen |
@@ -97,11 +115,11 @@ Losing focus or unplugging the selected device pauses the car and clears power. 
 | Shift+C | Toggle TV pod and return to the previous mount |
 | C / H / M | Switch chase and onboard, hide instruments, mute driving sounds |
 | R / Shift+R | Recover or start a new run. In Time trial both restart from setup |
-| P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back. In Interactive, request or cancel a stop |
-| T | Cycle the next set of tyres in Interactive |
-| B | Accept a green engineer call in Interactive. Sets both the tyre and the stop lap |
-| Tab | Review stewards’ decisions in Interactive, the seven sections after a time trial or the classifications after a Recorded GP |
-| L | Toggle the comparison ghost in Time trial or Recorded GP |
+| P | Choose a section in Solo setup, on corner results or after an invalid trial. Use ↑ / ↓ and Enter to select, Esc to go back. In Single Race, request or cancel a stop. In a paused warm-up, go to the grid. |
+| T | Cycle the next set of tyres in Single Race |
+| B | Accept a green engineer call in Single Race. Sets both the tyre and the stop lap |
+| Tab | Review stewards’ decisions in Single Race, the seven sections after a time trial or the classifications after a Recorded GP |
+| L | Show best laps in Single Race results. Toggle the comparison ghost in Time trial or Recorded GP. |
 | G / F11 | Cycle graphics quality or toggle full screen |
 | Esc | Cancel calibration, pause while driving, or return from setup to the current circuit’s tour |
 | Race replay in setup | Open the current circuit’s 2024 replay through the configured API |
@@ -146,31 +164,43 @@ If the lap becomes invalid, **P** pauses the attempt and suggests the section wh
 
 Keep at least one tyre touching the track edge and pass each gate in order. Driving completely outside the edge, going the wrong way, touching a barrier or recovering invalidates the lap. A glancing hit costs speed. A heavy impact or a long excursion stops the car. In Solo practice use **R** to return before the corner or **Shift+R** to start over. In Time trial restart from the flying approach. An invalid lap cannot overwrite a best.
 
-Recorded cars and ghosts fade when close and pass through the player. Car contact is active only in Interactive.
+Recorded cars and ghosts fade when close and pass through the player. Car contact is active only in Single Race.
 
-## Interactive
+<a id="interactive"></a>
 
-1. Choose **Interactive** in Drive setup. Start with **1 lap**, **Club** pace and your usual **Guided · Early · Smooth** aids. In Ferrari #16 you start fourth in Las Vegas or Monza, ninth in Singapore or first in Baku or Monaco. The other 19 cars run locally. This mode needs no network or login.
+## Single Race
+
+Choose **Single Race → Circuit → Miami**, then **Driver → Lando Norris** to see McLaren #4 in the garage, Oscar Piastri as your teammate and P5 on the grid. You can change the circuit or driver first. Selecting a driver selects their car and team. If you switch to an event they missed, the seat stays open until you choose another driver. For example, **Sargeant** is available in Miami and Monaco. **Colapinto** takes that Williams seat in the remaining four races.
+
+The [event roster](drive/racing/roster.gd) covers 23 drivers and ten teams across 120 event entries. The season selector shows only the reviewed 2024 driving grids. Selecting your car removes exactly that artificial opponent. The other 19 include Leclerc when you choose another seat. The car you drive uses the same handling model across teams. Opponents retain event-based pace and strategy.
+
+**Go to grid** loads the circuit and pauses for tyres, pit plan, assists and controls. Click the driver name there to change seats. **Warm-up** offers dry solo laps in the chosen car. Pause and press **P** to return to your race with a fresh clock, tyres and grid and the selected weather and strategy. The race defaults to **10 laps · Club · Standard · Dry**. Over ten laps, try a [lap-four stop](#ten-lap-strategy-race). Over one or three dry laps the tyre change is optional.
+
+**Pit starts** apply to Hamilton #44 and Ocon #31 at Baku and Colapinto #43 in Las Vegas. After the five lights, wait for your own release countdown. Use the accelerator through the guided exit and watch the merge. The launch leaves your first stop available. The timer includes the wait. Your service team, garage, livery, number and timing tower follow your selection.
+
+### Your first race
+
+1. For a quick test, choose **1 lap**, **Club** pace and **Go to grid**. Leave **Guided · Early · Smooth** on. For a front-row start try Ferrari #16 at Miami or Monaco. No login or server is needed.
 2. Centre the stick, leave the lever at idle and press **Enter**. Advance the lever when the five red lights go out. The grid stays still until then. A late launch costs race time.
 3. Watch the mirrors before moving across. Amber arrows show a car alongside. **I** changes the mirrors, **Q** looks behind and **C** changes camera. You can use **V** to pause the entire field and adjust your view. The tower identifies the mode and counts contacts.
 4. Twist to choose a clear line. Guided steering follows the road and Early braking helps with bends. You still need to brake for traffic. Hold **B6** to cut power and slow down behind a car. Release it to ease back towards the current lever setting.
 5. A light touch can slow or deflect either car. A red notice identifies the rival. A heavy collision stops the race and invalidates the lap. Press **R** to recover behind the corner, return to neutral and resume. Recovery holds the clock, checks for traffic and keeps all the time you have spent. **Shift+R** takes you back to the grid.
-6. Take the flag to see the simulated order. Your crossing time locks at the stripe while the remaining cars finish. A lapped car finishes at its first crossing after the winner. Check the final position after penalties and press **Tab** for the stewards’ decisions. **Enter** returns to the grid. Leaving the mode ends the run.
+6. Check the final order once everyone has finished. The game locks your crossing time at the stripe, then applies outstanding penalties. Lapped drivers finish at their first crossing after the winner. **L** or the upshift paddle shows the best valid lap for each driver. **Tab** or the downshift paddle shows stewards’ decisions. Repeat either shortcut to return to the order. **Race again** returns to the same grid. **New race** reopens your choices. **F3** opens Start.
 
 **Rival pace** changes the opponents only. Club gives you room to learn. Sport carries more speed through the corners. GP targets the field’s 2024 pace. The cars react to gaps on both sides, attempt passes, defend and yield when being lapped. The game has no catch-up boost.
 
-**Distance** changes the strategy. The table below covers Monza in Dry and Fog. [Baku](BAKU_DRIVE.md#interactive) uses 5.1× wear over ten laps and 1× over 51 laps. [Las Vegas](LAS_VEGAS_DRIVE.md#interactive) uses 5× wear over ten laps and 1× over 50 laps. [Singapore](SINGAPORE_DRIVE.md#interactive) uses 6.2× wear over ten laps and 1× over 62 laps. [Monaco](MONACO_DRIVE.md#interactive) uses 7.8× wear over ten laps and 1× over 78 laps. When rain is possible, all 19 opponents can reassess their stops. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
+**Distance** changes the strategy. The table below covers Monza in Dry and Fog. [Miami](MIAMI_DRIVE.md#single-race) uses 5.7× wear over ten laps and 1× over 57 laps. [Baku](BAKU_DRIVE.md#interactive) uses 5.1× wear over ten laps and 1× over 51 laps. [Las Vegas](LAS_VEGAS_DRIVE.md#interactive) uses 5× wear over ten laps and 1× over 50 laps. [Singapore](SINGAPORE_DRIVE.md#interactive) uses 6.2× wear over ten laps and 1× over 62 laps. [Monaco](MONACO_DRIVE.md#interactive) uses 7.8× wear over ten laps and 1× over 78 laps. When rain is possible, all 19 opponents can reassess their stops. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
 
 | Laps | Wear | What to try |
 | --- | --- | --- |
 | 1 | 1× | Compare starting compounds. The finish closes the pit lane. |
 | 3 | 1× | Call for a stop on lap 1 or 2 to practise the sequence. Rivals stay out. |
 | **10** | **5.3×** | Race a full tyre strategy against opponents with varied pit plans. |
-| 53 | 1× | Run the full distance against 30 scheduled rival stops on Standard or Strict, 29 on Relaxed. |
+| 53 | 1× | With Leclerc, expect 30 scheduled rival stops on Standard or Strict, 29 on Relaxed. Your seat changes the field. |
 
 ### Weather at Monza
 
-For a first run, choose **Interactive → 10 laps → Club → Showers**. Keep **Standard** rules, **Flag drill Off** and **Guided · Early · Smooth**. Start on Medium and leave the stop unbooked. The forecast follows the leader, so the timing on your own lap can differ.
+For a first run, choose **Single Race → 10 laps → Club → Showers**. Keep **Standard** rules, **Flag drill Off** and **Guided · Early · Smooth**. Start on Medium and leave the stop unbooked. The forecast follows the leader, so the timing on your own lap can differ.
 
 | Leader’s lap | What to look for | What to try |
 | --- | --- | --- |
@@ -195,11 +225,11 @@ Choose the weather before starting. Changing it resets the grid, suggested sets 
 
 In sustained rain, brake earlier and allow a gap before entering spray. A wet line can still be slippery on treaded tyres. If the car starts to aquaplane, reduce the lever and avoid sharp steering. When the rain stops, wait for the road to clear. On dry asphalt the treaded sets can overheat and wear quickly.
 
-Only Interactive uses this simulated weather. Solo, corner practice, time trials and both recorded challenges retain their original conditions. The weather presets describe fictional scenarios on the 2024 layout.
+Only Single Race uses this simulated weather. Solo, corner practice, time trials and both recorded challenges retain their original conditions. The weather presets describe fictional scenarios on the 2024 layout.
 
 ### Ten-lap strategy race
 
-1. Select **Interactive → 10 laps → Club → Dry**. Leave **Guided · Early · Smooth** and **Standard** rules on. Choose **Medium** to start and **Hard** for the next set, then click **Plan lap 4**. The **−** and **+** buttons move the planned stop. You can also call the stop while driving. Starting a new run clears the booking.
+1. Select **Single Race → 10 laps → Club → Dry**. Leave **Guided · Early · Smooth** and **Standard** rules on. Choose **Medium** to start and **Hard** for the next set, then click **Plan lap 4**. The **−** and **+** buttons move the planned stop. You can also call the stop while driving. Starting a new run clears the booking.
 2. Press **Enter** in neutral and accelerate at lights out. Watch the tyre card in the upper right. **P** cancels an existing request or calls for a stop on the next available lap. **T** cycles the next set. You can click the same controls on the card or pause to choose the next set.
 3. The call locks on the approach to pit entry. In Miami book before Turn 17 for the right fork after Turn 18. In Baku book by Turn 20 for the left fork on the pit straight. In Las Vegas book before the end of Harmon for the left fork before Turn 17. In Singapore book before the Bayfront chicane for the left fork at Turn 18. At Monaco book before La Rascasse. Late calls move to the next lap if one is available. Keep the stick centred and follow the road until the pit branch. The car slows for the limiter (**60 km/h** in Singapore and Monaco, **80 km/h** at Miami, Baku, Monza and Las Vegas), steers along the lane and stops at the Ferrari bay. You control the lever and **B6**, or **W** and **S**. You can leave the accelerator advanced.
 4. At Miami, Monza and Las Vegas the pit lane crosses the stripe **before** the box. Seeing lap 5 during a lap-4 stop is expected. In Baku, Singapore and Monaco you cross the stripe **after** service. The crew raises the car, changes four wheels and lowers it. Chase view cuts to the box. Onboard keeps the cockpit and shows the release light. **C** still switches views and **Q** looks back.
@@ -239,7 +269,7 @@ These nominal lives scale with the full race distance. A ten-lap race applies 5�
 
 ### Flags and restarts
 
-**For a quick test**, choose **Interactive → 3 laps → Club → Standard** and select **Red flag** under **Flag drill**. Start in neutral, then advance the lever. The first yellow comes about 16 seconds after lights out. Keep steering while the field slows. Try the same sequence in the [ten-lap race](#ten-lap-strategy-race) to combine a restart with a compulsory tyre change.
+**For a quick test**, choose **Single Race → 3 laps → Club → Standard** and select **Red flag** under **Flag drill**. Start in neutral, then advance the lever. The first yellow comes about 16 seconds after lights out. Keep steering while the field slows. Try the same sequence in the [ten-lap race](#ten-lap-strategy-race) to combine a restart with a compulsory tyre change.
 
 **Off** leaves normal incident and weather response active. The other settings add a repeatable first-lap exercise. Watch the banner above the mirror, the trackside panels and the map. **H** keeps the essential flag and service instructions visible. **M** silences the two-note cue while leaving the text in place.
 
@@ -272,7 +302,7 @@ Select [Recorded GP in Monaco](MONACO_DRIVE.md#recorded-gp) for the restart afte
 
 **What the cars do.** The 19 opponents follow the historical recording, including pit visits and retirements. They cannot react to your line. Close overlaps fade and do not cause contact. The optional reference never takes a place, makes a sound or affects the flag. The tower shows approximate on-track progress and marks pit visits, finishers and retirements. The map uses the same projected road poses. A gap in the recording hides the affected car and suspends the estimated place.
 
-**What counts.** For one or three laps, drive the selected distance. For the full event, complete 53 laps or cross the finish line after the first remaining rival has taken the flag. A slower driver may finish a lap or more down. You must pass the gates in order. The result reports recoveries, invalid laps and interruptions. This is a local comparison. Recorded GP has no player pit lane, tyre degradation or compulsory stops. Choose Interactive to manage your tyres.
+**What counts.** For one or three laps, drive the selected distance. For the full event, complete 53 laps or cross the finish line after the first remaining rival has taken the flag. A slower driver may finish a lap or more down. You must pass the gates in order. The result reports recoveries, invalid laps and interruptions. This is a local comparison. Recorded GP has no player pit lane, tyre degradation or compulsory stops. Choose Single Race to manage your tyres.
 
 **If the connection drops**, the game pauses and attempts to restore the same instant. Wait for the field, return the controls to neutral and press **Enter**. If an API error remains, choose **Retry recording**. You can always choose **Solo practice** offline. There is no save across application restarts.
 
@@ -321,8 +351,24 @@ Select [Recorded GP in Monaco](MONACO_DRIVE.md#recorded-gp) for the restart afte
 | G57.3 · Recorded Miami | [Chase lap 56](MIAMI_DRIVE.md#time-trial) or take P2. | Check the opening stripe and Leclerc comparison. |
 | G57.4 · Interactive Miami | Schedule a stop on lap 1 of 3. | The counter advances before service and the car rejoins after Turn 2. |
 | G58 · Circuit preparation | Run the [inventory, draft and verification tools](DRIVE_PREPARATION.md). | Only reviewed entries appear in Drive, including in the Mac download. |
+| G59.1 · Start | Navigate the [menu and settings](#start-menu) with a mouse, keyboard or mapped wheel. | Open Start during a race and back out. The clock and controls should be unchanged. |
+| G59.2 · Drivers | Choose an actual entry and preview their car. | Try Sargeant at Miami, then switch to Baku and select Bearman. |
+| G59.3 · Grid and service | Start on the grid or in the pit lane. | Use Hamilton at Baku. Wait for release, then visit the Mercedes garage on lap 1 of 3. |
+| G59.4 · Single Race | Review the [finish and fastest laps](#single-race). | Finish a ten-lap race, compare against your teammate, then change drivers. |
 
-The review uses the completed driving cameras so eye height, lens, speed and sightlines stay fixed across the two looks. Check a braking marker in motion as well as in a still.
+## Gameplay roadmap
+
+| Milestone | Scope |
+| --- | --- |
+| G59 · Single Race | Start, settings, 120 selectable 2024 seats, grid and pit starts, race setup, results and best laps. |
+| G60 · Campaign | Six-race pilot with driver and constructor points, tie-breaks, a championship dashboard, autosave and resume. Keep your chosen driver through missed events. |
+| G61 · Weekends | Practice, qualifying, grid penalties, Sprints and Grands Prix. |
+| G62 · Performance | Team-specific performance by default, an equal-performance option and further AI tuning. |
+| G63 · Calendar | Complete the 24-round 2024 season. Start preparing Bahrain alongside G60–G62. |
+| G64 · Seasons | Review 2023, 2025 and 2026 entrants, cars, calendars and rule changes. |
+| G65 · Season review | Statistics, trophies and championship presentation. |
+
+The [circuit preparation tools](DRIVE_PREPARATION.md) track the remaining driving courses separately from the 26 available tours.
 
 ## Mac Studio joystick test
 
@@ -359,6 +405,31 @@ The flight-stick launcher applies these settings for a single launch. Its option
 - [Corner practice](drive/corner_practice.gd) measures each metre on the 120 Hz simulation clock, including the fraction of the tick at the finish. Only the first forward crossing counts. Lap review uses the same station pairs in the player and reference traces. The driver gets no comparison across a missing crossing, and no historical motion is needed to retry offline.
 
 ## Verification
+
+### Single Race checks
+
+From the repository root with Godot 4.8, run the following after importing. The first test switches the actual client through all 120 seats. The menu check uses a simulated calibrated wheel. The finish check drives through the stop and verifies the results, rematch and teammate swap. The grid runner takes circuit, driver number, distance and weather index. It uses the ordinary assist, pit and timing code. Full-distance batches can take several hours on one core.
+
+```sh
+godot --headless --path godot --script tests/single_race.gd -- --drive Monza
+godot --headless --path godot --script tests/single_race_menu.gd -- --drive Miami
+godot --headless --path godot --script tests/single_race_finish.gd -- --drive Miami --driver 4 --ten
+godot --headless --path godot --script tests/single_race_grid.gd -- baku 44 3 0
+for distance in 1 3 10 full
+do
+  godot --headless --path godot --script tests/single_race_grid.gd -- all all "$distance" 0 || break
+done
+```
+
+To check click targets and capture screens, set `F1_GP_CAPTURE` to an existing temporary folder and run the menu or finish test without `--headless`. The [garage check](tests/single_race_showroom.gd) needs a window. It clicks through all 120 entries, checks the car, trim and livery, and rejects clipped, blank or repeated car previews within a grid.
+
+```sh
+frames=$(mktemp -d)
+F1_GP_CAPTURE="$frames" godot --path godot --resolution 1920x1080 --script tests/single_race_showroom.gd -- --drive Miami
+printf 'Screens saved in %s\n' "$frames"
+```
+
+### Existing Drive checks
 
 Run these checks from the repository root with Godot 4.8. The capture and movie commands require graphics. All test drivers and movie controls stay outside the exported app.
 
@@ -412,7 +483,7 @@ godot --path godot --write-movie "$work/Corners.avi" --fixed-fps 60 --script tes
 godot --path godot --write-movie "$work/Monza.avi" --fixed-fps 60 --script tests/drive_stick.gd -- --drive --film
 ```
 
-The [gearbox tests](tests/gearbox.gd) cover eight ratios, the power cut, engine braking and non-overlapping shift cues. The [paddle test](tests/drive_gears.gd) drives three timed laps on each circuit with virtual wheel input, reopens the game and reloads all eighteen ghosts. It follows the guided pit lane at Monza. Add `--race` to finish all ten laps, `--race --singapore` for a ten-lap race at Marina Bay, `--race --vegas` for the Strip, `--race --baku` for Azerbaijan or `--race --miami` for Florida. The [dashboard test](tests/sf1000.gd) checks the native input fields, simulates address matches and receives actual packets on loopback. These checks ran under Linux. A physical 0.53.0 Mac run is still needed to verify Wi-Fi permission, the real paddle numbers and the rim display.
+The [gearbox tests](tests/gearbox.gd) cover eight ratios, the power cut, engine braking and non-overlapping shift cues. The [paddle test](tests/drive_gears.gd) drives three timed laps on each circuit with virtual wheel input, reopens the game and reloads all eighteen ghosts. It follows the guided pit lane at Monza. Add `--race` to finish all ten laps, `--race --singapore` for a ten-lap race at Marina Bay, `--race --vegas` for the Strip, `--race --baku` for Azerbaijan or `--race --miami` for Florida. The [dashboard test](tests/sf1000.gd) checks the native input fields, simulates address matches and receives actual packets on loopback. These checks ran under Linux. A physical 0.54.0 Mac run is still needed to verify Wi-Fi permission, the real paddle numbers and the rim display.
 
 The [handling tests](tests/handling.gd) verify brake priority, power return on a straight and under cornering load, grip, wheel contact, track limits and both types of impact. `--extended` repeats laps across brake and power settings with varied frame rates. `--stress` adds 960 seeded laps with abrupt steering changes, irregular frame times, partial throttle and brake taps.
 
@@ -491,6 +562,15 @@ The design draws on the [2024 Italian GP event notes, section on track limits](h
 - The tyre choices follow [Pirelli’s guide to intermediates and full wets](https://www.pirelli.com/tyres/en-gb/motorsport/car/formula-1). The fit-based exemption follows [2024 FIA sporting regulations, Article 30.5(m)](https://api.fia.com/sites/default/files/fia_2024_formula_1_sporting_regulations_-_issue_7_-_2024-07-31.pdf#page=37). The grip curves, drainage, crossover points, intervention thresholds and compressed restart are game estimates. This exercise omits the specific wet-tyre mandates for official wet safety-car starts and restarts.
 
 ## Verification results
+
+### Single Race in 0.54.0
+
+Godot 4.8 completed **480 dry races** on Linux. The [grid check](tests/single_race_grid.gd) drove all 120 entries at 1, 3, 10 and full distance with Guided steering, Early braking and scripted throttle and traffic braking. All races classified 20 cars. The player completed 8,661 laps and made 360 service stops. Lapped cars finish after the winner. Pit-lane starts counted separately from stops. These are simulated results.
+
+- The source completed every full-distance race. The game data extracted from the Mac ZIP completed every 1-, 3- and 10-lap race. All 120 ten-lap comparisons and nine additional full-distance comparisons across the six circuits matched the source for laps, place and stops. Eight further three-lap runs covered Showers, Rain, Storm and Fog.
+- The [client check](tests/single_race.gd) passed 13,269 checks across the 120 entries in the export. The rendered garage check captured 120 screens. The [menu check](tests/single_race_menu.gd) exercised mouse, keyboard and simulated wheel navigation, seat changes, warm-up, confirmation and result controls. The [finish check](tests/single_race_finish.gd) covered Norris at Miami, Hamilton at Baku, Tsunoda at Monza and Colapinto at Las Vegas in the export.
+- Offline practice and time trials passed on all six circuits. The local API tests also passed the recorded Monza lap and the transition from recorded traffic to interactive contact. The replay paths retain the actual recording.
+- The Apple silicon ZIP includes the three unchanged Mac-built helpers. The package, app signatures, shortcuts and game data were checked on Linux. Controller and dashboard exercises used simulated inputs and loopback. Launching this version on macOS and checking wheel movement, pedals, feedback and the physical rim display remain unverified.
 
 ### Miami and shared courses in 0.53.0
 

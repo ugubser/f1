@@ -33,11 +33,9 @@ func _init(car: Car):
 	limit = track.pit_kmh / 3.6
 	limit_start = track.pit_path.distance_at(track.limit_start)
 	limit_end = track.pit_path.distance_at(track.limit_end)
-	var data: Dictionary = JSON.parse_string(
-		FileAccess.get_file_as_string(track.directory + "opponents.json")
-	)
-	assert(data.session == track.id and data.grid.size() == 20)
-	grid = data.grid
+	# Monza resolves recorded service coordinates to lane samples below.
+	# Keep the source roster intact across rematches and driver changes.
+	grid = track.roster.grid.duplicate(true)
 	for i in length:
 		tangent.append(track.direction(i))
 		var target := 0.

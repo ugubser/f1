@@ -36,7 +36,7 @@ func _ready():
 
 
 func cue(pit: Pit, before: float):
-	if not pit.in_lane or pit.visit.box_time <= 0.:
+	if not pit.in_lane or not pit.visit or pit.visit.box_time <= 0.:
 		return
 	var now := pit.car.running_time
 	var go := pit.visit.release_time

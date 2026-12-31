@@ -336,7 +336,7 @@ func run():
 			dry = mesh.material_override
 			break
 	film_start = Engine.get_process_frames()
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 	check(not event.weather_view and event.sim.weather.mode == MODE.DRY, "Dry must be default")
 	await choose("distance/10")
@@ -352,7 +352,7 @@ func run():
 	await choose("solo")
 	check_dry()
 	check(not is_instance_valid(wet), "Wet scene leaked into solo practice")
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 	check(not event.weather_view, "Conditions carried over")
 	await choose("weather/3")
@@ -360,7 +360,7 @@ func run():
 	check_dry()
 	check(not drive.interactive and not viewer.race.api.active, "Weather opened replay")
 	drive.action("solo")
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 	await choose("weather/2")
 	wet = event.weather_view

@@ -37,7 +37,7 @@ func setup(drive, conditions: Weather, models: Dictionary):
 	prepare(drive.parent_view, conditions)
 	if weather.wet:
 		var cars := models.duplicate()
-		cars[16] = drive.model
+		cars[drive.interactive.sim.player.number] = drive.model
 		field = WetField.new(drive.track.vehicle.axles, cars)
 		sound = RainSound.new()
 		add_child(sound)

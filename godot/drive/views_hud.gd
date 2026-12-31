@@ -23,7 +23,7 @@ static func editor(ui, views: Views):
 	ui.box(Rect2(at, Vector2(320, 724)), ui.PANEL, 18)
 	var mode: String = ui.view.track.title
 	if ui.view.interactive:
-		mode = "INTERACTIVE"
+		mode = "SINGLE RACE    /    #%d" % ui.view.number
 	elif ui.view.gp:
 		mode = "RECORDED GP"
 	ui.label(at + Vector2(22, 31), mode + "     /     PAUSED", 13, ui.GREEN, true)

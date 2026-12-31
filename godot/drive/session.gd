@@ -8,6 +8,8 @@ const Car = preload("res://drive/car.gd")
 const Controls = preload("res://drive/controls.gd")
 const GrandPrix = preload("res://drive/grand_prix.gd")
 const Interactive = preload("res://drive/racing/event.gd")
+const SingleRace = preload("res://drive/single_race.gd")
+const Roster = preload("res://drive/racing/roster.gd")
 const Trial = preload("res://drive/trial.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
 const DriverViews = preload("res://drive/driver_views.gd")
@@ -18,11 +20,15 @@ var track: Track
 var car: Car
 var controls: Controls
 var wheel_buttons := preload("res://drive/wheel_buttons.gd").new()
+var menu := preload("res://drive/start_menu.gd").new()
+var pending_start := false
 var force_tests  # Optional panel provided by the Mac SF1000 launcher.
 var dashboard: Dashboard
 var dash_menu := preload("res://drive/dashboard_menu.gd").new()
 var history := preload("res://drive/pause_history.gd").new()
 var model: MeshInstance3D
+var number := Roster.DEFAULT
+var warmup: SingleRace
 var camera: Camera3D
 var panel := preload("res://drive/hud.gd").new()
 var cue := preload("res://drive/brake_cue.gd").new()
@@ -60,6 +66,13 @@ var selected_corner := 0
 var aids_locked: bool:
 	get:
 		return started and (trial != null or practice != null)
+var finished: bool:
+	get:
+		return (
+			(event_race and event_race.finished)
+			or (trial and trial.finished)
+			or (practice and practice.finished)
+		)
 
 
 static func launch(args: PackedStringArray) -> int:
@@ -67,13 +80,20 @@ static func launch(args: PackedStringArray) -> int:
 	if i >= 0 and i + 1 < args.size():
 		for id in Catalog.entries:
 			var item: Dictionary = Catalog.entries[id]
-			if args[i + 1].to_lower() in [item.slug, item.label.to_lower(), Venues.RACES[id].title.to_lower()]:
+			if (
+				args[i + 1].to_lower()
+				in [item.slug, item.label.to_lower(), Venues.RACES[id].title.to_lower()]
+			):
 				return id
 	return Venues.MONZA
 
 
 func setup(
-	viewer, road, cam: Camera3D, preferences: String, existing: Controls = null,
+	viewer,
+	road,
+	cam: Camera3D,
+	preferences: String,
+	existing: Controls = null,
 	previous_dashboard: Dashboard = null
 ):
 	parent_view = viewer
@@ -88,10 +108,7 @@ func setup(
 	add_child(sound)
 	car = Car.new(track)
 	car.monitor_practice()
-	model = track.make_car(16, "16-55")
-	model.name = "Player"
-	model.material_override.set_shader_parameter("compound", MEDIUM)
-	add_child(model)
+	select_car(Roster.DEFAULT)
 	add_child(panel)
 	panel.setup(self)
 	history.setup(preferences)
@@ -99,7 +116,9 @@ func setup(
 	if not previous_dashboard:
 		var args := OS.get_cmdline_user_args()
 		dashboard.setup(
-			preferences, _first_launch and "--sf1000" in args, _first_launch and "--sf1000-usb" in args
+			preferences,
+			_first_launch and "--sf1000" in args,
+			_first_launch and "--sf1000-usb" in args
 		)
 		if dashboard.state == Dashboard.State.UNPAIRED:
 			dash_menu.open(self)
@@ -124,6 +143,9 @@ func _exit_tree():
 
 
 func close():
+	pending_start = false
+	if menu.opened:
+		menu.close(self)
 	if force_tests and force_tests.opened:
 		force_tests.cancel()
 		force_tests.opened = false
@@ -153,15 +175,75 @@ func close():
 		interactive = null
 
 
-func change_mode(mode: String):
+func select_car(value: int):
+	if model and number == value:
+		return
+	if model:
+		track.vehicle.axles.erase(model)
+		track.vehicle.projections.erase(model)
+		model.free()
+	number = value
+	model = track.make_car(number, track.roster.drivers[number].chassis)
+	model.name = "Player"
+	shown_rubber = MEDIUM
+	model.material_override.set_shader_parameter("compound", MEDIUM)
+	add_child(model)
+
+
+func race_choices() -> SingleRace:
+	var choice := SingleRace.new(track.roster, number)
+	if interactive:
+		choice.read_race(interactive.sim)
+	elif warmup:
+		choice.copy_settings(warmup)
+	return choice
+
+
+func open_start():
+	if not paused:
+		pause("", "Start menu")
+	# A Mac USB launch can spend several frames checking the base. Keep
+	# the status panel visible through startup or a feedback shutdown.
+	pending_start = dashboard.base.pending or dashboard.stopping
+	if not pending_start:
+		menu.open(self)
+
+
+func prepare_race(settings: SingleRace, practice_laps := false):
+	if not paused or not settings.number or controls.wizard:
+		return
+	if dashboard.stopping or dashboard.locked or dashboard.base.pending:
+		return
+	if track.id != settings.roster.id:
+		parent_view.open_drive(settings.roster.id, settings, practice_laps)
+	else:
+		change_mode("solo" if practice_laps else "interactive", settings)
+
+
+func change_mode(mode: String, settings: SingleRace = null, fresh := false):
+	if menu.opened:
+		menu.close(self)
 	var current := "gp" if gp else ("trial" if trial else "solo")
 	if practice:
 		current = "corner"
 	if interactive:
 		current = "interactive"
-	if not paused or controls.wizard or (current == mode and mode != "corner"):
+	if not paused or controls.wizard:
+		return
+	if current == mode and mode != "corner" and not settings and not fresh and not warmup:
+		return
+	if (
+		settings
+		and (
+			mode not in ["interactive", "solo"]
+			or settings.roster.id != track.id
+			or not track.roster.drivers.has(settings.number)
+		)
+	):
 		return
 	close()
+	warmup = settings if mode == "solo" else null
+	select_car(settings.number if settings else Roster.DEFAULT)
 	started = false
 	reason = ""
 	history.cause = ""
@@ -174,7 +256,7 @@ func change_mode(mode: String):
 	elif mode == "interactive":
 		interactive = Interactive.new()
 		add_child(interactive)
-		interactive.setup(self)
+		interactive.setup(self, settings)
 	elif mode == "trial":
 		trial = Trial.new(car, parent_view.race.api, parent_view.preferences)
 		add_child(trial)
@@ -192,6 +274,7 @@ func choose_corner():
 	if (
 		not paused
 		or event_race
+		or warmup
 		or controls.wizard
 		or (trial and not trial.finished and trial.fault_section < 0)
 	):
@@ -221,6 +304,7 @@ func select_corner(which: int):
 func _notification(what: int):
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		focused = false
+		menu.held.clear()
 		if car:
 			pause("Window lost focus")
 			controls.wizard = null
@@ -271,7 +355,8 @@ func pause(why := "", cause := "", before_speed := -1., impact := false):
 
 func resume():
 	if (
-		not focused
+		menu.opened
+		or not focused
 		or dashboard.locked
 		or dashboard.stopping
 		or dashboard.base.pending
@@ -394,6 +479,14 @@ func switch_circuit(id: int):
 	elif started and pending_circuit != id:
 		# One stray click on a paused race must not abandon the run.
 		pending_circuit = id
+	elif interactive or warmup:
+		var choice := race_choices()
+		choice.select_event(id)
+		if not choice.number:
+			menu.open(self, true, choice)
+			return
+		prepare_race(choice, warmup != null)
+		return
 	else:
 		parent_view.open_drive(id)
 		return
@@ -435,11 +528,36 @@ func setup_option(key: String) -> bool:
 	return false
 
 
+func toggle_sound():
+	sound.muted = not sound.muted
+	sound.silence()
+	if interactive:
+		interactive.silence()
+	controls.config.set_value("driver", "muted", sound.muted)
+	controls.flush()
+
+
 func action(key: String):
 	if force_tests and (force_tests.opened or (key == "force_tests" and not dash_menu.opened)):
 		force_tests.action(self, key)
 		return
 	if dash_menu.action(self, key) or wheel_buttons.action(self, key):
+		return
+	if key.begins_with("start/"):
+		menu.action(self, key.trim_prefix("start/"))
+		return
+	if key == "start":
+		open_start()
+		return
+	if key in ["single_race", "edit_driver"]:
+		menu.open(self, true)
+		if key == "edit_driver" and menu.opened:
+			menu.picker("driver")
+		return
+	if menu.opened:
+		menu.close(self)
+	if key == "return_grid" and warmup:
+		prepare_race(warmup)
 		return
 	if key in ["tracks/back", "tracks/more"]:
 		if paused and not choosing and not views.editing and not controls.wizard:
@@ -493,11 +611,18 @@ func action(key: String):
 				gp.opponents.reference = not gp.opponents.reference
 				if paused and gp.ready and gp.feed.api.loaded:
 					gp.opponents.draw_field(car, camera)
-		"results", "personal", "recorded":
+		"best_laps", "results", "personal", "recorded":
 			if gp and gp.finished:
 				gp.show_recorded = not gp.show_recorded if key == "results" else key == "recorded"
-			elif interactive and interactive.finished and key == "results":
-				interactive.decisions = not interactive.decisions
+			elif interactive and interactive.finished and key in ["results", "best_laps"]:
+				var target := (
+					Interactive.Report.BEST_LAPS
+					if key == "best_laps"
+					else Interactive.Report.STEWARDS
+				)
+				interactive.report = (
+					Interactive.Report.ORDER if interactive.report == target else target
+				)
 				interactive.page = 0
 		"retry":
 			if gp and gp.feed.error:
@@ -542,12 +667,7 @@ func action(key: String):
 		"quality", "fullscreen":
 			parent_view.act(key)
 		"mute":
-			sound.muted = not sound.muted
-			sound.silence()
-			if interactive:
-				interactive.silence()
-			controls.config.set_value("driver", "muted", sound.muted)
-			controls.flush()
+			toggle_sound()
 		"device":
 			controls.cycle_device()
 			reason = ""
@@ -605,6 +725,8 @@ func handle(event: InputEvent):
 		return
 	if dash_menu.handle(self, event):
 		return
+	if menu.handle(self, event):
+		return
 	if views.handle(event):
 		return
 	if interactive and interactive.buttons.handle(self, event):
@@ -625,6 +747,8 @@ func handle(event: InputEvent):
 					select_corner(selected_corner)
 			return
 		match event.keycode:
+			KEY_F3:
+				action("start")
 			KEY_Z, KEY_X:
 				if not event.is_command_or_control_pressed() and not event.alt_pressed:
 					shift(1 if event.keycode == KEY_X else -1)
@@ -653,9 +777,11 @@ func handle(event: InputEvent):
 			KEY_I:
 				action("mirrors")
 			KEY_L:
-				action("reference")
+				action("best_laps" if interactive and interactive.finished else "reference")
 			KEY_P:
-				if interactive:
+				if warmup and paused:
+					action("return_grid")
+				elif interactive:
 					action("pit")
 				else:
 					choose_corner()
@@ -726,6 +852,12 @@ func update(delta: float):
 	if not paused:
 		advance(delta, controls.value, controls.keyboard)
 	var changed := dashboard.update(self, Time.get_ticks_usec())
+	if pending_start and not dashboard.base.pending and not dashboard.stopping:
+		pending_start = false
+		if not dashboard.locked and not dashboard.needs_attention and not controls.disconnected:
+			menu.open(self)
+	if menu.opened and (dashboard.base.pending or dashboard.locked or controls.disconnected):
+		menu.close(self)
 	if changed or not paused or not controls.keyboard or controls.value != previous:
 		panel.queue_redraw()
 

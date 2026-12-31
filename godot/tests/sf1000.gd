@@ -379,6 +379,8 @@ func run():
 		await click("dash_done")
 	else:
 		expect(not drive.dash_menu.opened and not drive.dashboard.output, "Standard launcher")
+	await click("start/settings")
+	await click("start/controls")
 	dash = TestDash.new()
 	dash.port = rx.get_local_port()
 	dash.setup(prefs, false)

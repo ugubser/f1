@@ -1,25 +1,27 @@
 # Monaco Drive · G52
 
-**0.51.1 · Monaco 2024 · Ferrari #16**
+**Drive 0.54.0 · 2024**
+
+Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Charles Leclerc from pole or Oscar Piastri alongside him. The original 20-car grid is separate from the 16-car restart in Recorded GP. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
 On Apple silicon, extract the zip and keep the whole folder together. For the [TS-XW wheel with pedals](DRIVE.md#ts-xw-on-mac), read [TS-XW.txt](TS-XW.txt) before connecting the base and start with [Check Wheel.command](Check%20Wheel.command). For the T.A320 Copilot, open [Drive Monaco.command](Drive%20Monaco.command) with the joystick connected. This launcher enables the Mac joystick driver for that process. The app opened directly in Finder may miss the Copilot. Check the version above the car number.
 
 For an already calibrated TS-XW, open **Drive with SF1000.command** to [pair the Wi-Fi display](sf1000/README.md). Choose **Gears → Assisted manual** to [assign your paddles](DRIVE.md#gearbox-and-paddles). Use the harbour straight to practise upshifts and let the car downshift into Sainte Dévote. The pit lane takes over gear changes until you merge.
 
-**First run** — choose **Solo practice → P → Fairmont**. Leave **Guided · Early · Smooth** on. Move the throttle once, return it to idle above the reverse detent, centre the grip and press **Enter**. Advance the lever during the countdown. Twist to adjust the line. Hold **B6** to brake and cut power. Release it to restore the current lever setting. With a keyboard use **WASD** or the arrows.
+**First run** — choose **Practice → P → Fairmont**. Leave **Guided · Early · Smooth** on. Move the throttle once, return it to idle above the reverse detent, centre the grip and press **Enter**. Advance the lever during the countdown. Twist to adjust the line. Hold **B6** to brake and cut power. Release it to restore the current lever setting. With a keyboard use **WASD** or the arrows.
 
 | Mode | Starting point | Opponents | Network |
 | --- | --- | --- | --- |
 | Solo practice | Rolling approach or one of seven sections | None | Offline |
 | Time trial | Flying lap | Your best or Leclerc’s lap 71 | Only for Leclerc |
 | Recorded GP | Pole on the restart grid | 15 recorded cars, no contact | Replay API |
-| Interactive | Pole on the original grid | 19 simulated rivals with contact | Offline |
+| Single Race | Your selected grid slot | 19 simulated rivals with contact | Offline |
 
 ## Switch circuits
 
-**F3** opens Drive at the current Monaco, Monza, Singapore or Las Vegas tour or replay. Other venues open Monza. In setup or while paused, select **Monaco**, **Monza** or [**Singapore**](SINGAPORE_DRIVE.md), or press **[** or **]**. Repeat the selection at **End run?** to abandon a run. Resume to keep it.
+**F3** opens Start at any of the six supported venues. Other venues open Monza. In setup or while paused, use the circuit tabs or press **[** or **]**. Repeat the selection at **End run?** to abandon a run. Resume to keep it.
 
-Calibration, driver aids and the active camera carry across. Saved camera slots and personal bests belong to each circuit. Switching from Interactive gives you a fresh grid. Time trial opens on your local best. Switching from Recorded GP closes the recording and returns to Solo. Only an explicit choice of a recorded challenge opens another private view.
+Calibration, driver aids and the active camera carry across. Saved camera slots and personal bests belong to each circuit. Switching from Single Race gives you a fresh grid. Time trial opens on your local best. Switching from Recorded GP closes the recording and returns to Solo. Only an explicit choice of a recorded challenge opens another private view.
 
 ## Practice
 
@@ -53,7 +55,9 @@ The field follows recorded positions, timing and [seven subsequent pit visits](h
 
 The short challenges run for the selected distance. In the full race a lapped player finishes at the next crossing after the leader. Losing the stream pauses both clocks.
 
-## Interactive
+<a id="interactive"></a>
+
+## Single Race
 
 Try **10 laps → Club → Standard → Medium → Hard → Plan lap 4**. Watch the mirrors. Guided and Early help with bends, and you still need to brake for traffic. The rivals queue through the hairpin and look for passing room on the straights. If you catch a slower car at the tunnel entrance, hold **B6** until you have room. A quick tap can still leave you close enough to hit it.
 

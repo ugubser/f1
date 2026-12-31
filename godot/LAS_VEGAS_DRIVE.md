@@ -1,12 +1,14 @@
 # Las Vegas Drive · The Strip 2024
 
-**Drive 0.51.1 · G55 · Ferrari #16**
+**Drive 0.54.0 · 2024**
+
+Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try George Russell from pole or Franco Colapinto from the pit lane. The RB lineup includes Liam Lawson. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
 On Apple silicon, unzip **F1-Drive** and keep the contents together. Open [Drive Las Vegas with SF1000.command](Drive%20Las%20Vegas%20with%20SF1000.command) for a paired Wi-Fi rim or [Drive Las Vegas.command](Drive%20Las%20Vegas.command) for the keyboard, Copilot or USB controls. The shortcuts reuse your existing settings. See the [wheel setup guide](DRIVE.md#ts-xw-on-mac) for calibration and the [rim guide](sf1000/README.md) for telemetry.
 
 From a checkout, run `godot --path godot -- --drive Vegas` with Godot 4.8. Press **F3** from the Las Vegas tour or replay. From another Drive circuit, click **Las Vegas** in setup or use **[** and **]**. If a run is active, pause and confirm **End run?** to change circuit.
 
-**First run** — Try **Solo practice → Choose corner → Sphere** from the TV pod. Next, start **Interactive** with three laps and Club pace. Plan a stop on lap one. Switch to chase for the pit crew and watch for traffic as you rejoin. Repeat in Storm to see the animated Sphere reflected in the road.
+**First run** — Try **Practice → Choose corner → Sphere** from the TV pod. Next, start **Single Race** with three laps and Club pace. Plan a stop on lap one. Switch to chase for the pit crew and watch for traffic as you rejoin. Repeat in Storm to see the animated Sphere reflected in the road.
 
 ## Solo practice
 
@@ -28,7 +30,7 @@ The [driving profile](art/vegas/course.json) uses the [Las Vegas model](../blend
 
 ## Night conditions
 
-Select Dry, Showers, Rain, Storm or Fog in **Interactive**. Fog affects visibility on a dry road. Onboard and TV pod add lens droplets in rain. Watch for spray behind the field, pools of light under bridges and the moving colours on the approach to the Sphere. Try **G** for Balanced or Eco if the frame rate drops.
+Select Dry, Showers, Rain, Storm or Fog in **Single Race**. Fog affects visibility on a dry road. Onboard and TV pod add lens droplets in rain. Watch for spray behind the field, pools of light under bridges and the moving colours on the approach to the Sphere. Try **G** for Balanced or Eco if the frame rate drops.
 
 The road uses the local water depth, 1,800 [light banks](visuals/street_lights.gd) and [256 panoramas](tools/vegas_reflections.gd) rendered from the road. Each panorama combines an image of the hotels and bridges with a second exposure that records which parts of the Sphere are visible. The [wet road](visuals/night_water.gdshaderinc) and [LED display](art/vegas/night.gdshader) share an animation clock. Pausing freezes both. The animation and weather scenarios are original simulations. Reflections approximate the skyline between capture locations.
 
@@ -46,7 +48,9 @@ The [final starting grid](https://www.fia.com/sites/default/files/decision-docum
 
 The 19 opponents follow their recorded race, including retirements. Nearby cars fade through you when paths overlap. If the recording loses sync, Drive pauses for a fresh buffer. In the full race, a lapped player finishes at the first crossing after the winner. The original [2024 classification](https://www.fia.com/events/fia-formula-one-world-championship/season-2024/las-vegas-grand-prix/race-classification) remains available alongside your result.
 
-## Interactive
+<a id="interactive"></a>
+
+## Single Race
 
 All 20 cars run locally with contact, overtaking, tyre wear, pit crews and race control. Rivals start from the [2024 grid, pace and tyre data](art/vegas/opponents.json) and react to events. Colapinto waits at the pit release until **12.491 s**. His start costs no pit stop and earns no lap. The driving aids help with corners. You still need to brake for slower traffic.
 

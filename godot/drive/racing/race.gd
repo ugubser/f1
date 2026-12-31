@@ -14,6 +14,7 @@ const Ruling = preload("res://drive/racing/ruling.gd")
 const Director = preload("res://drive/racing/director.gd")
 const Weather = preload("res://drive/racing/weather.gd")
 const WeatherStrategy = preload("res://drive/racing/weather_strategy.gd")
+const Roster = preload("res://drive/racing/roster.gd")
 
 
 class Table:
@@ -59,9 +60,23 @@ class Table:
 			order.sort_custom(ahead)
 		position = order.find(player) + 1
 
-	func crossing(row: Entry.Result, laps: int, ms: int):
+	func fastest() -> Entry.Result:
+		var best: Entry.Result
+		for row: Entry.Result in order:
+			if row.ruling.disqualified or not row.best_ms:
+				continue
+			if (
+				not best
+				or row.best_ms < best.best_ms
+				or (row.best_ms == best.best_ms and row.best_at_ms < best.best_at_ms)
+			):
+				best = row
+		return best
+
+	func crossing(row: Entry.Result, laps: int, ms: int, valid := true):
 		if row.done or laps <= row.laps:
 			return
+		row.record_lap(laps, ms, valid)
 		row.laps = laps
 		if laps == distance and (not chequered_ms or ms < chequered_ms):
 			chequered_ms = ms
@@ -75,6 +90,7 @@ class Table:
 
 var course: Course
 var car: Car
+var player_number: int
 var player: Entry
 var cars: Array[Entry] = []
 var rivals: Array[Entry] = []
@@ -97,10 +113,12 @@ var finished: bool:
 		return board.classified == cars.size()
 
 
-func _init(vehicle: Car):
+func _init(vehicle: Car, number := Roster.DEFAULT, laps := 1):
 	car = vehicle
 	course = Course.new(car)
-	restart(1)
+	assert(number in course.track.roster.drivers)
+	player_number = number
+	restart(laps)
 
 
 func restart(laps: int):
@@ -122,14 +140,25 @@ func restart(laps: int):
 	rivals.clear()
 	for i in course.grid.size():
 		var spec: Dictionary = course.grid[i]
-		var entry := Entry.new(spec, course.track, course.slots[i], course.indices[i], laps)
+		var entry := Entry.new(
+			spec,
+			course.track,
+			course.slots[i],
+			course.indices[i],
+			laps,
+			spec.number == player_number
+		)
 		board.field[entry.number] = entry.row
 		board.order.append(entry.row)
 		cars.append(entry)
 		if entry.human:
-			car.grid_start(course.slots[i], course.indices[i])
 			player = entry
-			player.read_player(car)
+			if player.row.pit_launch:
+				course.sample(player)
+				car.pit_start(player.station, player.position, player.axis, player.lane)
+			else:
+				car.grid_start(course.slots[i], course.indices[i])
+				player.read_player(car)
 			board.player = player.row
 			pit = PlayerPit.new(course, car, player, laps, first_change)
 			if weather.wet:
@@ -306,9 +335,13 @@ func update_field():
 			if control.leader(cars).number == mark.x:
 				course.protect_stops(rivals)
 		if mark.y == board.distance:
-			board.crossing(board.field[mark.x], mark.y, mark.z)
+			board.crossing(
+				board.field[mark.x], mark.y, mark.z, mark.x != player_number or car.lap.last_valid
+			)
 	for mark in crossings:
-		board.crossing(board.field[mark.x], mark.y, mark.z)
+		board.crossing(
+			board.field[mark.x], mark.y, mark.z, mark.x != player_number or car.lap.last_valid
+		)
 	pit.flag = board.chequered_ms > 0
 	control.tick(cars, time, pit.flag)
 

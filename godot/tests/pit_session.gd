@@ -13,7 +13,7 @@ func frame_label(label: String):
 
 
 func setup():
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 	await choose("distance/3")
 	await choose("plan/2")
@@ -280,7 +280,7 @@ func play():
 		drive.rubber == drive.MEDIUM and drive.car.tyres.condition == 1.,
 		"Race tyres leaked to Solo"
 	)
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 
 

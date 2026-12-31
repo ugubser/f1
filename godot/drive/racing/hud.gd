@@ -2,6 +2,7 @@ extends RefCounted
 ## Only the timing rows and light sequence are shared with the recording.
 ## Keep simulated contact, strategy, selection and results clearly labelled.
 const Event = preload("res://drive/racing/event.gd")
+const Roster = preload("res://drive/racing/roster.gd")
 const Course = preload("res://drive/racing/course.gd")
 const Tower = preload("res://drive/race_hud.gd")
 const Stint = preload("res://drive/racing/stint.gd")
@@ -15,7 +16,12 @@ const Forecast = preload("res://drive/racing/weather_hud.gd")
 const PACE := [
 	"Club suits Guided steering and Early braking.",
 	"Sport carries more speed through the corners.",
-	"GP targets the field’s 2024 race pace."
+	"GP targets the field’s recorded race pace."
+]
+const RULES := [
+	"Warnings only. Tyre changes are optional at all distances.",
+	"Three track warnings. Use two slick types or rain tyres at 10+ laps.",
+	"One track warning. Clear rear impacts cost 10 seconds."
 ]
 
 
@@ -53,7 +59,10 @@ static func setup(ui, event: Event):
 	ui.box(Rect2(at, Vector2(660, height)), ui.PANEL, 17)
 	ui.label(
 		at + Vector2(22, 29),
-		"INTERACTIVE     /     %s  2024" % sim.course.track.title,
+		(
+			"SINGLE RACE     /     %s  %d     /     %s"
+			% [sim.course.track.title, sim.course.track.roster.year, sim.player.spec.code]
+		),
 		13,
 		ui.GREEN,
 		true
@@ -106,11 +115,7 @@ static func setup(ui, event: Event):
 		if choice == Weather.Mode.SHOWERS and b.distance == Stint.SHORT:
 			note = "Dry start    ·    L4 rain    ·    L6 heavy rain    ·    L8 drying"
 	elif ui.hover.begins_with("rules/"):
-		note = [
-			"Warnings only. Tyre changes are optional at all distances.",
-			"Three track warnings. Use two slick types or rain tyres at 10+ laps.",
-			"One track warning. Clear rear impacts cost 10 seconds."
-		][int(ui.hover.right(1))]
+		note = RULES[int(ui.hover.right(1))]
 	elif ui.hover.begins_with("drill/") or (sim.control.drill and not ui.hover):
 		var mode := int(ui.hover.right(1)) if ui.hover else sim.control.drill
 		note = [
@@ -123,7 +128,7 @@ static func setup(ui, event: Event):
 	ui.label(at + Vector2(22, bottom), note, 14, ui.MUTED)
 	ui.label(
 		at + Vector2(500, bottom),
-		"P%d    ·    19 rivals" % sim.player.spec.slot,
+		"%s   ·   %d rivals" % [Roster.start_label(sim.player.spec), sim.rivals.size()],
 		14,
 		ui.PAPER,
 		true
@@ -196,7 +201,13 @@ static func paused(ui, at: Vector2, event: Event):
 static func timing(ui, event: Event):
 	Tower.classification(ui, event.board)
 	var at := Vector2(28, 26)
-	ui.label(at + Vector2(16, 276), "Interactive   ·   Contact on", 14, ui.GREEN, true)
+	ui.label(
+		at + Vector2(16, 276),
+		"Single Race   ·   %s   ·   Contact" % event.sim.player.spec.code,
+		13,
+		ui.GREEN,
+		true
+	)
 	var count := event.sim.contact.count
 	var info: String = Course.LEVELS[event.sim.course.level] + " pace   ·   "
 	info += "1 contact" if count == 1 else "%d contacts" % count
@@ -207,7 +218,7 @@ static func timing(ui, event: Event):
 
 
 static func proximity(ui, event: Event):
-	if event.sim.pit.locked and not RaceMessages.stopping(event):
+	if not event.waiting() and event.sim.pit.locked and not RaceMessages.stopping(event):
 		Strategy.guidance(ui, event.sim.pit)
 	RaceMessages.flag(ui, event)
 	var hit := event.sim.contact
@@ -246,7 +257,15 @@ static func results(ui, event: Event):
 	ui.box(Rect2(at, Vector2(974, 684)), ui.PANEL, 22)
 	ui.label(
 		at + Vector2(32, 49),
-		"INTERACTIVE    /    %s  2024    /    SIMULATED RESULT" % event.sim.course.track.title,
+		(
+			"SINGLE RACE    /    %s  %d    /    %d LAP%s    /    SIMULATED"
+			% [
+				event.sim.course.track.title,
+				event.sim.course.track.roster.year,
+				b.distance,
+				"" if b.distance == 1 else "S"
+			]
+		),
 		15,
 		ui.GREEN,
 		true
@@ -272,4 +291,7 @@ static func results(ui, event: Event):
 		note += "    ·    %d rival pit stops" % visits
 	ui.label(at + Vector2(33, 552), Strategy.history(event), 15, ui.PAPER, true)
 	ui.label(at + Vector2(33, 576), note, 14, ui.MUTED)
-	Tower.finish_buttons(ui, at)
+	ui.chip("restart", Rect2(at + Vector2(32, 595), Vector2(280, 55)), "Race again    Enter", true)
+	ui.chip("single_race", Rect2(at + Vector2(324, 595), Vector2(205, 55)), "New race")
+	ui.chip("start", Rect2(at + Vector2(541, 595), Vector2(194, 55)), "Start menu    F3")
+	ui.chip("tour", Rect2(at + Vector2(747, 595), Vector2(194, 55)), "Tour    Esc")

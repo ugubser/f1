@@ -1,10 +1,12 @@
 # Miami Drive · 2024
 
-**G57 · Drive 0.53.0 · Ferrari SF-24 #16**
+**Drive 0.54.0 · 2024**
 
-For a first run, try **Solo practice → P → Turnpike**, then **Interactive → 3 laps → Club** with a stop on lap 1. Try the TV pod with **Shift+C**. These runs and **Time trial → My best** work offline.
+Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Lando Norris in McLaren #4 from P5. With ten laps, Mediums and Standard rules, select Hard and plan a lap-four stop. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
-Unzip the Apple silicon package and keep the folder together. The launcher opens Miami paused. Your wheel, joystick and paddle settings carry over from the other circuits.
+For a first run, try **Practice → P → Turnpike**, then **Single Race → 3 laps → Club** with a stop on lap 1. Try the TV pod with **Shift+C**. These runs and **Time trial → My best** work offline.
+
+Unzip the Apple silicon package and keep the folder together. The launcher opens Start with Miami selected. Your wheel, joystick and paddle settings carry over from the other circuits.
 
 | Controls | Mac shortcut |
 | --- | --- |
@@ -48,7 +50,9 @@ This mode uses an independent, authenticated 1× replay. The other cars follow t
 
 In session 9507 the winner has an empty lap 58 timing row. The API now confirms the winner’s completed distance before discarding an empty trailing row. A legacy server reporting 58 works only for the matching session and exact recording boundaries. Actual partial laps remain available. The game stores the [timing targets](art/miami/grand_prix.json) locally and obtains the positions from the API.
 
-## Interactive
+<a id="interactive"></a>
+
+## Single Race
 
 Race the local field with contact over **1, 3, 10 or 57 laps**. Club, Sport and GP set rival pace. Use Dry to learn the service route, Showers to practise a change of tyre and Storm to see spray and overpass reflections. The local weather, rivals and stewarding are simulation choices. See [Drive](DRIVE.md) for the controls and rules.
 

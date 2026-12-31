@@ -26,7 +26,7 @@ func run():
 			dry = mesh.material_override
 			break
 	film_start = Engine.get_process_frames()
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 	check(event and drive.paused and not drive.started, "Interactive setup")
 	check(event.paint.count == 20 and event.models.size() == 19, "Monaco grid")

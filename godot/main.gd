@@ -67,9 +67,13 @@ func _ready():
 	if review:
 		preferences = ""
 	var tour: int = Venues.MONZA if review else calendar.tour_id(args)
+	var first_year: int
 	if not review and "--drive" in args:
 		tour = Drive.launch(args)
-	load_city(tour, {}, 2024 if "--drive" in args else calendar.tour_year(args, tour))
+		first_year = int(Drive.Catalog.entries[tour].year)
+	else:
+		first_year = calendar.tour_year(args, tour)
+	load_city(tour, {}, first_year)
 	profile = clampi(screens.config.get_value("viewer", "quality", 0), 0, PROFILES.size() - 1)
 	get_window().title = (
 		"F1 Replay  ·  " + ProjectSettings.get_setting("application/config/version")
@@ -482,25 +486,30 @@ func activate(i: int):
 		race.update_selection()
 
 
-func open_drive(id := -1):
+func open_drive(id := -1, settings: Drive.SingleRace = null, warmup := false):
 	if id == -1:
 		if drive:
 			return
 		id = race.circuit if race.circuit in Drive.Catalog.entries else Venues.MONZA
 	if id not in Drive.Catalog.entries or (drive and (not drive.paused or id == drive.track.id)):
 		return
+	if settings and (settings.roster.id != id or not settings.number):
+		return
 	# Carry the controller and local game choice across a circuit change.
 	# A recorded challenge is opened only on an explicit selection.
 	var controls = drive.controls if drive else null
 	var dashboard = drive.take_dashboard() if drive else null
 	var mode := "solo"
-	if drive and drive.interactive:
+	if settings:
+		mode = "solo" if warmup else "interactive"
+	elif drive and drive.interactive:
 		mode = "interactive"
 	elif drive and drive.trial:
 		mode = "trial"
 	open_session(-1)
-	if race.circuit != id or architecture != Venues.era(id, 2024):
-		load_city(id)
+	var year := int(Drive.Catalog.entries[id].year)
+	if race.circuit != id or architecture != Venues.era(id, year):
+		load_city(id, {}, year)
 	# An earlier replay may have registered this road to another season.
 	race.road.fit = race.road.original_fit
 	race.road.offset = race.road.original_offset
@@ -512,8 +521,10 @@ func open_drive(id := -1):
 	drive = Drive.new()
 	add_child(drive)
 	drive.setup(self, race.road, tour_camera, preferences, controls, dashboard)
-	if mode != "solo":
-		drive.change_mode(mode)
+	if mode != "solo" or settings:
+		drive.change_mode(mode, settings)
+	elif not controls:
+		drive.open_start()
 	apply_quality()
 
 

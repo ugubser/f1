@@ -12,36 +12,56 @@ and open Drive Miami with SF1000 USB.command. Each course has a
 shortcut with its name. Stay clear during calibration.
 Drive checks for startup mode and switches the base to wheel mode if
 needed. Wait until it stops moving. There is no Terminal step.
+In Start, select Single Race, choose a circuit and a driver, then
+Go to grid. Review your tyres and plan a stop for a ten-lap dry race.
 Release the pedals and press Return. Space pauses. SF1000 shows the
 tyres and feedback setting. All effects and Firm are selected by default.
+
+START   /   DRIVE 0.54.0
+
+F3 opens Start and pauses a run. Arrows move or change a value.
+Return selects and Esc goes back. In Settings choose Controls, cameras
+and calibration to reach your device. In Gears, assign the paddles,
+Start / pause, Camera and Pit request if you have not already done so.
+
+In Start, the paddles move, Start / pause selects and Camera goes back.
+The Pit request button opens Start when paused and calls the crew on
+track. In a paused Warm-up it returns you to the grid. After a Single
+Race use Upshift for best laps, Downshift for stewards and Pit request
+for Start. Select the same report again to see the finish order.
+
+Choose any driver in the selected 2024 race. At Baku, Hamilton and
+Ocon start in the pit lane. Colapinto does too at Las Vegas. Wait for
+your own release prompt after the lights, then use the accelerator.
+The race clock includes the hold. A pit start leaves your stop available.
 
 After sleep or a USB reset, press Return on Reconnect. Drive checks
 the base again and loads the saved controls when the wheel returns.
 If the game stays paused, wait for calibration to finish and resume.
 
-MIAMI   /   FULL DRIVE 0.53.0
+MIAMI   /   FULL DRIVE 0.54.0
 
-Start in Solo practice. Press P to choose Turnpike for Turns 13 to 16.
-Use Shift+C for the TV pod. For a short race choose Interactive, 3 laps
+Start in Practice. Press P to choose Turnpike for Turns 13 to 16.
+Use Shift+C for the TV pod. For a short race choose Single Race, 3 laps
 and Club pace. Try a lap 1 stop. Call before Turn 17, then follow the
-right fork after Turn 18. The lap changes just before the Ferrari box.
+right fork after Turn 18. The lap changes just before your team box.
 Look left before you rejoin. Try Storm to see the wet circuit.
 
-Solo, My best and Interactive all run offline. Connect the replay API
+Solo, My best and Single Race all run offline. Connect the replay API
 for Leclerc's lap 56 and the 57-lap Recorded GP from P2. Press Space
 to pause. Switch tracks with the tabs or bracket keys. Confirm End run?
 to leave a paused race. Your wheel calibration follows you.
 
 BAKU   /   FULL DRIVE
 
-Select Solo practice, press P and choose Castle to learn Turns 8 to 12.
-Shift+C opens the TV pod. For a race try Interactive, 3 laps and Club
+Select Practice, press P and choose Castle to learn Turns 8 to 12.
+Shift+C opens the TV pod. For a race try Single Race, 3 laps and Club
 pace. Plan a stop on lap 1. Call before Turn 20 and check for traffic
 to your right as you rejoin after Turn 1. These modes run offline.
 
 Time trial saves your best lap locally. The Leclerc lap 44 challenge
 and Recorded GP need the replay API. Recorded cars stay on their own
-paths. Choose Interactive to race local opponents with contact.
+paths. Choose Single Race to race local opponents with contact.
 
 FIRST CONNECTION AND OPTIONAL INPUT CHECK
 
@@ -83,6 +103,7 @@ If you still see no input, copy the report. Do not run the helper as root.
 
 IN DRIVE
 
+Open Settings, then Controls, cameras and calibration.
 Select the base with Switch if needed, then select Wheel + pedals.
 Choose Calibrate wheel and pedals. Cycle each pedal once. Centre the
 rim, release all pedals and click Set centre. Turn about half a turn left
@@ -98,11 +119,11 @@ smoothly. The clutch reduces drive power and engine braking. Wheel
 buttons lets you assign shifts, start/pause, camera, rear look, pit calls,
 tyres and advice. Each action needs its own button.
 
-Start with Solo practice, Guided, Early and Smooth. Release all pedals,
+Start with Practice, Guided, Early and Smooth. Release all pedals,
 then press Enter. Space pauses. For the Copilot or keyboard open
 Drive Miami.command or the equivalent shortcut for another track.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.53.0 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.54.0 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the
@@ -116,7 +137,7 @@ Each mode keeps its own best laps. Restart a timed attempt to change mode.
 
 For the original SF1000 over USB, turn off Wi-Fi on the rim and close
 other wheel tools. Open Drive Miami with SF1000 USB.command. You can
-click SF1000 and Use USB in setup. Choose a circuit, then Interactive
+click SF1000 and Use USB in setup. Choose Single Race, then Go to grid
 for tyre data, flags and pit stops. Gear, speed and shift lights also
 work in Solo. Telemetry starts as you drive. The display pauses with
 the game. If it goes offline, pause and choose SF1000, then Retry USB.
@@ -143,7 +164,7 @@ Pause and open SF1000. Last USB shows the final tyre readings sent by
 the racing helper. Check tyres runs four eight-second steps. Expect 80%
 left at 20 km/h and 30% at 70 km/h. At 2 km/h the temperature changes
 from 93 C to 105 C. The remaining life should stay at 98% throughout.
-Interactive uses your actual simulated racing set. The Medium readings
+Single Race uses your actual simulated racing set. The Medium readings
 in Solo, corner practice and Time Trial are estimates with no grip effect.
 
 All effects combines spring, damping, kerbs and collisions. Firm builds
@@ -171,12 +192,12 @@ If Drive cannot confirm a stop, disconnect base power and quit Drive.
 
 LAS VEGAS 2024
 
-Start with Solo practice, Choose corner, Sphere. Open Driver views with V
+Start with Practice, Choose corner, Sphere. Open Driver views with V
 and try the Sphere, Strip and Harmon previews. For an offline night race,
-choose Interactive, 10 laps and Club. Plan a stop on lap 4. P requests
+choose Single Race, 10 laps and Club. Plan a stop on lap 4. P requests
 or cancels a stop and T cycles the next tyre before the lane locks.
 Enter on the left before the final bend. The 80 km/h lane crosses the
-timing stripe before the Ferrari box. Release the brake on green and
+timing stripe before your team box. Release the brake on green and
 stay left as you rejoin after turn 2. Try Showers for the wet Strip.
 
 The F1 2020 protocol predates Las Vegas. The track name can be blank on
@@ -184,11 +205,11 @@ the rim. Speed, gears, lap distance and the pit limit are still sent.
 
 SINGAPORE 2024
 
-Try Solo practice, Choose corner, Anderson Bridge. Shift+C shows the TV pod.
-For an offline night race, choose Interactive, 10 laps, Club and Showers.
+Try Practice, Choose corner, Anderson Bridge. Shift+C shows the TV pod.
+For an offline night race, choose Single Race, 10 laps, Club and Showers.
 Watch the engineer's advice as the track gets wet. P requests a stop and
 T cycles the next tyre. The pit entry is on the left before turn 18.
-The guided lane crosses the timing stripe just after the Ferrari box.
+The guided lane crosses the timing stripe just after your team box.
 Release the brake on green and check the mirrors before rejoining at T3.
 
 Mac accessory approval  https://support.apple.com/en-us/102282

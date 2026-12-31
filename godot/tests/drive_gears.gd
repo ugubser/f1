@@ -81,6 +81,8 @@ func start_game():
 	viewer.set_process(false)
 	viewer.set_quality(3)
 	drive = viewer.drive
+	await click("start/settings")
+	await click("start/controls")
 	c = drive.controls
 	await process_frame
 

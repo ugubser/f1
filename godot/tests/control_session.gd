@@ -361,7 +361,7 @@ func run():
 	drive.controls.select(-1)
 	await process_frame
 	film_start = Engine.get_process_frames()
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 	check(
 		event.sim.rules == Ruling.Level.STANDARD and event.sim.control.drill == DRILL.OFF,

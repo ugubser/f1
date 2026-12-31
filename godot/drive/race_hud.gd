@@ -72,6 +72,7 @@ static func reference_chip(ui, gp: GrandPrix, at: Vector2):
 
 static func signal_lights(ui, gp):
 	var mid: float = ui.size.x * .5
+	var pit_start: bool = ui.view.interactive != null and ui.view.interactive.sim.pit.launching
 	if gp.waiting() and ui.view.car.running_time > 0.:
 		var badge := Rect2(mid - 114., 30., 228., 45.)
 		ui.box(badge, ui.DARK, 9)
@@ -88,9 +89,12 @@ static func signal_lights(ui, gp):
 			if lit:
 				ui.draw_circle(p, 13., Color("ff4d54"), true, -1., true)
 		ui.caption(
-			Rect2(at + Vector2(0, 61), Vector2(330, 30)), "WAIT FOR LIGHTS OUT", 14, ui.PAPER
+			Rect2(at + Vector2(0, 61), Vector2(330, 30)),
+			"PIT START    ·    WAIT FOR RELEASE" if pit_start else "WAIT FOR LIGHTS OUT",
+			14,
+			ui.PAPER
 		)
-	elif ui.view.car.running_time < 1.:
+	elif ui.view.car.running_time < 1. and not pit_start:
 		var rect := Rect2(mid - 85., 37., 170, 54)
 		ui.box(rect, ui.GREEN)
 		ui.caption(rect, "GO", 29, ui.INK)
@@ -105,7 +109,9 @@ static func difference(row: Standings.Entry, player: Standings.Entry, length: in
 		return "OUT" if row.retired else "FIN"
 	if row.pit:
 		return "PIT"
-	if row.missing or not is_finite(row.progress):
+	# At pit release the car is physically beyond the starting stripe,
+	# but still held behind the grid. Distances are meaningful once released.
+	if player.queued or row.missing or not is_finite(row.progress):
 		return "—"
 	var gap := row.progress - player.progress
 	var laps := int(gap / length)
@@ -134,14 +140,16 @@ static func classification(ui, b):
 			var pos := at + Vector2(8, 63 + 30 * i)
 			var yours: bool = row == b.player
 			if yours:
-				ui.box(Rect2(pos, Vector2(228, 29)), Color("ac2039"), 5)
+				ui.box(Rect2(pos, Vector2(228, 29)), row.color.darkened(.43), 5)
 			var ink: Color = ui.PAPER if yours else ui.MUTED
 			ui.label(pos + Vector2(10, 20), "%02d" % [start + i + 1], 14, ink, true)
 			ui.draw_rect(
 				Rect2(pos + Vector2(42, 6), Vector2(4, 17)), Color.WHITE if yours else row.color
 			)
 			ui.label(pos + Vector2(58, 20), row.code, 15, ui.PAPER, true)
-			var right := "#16" if yours else difference(row, b.player, car.track.length)
+			var right := (
+				"#%d" % row.number if yours else difference(row, b.player, car.track.length)
+			)
 			ui.draw_string(
 				ui.bold, pos + Vector2(112, 20), right, HORIZONTAL_ALIGNMENT_RIGHT, 105, 14, ink
 			)

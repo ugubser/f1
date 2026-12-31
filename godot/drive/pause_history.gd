@@ -30,7 +30,9 @@ func _remember(line: String):
 
 static func mode(d) -> String:
 	if d.interactive:
-		return "Interactive"
+		return "Single Race #%d" % d.number
+	if d.warmup:
+		return "Warm-up #%d" % d.number
 	if d.gp:
 		return "Recorded GP"
 	if d.trial:

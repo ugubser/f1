@@ -12,6 +12,19 @@ const RUBBER := {"SOFT": 16, "MEDIUM": 17, "HARD": 18, "INTERMEDIATE": 7, "WET":
 # The F1 2020 packet has no Miami or Las Vegas ID. The catalog
 # returns the signed -1 byte for any circuit outside that protocol.
 const Catalog = preload("res://drive/catalog.gd")
+# F1 2020 team slots. Rebranded outfits use their predecessor's slot.
+const TEAMS := {
+	"Mercedes": 0,
+	"Ferrari": 1,
+	"Red Bull Racing": 2,
+	"Williams": 3,
+	"Aston Martin": 4,
+	"Alpine": 5,
+	"RB": 6,
+	"Haas F1 Team": 7,
+	"McLaren": 8,
+	"Kick Sauber": 9
+}
 var worker := Thread.new()
 var wake := Semaphore.new()
 var gate := Mutex.new()
@@ -164,7 +177,7 @@ func packets(d) -> Array:
 	if refresh or frame % 10 == 0:
 		batch.append(session(d))
 	if refresh or frame % 100 == 0:
-		batch.append(participant())
+		batch.append(participant(d))
 	batch.append(laps(d))
 	batch.append(status(d))
 	batch.append(telemetry(d))
@@ -202,14 +215,17 @@ func session(d) -> PackedByteArray:
 	return p
 
 
-func participant() -> PackedByteArray:
+func participant(d) -> PackedByteArray:
 	var p := packet(4, 1213)
 	p[H] = 1
 	p[H + 2] = 255
-	p[H + 3] = 1
-	p[H + 4] = 16
-	var name := "Drive".to_ascii_buffer()
-	for i in name.size():
+	# The older standalone companion only knows the original Ferrari.
+	var number: int = d.number if "number" in d else 16
+	var roster = d.track.roster if "roster" in d.track else null
+	p[H + 3] = TEAMS.get(roster.team(number), 255) if roster else 1
+	p[H + 4] = number
+	var name: PackedByteArray = (roster.driver_name(number) if roster else "Drive").to_utf8_buffer()
+	for i in mini(47, name.size()):
 		p[H + 6 + i] = name[i]
 	return p
 

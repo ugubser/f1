@@ -73,6 +73,8 @@ static func lesson(ui):
 			% [p.section.turns, p.section.finish - p.section.start]
 		)
 		title = "%s   ·   %d km/h start" % [p.section.name, p.section.kmh]
+	if ui.view.warmup:
+		mode = "WARM-UP     /     DRY TRACK     /     %d-LAP RACE" % ui.view.warmup.laps
 	ui.label(at + Vector2(22, 30), mode, 13, ui.MUTED, true)
 	ui.label(at + Vector2(21, 64), title, 23, ui.PAPER, true)
 	var gas := "Hold W to accelerate."
@@ -99,7 +101,11 @@ static func lesson(ui):
 	ui.draw_track(p.index if p else -1)
 	ui.draw_set_transform(Vector2.ZERO)
 	var choose := "Change corner   P" if p else "Choose corner   P"
-	ui.chip("choose", Rect2(at + Vector2(456, 129), Vector2(184, 40)), choose)
+	var rect := Rect2(at + Vector2(456, 129), Vector2(184, 40))
+	if ui.view.warmup:
+		ui.chip("return_grid", rect, "Return to grid   P", true)
+	else:
+		ui.chip("choose", rect, choose)
 
 
 static func feedback(ui, at: Vector2):

@@ -3,6 +3,7 @@ extends RefCounted
 ## can move someone across the line in the results without moving their car.
 const Event = preload("res://drive/racing/event.gd")
 const Entry = preload("res://drive/racing/entry.gd")
+const Roster = preload("res://drive/racing/roster.gd")
 const Course = preload("res://drive/racing/course.gd")
 const Ruling = preload("res://drive/racing/ruling.gd")
 const PER_PAGE := 9
@@ -15,28 +16,49 @@ static func draw(ui, at: Vector2, event: Event):
 	var time := player.score_ms if event.sim.finished else player.end_ms
 	var title: String = "P%d    ·    %s" % [b.position, ui.clock(time * .001)]
 	if rule.disqualified:
-		title = "DSQ    ·    One compound used"
+		title = "DSQ    ·    Tyre rule"
 	elif event.sim.finished and rule.outstanding:
 		title += "    (+%d s)" % rule.outstanding
-	ui.label(at + Vector2(30, 100), title, 34, ui.AMBER if rule.disqualified else ui.PAPER, true)
+	ui.label(at + Vector2(30, 100), title, 30, ui.AMBER if rule.disqualified else ui.PAPER, true)
+	var best_laps := event.report == Event.Report.BEST_LAPS
+	ui.chip(
+		"best_laps",
+		Rect2(at + Vector2(627, 64), Vector2(149, 44)),
+		"Order    L" if best_laps else "Best laps    L",
+		best_laps
+	)
 	ui.chip(
 		"results",
-		Rect2(at + Vector2(701, 64), Vector2(240, 44)),
-		"Classification    Tab" if event.decisions else "Stewards    Tab"
+		Rect2(at + Vector2(786, 64), Vector2(155, 44)),
+		"Order    Tab" if event.decisions else "Stewards    Tab",
+		event.decisions
 	)
-	var detail := "Ferrari #16    ·    Started P%d" % event.sim.player.spec.slot
-	if event.sim.finished:
-		detail += "    ·    Crossed P%d in %s" % [player.road_place, ui.clock(player.end_ms * .001)]
-	detail += (
-		"    ·    %s pace    ·    %s rules    ·    %d / %d laps"
+	var roster := event.sim.course.track.roster
+	var fastest := b.fastest()
+	var caption := "FASTEST LAP"
+	var time_text := "No valid lap"
+	if fastest:
+		caption += "    /    LAP %d" % fastest.best_lap
+		var code: String = roster.drivers[fastest.number].code
+		time_text = "%s    %s" % [code, ui.clock(fastest.best_ms * .001)]
+	ui.label(at + Vector2(415, 77), caption, 13, ui.MUTED, true)
+	ui.label(at + Vector2(415, 103), time_text, 19, Color("d5afff"), true)
+	var detail := (
+		"%s  #%d   ·   %s   ·   Start  %s"
 		% [
-			Course.LEVELS[event.sim.course.level],
-			Ruling.LEVELS[event.sim.rules],
-			player.laps,
-			b.distance
+			roster.driver_name(player.number),
+			player.number,
+			roster.team(player.number),
+			Roster.start_label(event.sim.player.spec)
 		]
 	)
-	ui.label(at + Vector2(32, 134), detail, 16, ui.MUTED)
+	if event.sim.finished:
+		detail += "   ·   Crossed P%d in %s" % [player.road_place, ui.clock(player.end_ms * .001)]
+	detail += (
+		"   ·   %s pace   ·   %s rules"
+		% [Course.LEVELS[event.sim.course.level], Ruling.LEVELS[event.sim.rules]]
+	)
+	ui.label(at + Vector2(32, 134), detail, 15, ui.MUTED)
 	if event.decisions:
 		logbook(ui, at, event)
 		return
@@ -45,7 +67,9 @@ static func draw(ui, at: Vector2, event: Event):
 		var row: Entry.Result = b.order[i]
 		var p := at + Vector2(32 + (i / 10) * 464, 159 + (i % 10) * 37)
 		var highlight := row == player
-		var tint: Color = Color("a21f38") if highlight else (ui.SURFACE if i % 2 == 0 else ui.INK)
+		var tint: Color = (
+			row.color.darkened(.47) if highlight else (ui.SURFACE if i % 2 == 0 else ui.INK)
+		)
 		var ink: Color = ui.PAPER if highlight else ui.MUTED
 		var excluded := row.ruling.disqualified
 		ui.box(Rect2(p, Vector2(445, 35)), tint, 5)
@@ -61,6 +85,16 @@ static func draw(ui, at: Vector2, event: Event):
 		)
 		ui.label(p + Vector2(76, 23), row.code, 16, ui.PAPER, true)
 		ui.label(p + Vector2(143, 23), "#%d" % row.number, 14, ink)
+		if best_laps:
+			var time_ink: Color = Color("e1c2ff") if row == fastest else ui.PAPER
+			var best := "No valid lap"
+			if row.best_ms:
+				ui.label(p + Vector2(200, 23), "Lap %d" % row.best_lap, 14, ink)
+				best = ui.clock(row.best_ms * .001)
+			ui.draw_string(
+				ui.bold, p + Vector2(295, 23), best, HORIZONTAL_ALIGNMENT_RIGHT, 135, 15, time_ink
+			)
+			continue
 		ui.label(p + Vector2(200, 23), "%d L" % row.laps, 14, ink)
 		if row.ruling.outstanding and not excluded:
 			ui.label(p + Vector2(250, 23), "+%d s" % row.ruling.outstanding, 14, ui.AMBER, true)

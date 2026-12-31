@@ -116,7 +116,7 @@ func run():
 	api = viewer.race.api
 	files.append(drive.controls.file)
 	await process_frame
-	await choose("trial")
+	await choose("start/trial")
 	trial = drive.trial
 	files.append(trial.path())
 	check(not api.active and trial.available and not trial.best.duration, "New offline trial")

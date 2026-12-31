@@ -121,6 +121,15 @@ func run():
 		push_error("Drive did not open")
 		quit(1)
 		return
+	check(d.menu.page == "home", "Drive start page")
+	if captures:
+		await capture("start")
+		click(d.panel, "start/solo")
+	else:
+		command(KEY_DOWN)
+		command(KEY_ENTER)
+	await process_frame
+	check(not d.menu.opened and not d.event_race, "Practice did not open")
 	# A tour opens its own playable circuit. Switch using the same controls
 	# as the player, then run the established Monza steering / audio tests.
 	if viewer.race.circuit == 9523:

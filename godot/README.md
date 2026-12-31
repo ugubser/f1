@@ -1,6 +1,12 @@
-# F1 Replay in Godot · 0.53.0
+# F1 Replay in Godot · 0.54.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
+
+### Start a race
+
+Open a Drive shortcut or press **F3** in the native viewer. [Single Race](DRIVE.md#single-race) offers all 20 starting places at each of six 2024 meetings. Choose **Circuit → Miami**, **Driver → Lando Norris** and **Go to grid**. Try the default ten laps with a stop on lap 4. Choose **Warm-up** first for an untimed dry practice run in the selected car. Pause and press **P** to return to the grid.
+
+[Start](DRIVE.md#start-menu) also offers Practice, Time Trial, Historical Challenge, Replay, Tour and Settings. Use the paddles, Start / pause and Camera to move, select and go back once mapped. **F3** opens Start during a session. The mapped Pit request does the same while paused, except in warm-up where it returns to the grid. [Campaign](DRIVE.md#gameplay-roadmap) is planned for G60.
 
 ### Visual review
 
@@ -12,7 +18,7 @@ Open [Review Visuals.command](Review%20Visuals.command) beside the Mac app or ru
 
 On the M3 MacBook Air, keep the extracted folder together. Read the [startup precautions](TS-XW.txt) before connecting power. Once the wheel has stopped moving, open [Check Wheel.command](Check%20Wheel.command) to test the base, Ferrari rim and pedals. Use **Open Drive** in the full download or [Drive TS-XW.command](Drive%20TS-XW.command) to start at Monaco. The [wheel guide](DRIVE.md#ts-xw-on-mac) covers calibration, shortcuts, switching to the Copilot and the optional startup helper.
 
-For a TS-XW with the original SF1000, turn off rim Wi-Fi and open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command). Drive prepares a base in startup mode and opens Monaco paused. Stay clear until calibration ends. All six circuits use the same dashboard. In a checkout the shortcut builds the USB helpers with Xcode Command Line Tools and Rust. The full download includes them in `Wheel Tools`.
+For a TS-XW with the original SF1000, turn off rim Wi-Fi and open [Drive with SF1000 USB.command](Drive%20with%20SF1000%20USB.command). Drive prepares a base in startup mode and opens Start at Monaco. Stay clear until calibration ends. All six circuits use the same dashboard. In a checkout the shortcut builds the USB helpers with Xcode Command Line Tools and Rust. The full download includes them in `Wheel Tools`.
 
 Open **SF1000** to see the compound, wear, remaining life and temperature. **Check tyres** compares two known sets on the rim while paused. On a calibrated TS-XW in wheel mode, [experimental Mac racing feedback](sf1000/README.md#mac-racing-feedback) starts with **All effects** and **Firm** steering. Adjust **Kerbs** and **Collisions** independently from 1× to 2× under Firm. Select **Standard** for lighter steering or **Collisions** to isolate impacts with barriers and other cars. **Space** pauses the car and force output. **Resume** restores the selection. Choose **Off** for the display alone. After sleep, press **Return** if Drive shows **Reconnect**.
 
@@ -24,39 +30,39 @@ Open **Gears** in setup to choose **Automatic**, **Assisted manual** or **Manual
 
 Open [Drive Miami.command](Drive%20Miami.command) for the Copilot or keyboard, [Drive Miami with SF1000 USB.command](Drive%20Miami%20with%20SF1000%20USB.command) for the wired TS-XW and rim, or [Drive Miami with SF1000.command](Drive%20Miami%20with%20SF1000.command) for a paired Wi-Fi dashboard. Keep clear during wheel calibration. From a checkout use `godot --path godot -- --drive Miami`.
 
-Practise **Turnpike** first, then try **Interactive → 3 laps → Club** with a lap-one stop. Watch for the lap change before the Ferrari garage. **Time trial → Leclerc · Lap 56** and **Recorded GP** from P2 use your replay API. The [Miami guide](MIAMI_DRIVE.md) covers the seven sections, pit lane and race checks. The [preparation guide](DRIVE_PREPARATION.md) explains how the six courses share one loader and how to draft another circuit without changing the game.
+Practise **Turnpike** first, then try **Single Race → 3 laps → Club** with a lap-one stop. Watch for the lap change before the Ferrari garage. **Time trial → Leclerc · Lap 56** and **Recorded GP** from P2 use your replay API. The [Miami guide](MIAMI_DRIVE.md) covers the seven sections, pit lane and race checks. The [preparation guide](DRIVE_PREPARATION.md) explains how the six courses share one loader and how to draft another circuit without changing the game.
 
 ### Drive Baku
 
 Use [Drive Baku with SF1000 USB.command](Drive%20Baku%20with%20SF1000%20USB.command) for the TS-XW and wired rim. Use [Drive Baku with SF1000.command](Drive%20Baku%20with%20SF1000.command) for the Wi-Fi display or [Drive Baku.command](Drive%20Baku.command) for ordinary controls. From the checkout, run `godot --path godot -- --drive Baku`.
 
-Start with **Solo practice → P → Castle**. Switch to the TV pod with **Shift+C** for the climb. Then try **Interactive → 3 laps → Club** and schedule a lap-one stop. On a second run select **Storm** and compare the reflections on the old city walls and the boulevard. The [Baku guide](BAKU_DRIVE.md) covers the seven sections, Leclerc’s lap 44, both pit starts and the 51-lap race.
+Start with **Practice → P → Castle**. Switch to the TV pod with **Shift+C** for the climb. Then try **Single Race → 3 laps → Club** and schedule a lap-one stop. On a second run select **Storm** and compare the reflections on the old city walls and the boulevard. The [Baku guide](BAKU_DRIVE.md) covers the seven sections, Leclerc’s lap 44, both pit starts and the 51-lap race.
 
 ### Drive the Las Vegas Strip
 
 On Apple silicon, open [Drive Las Vegas with SF1000.command](Drive%20Las%20Vegas%20with%20SF1000.command) for the paired wheel or [Drive Las Vegas.command](Drive%20Las%20Vegas.command) for regular Drive. From a checkout use `godot --path godot -- --drive Vegas`. **F3** switches from the Las Vegas tour or replay.
 
-Try **Solo practice → P → Sphere**. Then choose **Interactive → 3 laps → Club** with a stop on lap 1. Look left before the final bend and check the mirrors when you leave the lane. Switch to **Showers** over ten laps for changing conditions. [Las Vegas Drive](LAS_VEGAS_DRIVE.md) covers the seven sections, lap 40 time trial, 2024 grid, weather and pit strategy.
+Try **Practice → P → Sphere**. Then choose **Single Race → 3 laps → Club** with a stop on lap 1. Look left before the final bend and check the mirrors when you leave the lane. Switch to **Showers** over ten laps for changing conditions. [Las Vegas Drive](LAS_VEGAS_DRIVE.md) covers the seven sections, lap 40 time trial, 2024 grid, weather and pit strategy.
 
 ### Drive Singapore at night
 
 On Apple silicon, open [Drive Singapore with SF1000.command](Drive%20Singapore%20with%20SF1000.command) for a paired rim or [Drive Singapore.command](Drive%20Singapore.command) for regular Drive. From a checkout use `godot --path godot -- --drive Singapore`. In a Singapore tour or replay press **F3**.
 
-Try **Solo practice → P → Anderson Bridge** in the TV pod (**Shift+C**). Then try **Interactive → 10 laps → Club → Showers** from ninth on the 2024 grid. For a dry stop, plan lap 4 and watch the left pit lane before Turn 18. [Singapore Drive](SINGAPORE_DRIVE.md) covers all seven practice sections, the local ghost, Leclerc’s lap 46 and the 62-lap Recorded GP.
+Try **Practice → P → Anderson Bridge** in the TV pod (**Shift+C**). Then try **Single Race → 10 laps → Club → Showers** with Leclerc from ninth on the 2024 grid. For a dry stop, plan lap 4 and watch the left pit lane before Turn 18. [Singapore Drive](SINGAPORE_DRIVE.md) covers all seven practice sections, the local ghost, Leclerc’s lap 46 and the 62-lap Recorded GP.
 
 ### Drive Monaco
 
 Open [Drive Monaco.command](Drive%20Monaco.command) in the extracted Mac folder. Keep the Drive launchers next to the app. From the checkout use `godot --path godot -- --drive Monaco`. Press **F3** from the opening Fairmont tour for the same setup. To switch tracks in setup or while paused, click the circuit name or press **[** or **]**. Confirm **End run?** to leave a run in progress.
 
-Start with **Solo practice → P → Fairmont**. Try the **TV pod** with **Shift+C**, then the **Tunnel & chicane** section. For an offline [ten-lap race](MONACO_DRIVE.md#interactive), choose **Interactive → Club → 10 laps → Medium → Hard → Plan lap 4**. Try **Rain** for the change in grip and visibility at the tunnel exit.
+Start with **Practice → P → Fairmont**. Try the **TV pod** with **Shift+C**, then the **Tunnel & chicane** section. For an offline [ten-lap race](MONACO_DRIVE.md#interactive), choose **Single Race → Club → 10 laps → Medium → Hard → Plan lap 4**. Try **Rain** for the change in grip and visibility at the tunnel exit.
 
-[Time trial](MONACO_DRIVE.md#time-trial) saves a separate personal best here. With the replay API configured, choose **Leclerc · Lap 71** or [Recorded GP](MONACO_DRIVE.md#recorded-gp). The recording begins on the 16-car restart grid and runs for 1, 3 or 76 laps. Interactive starts all 20 cars and offers 1, 3, 10 or 78 laps.
+[Time trial](MONACO_DRIVE.md#time-trial) saves a separate personal best here. With the replay API configured, choose **Leclerc · Lap 71** or [Recorded GP](MONACO_DRIVE.md#recorded-gp). The recording begins on the 16-car restart grid and runs for 1, 3 or 76 laps. Single Race starts all 20 cars and offers 1, 3, 10 or 78 laps.
 
 ### Drive Monza
 
 On the Mac Studio, open [Drive Monza.command](Drive%20Monza.command) with the Thrustmaster plugged in. Keep the launcher beside the exported app or use the copy in this directory with Godot 4.8 installed. It sets the Mac joystick options only for this launch. For a standard gamepad, use `./godot/Drive\ Monza.command --standard`. From a Monza tour or replay, click **Drive** or press **F3**. From a terminal use `godot --path godot -- --drive`.
 
-Start in **Solo practice** with **Twist · Throttle lever · Guided · Early · Smooth**. Move the lever once, return it to idle just above reverse, centre the stick, then press **Enter**. Advance the lever. Let go of the grip to follow the bends or twist to choose a line. Hold **B6** to cut power and brake. Release it to return smoothly to the current lever position. Moving to idle cancels power. The [first-lap guide](DRIVE.md#first-lap) covers **Side to side**, **Push forward**, calibration, keyboard controls, independent assists and recovery.
+Choose **Practice** in Start with **Twist · Throttle lever · Guided · Early · Smooth**. Move the lever once, return it to idle just above reverse, centre the stick, then press **Enter**. Advance the lever. Let go of the grip to follow the bends or twist to choose a line. Hold **B6** to cut power and brake. Release it to return smoothly to the current lever position. Moving to idle cancels power. The [first-lap guide](DRIVE.md#first-lap) covers **Side to side**, **Push forward**, calibration, keyboard controls, independent assists and recovery.
 
 Press **V** to [set your driving view](DRIVE.md#driver-views), try a braking board or kerb sightline and save up to three shots. **C** switches chase and onboard, **Shift+C** toggles the TV pod, **I** changes mirrors and holding **Q** looks behind.
 
@@ -64,11 +70,11 @@ To [practise a corner](DRIVE.md#corner-practice), press **P** in Solo setup and 
 
 Choose [**Time trial**](DRIVE.md#time-trial) to set a local best in one flying lap, then chase your own ghost offline. Select **Leclerc · Lap 29** to compare with the original 2024 Ferrari through the replay API. **L** toggles the ghost and **R** restarts the trial. Each aid combination has its own record. At the finish, press **Tab** to compare seven sections and practise the one where you lost the most time.
 
-Choose [**Interactive**](DRIVE.md#interactive) for an offline race against 19 simulated rivals. Try **1 lap** and **Club** pace first. You start fourth on the 2024 Monza grid. Press **Enter** in neutral and accelerate when the five red lights go out. Watch for amber arrows when a car is alongside. Contact affects both cars. After a heavy impact press **R**, return to neutral and resume. **Shift+R** restarts the race. You can also race for 3, 10 or 53 laps.
+Choose [**Single Race**](DRIVE.md#interactive) for an offline race against 19 simulated rivals. Try **1 lap** and **Club** pace first. Leclerc starts fourth on the 2024 Monza grid. Press **Enter** in neutral and accelerate when the five red lights go out. Watch for amber arrows when a car is alongside. Contact affects both cars. After a heavy impact press **R**, return to neutral and resume. **Shift+R** restarts the race. You can also race for 3, 10 or 53 laps.
 
 To try [pit stops and tyre strategy](DRIVE.md#ten-lap-strategy-race), select **10 laps**, **Medium** and **Hard**, then **Plan lap 4**. This race uses 5.3× wear. Press **P** to call or cancel a stop and **T** to select the next tyres. The pit lane guides you through the stop while you work the accelerator and brake.
 
-To try [changing weather](DRIVE.md#weather-at-monza), choose **Interactive → 10 laps → Club → Showers**. Leave the stop unbooked and start on Medium. Press **B** or click the green suggestion to accept the engineer’s pit lap and tyre choice. Use **Advice +** to assign this action to a spare joystick button. Choose **Storm** for a wet start and a weather suspension.
+To try [changing weather](DRIVE.md#weather-at-monza), choose **Single Race → 10 laps → Club → Showers**. Leave the stop unbooked and start on Medium. Press **B** or click the green suggestion to accept the engineer’s pit lap and tyre choice. Use **Advice +** to assign this action to a spare joystick button. Choose **Storm** for a wet start and a weather suspension.
 
 For a short [race control test](DRIVE.md#flags-and-restarts), choose **Club**, **Standard** rules and **Red flag** under **Flag drill**. About 16 seconds into lap one, look for yellow panels. A red flag stops the field for seven seconds. Hold position behind the safety car and wait for your own green at the stripe. **Off** leaves incident response active. The [tyre rule](DRIVE.md#race-rules-and-penalties) requires two different compounds at 10 and 53 laps on Standard or Strict. **Tab** opens the stewards’ decisions at the finish.
 
@@ -78,7 +84,7 @@ Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for 1, 3 or 53 laps agains
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.53.0** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.54.0** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -284,7 +290,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.53.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.54.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -483,6 +489,10 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G58.2 · Course drafts | Prepare [Melbourne and Bahrain](DRIVE_PREPARATION.md) without adding either to the menu. |
 | G58.3 · Verification | Check all layouts and reproduce the reviewed race summaries from the originals. |
 | G58.4 · Circuit selection | Switch circuits without recalibrating. Test all three Mac launch paths per course. |
+| G59.1 · Start | Open the [menu](DRIVE.md#start-menu), review settings and navigate with a mapped wheel, keyboard or mouse. |
+| G59.2 · Drivers | Choose among all 20 event entries and preview the selected team, car, teammate, circuit and starting place. |
+| G59.3 · Grid and pits | Start in the correct slot or pit queue and bring the car to its own garage. Check the driver and order on the HUD and in the appropriate dashboard packets. |
+| G59.4 · Single Race | Try [four distances](DRIVE.md#single-race), inspect the fastest lap and decisions, then race again or change seats. |
 
 The backend remains authoritative for recorded race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser. Interactive runs its own local simulation and never supplies positions or results to replay.
 

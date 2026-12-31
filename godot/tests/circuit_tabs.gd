@@ -46,6 +46,8 @@ func test():
 	viewer.set_process(false)
 	var drive = viewer.drive
 	drive.controls.select(-1)
+	drive.action("start/settings")
+	drive.action("start/controls")
 	var panel = drive.panel
 	var current: int = drive.track.id
 	var catalog: Dictionary = drive.Catalog.entries

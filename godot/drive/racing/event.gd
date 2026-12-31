@@ -2,6 +2,7 @@ extends Node3D
 ## Offline presentation of the simulated field. Its meshes, signal bridge,
 ## painted grid and audio are disposed together on leaving Interactive.
 const Simulation = preload("res://drive/racing/race.gd")
+const SingleRace = preload("res://drive/single_race.gd")
 const Course = preload("res://drive/racing/course.gd")
 const Signals = preload("res://drive/start_lights.gd")
 const Grid = preload("res://replay/starting_grid.gd")
@@ -29,7 +30,11 @@ var engineer := preload("res://drive/racing/engineer.gd").new()
 var escort := preload("res://drive/racing/safety_model.gd").new()
 var lights: Panels
 var weather_view: WeatherView
-var decisions := false
+enum Report { ORDER, BEST_LAPS, STEWARDS }
+var report := Report.ORDER
+var decisions: bool:
+	get:
+		return report == Report.STEWARDS
 var page := 0
 var board: Simulation.Table:
 	get:
@@ -39,9 +44,11 @@ var finished: bool:
 		return board.player.done
 
 
-func setup(drive):
+func setup(drive, settings: SingleRace = null):
 	name = "Interactive"
-	sim = Simulation.new(drive.car)
+	sim = Simulation.new(drive.car, drive.number, settings.laps if settings else 1)
+	if settings:
+		settings.apply(sim)
 	var track := sim.course.track
 	var mask := (
 		JSON.parse_string(FileAccess.get_file_as_string(track.directory + "grid.json"))
@@ -107,7 +114,7 @@ func show_weather(drive):
 
 
 func restart(laps: int):
-	decisions = false
+	report = Report.ORDER
 	page = 0
 	engineer.reset()
 	crew.clear()

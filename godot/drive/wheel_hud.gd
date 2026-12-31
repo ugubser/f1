@@ -203,9 +203,9 @@ static func _mappings(ui, at: Vector2, editor: WheelButtons, c: Controls, keys: 
 		"pause_button": "Space",
 		"camera_button": "C",
 		"rear_button": "Hold Q",
-		"pit_button": "P  ·  Interactive",
-		"tyre_button": "T  ·  Interactive",
-		"advice_button": "B  ·  Interactive"
+		"pit_button": "P  ·  Menu when paused",
+		"tyre_button": "T  ·  Single Race",
+		"advice_button": "B  ·  Single Race"
 	}
 	for i in keys.size():
 		var key: String = keys[i]

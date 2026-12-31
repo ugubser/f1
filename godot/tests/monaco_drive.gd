@@ -112,6 +112,7 @@ func run():
 	app.set_quality(3)
 	var drive = app.drive
 	drive.controls.select(-1)
+	drive.action("start/solo")
 	track = drive.track
 	c = Car.new(track)
 	probe = CASES[track.id]

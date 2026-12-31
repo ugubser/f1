@@ -3,9 +3,13 @@
 ## Race on a Mac with USB
 
 1. Secure the [TS-XW and pedals](../DRIVE.md#ts-xw-on-mac), leave the original SF1000 on the base, turn off rim Wi-Fi and close other wheel tools.
-2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.53.0** folder. For Miami use [Drive Miami with SF1000 USB.command](../Drive%20Miami%20with%20SF1000%20USB.command). For Azerbaijan use [Drive Baku with SF1000 USB.command](../Drive%20Baku%20with%20SF1000%20USB.command). Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
-3. Pick [Miami](../MIAMI_DRIVE.md), Monza, Monaco, Singapore, Las Vegas or [Baku](../BAKU_DRIVE.md). Choose **Interactive** to race a field and manage tyres. **Gears** opens the [paddle assignments](../DRIVE.md#gearbox-and-paddles). Release the pedals and press **Return**. The [dashboard](#checking-the-native-dashboard) starts when you drive.
+2. Open [Drive with SF1000 USB.command](../Drive%20with%20SF1000%20USB.command) in the extracted **Drive 0.54.0** folder. For Miami use [Drive Miami with SF1000 USB.command](../Drive%20Miami%20with%20SF1000%20USB.command). For Azerbaijan use [Drive Baku with SF1000 USB.command](../Drive%20Baku%20with%20SF1000%20USB.command). Keep clear of the rim and pedals until calibration finishes. Drive automatically switches a single base from startup mode (`044F:B691`) and waits for wheel mode. An already active base skips this step. No Terminal input is needed.
+3. Open [Single Race](../DRIVE.md#single-race) and pick [Miami](../MIAMI_DRIVE.md), Monza, Monaco, Singapore, Las Vegas or [Baku](../BAKU_DRIVE.md). Choose your driver and **Go to grid**. **Gears** opens the [paddle assignments](../DRIVE.md#gearbox-and-paddles). Release the pedals and press **Return**. The [dashboard](#checking-the-native-dashboard) starts when you drive.
 4. **Space** pauses. Open **SF1000** for feedback, tyres and [recent pauses](#read-a-stop). If **Reconnect** appears after sleep, press **Return** and wait for the wheel to settle. Drive checks the mode, reconnects the controls and reloads calibration. Resume when ready. If only the display went offline, **Retry USB** checks the connection again.
+
+**Start menu and results.** Open **Settings → Controls, cameras and calibration** for wheel setup. Once assigned, use the paddles to move, Start / pause to select and Camera to go back. The Pit request button opens Start when paused and requests a stop on track. In a paused warm-up it returns to the grid. At the finish, upshift shows best laps and downshift shows stewards’ decisions.
+
+**Driver selection in 0.54.0.** Wi-Fi participant packets send the selected name, race number and [2020 team slot](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#team-ids). Aston Martin, Alpine, RB and Kick Sauber use the Racing Point, Renault, AlphaTauri and Alfa Romeo slots. The wired DRV2 report supplies running order, field size, laps, pit status and tyre data. It has no field for a driver name. The [seat test](../tests/single_race.gd) checks both encoders. The 0.54.0 Mac app and physical rim still need a test together.
 
 You can also select **SF1000 → Use USB** while paused. The full Apple silicon download includes the three USB helpers in `Wheel Tools`. The checkout launcher uses Xcode Command Line Tools and Rust. [Native diagnostics](#experimental-macos-usb-port) and [steering checks](#spring-and-damping-on-mac) are separate checkout tools.
 
@@ -21,7 +25,7 @@ display, or one of the four effects to feel it on its own.
 - **Spring** pulls toward centre as the front tyres load up. Hold a small steering angle to feel it. Firm builds the pull with less travel.
 - **Damping** resists turning while the rim is moving. Firm increases the resistance.
 - **Kerbs** request three 70 ms vibration cycles as you cross onto one.
-- **Collisions** give a burst for each new contact with a barrier or another car in Interactive. Firm uses three cycles for light contact, four for medium and five for hard hits. Standard uses three cycles at all speeds. A continuing scrape does not repeat on every frame. Walls also work in practice and Time Trial. Recorded GP opponents are ghosts.
+- **Collisions** give a burst for each new contact with a barrier or another car in Single Race. Firm uses three cycles for light contact, four for medium and five for hard hits. Standard uses three cycles at all speeds. A continuing scrape does not repeat on every frame. Walls also work in practice and Time Trial. Recorded GP opponents are ghosts.
 
 To raise vibration, pause and open **SF1000 → All effects → Firm**.
 Select **1×**, **1.5×** or **2×** separately for **Kerbs** and
@@ -86,7 +90,7 @@ A checkout can read the companion's private `godot/sf1000/tools/wheel.local`. Th
 - **SF1000 off** while driving means the match expired and failed, or a send failed. Driving continues. Pause and open **SF1000**. If the router changed the rim's IP, enter the new address and pair again. **Reconnect** retries an active sender.
 - The sender targets only that address on UDP port 20777, at up to 20 Hz. It skips missed frames, holds through address checks and stops queuing data on pause or disconnect. The wheel may keep the last reading. Drive checks again after 60 seconds when driving. The game never starts the base helper, sends force effects or updates firmware.
 
-The [F1 2020 packets](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html) carry speed, gear, RPM, rev lights, a suggested gear when available, inputs, timing, sectors and race position. Interactive adds pit status, penalties and flags. Baku uses circuit ID 20 and starts Ferrari #16 on pole. Miami starts from P2. The [course registry](../art/circuits.json) leaves Miami and Las Vegas unassigned in the older format. Drive sends −1 (byte 255) for those two tracks. The game sends compound, wear and temperature when a tyre set is available. The tyre model repeats one temperature and wear value per set across all four tyres. Unmodelled values such as fuel and ERS may show zero. Which fields appear depends on the selected dashboard.
+The [F1 2020 packets](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html) carry speed, gear, RPM, rev lights, a suggested gear when available, inputs, timing, sectors and race position. Single Race adds pit status, penalties and flags. Baku uses circuit ID 20 and starts Ferrari #16 on pole. Miami starts from P2. The [course registry](../art/circuits.json) leaves Miami and Las Vegas unassigned in the older format. Drive sends −1 (byte 255) for those two tracks. The game sends compound, wear and temperature when a tyre set is available. The tyre model repeats one temperature and wear value per set across all four tyres. Unmodelled values such as fuel and ERS may show zero. Which fields appear depends on the selected dashboard.
 
 ## Read a stop
 
@@ -95,7 +99,7 @@ The first stop reason stays above setup while the pedal prompt changes. The thre
 - **Window lost focus**. Return to Drive, centre the wheel and release all pedals before pressing Return.
 - **Controller disconnected**. Reconnect, check the bars and resume explicitly. You can also switch to the keyboard.
 - **Barrier impact**, **Outside track limits** or **Car contact**. Choose **Recover on track** or press **R**. A recovery invalidates the lap. Time trials restart at the flying start.
-- Recorded challenges can pause if a recording is interrupted. Finishes have their own entry. Solo and Interactive racing work offline.
+- Recorded challenges can pause if a recording is interrupted. Finishes have their own entry. Solo and Single Race racing work offline.
 
 ## Drive on Windows over USB
 
@@ -113,7 +117,7 @@ a Windows SDK. Run [Build USB.cmd](Build%20USB.cmd) after native code changes
 with the game closed. The executable stays in the ignored Godot build directory.
 
 Monaco opens paused. Select and calibrate the wheel if prompted, release
-the pedals and press Enter. Choose Interactive for race position and
+the pedals and press Enter. Choose Single Race for race position and
 [marshal flag lights](https://www.thrustmaster.com/news/own-the-race/).
 Yellow indicates a local caution, safety car, VSC or restart. Red indicates
 a stoppage. Blue comes from the game's blue flag warning. The vertical
@@ -127,13 +131,13 @@ start a USB display session.
 
 ## Checking the native dashboard
 
-For tyre data, start **Interactive**. With the wheel menu closed, use E5
+For tyre data, start **Single Race**. With the wheel menu closed, use E5
 to select a circuit or Developer layout and E6 to change pages. Compare
 the compound, temperature and remaining life with Drive. A fresh Medium
 set starts near 94 degrees Celsius. Temperature changes much sooner than
 the rounded wear percentage. Drive models a single set, so all four
 positions and both temperature readings use the same simulation value.
-Pause and open **SF1000** for the values in Drive. Interactive uses the
+Pause and open **SF1000** for the values in Drive. Single Race uses the
 set that determines grip. Solo, corner practice and Time Trial show a
 Medium estimate at normal wear rates. These estimates cannot change
 grip or lap times. Recorded GP has no wear reading for your car. The
@@ -276,10 +280,10 @@ without arguments. It uses the current checkout and regular Drive settings.
 The launcher looks for Godot 4.8 in `sf1000/tools`, Applications, the local
 `build/TS-XW/tools` companion and PATH. Set `GODOT` to override discovery.
 Monaco starts paused. Check the wheel and pedals, release the pedals and
-press Return. Use Interactive for position, flags and tyre data. Pause for
+press Return. Use Single Race for position, flags and tyre data. Pause for
 at least half a second and resume to check the dashboard reconnects.
 Gear, speed and rev lights were also confirmed in-game on this Mac.
-The Interactive tyre page, flags and pause behaviour need a physical check.
+The Single Race tyre page, flags and pause behaviour need a physical check.
 
 The [Mac adapter](native/macos.m) shares HID access with Drive and never
 changes base mode. It accepts one B692 or B696 controller. The tested
@@ -453,7 +457,7 @@ godot --headless --path godot --script tests/drive_gears.gd -- --drive monaco --
 
 The native tests compare generated reports with the Windows reference. The USB and steering panel tests use inert child processes on macOS. The USB test deliberately ends its receiver to verify the game keeps racing when the display drops out. The logged warning in that test is expected.
 
-The owner verified speed, gear and rev lights on a physical Wi-Fi SF1000, TS-XW and M3 MacBook Air with the 0.48.0 companion. The integrated 0.49.0, 0.50.0 and 0.51.1 apps have been checked in software on Linux. [Singapore](../SINGAPORE_DRIVE.md) uses [track ID 12](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#track-ids). The sender and packet checks cover all six circuits. The 0.53.0 USB test switches to [Miami](../MIAMI_DRIVE.md), checks P2 and the 57-lap distance and keeps the same connection. The 0.52.0 USB fixture also checks that switching to Baku keeps the display session open, updates the grid to P1 and reports 51 laps. The [F1 2020 track list](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#track-ids) predates [Las Vegas](../LAS_VEGAS_DRIVE.md) and Miami. Drive sends the specified unknown value (−1), the model length (6,155 m or 5,350 m respectively) and the 80 km/h pit limit. The rim may leave the venue name blank. The [integrated Mac run](NATIVE_SDK.md#g55-integration-check) checked all four circuits with the exported game and a local USB receiver. Confirm the display pages and assign both paddles on the actual wheel.
+The owner verified speed, gear and rev lights on a physical Wi-Fi SF1000, TS-XW and M3 MacBook Air with the 0.48.0 companion. The integrated 0.49.0, 0.50.0 and 0.51.1 apps have been checked in software on Linux. [Singapore](../SINGAPORE_DRIVE.md) uses [track ID 12](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#track-ids). The sender and packet checks cover all six circuits. The 0.54.0 USB test switches to [Miami](../MIAMI_DRIVE.md), checks P2 and the 57-lap distance and keeps the same connection. The 0.52.0 USB fixture also checks that switching to Baku keeps the display session open, updates the grid to P1 and reports 51 laps. The [F1 2020 track list](https://f1-2020-telemetry.readthedocs.io/en/stable/telemetry-specification.html#track-ids) predates [Las Vegas](../LAS_VEGAS_DRIVE.md) and Miami. Drive sends the specified unknown value (−1), the model length (6,155 m or 5,350 m respectively) and the 80 km/h pit limit. The rim may leave the venue name blank. The [integrated Mac run](NATIVE_SDK.md#g55-integration-check) checked all four circuits with the exported game and a local USB receiver. Confirm the display pages and assign both paddles on the actual wheel.
 
 ## Standalone 0.48.0 companion
 

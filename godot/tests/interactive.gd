@@ -62,9 +62,19 @@ func show(label: String, seconds := 0.):
 		check(frame.save_png(capture.path_join(label + ".png")) == OK, "Capture " + label)
 
 
+func open_single():
+	# Explicitly request the original one-lap test distance.
+	await choose("start/single" if drive.menu.opened else "single_race")
+	await choose("start/distance")
+	await choose("start/pick/0")
+	await choose("start/grid")
+	if drive.menu.page == "confirm":
+		await choose("start/end")
+
+
 func setup():
 	await show("menu")
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 	check(event and drive.paused and not drive.started, "Interactive setup")
 	check(not drive.gp and not viewer.race.api.active, "Recording opened from Interactive")
@@ -75,7 +85,7 @@ func setup():
 	check(event.nearby.size() > 2 and event.dots.size() == 19, "No field for audio or map")
 	check(event.models[55].mesh == drive.model.mesh, "Wrong Ferrari")
 	check(event.models[4].mesh != drive.model.mesh, "McLaren has wrong bodywork")
-	check(event.sim.course.level == 0 and event.board.distance == 1, "First race defaults")
+	check(event.sim.course.level == 0 and event.board.distance == 1, "One-lap setup")
 	await show("interactive", 1.8)
 	await choose("distance/53")
 	await choose("pace/2")

@@ -14,6 +14,21 @@ class Result:
 	extends Standings.Entry
 	var ruling := Ruling.new()
 	var road_place := 0
+	var last_crossing_ms := 0
+	var cuts_at_line := 0
+	var best_ms := 0
+	var best_lap := 0
+	var best_at_ms := 0
+
+	func record_lap(lap: int, ms: int, valid: bool):
+		var elapsed := ms - last_crossing_ms
+		if valid and lap == laps + 1 and ruling.cuts == cuts_at_line and elapsed > 0:
+			if best_ms == 0 or elapsed < best_ms:
+				best_ms = elapsed
+				best_lap = lap
+				best_at_ms = ms
+		last_crossing_ms = ms
+		cuts_at_line = ruling.cuts
 
 
 var row: Result
@@ -73,14 +88,14 @@ var line_bias := 0.
 var released_at := 0.
 
 
-func _init(source: Dictionary, track: Track, start: Transform3D, index: int, laps := 1):
+func _init(
+	source: Dictionary, track: Track, start: Transform3D, index: int, laps: int, local: bool
+):
 	spec = source
 	number = int(spec.number)
-	human = number == Standings.SEAT
+	human = local
 	lap_length = track.length
-	row = Result.new(
-		number, "YOU" if human else spec.code, Color("ff394b") if human else Color(spec.color)
-	)
+	row = Result.new(number, "YOU" if human else spec.code, Color(spec.color))
 	stint = Stint.new(lap_length, laps, spec.compound, track.full_laps)
 	# A lap-one service (Stroll at Baku) must not leak into the short
 	# practice races. A wet strategy can still call its own tyre changes.
@@ -94,7 +109,7 @@ func _init(source: Dictionary, track: Track, start: Transform3D, index: int, lap
 	commit_until = 3.3 + .07 * spec.slot
 	line_bias = ((number * 7) % 9 - 4) * .105
 	if index >= lap_length:
-		assert(not human and spec.box.has("pitIndex"))
+		assert(spec.box.has("pitIndex"))
 		row.pit_launch = spec.box
 		row.queued = true
 		row.pit = true

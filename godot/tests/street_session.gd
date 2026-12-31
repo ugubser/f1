@@ -98,6 +98,7 @@ func visit_garage():
 func release_circuit():
 	var origin: int = drive.track.id
 	var wet := event.weather_view
+	var preset := event.sim.preset
 	var holder = drive.controls
 	var car = drive.model
 	await choose("circuit/%d" % MONZA)
@@ -109,8 +110,13 @@ func release_circuit():
 	check(not is_instance_valid(wet) and not is_instance_valid(car), "Leaked wet circuit")
 	check(drive.track.id == MONZA and drive.interactive and drive.controls == holder, "Monza")
 	check(
-		drive.interactive.board.position == 4 and not drive.interactive.weather_view, "Leaked grid"
+		drive.interactive.board.position == 4 and drive.interactive.sim.preset == preset,
+		"New grid must keep the selected preset"
 	)
+	if drive.interactive.weather_view:
+		check(drive.interactive.weather_view.elapsed == 0., "Weather progress leaked across cities")
+	await choose("weather/0")
+	check(not drive.interactive.weather_view, "Wet grid still present on dry circuit")
 	await choose("distance/53")
 	check(drive.interactive.board.distance == 53, "Monza GP distance")
 	await choose("circuit/%d" % origin)
@@ -147,7 +153,7 @@ func street_grid(id: int, full: int, slot: int, boxes: int, panels: int, pools :
 			break
 	film_start = Engine.get_process_frames()
 	dry_materials = viewer.scenery.materials.size()
-	await choose("interactive")
+	await open_single()
 	event = drive.interactive
 	check(event.paint.count == boxes and event.models.size() == 19, "Incomplete grid")
 	check(
