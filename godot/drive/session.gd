@@ -215,6 +215,7 @@ func race_choices(preview_season := false) -> SingleRace:
 		if weekend and not championship:
 			choice.distance = weekend.distance
 			choice.pace = weekend.pace
+			choice.performance = weekend.performance
 			choice.rules = weekend.rules as SingleRace.Ruling.Level
 			choice.weather = weekend.weather as SingleRace.Weather.Mode
 		return choice
@@ -295,6 +296,13 @@ func change_mode(mode: String, settings: SingleRace = null, fresh := false):
 	reason = ""
 	history.cause = ""
 	car.practice_set = null
+	# Solo, recorded ghosts and the historical field keep their original
+	# reference car, even after closing a weekend on the same circuit.
+	car.tune = SingleRace.CarSpec.new()
+	if warmup:
+		car.tune = SingleRace.CarSpec.new(
+			track.id, track.roster.drivers[number].chassis, warmup.performance
+		)
 	car.restart()
 	if mode not in ["gp", "interactive"]:
 		car.monitor_practice()

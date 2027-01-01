@@ -4,6 +4,7 @@ extends RefCounted
 const Catalog = preload("res://drive/catalog.gd")
 const Roster = preload("res://drive/racing/roster.gd")
 const Race = preload("res://drive/racing/race.gd")
+const CarSpec = Race.CarSpec
 const Weather = preload("res://drive/racing/weather.gd")
 const Ruling = preload("res://drive/racing/ruling.gd")
 const Championship = preload("res://drive/campaign/championship.gd")
@@ -25,6 +26,7 @@ var laps: int:
 	get:
 		return roster.sprint_laps if roster.sprint_laps else [1, 3, 10, full][distance]
 var pace := 0
+var performance: int = CarSpec.Mode.TEAMS
 var rules := Ruling.Level.STANDARD
 var weather := Weather.Mode.DRY
 var drill := 0
@@ -45,6 +47,7 @@ func enter_weekend(w: Weekend):
 	code = roster.drivers[w.player].code
 	distance = w.distance
 	pace = w.pace
+	performance = w.performance
 	weather = w.weather as Weather.Mode
 	rules = w.rules as Ruling.Level
 	# A booked stop and tyre plan belong to one race, never to both grids.
@@ -57,6 +60,7 @@ func enter_weekend(w: Weekend):
 func copy_settings(other):
 	distance = other.distance
 	pace = other.pace
+	performance = other.performance
 	rules = other.rules
 	weather = other.weather
 	drill = other.drill
@@ -111,6 +115,7 @@ func read_race(sim: Race):
 	select_driver(sim.player.number)
 	distance = sim.course.track.distances.find(sim.board.distance)
 	pace = sim.course.level
+	performance = sim.performance
 	rules = sim.rules as Ruling.Level
 	weather = sim.preset
 	drill = sim.control.drill
@@ -121,6 +126,7 @@ func read_race(sim: Race):
 
 func apply(sim: Race):
 	assert(sim.player.number == number and sim.course.track.id == roster.id)
+	sim.select_performance(performance)
 	sim.course.set_level(sim.car, pace)
 	sim.select_weather(weather)
 	sim.select_rules(rules)

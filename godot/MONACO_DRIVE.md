@@ -1,6 +1,6 @@
 # Monaco Drive · G52
 
-**Drive 0.56.0 · 2024**
+**Drive 0.57.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
 
 Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Charles Leclerc from pole or Oscar Piastri alongside him. The original 20-car grid is separate from the 16-car restart in Recorded GP. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
@@ -73,7 +73,7 @@ The [Monaco profile](art/monaco/course.json) uses 3,277 road stations, 19 gates,
 
 The [data builder](tools/monaco_race.mjs) checks OpenF1 session 9523. The restart anchor is the last stationary pole-car sample at 13:47:04.470 UTC on 26 May 2024. It estimates lights out to the resolution of the feed. The [recorded targets](art/monaco/grand_prix.json) store timings and results. Driver positions still come from the authenticated historical view. No missing positions are filled in.
 
-The [Interactive grid](art/monaco/opponents.json) uses the original starting order, opening compounds and measured pace where available. The four drivers without usable race laps have explicitly marked pace estimates from a teammate or the back of the field. Their participation, the AI strategies, garage positions, stop lengths and weather are game choices. Barriers, sector locations and pit control lines are approximations tied to the model.
+The [Interactive grid](art/monaco/opponents.json) uses the original starting order and opening compounds. Classic seasons retain the older pace estimates, including fallbacks for the four drivers without usable race laps. Their participation, the AI strategies, garage positions, stop lengths and weather are game choices. Barriers, sector locations and pit control lines are approximations tied to the model.
 
 ### What we measured
 

@@ -2,7 +2,8 @@ extends "street_racing.gd"
 ## Drive all timed laps and races through the real car and rival logic,
 ## closing and reopening the store between each result. Optional arguments
 ## after -- are number, GP distance (1, 3, 10, full), weather, pace,
-## round count and the rules index (0 Relaxed, 1 Standard, 2 Strict).
+## round count, rules (0 Relaxed, 1 Standard, 2 Strict) and performance
+## (0 Teams, 1 Equal).
 const Saves = preload("res://drive/campaign/saves.gd")
 const Run = preload("res://drive/weekend/run.gd")
 const Weekend = Run.Weekend
@@ -12,6 +13,7 @@ var season: Saves.Championship
 var timed_laps := 0
 var race_laps := 0
 var pts := 0
+var performance := 0
 
 
 func _initialize():
@@ -22,6 +24,7 @@ func _initialize():
 	var level := int(args[3]) if args.size() > 3 else 0
 	var count := int(args[4]) if args.size() > 4 else 6
 	var rules := int(args[5]) if args.size() > 5 else 1
+	performance = int(args[6]) if args.size() > 6 else 0
 	if count < 1 or count > Saves.Calendar.SESSIONS.size():
 		push_error("Choose a round count between 1 and %d." % Saves.Calendar.SESSIONS.size())
 		quit(1)
@@ -34,6 +37,7 @@ func _initialize():
 				"player": number,
 				"distance": distance,
 				"pace": level,
+				"performance": performance,
 				"rules": rules,
 				"weather": sky,
 				"weekends": true
@@ -86,6 +90,10 @@ func play_round(i: int):
 		car.assist.steering = 2
 		car.assist.braking = 1 if options.pace == 1 else 2
 		var label := "%s %s %s" % [track.title, options.code, w.stage]
+		check(
+			options.performance == performance and w.performance == performance,
+			label + " team setup"
+		)
 		check(options.number == season.player and options.weekend == w, label + " setup")
 		if w.timed:
 			time_lap(w, label)
@@ -101,11 +109,16 @@ func reopen():
 	store = Saves.new(file)
 	season = store.slots[0]
 	check(season and season.revision == revision and not store.notices[0], "Recovery")
+	check(season.performance == performance, "Performance on reload")
 	check(season.table.drivers[season.player].points == pts, "Player score on reload")
 
 
 func time_lap(w: Weekend, label: String):
 	var run := Run.new(w, car)
+	check(
+		car.tune.mode == performance and car.tune.chassis == w.field.drivers[w.player].chassis,
+		label + " car"
+	)
 	check(car.practice_set.compound == w.Timing.compound(w.stage), label + " compound")
 	for frame in 2800:
 		if run.finished:
@@ -143,6 +156,7 @@ func race_session(w: Weekend, options: Saves.SingleRace, label: String):
 	if laps >= 10 and not sprint:
 		options.stop = 4 if laps == 10 else roundi(.37 * laps)
 	options.apply(sim)
+	check(sim.performance == performance and car.tune == sim.player.tune, label + " race car")
 	check(sim.sprint == sprint and laps == expected and w.matches(sim), label + " grid")
 	check(not store.finish(season, season.next, sim), label + " scored early")
 	check(

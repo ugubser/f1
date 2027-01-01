@@ -1,8 +1,10 @@
 # Drive at Miami, Baku, Las Vegas, Singapore, Monaco and Monza
 
-**Drive 0.56.0 · 1 January 2027**
+**Drive 0.57.0 · 1 January 2027**
 
 Open **Drive Miami.command** or the shortcut for any other circuit beside the app. Each circuit has two more shortcuts for the [TS-XW and SF1000](#ts-xw-on-mac). Choose **with SF1000 USB** for the wired rim and **with SF1000** for a paired Wi-Fi display. Keep clear during calibration. Keep the extracted folder together. The six tracks share the [G51b graphics](REFRESH.md). Press **Shift+C** in the car to see the TV pod. Open **Review Visuals.command** for the [offline comparison](VISUALS.md).
+
+Try **Single Race → Monza → Performance** to [compare the ten teams](#car-performance). Choose a driver first to highlight their team. **2024 teams** is the default for new races and seasons.
 
 Choose [**Race weekends**](#race-weekends) to qualify for your own grid, drive the Miami Sprint and save a campaign between sessions.
 
@@ -14,7 +16,7 @@ Open a **Drive** shortcut or press **F3** in Tour or Replay. Use the arrows to n
 
 | Choose | What opens |
 | --- | --- |
-| [Single Race](#single-race) | Your choice of driver, circuit, pace, rules, weather and race length. Runs offline with 19 simulated opponents and contact. |
+| [Single Race](#single-race) | Choose a driver, circuit, car performance, rival pace, rules, weather and race length. Runs offline with 19 simulated opponents and contact. |
 | [Campaign](#campaign) | A six-round 2024 championship with driver and constructor standings, saved results and three local slots. |
 | [Practice](#first-lap) | Free laps and timed [corner practice](#corner-practice) with Ferrari #16. |
 | [Time Trial](#time-trial) | Race a saved personal best offline or compare a lap with Leclerc through the API. |
@@ -26,10 +28,10 @@ On a calibrated wheel, assign **Downshift**, **Upshift**, **Start / pause**, **C
 
 ## Campaign
 
-**Start → Campaign → Create season** begins a six-race championship with 19 simulated opponents and contact. It runs offline. The [2024 calendar](https://www.formula1.com/en/results/2024/races) sets the order of the six reviewed tracks. The default **Grands Prix only** format keeps the event grids and the original save format. For practice, qualifying and the Miami Sprint choose **Format → [Race weekends](#race-weekends)** when creating a season. Existing campaigns keep their format.
+**Start → Campaign → Create season** begins a six-race championship with 19 simulated opponents and contact. It runs offline. The [2024 calendar](https://www.formula1.com/en/results/2024/races) sets the order of the six reviewed tracks. The default **Grands Prix only** format keeps the event grids. For practice, qualifying and the Miami Sprint choose **Format → [Race weekends](#race-weekends)** when creating a season. Existing campaigns keep their format.
 
 1. Select one of the 23 drivers from these grids. The preview shows your car, teammate and starting position in Miami. Your driver keeps that seat for every round.
-2. Choose **1 lap** for a quick season, **3 laps** to practise stops, **10 laps** for accelerated tyre wear or **Full distance** for the original lap counts. Distance, pace, rules and weather stay fixed for the season. Choose any of the five regular presets or **Mixed calendar** for the scripted weather below.
+2. Choose **1 lap** for a quick season, **3 laps** to practise stops, **10 laps** for accelerated tyre wear or **Full distance** for the original lap counts. Distance, rival pace, rules, weather and [car performance](#car-performance) stay fixed for the season. Choose any of the five regular presets or **Mixed calendar** for the scripted weather below.
 3. Select **Create season**. The overview shows your next start, the calendar and both championship tables. In a weekend select the next session. In **Grands Prix only**, choose **Warm-up** for untimed dry practice, then pause and press **P** to go to the grid. Or choose **Race** to go straight there. Set starting tyres, service plan, driving aids, gearbox and camera before the lights.
 4. Wait for **Round saved** after the flag. Press **Enter** or the mapped **Start / pause** button for the weekend or season overview. Select **Drivers**, **Constructors** or a completed round. **How points work** shows how the two cars contributed to the team’s latest result. Select the next race to continue.
 
@@ -42,7 +44,7 @@ On a calibrated wheel, assign **Downshift**, **Upshift**, **Start / pause**, **C
 | 5 | [Singapore](SINGAPORE_DRIVE.md) | 22 September | 62 | Rain |
 | 6 | [Las Vegas](LAS_VEGAS_DRIVE.md) | 23 November | 50 | Dry |
 
-**Driver changes.** The [lineup](drive/campaign/calendar.gd) starts from the actual event grid. Choosing Sargeant or Colapinto at Williams, Magnussen or Bearman at Haas, or Ricciardo or Lawson at RB reserves that shared seat. You inherit its grid decisions, garage and teammate. In Grands Prix only you also inherit the starting position. Other seats follow the event. For example, Sargeant inherits Colapinto’s pit-lane start in Las Vegas. Single Race and the historical recordings keep their original rosters. The cars still share the current driving model.
+**Driver changes.** The [lineup](drive/campaign/calendar.gd) starts from the actual event grid. Choosing Sargeant or Colapinto at Williams, Magnussen or Bearman at Haas, or Ricciardo or Lawson at RB reserves that shared seat. You inherit its grid decisions, garage and teammate. In Grands Prix only you also inherit the starting position. Other seats follow the event. For example, Sargeant inherits Colapinto’s pit-lane start in Las Vegas. Single Race and the historical recordings keep their original rosters. Both seats use the team’s chassis settings for that circuit. [Equal cars](#car-performance) applies the same settings to all ten teams.
 
 **Points.** The [game standings](drive/campaign/standings.gd) follow the [2024 FIA sporting regulations, Articles 6 and 7](https://api.fia.com/sites/default/files/fia_2024_formula_1_sporting_regulations_-_issue_7_-_2024-07-31.pdf#page=5) for completed races. Each selected length is a complete race. The top ten score **25, 18, 15, 12, 10, 8, 6, 4, 2, 1**. The driver with the fastest valid lap earns one extra point for both championships if classified in the top ten. A faster lap outside the top ten leaves that point unawarded. Times include outstanding penalties. Disqualified cars score zero. The team keeps the contributions of both cars when a driver changes. Ties go to the most wins, then most seconds, thirds and so on. If identical records remain, the game shares the rank or title. Qualifying pays no points. Weekend campaigns also award [Sprint points](#race-distance-and-scoring).
 
@@ -54,6 +56,7 @@ On a calibrated wheel, assign **Downshift**, **Upshift**, **Start / pause**, **C
 - **At the finish**, the game waits for all 20 classifications. It saves the result once, then lets you enter the next session or round. Completed rounds remain available for review. To run one again without affecting the championship, choose Single Race.
 - **If saving fails**, the result stays on screen. Resolve the disk or write-access problem and choose **Retry save**. Discarding requires confirmation and loses the unsaved result. If a different running copy of Drive updated the slot, reopen the game to reload it.
 - The [save manager](drive/campaign/saves.gd) writes two alternating, checked snapshots per slot under `user://viewer-campaigns/`. On the Mac the folder is `~/Library/Application Support/Godot/app_userdata/F1 Replay - Monaco/viewer-campaigns/`. To transfer progress, quit Drive and copy the entire folder. The [championship](drive/campaign/championship.gd) rebuilds standings from the saved finishing records, checks the season, grid, settings and finishing order, and warns if it recovered a backup. An unreadable slot or a newer format stays protected. Your controller calibration and lap records live separately.
+- New seasons use format 3. A Grand Prix season from 0.55.0 or 0.56.0 stays in format 1 and an older weekend season stays in format 2. **Classic** identifies these slots. They retain the original car, AI behaviour and qualifying calculations so reopening a slot cannot change an earlier grid. Create a new season in a spare slot to try either performance option. Use 0.57.0 or later for new saves.
 
 ## Race weekends
 
@@ -98,7 +101,7 @@ The [2024 Sprint format](https://www.formula1.com/en/latest/article/2024-f1-spri
 ### What is simulated
 
 - Practice and qualifying are solo, dry flying laps with a fresh, warm set for each attempt. Weather, contact, race control and all 19 opposing cars apply to races. There is no on-track qualifying traffic, tyre inventory or dynamic steward investigation of qualifying incidents.
-- The [offline timing file](art/weekends.json) contains session results and grid orders prepared from [OpenF1](https://openf1.org/docs/). [Club and Sport](drive/weekend/timing.gd) preserve the spread of recorded times around reference laps driven in this game. **GP** uses the 2024 time scale. Opponent times stay fixed during a stage. A promoted rival without a recorded later stage can carry its previous relative pace forward. The game estimates target sectors and rival tie timing. Your sectors come from your actual gate crossings.
+- The [offline timing file](art/weekends.json) contains session results and grid orders prepared from [OpenF1](https://openf1.org/docs/). [Club and Sport](drive/weekend/timing.gd) use in-game lap references for the selected car and compound. In **GP** with **2024 teams**, rivals target the recorded times. With **Equal cars**, the GP reference is the fastest valid time of that stage, adjusted for driver form. Opponent times stay fixed during a stage. If a different car advances, the game looks back to the last segment it contested. A genuine no-time in that segment is preserved. The game estimates target sectors and rival tie timing. Your sectors come from your actual gate crossings.
 - This is a local game. It leaves historical recordings, the replay clock and live timing untouched. Only the six reviewed 2024 race meetings have driving grids.
 
 ## TS-XW on Mac
@@ -155,7 +158,7 @@ Each controller remembers its choice. Wheel and stick profiles are independent. 
 
 ## First lap
 
-1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **0.56.0** and the joystick name. Select **Practice**. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
+1. On the Mac Studio, plug in the Thrustmaster T.A320 Copilot. Open the Drive launcher for your circuit in the unzipped folder beside the app. Look for **0.57.0** and the joystick name. Select **Practice**. With a keyboard or standard gamepad you can also open **Drive** from Tour or Race with **F3**. Solo practice works offline.
 2. Choose **Twist**, **Throttle lever**, **Guided**, **Early** and **Smooth**. Move the lever once, leave it at the idle stop just above reverse and centre the grip. The Mac preset uses **Steer A2 · Throttle A3 · Brake B6**. Your existing twist calibration takes priority. Use **Switch** if another device is selected.
 3. Press **Enter** with the controls at rest. Advance the lever. With **Guided** the car follows the bends when the grip is centred. Twist to choose a different line. With **Early** the car slows for corners even if you leave the lever fully forward. You can practise one control at a time.
 4. On the straight, **hold B6**. The green throttle bar drops to zero as the red brake bar rises. The lever percentage still shows what you are requesting. **Release B6** to restore power progressively to the lever’s current setting. Try moving the lever halfway back while braking. Move to idle at any time to cancel power.
@@ -250,11 +253,28 @@ Recorded cars and ghosts fade when close and pass through the player. Single Rac
 
 Choose **Single Race → Circuit → Miami**, then **Driver → Lando Norris** to see McLaren #4 in the garage, Oscar Piastri as your teammate and P5 on the grid. You can change the circuit or driver first. Selecting a driver selects their car and team. If you switch to an event they missed, the seat stays open until you choose another driver. For example, **Sargeant** is available in Miami and Monaco. **Colapinto** takes that Williams seat in the remaining four races.
 
-The [event roster](drive/racing/roster.gd) covers 23 drivers and ten teams across 120 event entries. The season selector shows only the reviewed 2024 driving grids. Selecting your car removes exactly that artificial opponent. The other 19 include Leclerc when you choose another seat. The car you drive uses the same handling model across teams. Opponents retain event-based pace and strategy.
+The [event roster](drive/racing/roster.gd) covers 23 drivers and ten teams across 120 event entries. The season selector shows only the reviewed 2024 driving grids. Selecting your car removes exactly that artificial opponent. The other 19 include Leclerc when you choose another seat. The [performance setting](#car-performance) applies to you and all 19 rivals. Each starting slot retains its own tyre strategy.
 
-Choose [**Race weekend**](#race-weekends) for practice, qualifying and the race. **Go to grid** loads the circuit and pauses for tyres, pit plan, assists and controls. Click the driver name there to change seats. **Warm-up** offers dry solo laps in the chosen car. Pause and press **P** to return to your race with a fresh clock, tyres and grid and the selected weather and strategy. The race defaults to **10 laps · Club · Standard · Dry**. Over ten laps, try a [lap-four stop](#ten-lap-strategy-race). Over one or three dry laps the tyre change is optional.
+Choose [**Race weekend**](#race-weekends) for practice, qualifying and the race. **Go to grid** loads the circuit and pauses for tyres, pit plan, assists and controls. Click the driver name there to change seats. **Warm-up** offers dry solo laps in the chosen car. Pause and press **P** to return to your race with a fresh clock, tyres and grid and the selected weather and strategy. The race defaults to **10 laps · Club · Standard · Dry · 2024 teams**. Over ten laps, try a [lap-four stop](#ten-lap-strategy-race). Over one or three dry laps the tyre change is optional.
 
 **Pit starts** apply to Hamilton #44 and Ocon #31 at Baku and Colapinto #43 in Las Vegas. After the five lights, wait for your own release countdown. Use the accelerator through the guided exit and watch the merge. The launch leaves your first stop available. The timer includes the wait. Your service team, garage, livery, number and timing tower follow your selection.
+
+### Car performance
+
+Open **Performance** in **Single Race** or **New season**. Click the value or highlight it with the paddles and press **Start / pause**. The comparison uses your chosen circuit in Single Race and the opening round in Miami when creating a season. Select a mode to return to setup.
+
+| Choice | What changes on track |
+| --- | --- |
+| **2024 teams** | Each chassis has a circuit-specific balance of power, drag, corner grip and braking. You and your teammate get the same car settings. |
+| **Equal cars** | Every car uses the same physics settings. The driver identities, liveries, original grid decisions, tyre strategies and AI driver differences remain. |
+
+**Try it at Monza.** Pick Lando Norris, set **Club**, open **Performance** and note the Soft lap. Choose **Race weekend → Skip practice** to drive Q1. Repeat with Valtteri Bottas, keeping your aids and transmission the same. For a more direct comparison, choose Equal cars on both runs. A one-off weekend can be restarted without affecting a campaign.
+
+The chart compares **simulated** flying laps on fresh, warm Soft tyres in dry air with no traffic. The centre line is the equal car. Green is quicker, amber is slower. The four smaller bars describe the highlighted team relative to that car. These estimates describe the game model. Actual engine and aerodynamic specifications are unknown. The test driver holds full accelerator with Guided steering and uses Early corner braking for the Club comparison, Light for Sport and GP. Changing rival pace selects the comparison lap. Your actual assists stay as you set them.
+
+**In traffic**, tuck in behind a car on a fast straight, then pull out to pass. Watch the green **TOW** bar in the tower. It shows how strongly the slipstream reduces drag and fades as you move sideways. Rivals look for closing speed and a free lane before attacking, leave room after getting ahead and avoid defending against lapped traffic. Brake for the car ahead even with automatic corner braking.
+
+Warm-up, practice within a weekend, qualifying, the Sprint and the Grand Prix share your selected equipment. Standalone Practice, Time Trial, Historical Challenge, replay and live timing keep their original behaviour.
 
 ### Your first race
 
@@ -265,9 +285,9 @@ Choose [**Race weekend**](#race-weekends) for practice, qualifying and the race.
 5. A light touch can slow or deflect either car. A red notice identifies the rival. A heavy collision stops the race and invalidates the lap. Press **R** to recover behind the corner, return to neutral and resume. Recovery holds the clock, checks for traffic and keeps all the time you have spent. **Shift+R** takes you back to the grid.
 6. Check the final order once everyone has finished. The game locks your crossing time at the stripe, then applies outstanding penalties. Lapped drivers finish at their first crossing after the winner. **L** or the upshift paddle shows the best valid lap for each driver. **Tab** or the downshift paddle shows stewards’ decisions. Repeat either shortcut to return to the order. **Race again** returns to the same grid. **New race** reopens your choices. **F3** opens Start.
 
-**Rival pace** changes the opponents only. Club gives you room to learn. Sport carries more speed through the corners. GP targets the field’s 2024 pace. The cars react to gaps on both sides, attempt passes, defend and yield when being lapped. The game has no catch-up boost.
+**Rival pace** changes the opponents only. Club gives you room to learn. Try Light corner braking for Sport. GP is the fastest setting. The cars react to gaps on both sides, attempt passes, defend and yield when being lapped. The game has no catch-up boost.
 
-**Distance** changes the strategy. The table below covers Monza in Dry and Fog. [Miami](MIAMI_DRIVE.md#single-race) uses 5.7× wear over ten laps and 1× over 57 laps. [Baku](BAKU_DRIVE.md#interactive) uses 5.1× wear over ten laps and 1× over 51 laps. [Las Vegas](LAS_VEGAS_DRIVE.md#interactive) uses 5× wear over ten laps and 1× over 50 laps. [Singapore](SINGAPORE_DRIVE.md#interactive) uses 6.2× wear over ten laps and 1× over 62 laps. [Monaco](MONACO_DRIVE.md#interactive) uses 7.8× wear over ten laps and 1× over 78 laps. When rain is possible, all 19 opponents can reassess their stops. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid, pace differences and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
+**Distance** changes the strategy. The table below covers Monza in Dry and Fog. [Miami](MIAMI_DRIVE.md#single-race) uses 5.7× wear over ten laps and 1× over 57 laps. [Baku](BAKU_DRIVE.md#interactive) uses 5.1× wear over ten laps and 1× over 51 laps. [Las Vegas](LAS_VEGAS_DRIVE.md#interactive) uses 5× wear over ten laps and 1× over 50 laps. [Singapore](SINGAPORE_DRIVE.md#interactive) uses 6.2× wear over ten laps and 1× over 62 laps. [Monaco](MONACO_DRIVE.md#interactive) uses 7.8× wear over ten laps and 1× over 78 laps. When rain is possible, all 19 opponents can reassess their stops. All four distances use the same cars and race clock. Look for **PIT** in the tower. The grid and original full-distance pit plans come from [Monza 2024, session 9590](art/monza/opponents.json). The running order and finish here are simulated. Retirements are not scripted. Tsunoda has no recorded stop before retirement. Where the two-compound rule applies, his simulated car gets an extra visit to his team’s bay. His recorded race is unchanged.
 
 | Laps | Wear | What to try |
 | --- | --- | --- |
@@ -435,6 +455,7 @@ Select [Recorded GP in Monaco](MONACO_DRIVE.md#recorded-gp) for the restart afte
 | G59.4 · Single Race | Review the [finish and fastest laps](#single-race). | Finish a ten-lap race, compare against your teammate, then change drivers. |
 | G60 · Campaign | [Choose a season](#campaign) and finish Miami. | Reopen Drive, check the team points, continue to Monaco and revisit the Miami result. |
 | G61 · Weekends | [Qualify in Miami](#race-weekends), race the Sprint and reopen the campaign. | Start Q1 with a clean clock, keep the Sprint points, then set a separate GP grid. |
+| G62 · Performance | [Compare the ten teams](#car-performance) or equalise the cars. | Drive Monza Q1 with Norris and Bottas under both settings. |
 
 ## Gameplay roadmap
 
@@ -443,8 +464,8 @@ Select [Recorded GP in Monaco](MONACO_DRIVE.md#recorded-gp) for the restart afte
 | G59 · Single Race | Start, settings, 120 selectable 2024 seats, grid and pit starts, race setup, results and best laps. |
 | G60 · [Campaign](#campaign) | Six Grands Prix with standings, countback, autosave and resume. Your chosen driver retains the seat. |
 | G61 · [Race weekends](#race-weekends) | Timed practice, qualifying, grid penalties, the Miami Sprint and six Grands Prix. |
-| G62 · Performance | Team-specific performance by default, an equal-performance option and further AI tuning. |
-| G63 · Calendar | Complete the 24-round 2024 season. Start preparing Bahrain alongside G60–G62. |
+| G62 · [Performance](#car-performance) | Circuit-specific 2024 cars, equal performance, controlled lap comparisons, slipstream and revised passing decisions. |
+| G63 · Calendar | Complete the 24-round 2024 season. Start with the [Bahrain draft](DRIVE_PREPARATION.md). |
 | G64 · Seasons | Review 2023, 2025 and 2026 entrants, cars, calendars and rule changes. |
 | G65 · Season review | Statistics, trophies and championship presentation. |
 
@@ -486,9 +507,35 @@ The flight-stick launcher applies these settings for a single launch. Its option
 
 ## Verification
 
+### Performance checks
+
+Run these from the repository root. The first command rebuilds the estimates in memory from 24 weekends and compares the installed table. It uses the historical provider cache and may download missing public data. The Godot checks run offline after import.
+
+```sh
+node godot/tools/performance.mjs --check
+godot --headless --path godot --script tools/performance_laps.gd
+godot --headless --path godot --script tests/performance.gd
+godot --headless --path godot --script tests/performance.gd -- --races
+godot --headless --path godot --script tests/racing.gd
+godot --headless --path godot --script tests/racing.gd -- --traffic 11
+godot --headless --path godot --script tests/race_control.gd -- --yellow
+godot --headless --path godot --script tests/race_control.gd -- --drill 2 2 53
+godot --headless --path godot --script tests/race_control.gd -- --drill 2 1 10 --classic
+godot --headless --path godot --script tests/weekend_season.gd -- 77 1 0 0 6 1 1
+godot --headless --path godot --script tests/campaign_season.gd -- 43 3 0 0 1 1
+```
+
+[Performance tests](tests/performance.gd) compare acceleration, grip, braking distances, driver substitutions, teammates, restarts and locked weekend setups. The [lap tool](tools/performance_laps.gd) drives every combination of circuit, team, compound and braking setting. It requires valid crossings within 35 ms of each stored lap. To deliberately update the tables, run the Node command without `--check`, then the lap tool with `-- --write`. The [neutral sector check](tests/weekend_clock.gd) is independent.
+
+Add `--races` to the performance test to compare three-lap races with Leclerc at all three rival speeds. It runs Classic, 2024 teams and Equal cars at each circuit. The scripted driver uses Guided steering, Light braking at Sport pace, Early braking at Club and GP pace and the same traffic braking policy throughout. The log separates player contacts from contact between rivals. This optional comparison runs 54 races and takes longer than the handling checks.
+
+The traffic test takes a batch number. Batch 11 includes a hard stop that compressed the field behind the player. The [contact solver](drive/racing/contact.gd) checks the queue again after moving neighbouring cars, up to 32 passes in new races. It stops as soon as the cars have separated. A separate test checks a six-car queue in both processing orders. The `--classic` drill checks the lap-three collision and time penalty from the older Sport race with the safety car.
+
+The [yellow flag test](tests/race_control.gd) places two cars on the approach to Ascari at Monza. The leading car enters a local yellow first and slows automatically. The following car has to react before it reaches the same zone. The test varies the initial gap from 8 to 40 metres and the leader’s speed from 56 to 88 m/s. All 150 combinations cleared the approach without contact. Separate impact tests check that the stewards still penalise an avoidable hit under yellow and allow for braking imposed by race control.
+
 ### Weekend checks
 
-Run these from the repository root with Godot 4.8. [Rules and save checks](tests/weekend.gd) cover all driver and track combinations. [Clock checks](tests/weekend_clock.gd) drive the sector references again. The [menu test](tests/weekend_menu.gd) uses a virtual TS-XW, USB and Wi-Fi packets. The [playthrough](tests/weekend_finish.gd) exercises timed attempts, both races, interrupted saves, relaunch and the next round. The [season test](tests/weekend_season.gd) accepts a driver number, distance, weather index, pace index, round count and optional rules index (0 Relaxed, 1 Standard, 2 Strict). Game runs are offline. The optional data check reads the historical provider cache and can fetch missing sessions.
+Run these from the repository root with Godot 4.8. [Rules and save checks](tests/weekend.gd) cover all driver and track combinations. [Clock checks](tests/weekend_clock.gd) drive the sector references again. The [menu test](tests/weekend_menu.gd) uses a virtual TS-XW, USB and Wi-Fi packets. The [playthrough](tests/weekend_finish.gd) exercises timed attempts, both races, interrupted saves, relaunch and the next round. The [season test](tests/weekend_season.gd) accepts a driver number, distance, weather index, pace index, round count, optional rules index (0 Relaxed, 1 Standard, 2 Strict) and optional performance index (0 Teams, 1 Equal). Game runs are offline. The optional data check reads the historical provider cache and can fetch missing sessions.
 
 ```sh
 godot --headless --path godot --script tests/weekend.gd
@@ -512,7 +559,7 @@ godot --headless --path godot --script tests/campaign_finish.gd -- --drive Miami
 godot --headless --path godot --script tests/campaign_finish.gd -- --drive Miami --driver 16 --three --mixed
 ```
 
-To check screen layouts and hit targets, run the menu or playthrough test without `--headless` and set `F1_GP_CAPTURE` to an empty temporary directory. The [season runner](tests/campaign_season.gd) takes a driver number, distance (`1`, `3`, `10` or `full`) and weather index (`0` for dry, `5` for mixed). Optionally add the rival pace (Club, Sport, GP) and rule level (Relaxed, Standard, Strict) as zero-based indices. The runner checks every car against the simulator’s classification and reloads the slot between rounds. A full-length season schedules 351 laps.
+To check screen layouts and hit targets, run the menu or playthrough test without `--headless` and set `F1_GP_CAPTURE` to an empty temporary directory. The [season runner](tests/campaign_season.gd) takes a driver number, distance (`1`, `3`, `10` or `full`) and weather index (`0` for dry, `5` for mixed). Optionally add the rival pace (Club, Sport, GP), rule level (Relaxed, Standard, Strict) and performance (Teams, Equal) as zero-based indices. The runner checks every car against the simulator’s classification and reloads the slot between rounds. A full-length season schedules 351 laps.
 
 ```sh
 godot --headless --path godot --script tests/campaign_season.gd -- 43 1 0
@@ -676,7 +723,36 @@ The design draws on the [2024 Italian GP event notes, section on track limits](h
 - [The scene](drive/racing/weather_view.gd) owns private lighting and road materials. The panorama blends into the existing overcast sky. High quality adds screen-space reflections. World-space rain, tyre spray, tread, rear lights and lens droplets follow the driving views. The [recorded surface](replay/wet_surface.gd) and the game share [spray rendering](art/trackside/tyre_spray.gd). Replay still supplies its own water profile and time when seeking.
 - The tyre choices follow [Pirelli’s guide to intermediates and full wets](https://www.pirelli.com/tyres/en-gb/motorsport/car/formula-1). The fit-based exemption follows [2024 FIA sporting regulations, Article 30.5(m)](https://api.fia.com/sites/default/files/fia_2024_formula_1_sporting_regulations_-_issue_7_-_2024-07-31.pdf#page=37). The grip curves, drainage, crossover points, intervention thresholds and compressed restart are game estimates. This exercise omits the specific wet-tyre mandates for official wet safety-car starts and restarts.
 
+## How G62 works
+
+- [Team estimates](tools/performance.mjs) use [OpenF1 lap and speed-trap data](https://openf1.org/docs/#laps), qualifying results, drivers and pit visits from all 24 rounds of 2024. The source pass retained 472 Q1 marks, 22,883 race laps and 2,218 qualifying speed readings. It compares the same lap number across the field, drops starts and pit visits, and filters unusually slow packs and individual outliers. It blends the season median with nearby rounds and the event, reducing the effect of a wet or interrupted weekend. Only the [derived values](art/performance.json) ship with the game.
+- [Car settings](drive/racing/performance.gd) translate pace and speed differences into small changes in wheel power, aerodynamic drag, cornering grip and braking. The simulator applies these to forces and speed targets. Race pace comes from those settings and the driver’s inputs. The game applies race penalties separately. A teammate comparison estimates AI form separately and reduces the weight of small samples. The player supplies their own driving skill. Fuel loads, traffic, engine modes, weather and tyre age cannot be separated exactly from the timing data.
+- [Reference laps](art/performance_laps.json) contain four measured lap times per chassis and circuit, in milliseconds. The order is Medium with Early and Light, then Soft with Early and Light. [Timed sessions](drive/weekend/timing.gd) use the appropriate car reference and a small driver adjustment, while the equal field uses the original neutral reference. Choosing **Use 2024 grid** still restores the event order.
+- The [traffic planner](drive/racing/traffic.gd) checks position, heading, speed, braking zones, the pit approach and race control. A straight-line tow reduces drag by up to 14% and raises the straight-line target by at most 3.5%. Only the strongest wake counts. Both player and rivals have to accelerate to reach the higher speed. These are game parameters. There is no scripted pass or position-based speed boost.
+
 ## Verification results
+
+### Car performance in 0.57.0
+
+Godot 4.8 on Linux ran the [performance checks](tests/performance.gd) with the game data from the Apple silicon ZIP. These are controlled runs of the offline simulation.
+
+- **Monza qualifying.** Four Q1 runs used warm Soft tyres, Guided steering, Early braking and full accelerator input. The McLaren finished 0.470 s ahead of the Sauber at the first sector line, 1.217 s ahead at the second and 1.941 s ahead at the flag. With Equal cars, the two drivers matched at every gate and across all 5,992 recorded samples.
+
+| Car settings | Driver | Sector 1 line | Sector 2 line | Flying lap |
+| --- | --- | ---: | ---: | ---: |
+| 2024 teams | Norris | 0:29.486 | 1:03.563 | 1:38.946 |
+| 2024 teams | Bottas | 0:29.956 | 1:04.780 | 1:40.887 |
+| Equal cars | Both drivers | 0:29.692 | 1:04.135 | 1:39.862 |
+
+- **Handling and selection.** All 240 controlled lap references passed. [Single Race](tests/single_race.gd) checked all 120 seats. The [showroom](tests/single_race_showroom.gd) rendered the six grids with 20 distinct, unclipped car previews apiece. The [wheel test](tests/weekend_menu.gd) operated the new controls with simulated TS-XW inputs.
+- **Traffic.** In 18 three-lap races per setting, the field recorded 51 contacts in Classic, 25 with 2024 teams and 23 with Equal cars. Of these, 22, 14 and 17 respectively involved the player. The reductions are specific to this scripted driver and set of races. All 360 classifications, recorded times and flag sequences in Classic matched 0.56.0. Across 528 additional stress starts with deliberate steering and braking changes, the largest residual overlap measured after a physics step was under 0.1 mm.
+- **Race control.** The Monza safety car drill at GP pace tests a second incident under green on lap 46. The player catches Ricciardo at full throttle after the only planned stop. The stewards add five seconds at the flag. In a separate local yellow test, all 150 approaches cleared the zone without contact.
+- **Championships.** The [weekend](tests/weekend_season.gd) and [Grand Prix](tests/campaign_season.gd) tests completed 148 six-round campaign runs, including repeats. Together they recorded 4,457 timed laps, 12,824 player racing laps, 888 Grands Prix, 136 Sprints and 20,480 car classifications. The tests reopened saves throughout.
+  - All 23 drivers ran dry seasons at 1, 3, 10 and full distance with 2024 teams. All 23 also ran one-lap seasons with Equal cars. Norris and Bottas drove full-distance seasons with both settings.
+  - The other 31 runs covered both performance options across all six weather choices, the three rival speeds, all three rule settings and both weekend and direct Grand Prix starts. Repeating the dry Norris and Bottas one-lap seasons and Leclerc’s ten-lap season reproduced the same grids and results.
+- **Saving.** Two keyboard runs through the Miami weekend used Verstappen, one with each car setting. Both reopened at Q1 and again in Monaco. During the Equal cars run, the test deliberately blocked writes at FP1, SQ3, the Sprint and the Grand Prix. Retry saved the results exactly once at every stage.
+- **Compatibility.** A 0.55.0 Grand Prix season and a 0.56.0 weekend season advanced in Classic. Reopening each updated save in its original game reproduced the saved results. All 240 API and web tests passed. The Monza recording streamed five cars’ telemetry at 1×, 10× and 60× with no buffer underruns or disconnects.
+- **Mac build.** Rebuilding the export reproduced the complete 1,085-resource pack byte for byte. The ZIP checks covered 334 assets, 24 launchers, two ad hoc app signatures and three unchanged Mac-built helpers. Native macOS launch, Metal rendering, force feedback and the physical wheel and pedals remain unverified for this build.
 
 ### Race weekends in 0.56.0
 

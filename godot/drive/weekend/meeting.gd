@@ -16,6 +16,7 @@ var field: Roster
 var player: int
 var distance: int
 var pace: int
+var performance: int
 var rules: int
 var weather: int
 var clock: Timing
@@ -53,14 +54,23 @@ var sprint_laps: int:
 		return [1, 1, 3, int(clock.source.laps)][distance] if clock.source.has("laps") else 0
 
 
-func _init(roster: Roster, driver: int, length: int, level: int, policy: int, sky: int):
+func _init(
+	roster: Roster,
+	driver: int,
+	length: int,
+	level: int,
+	policy: int,
+	sky: int,
+	mode := Timing.CarSpec.Mode.TEAMS
+):
 	field = roster
 	player = driver
 	distance = length
 	pace = level
 	rules = policy
 	weather = sky
-	clock = Timing.new(field, driver, level)
+	performance = mode
+	clock = Timing.new(field, driver, level, mode)
 	schedule = SHORT if clock.source.has("sprint") else NORMAL
 	prepare()
 
@@ -310,7 +320,12 @@ func matches(sim: Finish.Race) -> bool:
 	var laps := sprint_laps if sim.sprint else grand_laps
 	if sim.course.track.id != field.id or sim.player.number != player or sim.board.distance != laps:
 		return false
-	if sim.course.level != pace or sim.rules != rules or sim.preset != weather:
+	if (
+		sim.course.level != pace
+		or sim.rules != rules
+		or sim.preset != weather
+		or sim.performance != performance
+	):
 		return false
 	var order: Array = grids[stage].order
 	if sim.cars.size() != order.size():

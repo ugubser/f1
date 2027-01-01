@@ -6,6 +6,7 @@ const Standings = preload("res://drive/campaign/standings.gd")
 const Race = preload("res://drive/racing/race.gd")
 const Ruling = preload("res://drive/racing/ruling.gd")
 const Course = preload("res://drive/racing/course.gd")
+const CarSpec = Course.CarSpec
 const DISTANCES := [1, 3, 10, 0]
 const MIXED := 5
 const MIX := [0, 0, 1, 0, 2, 0]
@@ -25,6 +26,7 @@ var revision := 0
 var player := 16
 var distance := 2
 var pace := 0
+var performance: int = CarSpec.Mode.TEAMS
 var rules := Ruling.Level.STANDARD
 var weather := 0
 var results := []
@@ -58,6 +60,7 @@ func options() -> Dictionary:
 		"player": player,
 		"distance": distance,
 		"pace": pace,
+		"performance": performance,
 		"rules": rules,
 		"weather": weather,
 		"weekends": weekends
@@ -72,6 +75,7 @@ func result(sim: Race, index: int) -> Dictionary:
 	if (
 		sim.board.distance != laps(index)
 		or sim.course.level != pace
+		or sim.performance != performance
 		or sim.rules != rules
 		or sim.preset != sky(index)
 	):
@@ -83,6 +87,8 @@ func result(sim: Race, index: int) -> Dictionary:
 
 func serialize(extra := {}) -> Dictionary:
 	var data := options()
+	if performance == CarSpec.Mode.LEGACY:
+		data.erase("performance")
 	data.year = Calendar.YEAR
 	data.calendar = Calendar.SESSIONS
 	data.results = []
@@ -97,7 +103,6 @@ func serialize(extra := {}) -> Dictionary:
 		if extra and data.results.size() < Calendar.SESSIONS.size():
 			data.meetings.append([])
 	else:
-		# Keep a Grand Prix-only slot readable in G60.
 		data.erase("weekends")
 	return data
 
@@ -129,6 +134,14 @@ func restore(data: Dictionary) -> bool:
 	pace = int(data.pace)
 	rules = int(data.rules) as Ruling.Level
 	weather = int(data.weather)
+	# Pre-G62 meetings derive their knockouts from the original targets.
+	# Replaying their logs under another set of rules can change the grid.
+	if (
+		data.has("performance")
+		and not Finish.integer(data.performance, 0, CarSpec.CHOICES.size() - 1)
+	):
+		return false
+	performance = int(data.get("performance", CarSpec.Mode.LEGACY))
 	if not data.get("weekends", false) is bool:
 		return false
 	weekends = data.get("weekends", false)
@@ -154,7 +167,9 @@ func restore(data: Dictionary) -> bool:
 		if not data.get("meetings") is Array or data.meetings.size() != count:
 			return false
 		for i in count:
-			var w := Weekend.new(calendar.lineup(i, player), player, distance, pace, rules, sky(i))
+			var w := Weekend.new(
+				calendar.lineup(i, player), player, distance, pace, rules, sky(i), performance
+			)
 			if not w.restore(data.meetings[i]):
 				return false
 			if i < next:

@@ -1,6 +1,8 @@
 extends "racing.gd"
 ## Reproducible incident, order, suspension, timing and restart tests.
 ## --drill 1/2/3 [pace] [distance] exercises an entire driving session.
+## Append --classic for the exact incident sequence in older campaigns.
+## --yellow checks 150 velocities and gaps approaching a local caution.
 const Director = preload("res://drive/racing/director.gd")
 const PHASE = Director.Phase
 const DRILL = Director.Drill
@@ -17,7 +19,14 @@ func _initialize():
 	car.assist.braking = 2
 	sim = Simulation.new(car)
 	var args := OS.get_cmdline_user_args()
-	if "--drill" in args:
+	if "--yellow" in args:
+		for speed in [56., 65., 72., 81., 88.]:
+			for gap in [8., 10., 12., 15., 17., 19., 21., 24., 30., 40.]:
+				for delta in [-3., 0., 3.]:
+					yellow_queue(gap, speed, speed + delta)
+	elif "--drill" in args:
+		if "--classic" in args:
+			sim.select_performance(Simulation.CarSpec.Mode.LEGACY)
 		var start := args.find("--drill") + 1
 		var mode := int(args[start])
 		var level := int(args[start + 1]) if args.size() > start + 1 else 0
@@ -31,8 +40,64 @@ func _initialize():
 		pit_turnoff()
 		late_caution()
 		race_control(DRILL.SUSPEND, 0, 3)
+		for mode in Simulation.CarSpec.CHOICES:
+			yellow_queue(12., 88., 88., mode)
+			yellow_queue(19., 88., 85., mode)
+			automatic_braking(mode)
 	print("Race control • ", checks, " checks • failures = ", failures)
 	quit(int(failures > 0))
+
+
+func yellow_queue(
+	gap: float, speed: float, rear_speed: float, mode := Simulation.CarSpec.Mode.TEAMS
+):
+	# Monza, approaching Ascari. The lead car reaches the yellow before
+	# Ricciardo. Both must brake without relying on a contact correction.
+	sim.restart(53)
+	sim.select_performance(mode)
+	sim.course.set_level(car, 2)
+	sim.tick = 1200
+	sim.time = 10.
+	var rival: Entry
+	for entry in sim.rivals:
+		if entry.number == 3:
+			rival = entry
+	car.rolling_start(3606, speed * 3.6)
+	place(sim.player, 3606., 0., speed)
+	place(rival, 3606. - gap, -.105, rear_speed)
+	car.throttle = 1.
+	sim.player.stint.fit("HARD", true)
+	rival.stint.fit("HARD", true)
+	sim.control.incident(7.4, 4068.3, sim.time)
+	var closest := INF
+	var approach := false
+	for tick in 380:
+		sim.advance(Car.STEP, POWER, false)
+		closest = minf(closest, sim.traffic.gap(rival, sim.player))
+		if sim.player.protected and not rival.protected:
+			approach = true
+	var label := "Yellow %.0f m at %.0f and %.0f m/s" % [gap, speed, rear_speed]
+	check(approach and rival.protected and sim.player.protected, label + " lost local caution")
+	check(sim.contact.count == 0 and closest > 2. * Contact.HALF_LENGTH, label + " contact")
+	check(rival.row.ruling.collisions == 0 and rival.speed < 47., label + " failed to slow")
+
+
+func automatic_braking(mode: int):
+	# A local flag alone does not excuse a rear impact. An enforced stop
+	# with no braking capacity left still triggers the normal impact response.
+	for forced in [false, true]:
+		sim.restart(3)
+		sim.select_performance(mode)
+		var rear := sim.rivals[0]
+		place(sim.player, 400., 0., 35.)
+		place(rear, 394.5, 0., 45.)
+		sim.player.protected = true
+		rear.protected = true
+		rear.race_limit = 30. if forced else 45.
+		var pair: Array[Entry] = [sim.player, rear]
+		sim.contact.solve(pair, car, 10.)
+		check(sim.contact.count == 1 and sim.contact.severity > 8., "Lost caution impact")
+		check(rear.row.ruling.outstanding == (0 if forced else 5), "Wrong caution penalty")
 
 
 func incidents():
@@ -211,21 +276,32 @@ func late_caution():
 func check_results(
 	drill: int, level: int, laps: int, phases: Dictionary, contacts: Array, late_glance: bool
 ):
-	# Guided steering and Early braking take care of corners. With no
-	# manual braking the driver still catches traffic in these runs.
+	# The original car and rival speeds produced these specific encounters.
+	# Keep their exact lap, stop count, ruling and flag checks for Classic campaigns.
 	var expected := []
+	var after_stop := 0
 	var virtual := int(drill == DRILL.VIRTUAL)
-	match [drill, level, laps]:
-		[DRILL.ESCORT, 1, 10]:
-			expected = [[3, "MAG"]]
-		[DRILL.SUSPEND, 1, 53]:
-			expected = [[3, "STR"]]
-			virtual += 1
-		[DRILL.VIRTUAL, 2, 53]:
-			# The converted Monza pit distances change the approach by a
-			# fraction of a second. RIC is now outside the rear-end corridor.
-			check(late_glance, "Missing lap 42 glancing contact after the stop")
-			virtual += 1
+	if sim.performance == Simulation.CarSpec.Mode.LEGACY:
+		match [drill, level, laps]:
+			[DRILL.ESCORT, 1, 10]:
+				expected = [[3, "MAG", 0]]
+			[DRILL.SUSPEND, 1, 53]:
+				expected = [[3, "STR", 0]]
+				virtual += 1
+			[DRILL.VIRTUAL, 2, 53]:
+				check(late_glance, "Missing lap 42 glancing contact after the stop")
+				virtual += 1
+	elif (
+		sim.performance == Simulation.CarSpec.Mode.TEAMS
+		and [drill, level, laps] == [DRILL.ESCORT, 2, 53]
+	):
+		# The scripted driver keeps accelerating into Ricciardo under
+		# green on lap 46. With no further stop the five seconds belong
+		# in the classification, after the second caution clears.
+		expected = [[46, "RIC", 1]]
+		after_stop = 5
+		virtual += 1
+		check(sim.player.visits == 1, "Expected a single stop before the late contact")
 	check(contacts == expected, "Unexpected green-flag incidents %s" % str(contacts))
 	check(phases.get(PHASE.VSC, 0) == virtual, "Missing or unexpected VSC")
 	check(phases.get(PHASE.ENDING, 0) == virtual, "Missing VSC ending")
@@ -233,10 +309,11 @@ func check_results(
 	for driver in sim.cars:
 		var row := driver.row
 		var issued := 5 * expected.size() if driver.human else 0
+		var pending := after_stop if driver.human else 0
 		check(not row.ruling.disqualified, row.code + " missed a set")
-		check(row.ruling.served == issued, row.code + " time served at stop")
-		check(not row.ruling.outstanding, row.code + " outstanding penalty")
-		check(row.score_ms == row.end_ms, row.code + " adjusted finish")
+		check(row.ruling.served == issued - pending, row.code + " time served at stop")
+		check(row.ruling.outstanding == pending, row.code + " outstanding penalty")
+		check(row.score_ms == row.end_ms + 1000 * pending, row.code + " adjusted finish")
 
 
 func race_control(drill: int, level: int, laps: int):
@@ -279,7 +356,7 @@ func race_control(drill: int, level: int, laps: int):
 		if rule.collisions > contacts.size():
 			check(racing and sim.contact.severity >= 8., "Penalty during automatic pace control")
 			check(d.phase == PHASE.YELLOW and rule.outstanding == 5, "Missed impact or penalty")
-			contacts.append([car.lap.number, sim.contact.last_code])
+			contacts.append([car.lap.number, sim.contact.last_code, sim.player.visits])
 		if prior != d.phase:
 			phases[d.phase] = phases.get(d.phase, 0) + 1
 		if sim.finished or car.stopped:

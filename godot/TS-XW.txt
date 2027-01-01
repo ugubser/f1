@@ -17,7 +17,7 @@ Go to grid. Review your tyres and plan a stop for a ten-lap dry race.
 Release the pedals and press Return. Space pauses. SF1000 shows the
 tyres and feedback setting. All effects and Firm are selected by default.
 
-START   /   DRIVE 0.56.0
+START   /   DRIVE 0.57.0
 
 F3 opens Start and pauses a run. Arrows move or change a value.
 Return selects and Esc goes back. In Settings choose Controls, cameras
@@ -38,6 +38,21 @@ The race clock includes the hold. A pit start leaves your stop available.
 After sleep or a USB reset, press Return on Reconnect. Drive checks
 the base again and loads the saved controls when the wheel returns.
 If the game stays paused, wait for calibration to finish and resume.
+
+CAR PERFORMANCE   /   FULL DRIVE
+
+Open Performance in Single Race or when creating a season. Try Monza
+with Norris, then Bottas. For a fair comparison keep the same assists
+and start a Warm-up on the same tyres.
+
+2024 teams is the default. Power, drag, corner grip and braking vary
+by team and circuit. The comparison shows simulated laps on dry Soft
+tyres. Equal cars gives everyone the same equipment. Your choice lasts
+the whole season. Older seasons keep their original handling as Classic.
+
+On a straight, stay in the slipstream of the car ahead before moving
+out to pass. Watch the green TOW bar to see how much help you get.
+Brake for traffic even with corner assistance switched on.
 
 CAMPAIGN   /   2024 SEASON
 
@@ -83,7 +98,7 @@ The Sprint scores eight places, from eight points to one. No stop
 is required. The campaign saves each timed result and advances after
 each race. Open a completed round to review its timing and results.
 
-MIAMI   /   FULL DRIVE 0.56.0
+MIAMI   /   FULL DRIVE 0.57.0
 
 Start in Practice. Press P to choose Turnpike for Turns 13 to 16.
 Use Shift+C for the TV pod. For a short race choose Single Race, 3 laps
@@ -167,7 +182,7 @@ Start with Practice, Guided, Early and Smooth. Release all pedals,
 then press Enter. Space pauses. For the Copilot or keyboard open
 Drive Miami.command or the equivalent shortcut for another track.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.56.0 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.57.0 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the

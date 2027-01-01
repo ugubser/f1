@@ -9,7 +9,7 @@ const Controls = preload("res://drive/controls.gd")
 const Garage = preload("res://drive/garage.gd")
 const Aids = preload("res://drive/aids_hud.gd")
 const HOME := ["single", "campaign", "solo", "trial", "gp", "race", "tour", "settings"]
-const FIELDS := ["year", "circuit", "driver", "distance", "pace", "rules", "weather"]
+const FIELDS := ["year", "circuit", "driver", "distance", "pace", "rules", "weather", "performance"]
 const TITLES := {
 	"year": "Season",
 	"circuit": "Circuit",
@@ -18,6 +18,7 @@ const TITLES := {
 	"pace": "Rival pace",
 	"rules": "Race rules",
 	"weather": "Weather",
+	"performance": "Performance",
 	"weekends": "Format"
 }
 const WHEEL := {
@@ -198,6 +199,8 @@ func choices(key: String) -> Array:
 			return range(Ruling.LEVELS.size())
 		"weather":
 			return range(Weather.NAMES.size())
+		"performance":
+			return SingleRace.CarSpec.CHOICES
 	return []
 
 
@@ -230,6 +233,8 @@ func label(key: String, item: int) -> String:
 			return Ruling.LEVELS[item]
 		"weather":
 			return Weather.NAMES[item]
+		"performance":
+			return SingleRace.CarSpec.NAMES[item]
 	return ""
 
 

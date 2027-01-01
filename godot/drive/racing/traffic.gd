@@ -3,6 +3,7 @@ extends RefCounted
 ## current position. Decisions run at 20 Hz. Motion and contact run at 120 Hz.
 const Entry = preload("res://drive/racing/entry.gd")
 const Course = preload("res://drive/racing/course.gd")
+const CarSpec = Course.CarSpec
 const CLEAR := 2.67
 const LENGTH := 6.35
 var course: Course
@@ -20,8 +21,33 @@ func gap(a: Entry, b: Entry) -> float:
 	return wrapf(b.station - a.station, -course.length * .5, course.length * .5)
 
 
+func tow(a: Entry, b: Entry):
+	# One shared slipstream rule. The strongest wake wins. Never add the
+	# wakes of a queue, boost a car through a bend or use cars in the pits.
+	if a.row.pit or b.row.pit or a.protected or b.protected or minf(a.speed, b.speed) < 40.:
+		return
+	var lateral := absf(a.lane - b.lane)
+	if lateral >= 3.8 or a.axis.dot(b.axis) < .98:
+		return
+	var d := gap(a, b)
+	var distance := absf(d)
+	if distance < LENGTH or distance >= 74.:
+		return
+	var follower := a if d > 0. else b
+	var i := int(follower.station)
+	if follower.pit_start - follower.row.progress < course.track.pit_approach_distance:
+		return
+	if course.dry_pace[(i + 65) % course.length] < course.dry_pace[i] - 3.:
+		return
+	var strength := (1. - smoothstep(12., 74., distance)) * (1. - smoothstep(.8, 3.8, lateral))
+	follower.wake = maxf(follower.wake, strength * smoothstep(40., 68., follower.speed))
+
+
 func plan(cars: Array[Entry], time: float):
 	pairs.clear()
+	var classic := course.performance == CarSpec.Mode.LEGACY
+	for car in cars:
+		car.wake = 0.
 	for i in cars.size():
 		var driver := cars[i]
 		if not driver.on_track:
@@ -29,7 +55,12 @@ func plan(cars: Array[Entry], time: float):
 		for j in range(i):
 			var other := cars[j]
 			# Both can move at most 5 m before the next proximity check.
-			if other.on_track and driver.position.distance_squared_to(other.position) < 22. * 22.:
+			if not other.on_track:
+				continue
+			var separation := driver.position.distance_squared_to(other.position)
+			if not classic and separation < 78. * 78.:
+				tow(driver, other)
+			if separation < 22. * 22.:
 				pairs.append(driver)
 				pairs.append(other)
 		if driver.row.pit:
@@ -161,8 +192,51 @@ func overtake(driver: Entry, cars: Array[Entry], front: Entry, room: float, time
 		driver.target = desired
 		driver.move = Entry.Move.PASS
 		driver.commit_until = time + 2.4
+		if course.performance != CarSpec.Mode.LEGACY and driver.speed - front.speed < 7.:
+			driver.commit_until += 1.8
 		passes += 1
 		return
+
+
+func attack(driver: Entry, front: Entry, ahead: float, braking: bool) -> bool:
+	var gain := driver.speed - front.speed
+	if course.performance == CarSpec.Mode.LEGACY:
+		return (
+			(
+				front.speed < 8.
+				or (driver.speed > 27. and (gain > 1.6 or driver.pace > front.pace + .005))
+			)
+			and ahead < clampf(17. + 1.65 * gain, 17., 62.)
+		)
+	# Closing under braking often just means the leading car has reached
+	# the braking point first. A stopped car still needs an escape route.
+	if front.speed < 1.:
+		return ahead < 24.
+	if braking or driver.speed < 27. or front.row.pit or front.protected:
+		return false
+	# A car held at following distance can have a real pace advantage on
+	# exit even though the two speeds now match. Compare achievable speeds
+	# here, including tyres, without the other driver's traffic cap.
+	var target := front.speed if front.human else maxf(front.requested, front.speed)
+	var reserve := minf(driver.requested, driver.race_limit) - target
+	var held := ahead < 15. and gain > -.3 and reserve > .8 and front.speed > 34.
+	return held or (gain > 1.4 and ahead < minf(58., 10. + 2.1 * gain))
+
+
+func threatened(driver: Entry, rear: Entry, behind: float) -> bool:
+	var gain := rear.speed - driver.speed
+	if course.performance == CarSpec.Mode.LEGACY:
+		return gain > 2. and driver.speed > 34.
+	# Never defend against the pit lane, a lapped car or the same
+	# concertina effect that made the front car brake earlier.
+	return (
+		not rear.row.pit
+		and not rear.protected
+		and absf(rear.row.progress - driver.row.progress) < 40.
+		and driver.speed > 42.
+		and gain > 3.
+		and behind < 7. + 3.8 * gain
+	)
 
 
 func choose(driver: Entry, cars: Array[Entry], time: float):
@@ -172,6 +246,21 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 	var band := course.track.lanes[station]
 	var queue := course.track.queue_zone
 	var narrow := station >= queue.x and station < queue.y
+	var classic := course.performance == CarSpec.Mode.LEGACY
+	if not classic and queue.x < queue.y:
+		narrow = narrow or posmod(queue.x - station, course.length) < 16. + 1.5 * driver.speed
+	var braking := false
+	var squeeze := false
+	if not classic:
+		var look := (station + int(clampf(driver.speed * 1.4, 32., 130.))) % course.length
+		var speed := course.profile[look]
+		var before := course.profile[posmod(station - 18, course.length)]
+		var here := course.profile[station]
+		braking = speed < here - 3. or before > here + 2. or here < 36.
+		# Stagger the field before a tight apex or a narrowing wall, while
+		# there is still distance to merge. Do not wait for body contact.
+		var corridor := course.track.lanes[look]
+		squeeze = course.track.surface.street and minf(corridor.x, corridor.y) < 1.8
 	var front: Entry
 	var rear: Entry
 	var ahead := 74.
@@ -199,11 +288,24 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		# Keep a clear corridor when a faster car will draw alongside
 		# during our lane change, including when giving up a defence.
 		var closing_fast := d < -9.6 and absf(lateral) > 1.5 and other.speed > driver.speed + 3.
-		if absf(d) < 9.6 or (closing_fast and -d < 9.6 + 1.55 * (other.speed - driver.speed)):
+		var clearance := CLEAR
+		var alongside := absf(d) < 9.6
+		# After drawing ahead, allow the following driver a reaction gap.
+		# Returning immediately can force a sudden stop across their nose
+		# when our original lane contains slower traffic.
+		if not classic and not entering and d < 0. and absf(lateral) > 2.3:
+			alongside = alongside or -d < LENGTH + .24 * other.speed
+		if not classic and other.human and not entering:
+			# Allow for steering corrections and changing lines. Start making
+			# space before a fast approach, not after the front axle arrives.
+			clearance += .46
+			if d < 0. and -d < 11. + 1.15 * (other.speed - driver.speed):
+				alongside = true
+		if alongside or (closing_fast and -d < 9.6 + 1.55 * (other.speed - driver.speed)):
 			if lateral > .2:
-				right = minf(right, other.lane - CLEAR)
+				right = minf(right, other.lane - clearance)
 			elif lateral < -.2:
-				left = maxf(left, other.lane + CLEAR)
+				left = maxf(left, other.lane + clearance)
 		# Stay behind traffic occupying the side we need to cross to pit.
 		var crossing := (
 			entering
@@ -211,14 +313,29 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 			and lateral * course.track.pit_side > 0.
 			and other.speed > 3.
 		)
-		if d > 0. and (absf(lateral) < CLEAR or crossing or (narrow and other.speed > 1.)):
+		var merging := squeeze and d > LENGTH and absf(lateral) < 4.
+		if (
+			d > 0.
+			and (
+				absf(lateral) < clearance or crossing or ((narrow or merging) and other.speed > 1.)
+			)
+		):
 			var buffer := LENGTH + minf(6., .067 * driver.speed)
 			if narrow:
 				buffer += 2.4
+			elif merging:
+				buffer += 1.5
 			var free := maxf(0., d - buffer)
-			var safe := sqrt(pow(maxf(0., other.speed), 2) + 2. * 12. * free)
+			var lead_speed := other.speed
+			if not classic and other.protected and not driver.protected:
+				# The leader can be braking for a local yellow while the
+				# follower is still outside the zone. Allow a third of a
+				# second of braking at the leader’s current speed.
+				var decel := other.braking(lead_speed * lead_speed)
+				lead_speed = clampf(other.race_limit, lead_speed - decel / 3., lead_speed)
+			var safe := sqrt(pow(maxf(0., lead_speed), 2) + 2. * 12. * free)
 			if d < buffer:
-				safe = maxf(0., other.speed + 2.4 * (d - buffer))
+				safe = maxf(0., lead_speed + 2.4 * (d - buffer))
 			limit = minf(limit, safe)
 			if d < ahead:
 				ahead = d
@@ -249,17 +366,7 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 	if time >= driver.commit_until:
 		driver.move = Entry.Move.LINE
 		driver.target = course.line[station] + driver.line_bias
-		var closing := (
-			front
-			and (
-				front.speed < 8.
-				or (
-					driver.speed > 27.
-					and (driver.speed > front.speed + 1.6 or driver.pace > front.pace + .005)
-				)
-			)
-		)
-		if closing and ahead < clampf(17. + 1.65 * (driver.speed - front.speed), 17., 62.):
+		if front and attack(driver, front, ahead, braking or squeeze or narrow):
 			overtake(driver, cars, front, room, time)
 		elif (
 			rear
@@ -274,10 +381,11 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		elif (
 			rear
 			and course.track.can_pass(station)
+			and not braking
+			and not squeeze
 			and behind > 12.
 			and behind < 36.
-			and rear.speed > driver.speed + 2.
-			and driver.speed > 34.
+			and threatened(driver, rear, behind)
 			and time > driver.defend_after
 		):
 			var line := course.inside[station] * minf(room, 2.65)

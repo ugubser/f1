@@ -6,7 +6,8 @@ const Championship = preload("res://drive/campaign/championship.gd")
 const SingleRace = preload("res://drive/single_race.gd")
 const Finish = Championship.Finish
 const GP_FORMAT := 1
-const FORMAT := 2
+const WEEKEND_FORMAT := 2
+const FORMAT := 3
 const COUNT := 3
 const LIMIT := 1024 * 1024
 var calendar := Calendar.new()
@@ -69,11 +70,15 @@ func decode(file: String) -> Dictionary:
 	return json.data
 
 
+static func format_for(data: Dictionary) -> int:
+	if data.has("performance"):
+		return FORMAT
+	return WEEKEND_FORMAT if data.get("weekends", false) else GP_FORMAT
+
+
 func restore(data: Dictionary, slot: int) -> Championship:
 	if (
-		not Finish.equal_id(
-			data.get("format"), FORMAT if data.get("weekends", false) else GP_FORMAT
-		)
+		not Finish.equal_id(data.get("format"), format_for(data))
 		or not Finish.equal_id(data.get("slot"), slot)
 	):
 		return null
@@ -128,7 +133,7 @@ func write_snapshot(season: Championship, side: int) -> bool:
 	if not output:
 		return false
 	var data := season.serialize()
-	data.format = FORMAT if season.weekends else GP_FORMAT
+	data.format = format_for(data)
 	data.slot = season.slot
 	data.revision = season.revision
 	var text := JSON.stringify(data)
@@ -183,6 +188,8 @@ func create(slot: int, options: Dictionary, replace := false) -> bool:
 	var season := Championship.new(calendar, slot)
 	var data := season.serialize()
 	for key in season.options():
+		if key == "performance" and not options.has(key):
+			continue
 		data[key] = options.get(key, false if key == "weekends" else null)
 	if data.weekends:
 		data.meetings = [[]]
@@ -203,6 +210,7 @@ func plan(season: Championship) -> SingleRace:
 		settings.distance = season.distance
 		settings.rules = season.rules
 		settings.pace = season.pace
+		settings.performance = season.performance
 		settings.weather = season.sky(season.next)
 	settings.championship = season
 	settings.round_index = season.next

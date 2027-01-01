@@ -5,7 +5,7 @@ const Saves = preload("res://drive/campaign/saves.gd")
 const Championship = Saves.Championship
 const Calendar = Saves.Calendar
 const SingleRace = Saves.SingleRace
-const FIELDS := ["driver", "weekends", "distance", "pace", "rules", "weather"]
+const FIELDS := ["driver", "weekends", "distance", "pace", "rules", "weather", "performance"]
 const PAGES := {
 	"slots": "Saved seasons",
 	"new": "New season",
@@ -73,6 +73,8 @@ func setup(menu, selected: String):
 	var roster := store.calendar.lineup(0, draft.player)
 	menu.draft = SingleRace.new(roster, draft.player)
 	menu.draft.weather = draft.sky(0)
+	menu.draft.performance = draft.performance
+	menu.draft.pace = draft.pace
 	menu.preview()
 	show(menu, "new", FIELDS + ["create", "back"], selected)
 

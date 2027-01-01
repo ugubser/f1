@@ -20,6 +20,18 @@ func reach(seconds: float):
 	check(sim.time >= seconds or event.finished, "Failed to reach %.2f s" % seconds)
 
 
+# Weather follows the leader's distance. Different cars, traffic and a
+# safety car can move the same tyre call by several seconds.
+func wait_for_event(label: String, deadline: float, ready: Callable):
+	var sim := event.sim
+	for i in ceili((deadline - sim.time + 15.) * 8.):
+		if ready.call() or drive.paused or sim.time >= deadline:
+			break
+		await step(false)
+	print(label, " at %.2f s • lap %d" % [sim.time, sim.player.row.laps + 1])
+	check(ready.call(), "Did not reach " + label)
+
+
 func clip(title: String, label: String, seconds: float):
 	frame_label(title)
 	if movie:
@@ -185,7 +197,11 @@ func showers():
 	await reach(2.5)
 	check(not fx.rain.visible and not fx.sound.playing and not sky.surface.mean, "Wet dry start")
 	await clip("Dry start", "dry", 3.)
-	await reach(324.875)
+	await wait_for_event(
+		"Intermediates call",
+		390.,
+		func(): return sim.advice() == "INTERMEDIATE" and "inters" in event.engineer.line
+	)
 	check(sim.advice() == "INTERMEDIATE" and not sim.pit.requested, "No independent engineer call")
 	check(
 		event.engineer.rain_due and "inters" in event.engineer.line,
@@ -199,11 +215,13 @@ func showers():
 	key(KEY_C)
 	await clip("First drops on the lens", "showers-onboard", 3.)
 	key(KEY_C)
-	await reach(425.25)
+	await wait_for_event("Intermediates service", 480., func(): return sim.pit.driver.stopped)
 	await clip("Changing to intermediates", "inters", 4.6)
 	check_tread("INTERMEDIATE")
 	check(sim.player.row.ruling.used_rain_tyres, "Rain-tyre exemption missing")
-	await reach(565.875)
+	await wait_for_event(
+		"Wet call", 625., func(): return sim.advice() == "WET" and event.engineer.heavy_due
+	)
 	check(sim.advice() == "WET" and event.engineer.heavy_due, "No heavy rain warning")
 	if not movie:
 		key(KEY_ESCAPE)
@@ -215,14 +233,14 @@ func showers():
 	else:
 		key(KEY_B)
 	check(sim.pit.requested == 6 and sim.pit.next_tyre == "WET", "Book full wets")
-	await reach(586.)
+	await wait_for_event("Weather yellow", 650., func(): return sim.control.water_caution)
 	await clip("Standing water · Safety car", "water", 5.4)
 	check(
 		sim.control.water_caution and sim.control.convoy and sky.interrupted, "Weather safety car"
 	)
 	await show("safety")
 	check_road()
-	await reach(683.5)
+	await wait_for_event("Wet service", 760., func(): return sim.pit.driver.stopped)
 	await clip("Blue sidewalls · Full wets", "full-wets", 4.6)
 	check_tread("WET")
 	check(
@@ -235,11 +253,15 @@ func showers():
 	key(KEY_C)
 	await clip("Heavy rain", "heavy", 3.)
 	check(sky.rain > .8 and sky.surface.mean > .72, "No standing water")
-	await reach(848.)
+	await wait_for_event(
+		"Rolling restart",
+		925.,
+		func(): return sim.control.phase == PHASE.RESTART and sky.rain < .01
+	)
 	await clip("Restart on a drying track", "restart", 4.5)
 	check(sky.rain < .01 and sky.surface.mean > .2, "Instant dry road")
 	check(not fx.rain.visible and fx.sound.rush.playing, "Missing residual water")
-	await reach(872.)
+	await wait_for_event("Slick call", 980., func(): return sim.advice() == "SOFT")
 	check(sim.advice() == "SOFT", "No return to slicks")
 	await clip("Lap 8 · Back to slicks", "drying", 3.)
 	if not movie and capture:
@@ -247,11 +269,13 @@ func showers():
 	else:
 		key(KEY_B)
 	check(sim.pit.requested == 8 and sim.pit.next_tyre == "SOFT", "Book slicks")
-	await reach(1048.)
+	await wait_for_event(
+		"Slicks fitted", 1100., func(): return sim.player.compound == "SOFT" and not sim.pit.in_lane
+	)
 	check_tread("SOFT")
 	check(sim.player.visits == 3 and sim.contact.count == 0, "Unclean shower race")
 	await clip("Racing line clears first", "line", 3.)
-	await reach(1209.)
+	await wait_for_event("Final lap", 1260., func(): return sim.player.row.laps == 9)
 	await clip("Last lap", "last", 4.)
 	await reach(1300.)
 	check(sim.player.row.done and not sim.player.row.ruling.disqualified, "Wet classification")
@@ -272,8 +296,8 @@ func storm():
 	key(KEY_C)
 	await clip("Onboard in the pack", "storm-onboard", 3.4)
 	key(KEY_C)
-	await reach(427.75)
-	await clip("Poor visibility · Red flag", "storm-stop", 6.1)
+	await wait_for_event("Storm red", 490., func(): return sim.control.suspended)
+	await clip("Poor visibility · Red flag", "storm-stop", .9)
 	check(sim.control.suspended and sim.control.storm_hold, "Missing weather suspension")
 	var stopped := sim.time
 	var amount := sim.weather.rain

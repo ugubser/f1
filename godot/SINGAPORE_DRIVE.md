@@ -1,6 +1,6 @@
 # Singapore Drive · Marina Bay 2024
 
-**Drive 0.56.0 · 2024**
+**Drive 0.57.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
 
 Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Lando Norris from pole or Charles Leclerc from ninth. The grid includes Daniel Ricciardo in RB #3. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
@@ -50,7 +50,7 @@ The grid comes from recorded fixes with estimated lateral placement. Nearby reco
 
 ## Single Race
 
-The full field runs locally, including overtaking, contact, tyres, pit service and race control. The [starting order, pace and strategies](art/singapore/opponents.json) use the 2024 field. Rivals react to the current race. You still need to brake for traffic with Guided and Early enabled.
+The full field runs locally, including overtaking, contact, tyres, pit service and race control. The [starting order and strategies](art/singapore/opponents.json) use the 2024 field. Rivals react to the current race. You still need to brake for traffic with Guided and Early enabled.
 
 | Laps | Tyre wear | Suggested run |
 | --- | --- | --- |

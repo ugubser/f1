@@ -1,10 +1,12 @@
-# F1 Replay in Godot · 0.56.0
+# F1 Replay in Godot · 0.57.0
 
 The viewer starts offline above Fairmont. Press **O** to browse completed races by season, month and circuit from 2023 through the current year. Press **Z** or click the circuit name to cycle through 26 offline tours. **B** opens the reference race at that venue. Select another year through **Sessions**.
 
 ### Start a race
 
 Open a Drive shortcut or press **F3** in the native viewer. [Single Race](DRIVE.md#single-race) offers all 20 starting places at each of six 2024 meetings. Choose **Circuit → Miami**, **Driver → Lando Norris** and **Go to grid**. Try the default ten laps with a stop on lap 4. Choose **Warm-up** first for an untimed dry practice run in the selected car. Pause and press **P** to return to the grid.
+
+[Performance](DRIVE.md#car-performance) shows how each team handles that circuit. To feel the difference, try Monza in a McLaren, then a Sauber. **Equal cars** keeps the liveries, drivers, grids and strategies and gives the whole field identical equipment.
 
 [Race weekend](DRIVE.md#race-weekends) lets you set your own grid. For the full Miami sequence choose **Single Race → Miami → Race weekend**, or select **Format → Race weekends** for a saved season. Miami includes Sprint Qualifying and a separate Sprint before Grand Prix qualifying.
 
@@ -88,7 +90,7 @@ Choose [**Recorded GP**](DRIVE.md#italian-grand-prix) for 1, 3 or 53 laps agains
 
 Open the [circuit review](../blender/studies/reviews/index.html) from a local checkout. It runs offline. Choose a circuit and a year, then **Compare years**. Select either image to enlarge it. Try the [Las Vegas starts](../blender/studies/reviews/index.html#9644/start/9189), [Hungaroring pits](../blender/studies/reviews/index.html#9928/circuit/9566) and [Mexico City stadium](../blender/studies/reviews/index.html#9181/circuit/9625). A shared circuit image means both races use the same scenery. The two race images come from each session’s own replay.
 
-From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.56.0** or later and choose **High**. The tour needs no server.
+From the repository root, launch a tour with the checked-out project. Press **P** to confirm **0.57.0** or later and choose **High**. The tour needs no server.
 
 ```sh
 ./godot/Run\ Monaco.command -- --tour Hungaroring --year 2025
@@ -294,7 +296,7 @@ The Las Vegas survey follows Norris’s lap 50 from OpenF1 session 9644. The pit
 
 ### Review the whole Monaco lap
 
-1. Open **P** and check for **0.56.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
+1. Open **P** and check for **0.57.0**. Choose **High** to review the lighting and reflections. Close settings and press **Space** for the offline road tour.
 2. For the new close-ups, press **9**, then **I**. Each additional **I** moves from the Casino clock through the tunnel, pool, La Rascasse and pit garages. Drag to orbit or scroll to inspect details.
 3. Press **B** to open Monaco 2024. Once the cars load, press **U** and **Space**. The broadcast camera pans and zooms from 58 fixed positions around the circuit and pit lane. The left and right arrows change driver. Press **U** again to return to that pane’s driver camera.
 4. To compare views, press **V** for a split and **Tab** to change panes. Leave one on broadcast and choose onboard with **C** in the other. Use **F** to jump to Fairmont, then **U** to follow the assigned driver on the descent toward the tunnel. Each camera meters the light at its own position. **H** hides the interface.
@@ -499,6 +501,7 @@ The desktop build defaults to Forward+ with Metal on macOS. **High** runs at 100
 | G59.4 · Single Race | Try [four distances](DRIVE.md#single-race), inspect the fastest lap and decisions, then race again or change seats. |
 | G60 · Campaign | [Carry a driver through six races](DRIVE.md#campaign), compare the driver and constructor standings, and resume from a local save. |
 | G61 · Race weekends | [Set your grid](DRIVE.md#race-weekends) with dry flying laps. Race the Miami Sprint, then qualify again for the Grand Prix. |
+| G62 · Car performance | [Compare all ten teams](DRIVE.md#car-performance) in the garage, try the same flying lap with Equal cars, and watch the TOW bar on a straight. |
 
 The backend remains authoritative for recorded race time, session state and coordinates. The native client follows the same ticket, ACK, epoch, freshness and interpolation rules as the browser. Interactive runs its own local simulation and never supplies positions or results to replay.
 

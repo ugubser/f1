@@ -4,6 +4,7 @@ extends "campaign.gd"
 const Weekend = Championship.Weekend
 const Grid = Weekend.Grid
 const Timing = Weekend.Timing
+const CarSpec = Timing.CarSpec
 const SPRINT_GRID := [1, 16, 11, 3, 55, 81, 18, 14, 4, 27, 63, 44, 31, 20, 22, 10, 24, 2, 77, 23]
 const LENGTH := [1, 1, 3, 19]
 
@@ -12,6 +13,8 @@ func _initialize():
 	decisions()
 	timing()
 	fields()
+	performance_modes()
+	performance_saves()
 	round_trip()
 	invalid_weekends()
 	checkpoint()
@@ -163,7 +166,7 @@ func timing():
 	w = meeting(1, 27)
 	go(w, "skip")
 	for phase in ["Q1", "Q2", "Q3"]:
-		check(w.stage == phase and w.accept(attempt(phase, 97000)), phase + " advancement")
+		check(w.stage == phase and w.accept(attempt(phase, 90000)), phase + " advancement")
 		go(w, "end")
 	check(
 		w.grids.GP.qualifying[0] == 27 and w.grid_for_race().drivers[27].slot >= 19,
@@ -274,6 +277,95 @@ func fields():
 					"Loaded grid differs"
 				)
 		check(JSON.stringify(base.grid) == before, "Mutated event roster")
+
+
+func performance_modes():
+	for i in Calendar.SESSIONS.size():
+		var field := calendar.events[i]
+		for code in ["Q1", "Q2", "Q3", "SQ1", "SQ2", "SQ3", "FP1"]:
+			if i and code.begins_with("S"):
+				continue
+			var numbers := field.drivers.keys()
+			var teams := Timing.new(field, 16, 2, CarSpec.Mode.TEAMS)
+			var raw := teams.targets(code, numbers)
+			var lowest := float(teams.times(code).values().filter(func(ms): return ms > 0).min())
+			var equal := Timing.new(field, 16, 2, CarSpec.Mode.EQUAL)
+			var times := equal.targets(code, numbers)
+			var different := false
+			for n in numbers:
+				var ms := teams.recorded_ms(code, n)
+				if ms:
+					check(raw[n] == ms, "Changed recorded GP target")
+					different = different or raw[n] != times[n]
+				if raw[n]:
+					check(absf(times[n] / lowest - 1.) < .012, "Chassis advantage in equal GP")
+				else:
+					check(not times[n], "Lost no-time in equal GP")
+			check(different, "Equal cars kept team times")
+		for mode in CarSpec.CHOICES:
+			var w := Weekend.new(field, 16, 2, 0, 1, 0, mode)
+			go(w, "skip")
+			go(w, "grid")
+			var grid: Array = w.grids[w.stage].order
+			var recorded: Array = (
+				SPRINT_GRID if i == 0 else field.grid.map(func(d): return int(d.number))
+			)
+			check(grid == recorded, "Performance changed event grid")
+			var plan := Saves.SingleRace.new(field)
+			plan.enter_weekend(w)
+			check(plan.performance == mode, "Lost performance in grid plan")
+	# A driver who originally missed Q2 may get through both rounds.
+	var monza := calendar.events[2]
+	var clock := Timing.new(monza, 16, 0)
+	var n := int(clock.source.qualifying.order[-1])
+	check(clock.recorded_ms("Q1", n) > 0 and not clock.recorded_ms("Q2", n), "Promotion fixture")
+	check(clock.targets("Q3", [n])[n] > 0, "Promoted twice without a Q3 target")
+	clock.performance = CarSpec.Mode.LEGACY
+	check(not clock.targets("Q3", [n])[n], "Changed old knockout results")
+	var singapore := Timing.new(calendar.events[4], 1, 0)
+	check(not singapore.targets("Q3", [16])[16], "Invented a time after a deleted lap")
+
+
+func performance_saves():
+	var store := Saves.new()
+	for weekends in [false, true]:
+		var data := season_log(1) if weekends else fixture(1)
+		data.slot = 0
+		data.revision = 9
+		data.format = 3
+		for mode in CarSpec.CHOICES:
+			data.performance = mode
+			var loaded := store.restore(JSON.parse_string(JSON.stringify(data)), 0)
+			check(loaded and loaded.performance == mode, "Lost performance")
+			if not loaded:
+				continue
+			check(loaded.serialize().performance == mode, "Performance round trip")
+			store.slots[0] = loaded
+			check(store.plan(loaded).performance == mode, "Lost saved car settings")
+			if weekends:
+				check(loaded.current.clock.performance == mode, "Wrong timing on resume")
+		for bad in [-1, 2, 3, .5, true, "0", null]:
+			data.performance = bad
+			check(not store.restore(data, 0), "Invalid performance " + str(bad))
+		data.erase("performance")
+		check(not store.restore(data, 0), "Missing performance in new save")
+		data.format = 2 if weekends else 1
+		var legacy := store.restore(data, 0)
+		check(legacy and legacy.performance == CarSpec.Mode.LEGACY, "Old season handling")
+		if legacy:
+			check(not legacy.serialize().has("performance"), "Rewrote old format")
+			store.slots[0] = legacy
+			check(
+				store.plan(legacy).performance == CarSpec.Mode.LEGACY, "Lost old handling on grid"
+			)
+		data.performance = CarSpec.Mode.TEAMS
+		check(not store.restore(data, 0), "Unexpected performance in old format")
+	var options := Championship.new(calendar, 1).options()
+	options.erase("performance")
+	check(
+		store.create(1, options) and store.slots[1].performance == CarSpec.Mode.TEAMS,
+		"New season defaults"
+	)
 
 
 func sprint_fact() -> Dictionary:
@@ -491,7 +583,10 @@ func checkpoint():
 	setup.weekends = true
 	check(store.create(0, setup) and store.create(1, options), "GP and weekend saves coexist")
 	check(
-		store.decode(store.path(0, 0)).format == 2 and store.decode(store.path(1, 0)).format == 1,
+		(
+			store.decode(store.path(0, 0)).format == Saves.FORMAT
+			and store.decode(store.path(1, 0)).format == Saves.FORMAT
+		),
 		"Version mismatch"
 	)
 	var stale := Saves.new(profile)

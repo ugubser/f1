@@ -64,13 +64,16 @@ func check_campaign():
 		"Preview changed circuit"
 	)
 	await inspect("04-reserve")
-	for field in ["distance", "pace", "rules", "weather"]:
+	for field in ["distance", "pace", "rules", "weather", "performance"]:
 		await click("start/" + field)
 		await inspect("05-" + field)
 		key(KEY_ESCAPE)
 		check(menu.focus == field, "Focus from " + field)
 		await click("start/inc/" + field)
 		await click("start/dec/" + field)
+	await click("start/performance")
+	await click("start/pick/1")
+	check(page.draft.performance == 1 and menu.draft.performance == 1, "Equal season draft")
 	await click("start/dec/weather")
 	check(page.draft.weather == 5, "Mixed season")
 	await click("start/value/pace")
@@ -86,6 +89,7 @@ func check_campaign():
 		first.player == 43 and first.pace == 1 and first.rules == 2 and first.weather == 5,
 		"Settings"
 	)
+	check(first.performance == 1, "Saved equal cars")
 	check(first.next == 0 and first.table.drivers[43].points == 0, "Unplayed points")
 	await inspect("06-overview")
 	await click("start/drivers")
@@ -131,6 +135,7 @@ func check_campaign():
 		drive.championship == first and drive.dashboard == dash and drive.controls == c,
 		"Session transfer"
 	)
+	check(drive.car.tune.mode == 1, "New circuit warm-up performance")
 	await inspect("11-warmup")
 	key(KEY_BRACKETLEFT)
 	key(KEY_ENTER)
@@ -143,6 +148,7 @@ func check_campaign():
 	check(sim.player.number == 43 and sim.course.track.roster.drivers.has(43), "Wrong driver")
 	check(not sim.course.track.roster.drivers.has(2) and sim.rivals.size() == 19, "Duplicate seat")
 	check(drive.track.event_roster.drivers.has(2), "Recorded roster changed")
+	check(sim.performance == 1 and sim.car.tune.mode == 1, "Campaign performance on grid")
 	await inspect("12-grid")
 	for option in [
 		"edit_driver",

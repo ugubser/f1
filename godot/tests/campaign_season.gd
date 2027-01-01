@@ -1,7 +1,7 @@
 extends "street_racing.gd"
 ## Exercise the championship through actual finishes. Optional arguments
 ## after -- are car number, distance (1, 3, 10 or full), weather, pace
-## and rule level. The last three are zero-based menu indices.
+## rules and performance (0 Teams, 1 Equal). All choices are zero-based.
 const Saves = preload("res://drive/campaign/saves.gd")
 const Championship = preload("res://drive/campaign/championship.gd")
 const Calendar = preload("res://drive/campaign/calendar.gd")
@@ -19,9 +19,15 @@ func _initialize():
 	var weather := int(args[2]) if args.size() > 2 else 0
 	var pace := int(args[3]) if args.size() > 3 else 0
 	var rules := int(args[4]) if args.size() > 4 else 1
+	var performance := int(args[5]) if args.size() > 5 else 0
 	store = Saves.new(root_file)
 	var options := {
-		"player": player, "distance": distance, "weather": weather, "pace": pace, "rules": rules
+		"performance": performance,
+		"player": player,
+		"distance": distance,
+		"weather": weather,
+		"pace": pace,
+		"rules": rules
 	}
 	check(store.create(0, options), "Create season " + store.message)
 	if not failures:
@@ -80,6 +86,9 @@ func play_round(i: int, player: int):
 	if laps > 1:
 		settings.stop = 1 if laps == 3 else (4 if laps == 10 else roundi(.37 * laps))
 	settings.apply(sim)
+	check(
+		sim.performance == season.performance and car.tune == sim.player.tune, label + " race car"
+	)
 	check(sim.board.player.number == player and sim.board.field.size() == 20, label + " seat")
 	check(sim.preset == season.sky(i) and sim.board.distance == laps, label + " options")
 	check(

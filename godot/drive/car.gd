@@ -10,12 +10,18 @@ const Tyres = preload("res://drive/tyres.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const Gearbox = preload("res://drive/gearbox.gd")
 const STEP := 1.0 / 120.
+const FULL_LIMIT_BRAKE := 1.8  # m/s above the requested speed
 
 var track: Track
 var lap: Lap
 var trace: Trace
 var assist: Assistance
 var tyres := Tyres.new()
+var tune: Tyres.CarSpec:
+	get:
+		return tyres.tune
+	set(value):
+		tyres.tune = value
 # A telemetry estimate for the player's Medium set in practice and time
 # trials. Its grip never enters the integrator or recorded comparisons.
 var practice_set: Stint
@@ -59,6 +65,7 @@ var shift_time: float:
 		return gearbox.shift_time
 var speed_cap := INF
 var flag_cap := INF
+var wake := 0.
 
 
 func _init(course: Track):
@@ -136,6 +143,7 @@ func recover():
 func spawn(index: int):
 	speed_cap = INF
 	flag_cap = INF
+	wake = 0.
 	tyres.condition = 1.
 	tyres.water_drag = 0.
 	tyres.aquaplaning = 0.
@@ -240,19 +248,19 @@ func acceleration(k: float) -> float:
 	var v2 := speed * speed
 	var drive := minf(12.8 + .0024 * v2, 815. / maxf(1., speed))
 	var ratio := gearbox.coupling(speed * 3.6)
-	var drag := Tyres.drag(v2, throttle, gearbox.engine_braking(ratio))
-	var traction := drive * throttle * gearbox.drive_factor(ratio)
+	var drag := Tyres.drag(v2, throttle, gearbox.engine_braking(ratio), tune.aero(wake))
+	var traction := drive * throttle * gearbox.drive_factor(ratio) * tune.power
 	return tyres.forces(speed, k, traction, brake, STEP) - drag
 
 
 func tick(commands: Vector3, digital: bool):
 	var v2 := speed * speed
-	var max_curve := Tyres.steering_limit(v2)
+	var max_curve := minf(.131, Tyres.steering_limit(v2) * tune.corner)
 	var command := assist.adjust(self, commands, max_curve, STEP)
 	var cap := minf(speed_cap, flag_cap)
 	if cap < INF:
 		var excess := speed - cap
-		var demand := smoothstep(-.15, 1.8, excess)
+		var demand := smoothstep(-.15, FULL_LIMIT_BRAKE, excess)
 		# A flag can arrive at the apex. Leave enough grip to stay on the
 		# road even when the whole field must slow to a stop for a red.
 		# The pit limiter, an obstacle and the driver's brake take priority.
@@ -352,7 +360,9 @@ func braking_distance(target_kmh: float) -> float:
 	var target := target_kmh / 3.6
 	if speed <= target:
 		return 0.
-	var mean_decel := (18. + .002 * (speed * speed + target * target)) * tyres.condition
+	var mean_decel := (
+		(18. + .002 * (speed * speed + target * target)) * tyres.condition * tune.braking
+	)
 	var reaction := lerpf(.34, .475, smoothstep(62., 82., target_kmh))
 	var metres := (speed * speed - target * target) / (2. * mean_decel)
 	if tyres.water_drag > 0.:

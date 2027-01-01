@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from drive_data import check_settings, read_reviewed, registry
+from drive_data import check_performance, check_settings, read_reviewed, registry
 
 ROOT = Path(__file__).resolve().parents[1]
 GODOT = os.getenv("GODOT", "godot")
@@ -145,6 +145,7 @@ def game_launchers(sync=False):
         "Review Visuals",
     ]
     studies, drive = registry(ROOT / "art")
+    grids = {}
     for item in drive:
         study = studies[item["study"]]
         slug = study["slug"]
@@ -161,6 +162,8 @@ def game_launchers(sync=False):
             data = read_reviewed(source)
             if data["session"] != study["session"]:
                 raise ValueError(f"Incompatible {source.name} for {label}")
+            if asset == "opponents":
+                grids[data["session"]] = data["grid"]
         for suffix, options in [
             ("", ""),
             (" with SF1000", " --wheel --sf1000"),
@@ -195,6 +198,8 @@ def game_launchers(sync=False):
                     f"Run tools/package_mac.py --sync-launchers to update {name}"
                 )
             files.append(name)
+    if not sync:
+        check_performance(ROOT / "art", grids)
     return files
 
 

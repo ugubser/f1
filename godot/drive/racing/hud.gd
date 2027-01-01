@@ -15,8 +15,8 @@ const Weather = preload("res://drive/racing/weather.gd")
 const Forecast = preload("res://drive/racing/weather_hud.gd")
 const PACE := [
 	"Club suits Guided steering and Early braking.",
-	"Sport carries more speed through the corners.",
-	"GP targets the field’s recorded race pace."
+	"Sport suits Guided steering and Light braking.",
+	"GP is the fastest field. Carry speed through the corners."
 ]
 const RULES := [
 	"Warnings only. Tyre changes are optional at all distances.",
@@ -81,7 +81,13 @@ static func setup(ui, event: Event):
 		ui.GREEN,
 		true
 	)
-	ui.label(at + Vector2(437, 29), "OFFLINE    ·    CONTACT ON", 13, ui.AMBER, true)
+	ui.label(
+		at + Vector2(437, 29),
+		Course.CarSpec.NAMES[sim.performance].to_upper() + "   ·   CONTACT ON",
+		13,
+		ui.AMBER,
+		true
+	)
 	if buttons:
 		Strategy.assignments(ui, at + Vector2(22, height - 53), event)
 	if not settings:
@@ -268,17 +274,33 @@ static func paused(ui, at: Vector2, event: Event):
 static func timing(ui, event: Event):
 	Tower.classification(ui, event.board)
 	var at := Vector2(28, 26)
+	var sim := event.sim
 	ui.label(
 		at + Vector2(16, 276),
-		"%s   ·   %s   ·   Contact" % [race_title(ui), event.sim.player.spec.code],
+		"%s  ·  %s" % [race_title(ui), sim.player.spec.code],
 		13,
 		ui.GREEN,
 		true
 	)
-	var count := event.sim.contact.count
-	var info: String = Course.LEVELS[event.sim.course.level] + " pace   ·   "
+	ui.draw_string(
+		ui.bold,
+		at + Vector2(150, 276),
+		Course.CarSpec.NAMES[sim.performance],
+		HORIZONTAL_ALIGNMENT_RIGHT,
+		78,
+		13,
+		ui.GREEN
+	)
+	var count := sim.contact.count
+	var info: String = Course.LEVELS[sim.course.level] + "  ·  "
 	info += "1 contact" if count == 1 else "%d contacts" % count
 	ui.label(at + Vector2(16, 295), info, 13, ui.MUTED)
+	# Draw the applied drag relief, including its lateral fade. A car in
+	# sight alone should never trigger the indicator.
+	if sim.car.wake >= .025:
+		ui.label(at + Vector2(159, 295), "TOW", 12, ui.GREEN, true)
+		ui.draw_rect(Rect2(at + Vector2(192, 287), Vector2(36, 6)), ui.RAIL)
+		ui.draw_rect(Rect2(at + Vector2(192, 287), Vector2(36 * sim.car.wake, 6)), ui.GREEN)
 	Strategy.running(ui, event)
 	if event.sim.weather.enabled:
 		Forecast.running(ui, event)

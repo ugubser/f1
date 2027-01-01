@@ -5,6 +5,8 @@ const Menu = preload("res://drive/start_menu.gd")
 const Roster = preload("res://drive/racing/roster.gd")
 const Catalog = preload("res://drive/catalog.gd")
 const RaceHUD = preload("res://drive/racing/hud.gd")
+const GarageStats = preload("res://drive/garage_stats.gd")
+const CarSpec = Menu.SingleRace.CarSpec
 const DISTANCE := [
 	"Race to the flag. No scheduled stop.",
 	"Try a pit stop or take the chequered flag on your starting set.",
@@ -238,16 +240,12 @@ static func setup(ui, at: Vector2, menu: Menu):
 	button(ui, at + Vector2(351, 0), Vector2(100, 42), "back", "‹  Back")
 	for i in Menu.FIELDS.size():
 		var key: String = Menu.FIELDS[i]
-		var point := at + Vector2(0, 57 + 51 * i)
+		var point := at + Vector2(0, 52 + 49 * i)
 		var ink: Color = ui.AMBER if key == "driver" and not menu.draft.number else ui.PAPER
 		field_row(
 			ui, point, key, menu.label(key, menu.value(key)), ink, menu.choices(key).size() > 1
 		)
 	var ready := menu.draft.number != 0
-	var text := "Go straight to the race or qualify for your place."
-	if not ready:
-		text = "Select a driver from this event before continuing."
-	ui.label(at + Vector2(2, 439), text, 15, ui.MUTED if ready else ui.AMBER)
 	if ready:
 		button(ui, at + Vector2(0, 462), Vector2(145, 61), "grid", "Go to grid    ›", true)
 		button(ui, at + Vector2(155, 462), Vector2(169, 61), "weekend", "Race weekend")
@@ -288,6 +286,8 @@ static func car(ui, at: Vector2, menu: Menu):
 			ui.draw_texture_rect(
 				menu.garage.get_texture(), Rect2(at + Vector2(3, 78), Vector2(685, 316)), false
 			)
+		if menu.page in ["single", "campaign"]:
+			GarageStats.summary(ui, at, plan)
 	else:
 		var missing: String = Roster.NAMES[plan.code]
 		ui.label(at + Vector2(44, 239), missing + " is absent from this grid.", 22, ui.AMBER, true)
@@ -356,7 +356,45 @@ static func circuits(ui, origin: Vector2, menu: Menu, options: Array):
 			right(ui, p + Vector2(519, 38), "✓", 39, 19, ui.GREEN)
 
 
+static func performance_picker(ui, p: Vector2, menu: Menu):
+	var plan := menu.draft
+	ui.label(p + Vector2(0, 30), "Car performance", 26, ui.PAPER, true)
+	button(ui, p + Vector2(340, 0), Vector2(111, 42), "back", "‹  Back")
+	for mode in CarSpec.CHOICES:
+		var pos := p + Vector2(0, 62 + 131 * mode)
+		var key := "pick/%d" % mode
+		item(ui, key, Rect2(pos, Vector2(451, 120)), menu.focus == key)
+		var teams: bool = mode == CarSpec.Mode.TEAMS
+		ui.label(pos + Vector2(23, 36), CarSpec.NAMES[mode], 22, ui.PAPER, true)
+		if plan.performance == mode:
+			right(ui, pos + Vector2(260, 34), "✓   Selected", 167, 15, ui.GREEN)
+		ui.label(
+			pos + Vector2(23, 70),
+			(
+				"Each team has its own car. Its strengths"
+				if teams
+				else "All ten teams use the same car settings."
+			),
+			16,
+			ui.PAPER
+		)
+		ui.label(
+			pos + Vector2(23, 95),
+			(
+				"vary from circuit to circuit."
+				if teams
+				else "Driver skill and tyre strategy still matter."
+			),
+			16,
+			ui.PAPER
+		)
+	GarageStats.compare(ui, p, plan)
+
+
 static func picker(ui, at: Vector2, menu: Menu):
+	if menu.field == "performance":
+		performance_picker(ui, at + Vector2(0, 83), menu)
+		return
 	var grid := menu.field == "driver"
 	var circuit := menu.field == "circuit"
 	var roster := menu.draft.roster

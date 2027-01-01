@@ -62,6 +62,40 @@ def registry(art=ART):
     return studies, drive
 
 
+def check_performance(art, grids):
+    """Each selectable seat needs a chassis, AI form and four timed references."""
+    book = read_reviewed(art / "performance.json")
+    laps = read_reviewed(art / "performance_laps.json")
+    circuits = book.get("circuits")
+    drivers = book.get("drivers")
+    require(isinstance(circuits, dict) and isinstance(drivers, dict), "Missing performance table")
+    for session, grid in grids.items():
+        field = circuits.get(str(session))
+        times = laps.get(str(session))
+        require(
+            isinstance(field, dict) and isinstance(times, dict),
+            f"Missing performance data for {session}",
+        )
+        for seat in grid:
+            frame = seat["chassis"]
+            driver = str(seat["number"])
+            for row, keys, label in (
+                (field.get(frame), ("pace", "speed"), frame),
+                (drivers.get(driver), ("race", "qualifying"), "#" + driver),
+            ):
+                require(
+                    isinstance(row, dict) and all(type(row.get(k)) is int for k in keys),
+                    f"Missing performance for {session} {label}",
+                )
+            marks = times.get(frame)
+            require(
+                isinstance(marks, list)
+                and len(marks) == 4
+                and all(type(ms) is int and ms > 0 for ms in marks),
+                f"Invalid performance laps for {session} {frame}",
+            )
+
+
 def check_settings(data, session):
     """Reject unfinished course settings even if someone only deleted the draft flag."""
     require("draft" not in data, "This course is an unreviewed draft")

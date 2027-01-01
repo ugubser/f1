@@ -209,8 +209,16 @@ func play():
 	var finish := false
 	for frame in range(24000):
 		var t := sim.time
-		var live := t < 5.75 or (t >= 397. and t < 422.) or (t >= 429. and t < 445.) or t >= 1035.
-		if t >= 397. and not approach:
+		# Use the car's position so a faster team still gets to cancel the
+		# call before the pit decision line and see the release at 60 Hz.
+		var near_entry := (
+			sim.player.row.laps == 3 and sim.player.station >= sim.course.track.pit_in - 500
+		)
+		var final_straight := (
+			sim.player.row.laps == 9 and sim.player.station > sim.course.length - 510
+		)
+		var live := t < 5.75 or near_entry or sim.pit.in_lane or final_straight
+		if near_entry and not approach:
 			approach = true
 			if not movie:
 				await choose("pit")
@@ -219,10 +227,10 @@ func play():
 				check(sim.pit.requested == 4, "In-race box button")
 			frame_label("Lap four · Pit entry")
 			await show("approach")
-		if t >= 429. and not blend:
+		if sim.pit.in_lane and sim.pit.index > 600. and not blend:
 			blend = true
 			frame_label("Exit and cold tyres")
-		if t >= 1035. and not finish:
+		if final_straight and not finish:
 			finish = true
 			frame_label("Chequered flag")
 		drive.controls.value = Vector3.UP

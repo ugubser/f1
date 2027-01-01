@@ -1,6 +1,6 @@
 # Las Vegas Drive · The Strip 2024
 
-**Drive 0.56.0 · 2024**
+**Drive 0.57.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
 
 Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try George Russell from pole or Franco Colapinto from the pit lane. The RB lineup includes Liam Lawson. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
@@ -52,7 +52,7 @@ The 19 opponents follow their recorded race, including retirements. Nearby cars 
 
 ## Single Race
 
-All 20 cars run locally with contact, overtaking, tyre wear, pit crews and race control. Rivals start from the [2024 grid, pace and tyre data](art/vegas/opponents.json) and react to events. Colapinto waits at the pit release until **12.491 s**. His start costs no pit stop and earns no lap. The driving aids help with corners. You still need to brake for slower traffic.
+All 20 cars run locally with contact, overtaking, tyre wear, pit crews and race control. Rivals start from the [2024 grid and tyre data](art/vegas/opponents.json) and react to events. Colapinto waits at the pit release until **12.491 s**. His start costs no pit stop and earns no lap. The driving aids help with corners. You still need to brake for slower traffic.
 
 | Laps | Tyre wear | Suggested run |
 | --- | --- | --- |

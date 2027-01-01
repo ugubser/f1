@@ -1,6 +1,6 @@
 # Baku Drive · Azerbaijan 2024
 
-**Drive 0.56.0 · 2024**
+**Drive 0.57.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
 
 Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Oliver Bearman in Haas #50, or queue with Hamilton #44 and Ocon #31 in the pit lane. Wait for the release prompt before accelerating. Practice, Time Trial and Historical Challenge use Ferrari #16.
 
@@ -58,7 +58,7 @@ There is no player contact in Recorded GP. Opponents follow the original positio
 
 ## Single Race
 
-Race 19 local opponents with contact, overtaking, tyre wear and race control. The [starting order, pace and planned stops](art/baku/opponents.json) come from 2024. The rivals then respond to you and to each other. Hamilton and Ocon start in separate positions along the pit exit. Their last stationary sample is **10.900 s** after the start. The local queue releases from that point and keeps the cars separated as they merge. Neither driver earns a lap or a tyre stop for the pit start.
+Race 19 local opponents with contact, overtaking, tyre wear and race control. The [starting order and planned stops](art/baku/opponents.json) come from 2024. The rivals then respond to you and to each other. Hamilton and Ocon start in separate positions along the pit exit. Their last stationary sample is **10.900 s** after the start. The local queue releases from that point and keeps the cars separated as they merge. Neither driver earns a lap or a tyre stop for the pit start.
 
 | Laps | Wear | Suggested run |
 | --- | --- | --- |

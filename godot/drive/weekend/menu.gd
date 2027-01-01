@@ -32,6 +32,7 @@ func single(menu, drive):
 			and w.player == choice.number
 			and w.distance == choice.distance
 			and w.pace == choice.pace
+			and w.performance == choice.performance
 			and w.rules == choice.rules
 			and w.weather == choice.weather
 		):
@@ -41,7 +42,13 @@ func single(menu, drive):
 		menu,
 		drive,
 		Weekend.new(
-			choice.roster, choice.number, choice.distance, choice.pace, choice.rules, choice.weather
+			choice.roster,
+			choice.number,
+			choice.distance,
+			choice.pace,
+			choice.rules,
+			choice.weather,
+			choice.performance
 		)
 	)
 
@@ -164,6 +171,7 @@ func back(menu, drive, done := false):
 				menu.draft = SingleRace.new(meeting.field, meeting.player)
 				menu.draft.distance = meeting.distance
 				menu.draft.pace = meeting.pace
+				menu.draft.performance = meeting.performance
 				menu.draft.rules = meeting.rules as SingleRace.Ruling.Level
 				menu.draft.weather = meeting.weather as SingleRace.Weather.Mode
 				menu.configure("weekend")
@@ -206,7 +214,9 @@ func progress(menu, drive, kind: String):
 	var ready: bool = active(drive) and not drive.started
 	var change := {"stage": w.stage, "kind": kind}
 	if kind == "reset":
-		meeting = Weekend.new(w.field, w.player, w.distance, w.pace, w.rules, w.weather)
+		meeting = Weekend.new(
+			w.field, w.player, w.distance, w.pace, w.rules, w.weather, w.performance
+		)
 	elif season:
 		var store: Saves = drive.campaigns
 		if not store.progress(season, index, change):

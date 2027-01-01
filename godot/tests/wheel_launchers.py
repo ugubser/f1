@@ -119,6 +119,33 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
             with self.assertRaisesRegex(ValueError, "surface"):
                 launchers()
 
+    def test_incomplete_team_references(self):
+        from drive_data import check_performance
+
+        art = self.folder / "art"
+        art.mkdir()
+        grid = json.loads((ROOT / "art/monza/opponents.json").read_text())["grid"]
+        n, frame = str(grid[0]["number"]), grid[0]["chassis"]
+        for file in ("performance", "performance_laps"):
+            shutil.copy2(ROOT / "art" / (file + ".json"), art)
+        check_performance(art, {9590: grid})
+        for file, path, bad in [
+            ("performance", ["drivers", n], {}),
+            ("performance", ["circuits", "9590", frame], {"pace": 0}),
+            ("performance_laps", ["9590", frame], [100000] * 3),
+            ("performance_laps", ["9590", frame], [100000, 0, 99000, 90000]),
+        ]:
+            target = art / (file + ".json")
+            source = target.read_text()
+            data = obj = json.loads(source)
+            for key in path[:-1]:
+                obj = obj[key]
+            obj[path[-1]] = bad
+            target.write_text(json.dumps(data))
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "performance"):
+                check_performance(art, {9590: grid})
+            target.write_text(source)
+
     def test_packaged_helpers_follow_arm64_game_target(self):
         build = runpy.run_path(str(ROOT / "tools/package_mac.py"))["build_display"]
         archive = self.folder / "Drive.zip"

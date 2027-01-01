@@ -34,6 +34,7 @@ func _init(w: Weekend, car: Car):
 	best_run = w.current.best_run
 	position = w.current.position if personal else 0
 	entrants = w.current.order.size()
+	car.tune = Timing.CarSpec.new(w.field.id, w.field.drivers[w.player].chassis, w.performance)
 	car.flying_start()
 	if not car.practice_set:
 		car.monitor_practice()

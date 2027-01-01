@@ -3,6 +3,8 @@ extends RefCounted
 ## grip and drag. Requested braking and cornering compete for one ellipse.
 const Track = preload("res://drive/track.gd")
 const Surface = preload("res://drive/surface.gd")
+const CarSpec = preload("res://drive/racing/performance.gd")
+var tune := CarSpec.new()
 const WEDGE_LOSS := .53
 const BRAKE_SLICES := 10
 var grip := 1.
@@ -94,12 +96,12 @@ func corner_brake(v2: float, curve: float) -> float:
 	# The same friction ellipse as forces(). Reserve the requested
 	# cornering force, leaving at least 60% of the braking capacity.
 	var mu := grip * condition
-	var side := minf(.8, absf(curve) * v2 / (cornering(v2) * mu))
+	var side := minf(.8, absf(curve) * v2 / (cornering(v2) * mu * tune.corner))
 	return sqrt(1. - side * side) * traction(v2) * mu / brake_force(v2)
 
 
-static func drag(v2: float, throttle: float, coupling := 1.) -> float:
-	return .33 + .00101 * v2 + (1. - throttle) * 1.15 * coupling
+static func drag(v2: float, throttle: float, coupling := 1., aero := 1.) -> float:
+	return .33 + .00101 * v2 * aero + (1. - throttle) * 1.15 * coupling
 
 
 func wet_stopping(speed: float, target: float) -> float:
@@ -114,8 +116,8 @@ func wet_stopping(speed: float, target: float) -> float:
 	for i in BRAKE_SLICES:
 		var q := v2 - (i + .5) * step
 		var mu := loaded * (1. - loss * wedge(sqrt(q), drainage))
-		var decel := minf(brake_force(q), .985 * traction(q) * mu)
-		decel += drag(q, 0.) + water_drag * q / v2
+		var decel := minf(brake_force(q), .985 * traction(q) * mu) * tune.braking
+		decel += drag(q, 0., 1., tune.drag) + water_drag * q / v2
 		metres += step / (2. * decel)
 	return metres
 
@@ -124,9 +126,9 @@ func forces(speed: float, curve: float, drive: float, brake: float, dt: float) -
 	var v2 := speed * speed
 	# Quadratic downforce increases both budgets. Normalised tyre loads
 	# are clamped even on grass and gravel. Braking gets first priority.
-	var lateral := cornering(v2) * grip * condition
-	var longitudinal := traction(v2) * grip * condition
-	var demand := drive - brake_force(v2) * brake
+	var lateral := cornering(v2) * grip * condition * tune.corner
+	var longitudinal := traction(v2) * grip * condition * tune.braking
+	var demand := drive - brake_force(v2) * brake * tune.braking
 	var lat := curve * v2 / lateral
 	var long_request := demand / longitudinal
 	var total := sqrt(long_request * long_request + lat * lat)

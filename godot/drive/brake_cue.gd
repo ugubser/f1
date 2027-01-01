@@ -34,8 +34,8 @@ func update(car: Car):
 		released_for = -1
 	turn = next
 	target = car.assist.advice(turn)
-	if car.tyres.condition != 1.:
-		target = 5 * roundi(target * sqrt(car.tyres.condition) / 5.)
+	if car.tyres.condition != 1. or car.tune.corner != 1.:
+		target = 5 * roundi(target * sqrt(car.tyres.condition) * car.tune.turn_speed / 5.)
 	automatic = car.assist.braking > 0
 	distance = turn[0] - car.station
 	if distance < -car.track.length * .5:
@@ -80,7 +80,7 @@ func release_now(car: Car, goal: float) -> bool:
 	# pressure falls. Leave more room to accelerate if the stop was early.
 	var speed: float = car.speed
 	var delay := reaction + .5 * minf(.14, car.brake_seconds)
-	var decel := 19.28 + .00471 * speed * speed
+	var decel := (19.28 + .00471 * speed * speed) * car.tune.braking
 	if car.tyres.water_drag > 0.:
 		# Slicks on a wet surface shed less speed during the driver's
 		# reaction. Use the same grip and water resistance as the car.

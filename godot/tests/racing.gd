@@ -51,8 +51,11 @@ func _initialize():
 	else:
 		grid()
 		decisions()
+		passing()
+		slipstream()
 		collisions()
 		squeezes()
+		stopped_queue()
 		pit_stop()
 		flag()
 		consistent()
@@ -153,6 +156,88 @@ func decisions():
 	check(rival.limit > rival.speed, "Unnecessary hold on clear pit side")
 
 
+func passing():
+	sim.restart(3)
+	var rival := sim.rivals[0]
+	var pair: Array[Entry] = [sim.player, rival]
+	place(sim.player, 490., 0., 64.)
+	place(rival, 477., 0., 64.)
+	rival.pace = 1.025
+	sim.traffic.plan(pair, 12.)
+	check(rival.move == Entry.Move.LINE, "Attacked on reputation without closing")
+	rival.requested = 69.
+	sim.traffic.plan(pair, 12.05)
+	check(rival.move == Entry.Move.PASS, "Faster car trapped at following speed")
+	place(sim.player, 480., 0., 72.)
+	place(rival, track.length + 505., 0., 62.)
+	sim.traffic.plan(pair, 16.)
+	check(rival.move == Entry.Move.LINE, "Defended against a lapped driver")
+	place(sim.player, 840., 0., 42.)
+	place(rival, 817., 0., 58.)
+	sim.traffic.plan(pair, 19.)
+	check(
+		rival.move == Entry.Move.LINE and rival.limit < rival.speed,
+		"Dived into a closing gap under braking"
+	)
+	# A pass may be clear of bodywork but unsafe to cut back across the nose.
+	place(sim.player, 605., 0., 80.)
+	place(rival, 620., 3.25, 85.)
+	sim.traffic.plan(pair, 23.)
+	check(rival.target > 3., "No reaction time left after a pass")
+	place(sim.player, 570., 0., 80.)
+	sim.traffic.plan(pair, 24.)
+	check(rival.target < 3., "Stuck in the passing lane")
+
+
+func slipstream():
+	sim.restart(3)
+	var rival := sim.rivals[0]
+	var pair: Array[Entry] = [sim.player, rival]
+	place(sim.player, 450., 0., 70.)
+	place(rival, 465., 0., 70.)
+	sim.traffic.plan(pair, 12.)
+	var tow := sim.player.wake
+	check(tow > .9 and tow < 1. and not rival.wake, "Wake direction")
+	var other := sim.rivals[1]
+	place(other, 485., 0., 70.)
+	pair.push_front(other)
+	sim.traffic.plan(pair, 12.05)
+	check(sim.player.wake == tow and rival.wake > 0., "Added two wakes")
+	pair.pop_front()
+	place(sim.player, 465., 0., 70.)
+	place(rival, 450., 0., 70.)
+	sim.traffic.plan(pair, 12.1)
+	check(rival.wake == tow and not sim.player.wake, "Different tow for the player")
+	rival.protected = true
+	sim.traffic.plan(pair, 12.15)
+	check(not rival.wake, "Wake during neutralisation")
+	rival.protected = false
+	rival.pit_start = rival.row.progress + 130.
+	sim.traffic.plan(pair, 12.2)
+	check(not rival.wake, "Tow on pit approach")
+	rival.pit_start = INF
+	place(sim.player, 465., 4., 70.)
+	sim.traffic.plan(pair, 12.25)
+	check(not rival.wake, "Wake outside the slipstream")
+	place(sim.player, 465., 0., 30.)
+	sim.traffic.plan(pair, 12.3)
+	check(not rival.wake, "Tow behind slow car")
+	place(sim.player, 837., 0., 70.)
+	place(rival, 822., 0., 70.)
+	sim.traffic.plan(pair, 12.35)
+	check(not rival.wake, "Tow into a braking zone")
+	place(sim.player, 465., 0., 70.)
+	place(rival, 450., 0., 70.)
+	sim.select_performance(Simulation.CarSpec.Mode.LEGACY)
+	sim.traffic.plan(pair, 12.4)
+	check(not rival.wake, "Slipstream in a Classic season")
+	sim.select_performance(Simulation.CarSpec.Mode.EQUAL)
+	sim.traffic.plan(pair, 12.45)
+	check(rival.wake == tow, "Equal cars lost the tow")
+	sim.select_performance(Simulation.CarSpec.Mode.TEAMS)
+	sim.restart(3)
+
+
 func collisions():
 	sim.restart(1)
 	var ai_pair: Array[Entry] = [sim.rivals[0], sim.rivals[1]]
@@ -214,6 +299,29 @@ func collisions():
 	check(car.impact_speed < 0., "Replayed impact after recovery")
 	check(sim.time == when and car.station < 370. and car.lap.next == 0, "Recovered onto traffic")
 	check(car.position.distance_to(rival.position) >= 10., "Unsafe recovery")
+
+
+func stopped_queue():
+	# Hard braking compresses a queue behind the player. A neighbour can
+	# push a corrected rival back through our tail in the very same tick.
+	for mode in Simulation.CarSpec.CHOICES:
+		for backwards in [false, true]:
+			sim.restart(1)
+			sim.select_performance(mode)
+			var queue: Array[Entry] = [sim.player]
+			for i in 5:
+				queue.append(sim.rivals[i])
+			for i in queue.size():
+				place(queue[i], 500. - 5.52 * i, 0., 0.)
+			if backwards:
+				queue.reverse()
+			sim.traffic.plan(queue, 5.)
+			sim.contact.solve(sim.traffic.pairs, car, 5.)
+			for i in range(1, queue.size()):
+				check(Contact.overlap(queue[i - 1], queue[i]).z < .002, "Residual queue contact")
+			check(car.station == 500. and sim.player.row.progress == 500., "Gained ground at rest")
+			check(sim.contact.count == 1 and not car.stopped, "Repeated impact in a queue")
+	sim.select_performance(Simulation.CarSpec.Mode.TEAMS)
 
 
 func squeezes():
@@ -320,6 +428,7 @@ func pedals():
 	# A short button press on a 90 or 144 Hz display should have precisely
 	# the same effect as in Solo. Compare both with the lever held forward.
 	var solo := Car.new(track)
+	solo.tune = car.tune
 	solo.assist.steering = car.assist.steering
 	solo.assist.braking = car.assist.braking
 	for hz in [30, 59, 75, 90, 144, 240]:

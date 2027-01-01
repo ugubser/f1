@@ -15,6 +15,7 @@ const Director = preload("res://drive/racing/director.gd")
 const Weather = preload("res://drive/racing/weather.gd")
 const WeatherStrategy = preload("res://drive/racing/weather_strategy.gd")
 const Roster = preload("res://drive/racing/roster.gd")
+const CarSpec = Course.CarSpec
 
 
 class Table:
@@ -93,6 +94,9 @@ var car: Car
 var player_number: int
 var sprint := false
 var player: Entry
+var performance: int:
+	get:
+		return course.performance
 var cars: Array[Entry] = []
 var rivals: Array[Entry] = []
 var traffic: Traffic
@@ -177,10 +181,25 @@ func restart(laps: int):
 			choose_start(start_tyre)
 		else:
 			rivals.append(entry)
+	configure_cars()
 	select_rules(rules)
 	# Keep the declared starting slots until the first racing tick. Two
 	# staggered boxes can have nearly identical longitudinal fixes.
 	board.position = board.order.find(board.player) + 1
+
+
+func configure_cars():
+	for entry in cars:
+		entry.configure_car(course.track, performance)
+	car.tune = player.tune
+
+
+func select_performance(choice: int):
+	if tick or choice == performance or choice < 0 or choice >= CarSpec.NAMES.size():
+		return
+	course.performance = choice as CarSpec.Mode
+	course.set_level(car, course.level)
+	configure_cars()
 
 
 func select_rules(level: int):
@@ -304,6 +323,7 @@ func update_field():
 		control.plan(cars, time, board.chequered_ms > 0)
 		control.blue = control.lapping(player, rivals)
 		traffic.plan(cars, time)
+		car.wake = player.wake
 	tick += 1
 	time = tick * Car.STEP
 	for rival in rivals:

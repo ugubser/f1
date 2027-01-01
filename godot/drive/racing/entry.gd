@@ -7,6 +7,7 @@ const Track = preload("res://drive/track.gd")
 const Car = preload("res://drive/car.gd")
 const Stint = preload("res://drive/racing/stint.gd")
 const Ruling = preload("res://drive/racing/ruling.gd")
+const CarSpec = preload("res://drive/racing/performance.gd")
 const RUN_OUT := 700.
 
 
@@ -68,6 +69,8 @@ var guard_number := 0
 var delta_at := INF
 var delta := 0.
 var pace := 1.
+var wake := 0.
+var tune: CarSpec
 var launch := 0.
 var move := Move.GRID
 var commit_until := 0.
@@ -105,8 +108,6 @@ func _init(
 		plan = sprint_plan() if laps == Stint.SHORT else spec.strategy
 	position = Track.flat(start.origin)
 	axis = Track.flat(start.basis.x).normalized()
-	# Preserve differences in clean-lap pace without scripting an order.
-	pace = track.pace_ms / spec.median
 	launch = .14 + .013 * (number % 11) + .006 * spec.slot
 	commit_until = 3.3 + .07 * spec.slot
 	line_bias = ((number * 7) % 9 - 4) * .105
@@ -130,6 +131,16 @@ func _init(
 	lane = track.direction(int(station)).cross(position - track.point(station))
 	target = lane
 	previous = row.progress
+
+
+func configure_car(track: Track, mode: int):
+	tune = CarSpec.new(track.id, spec.chassis, mode)
+	# The pre-G62 median already contains both car and driver effects.
+	# Never multiply it into the new chassis or equal-performance field.
+	if mode == CarSpec.Mode.LEGACY:
+		pace = track.pace_ms / spec.median
+	else:
+		pace = 1. if human else 1. + CarSpec.driver_gain(number)
 
 
 func set_rules(level: int, laps: int, grid: Array):
@@ -200,13 +211,28 @@ func read_player(car: Car):
 		row.progress -= car.track.length
 
 
+func braking(v2: float) -> float:
+	return (15.8 + .0028 * v2) * stint.grip * tune.braking
+
+
 func accelerate(dt: float, power: float):
 	var v2 := speed * speed
-	var drive := minf(12.5 + .0021 * v2, 842. / maxf(speed, 1.)) * power - .34 - .00090 * v2
-	var decel := (15.8 + .0028 * v2) * stint.grip
+	var push := minf(12.5 + .0021 * v2, 842. / maxf(speed, 1.)) * power * tune.power
+	var drag := .00090 * v2 * tune.aero(wake)
+	var drive := push - .34 - drag
+	var decel := braking(v2)
+	if (
+		protected
+		and guard_number != 0
+		and speed >= race_limit + Car.FULL_LIMIT_BRAKE
+		and tune.mode != CarSpec.Mode.LEGACY
+	):
+		# When braking hard for a queue, use the available tyre force
+		# plus air resistance, just as the player's car does.
+		decel += drag
 	var goal := minf(race_limit, minf(limit, requested))
 	if stint.water > 0. or stint.treaded:
-		drive = minf(drive, Stint.Tyres.traction(v2) * stint.grip) - stint.drag
+		drive = minf(drive, Stint.Tyres.traction(v2) * stint.grip * tune.braking) - stint.drag
 	var change := clampf(goal - speed, -decel * dt, maxf(.3, drive) * dt)
 	speed = maxf(0., speed + change)
 

@@ -4,6 +4,7 @@ extends RefCounted
 const Track = preload("res://drive/track.gd")
 const Car = preload("res://drive/car.gd")
 const Entry = preload("res://drive/racing/entry.gd")
+const CarSpec = Entry.CarSpec
 const Road = preload("res://replay/road.gd")
 const LEVELS := ["Club", "Sport", "GP"]
 var limit: float
@@ -19,14 +20,17 @@ var indices := PackedInt32Array()
 var tangent := PackedVector2Array()
 var line := PackedFloat32Array()
 var inside := PackedFloat32Array()
+var dry_pace: PackedFloat32Array
 var profile := PackedFloat32Array()
 var pit := PackedVector2Array()
 var span: float
 var level := 0
+var performance := CarSpec.Mode.TEAMS
 
 
 func _init(car: Car):
 	track = car.track
+	dry_pace = car.assist.pace
 	length = track.length
 	span = track.pit_path.span
 	pit = track.pit_path.points
@@ -136,10 +140,12 @@ func approach_speed(left: float, braking: float) -> float:
 
 func set_level(car: Car, selection: int):
 	level = selection
-	profile = car.assist.pace.duplicate()
+	profile = dry_pace.duplicate()
 	# Tune only the rivals. All levels obey a speed-dependent braking
 	# envelope and finite acceleration. No catch-up or player speed scaling.
-	var factor: float = [.97, 1.075, 1.22][level]
+	var factor: float = [.965, 1.122, 1.22][level]
+	if performance == CarSpec.Mode.LEGACY:
+		factor = [.97, 1.075, 1.22][level]
 	for i in length:
 		profile[i] = minf([88., 91., 94.][level], profile[i] * factor)
 	for j in 2 * length:
@@ -291,7 +297,10 @@ func move(driver: Entry, time: float, distance: int):
 	driver.previous = driver.row.progress
 	if not driver.on_track or time < driver.launch:
 		return
-	driver.requested = profile[int(driver.station)] * driver.pace * sqrt(driver.stint.grip)
+	var target := profile[int(driver.station)]
+	driver.requested = target * driver.pace * sqrt(driver.stint.grip)
+	if performance != CarSpec.Mode.LEGACY:
+		driver.requested *= driver.tune.speed_scale(target, driver.wake)
 	if driver.row.pit_launch:
 		driver.row.queued = false
 		driver.requested = minf(driver.requested, pit_speed(pit_index(driver)))

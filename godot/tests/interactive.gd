@@ -164,6 +164,7 @@ func pause_and_restore():
 func race():
 	await lights(true)
 	var proximity := false
+	var tow := false
 	var rear := false
 	var side := false
 	var winner := 0
@@ -195,6 +196,10 @@ func race():
 			await show("start")
 		if i == 370:
 			await show("rear")
+		if not tow and event.sim.car.wake > .35:
+			tow = true
+			check(event.sim.car.wake == event.sim.player.wake, "HUD and player wake differ")
+			await show("tow")
 		if event.alert_left or event.alert_right:
 			proximity = true
 			if not side:
@@ -212,6 +217,7 @@ func race():
 		if movie and (i < 1080 or (i >= 4050 and i < 4440) or i >= 5860):
 			drive.panel.queue_redraw()
 			await process_frame
+	check(tow, "Never caught a slipstream")
 	check(proximity, "No side-by-side warning")
 	check(event.finished and drive.paused and not drive.car.stopped, "No flag")
 	if event.models.has(winner):
@@ -250,9 +256,12 @@ func contact_run():
 	await show("light", 1.)
 	await lights(false)
 	var saw := false
+	# A slightly late start and a move to the right at Rettifilo
+	# put the front tyre alongside the McLaren on the second apex.
 	for i in 1100:
-		drive.controls.value = Vector3(0., 1., 0.)
-		drive.controls.lever_demand = 1.
+		var steer := .235 if i >= 450 and i < 750 else 0.
+		drive.controls.value = Vector3(steer, float(i >= 27), 0.)
+		drive.controls.lever_demand = drive.controls.value.y
 		drive.advance(1. / 60., drive.controls.value, false)
 		viewer.scenery.present(drive.car.running_time)
 		if event.sim.contact.count > 0 and not saw:
@@ -288,7 +297,7 @@ func impact_run():
 	drive.update(1. / 60.)  # Release the held accelerator from the previous run.
 	await lights(false)
 	for i in 60 * 15:
-		var lever := 1. if event.sim.time >= 2.6 else 0.
+		var lever := 1. if i >= 114 else 0.  # 1.9 seconds after lights out.
 		drive.advance(1. / 60., Vector3(0., lever, 0.), false)
 		if drive.paused:
 			break

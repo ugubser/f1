@@ -6,6 +6,7 @@ const Menu = preload("res://drive/start_menu.gd")
 const Controls = preload("res://drive/controls.gd")
 const Weather = preload("res://drive/racing/weather.gd")
 const Tower = preload("res://drive/race_hud.gd")
+const CarSpec = Menu.SingleRace.CarSpec
 const DOWN := 4
 const UP := 5
 const PIT := 7
@@ -60,6 +61,7 @@ func check_menu():
 	key(KEY_DOWN)
 	key(KEY_ENTER)
 	check(menu.page == "single" and menu.draft.laps == 10, "Default Single Race")
+	check(menu.draft.performance == CarSpec.Mode.TEAMS, "Default teams")
 	await click("start/year")
 	await inspect("02-year")
 	key(KEY_ESCAPE)
@@ -77,6 +79,9 @@ func check_menu():
 	check(menu.draft.number == 0 and not menu.actions.has("grid"), "Substitute chosen for player")
 	check(menu.draft.code == "SAR" and drive.track.id == V.MIAMI, "Draft leaked into session")
 	await inspect("05-absent")
+	await click("start/performance")
+	await inspect("05-no-car")
+	key(KEY_ESCAPE)
 	drive.action("start/grid")
 	check(drive.menu.opened and not drive.event_race, "Skipped driver choice")
 	await click("start/choose")
@@ -95,6 +100,14 @@ func check_menu():
 	await click("start/pick/4")
 	await click("start/dec/distance")
 	await inspect("07-norris")
+	await click("start/value/performance")
+	await inspect("07-performance")
+	key(KEY_DOWN)
+	key(KEY_ENTER)
+	check(menu.draft.performance == CarSpec.Mode.EQUAL, "Keyboard equal cars")
+	await inspect("07-equal")
+	key(KEY_RIGHT)
+	check(menu.draft.performance == CarSpec.Mode.TEAMS, "Cycle to teams")
 	await click("start/distance")
 	await inspect("07-distance")
 	key(KEY_ESCAPE)
@@ -122,6 +135,10 @@ func check_menu():
 	await click("single_race")
 	await click("start/warmup")
 	check(not drive.event_race and drive.warmup and drive.number == 4, "Warm-up driver")
+	check(
+		drive.car.tune.mode == CarSpec.Mode.TEAMS and drive.car.tune.chassis == "4-81",
+		"Warm-up performance"
+	)
 	await inspect("09-warm-up")
 	key(KEY_ENTER)
 	drive.advance(.1, Vector3.UP, false)
@@ -161,6 +178,7 @@ func check_menu():
 	key(KEY_DOWN)
 	key(KEY_ENTER)
 	check(not drive.event_race and drive.number == 16 and not drive.started, "Practice switch")
+	check(not drive.car.tune.chassis and drive.car.wake == 0., "Team setup leaked to practice")
 	# Exercise the completion of an in-progress wheel check without trying
 	# to launch the Mac helper or submitting USB commands on this machine.
 	drive.dashboard.base.child = {"pending_test": true}
@@ -198,8 +216,14 @@ func check_wheel():
 	check(menu.focus == "grid", "Wrong controller took over")
 	press(DOWN, true)
 	press(DOWN, true)
-	check(menu.focus == "weather", "Held paddle repeated")
+	check(menu.focus == "performance", "Held paddle repeated")
 	press(DOWN, false)
+	tap(CONFIRM)
+	await inspect("11-wheel-comparison")
+	tap(UP)
+	tap(CONFIRM)
+	check(menu.draft.performance == CarSpec.Mode.EQUAL, "Wheel equal cars")
+	tap(DOWN)
 	tap(CONFIRM)
 	tap(UP)
 	tap(BACK)
@@ -219,7 +243,7 @@ func check_wheel():
 	check(menu.focus == "pick/44", "Wheel pit selection")
 	tap(CONFIRM)
 	await inspect("11-wheel")
-	for i in 5:
+	for i in 6:
 		tap(UP)
 	check(menu.focus == "grid", "Grid not reachable")
 	tap(CONFIRM)
@@ -230,6 +254,7 @@ func check_wheel():
 		drive.controls == c and c.binding.save() == before and drive.dashboard == dash, "Lost wheel"
 	)
 	check(drive.paused and not drive.started and drive.interactive.sim.pit.launching, "Pit review")
+	check(drive.car.tune.mode == CarSpec.Mode.EQUAL, "Lost performance on circuit change")
 	await inspect("12-pit-grid")
 	tap(CONFIRM)
 	frames(345)

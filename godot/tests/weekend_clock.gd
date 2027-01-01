@@ -17,7 +17,7 @@ func _initialize():
 			car = Car.new(track)
 			car.assist.steering = 2
 			car.assist.braking = 2 - level
-			var w := Weekend.new(track.roster, 16, 2, level, 1, 0)
+			var w := Weekend.new(track.roster, 16, 2, level, 1, 0, Timing.CarSpec.Mode.EQUAL)
 			for compound in 2:
 				var label := "%s %d %d" % [track.title, level, compound]
 				if compound:

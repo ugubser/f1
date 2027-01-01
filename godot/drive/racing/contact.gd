@@ -9,6 +9,8 @@ const Car = preload("res://drive/car.gd")
 const HALF_LENGTH := 2.82
 const HALF_WIDTH := 1.035
 const RADIUS_SQUARED := 40.
+const LEGACY_PASSES := 5
+const MAX_PASSES := 32
 var course: Course
 var count := 0
 var rival_hits := 0
@@ -153,6 +155,16 @@ func review(a: Entry, b: Entry, normal: Vector2, closing: float, time: float):
 		return
 	if absf(front.lane - rear.lane) > 1.35 or front.speed < 4. or rear.speed < front.speed + 7.:
 		return
+	# Keep the physical impact and the caution. If the limiter is already
+	# demanding full braking from the following car, it has no more input
+	# available to prevent contact in a neutralised queue.
+	if (
+		course.performance != Course.CarSpec.Mode.LEGACY
+		and front.protected
+		and rear.protected
+		and rear.speed >= rear.race_limit + Car.FULL_LIMIT_BRAKE
+	):
+		return
 	rear.row.ruling.contact(front.row.code, closing, rear.row.laps + 1, time)
 
 
@@ -194,8 +206,11 @@ func resolve(a: Entry, b: Entry, hit: Vector3, car: Car, time: float):
 
 func solve(pairs: Array[Entry], car: Car, time: float):
 	severity = 0.
-	# A three-wide squeeze can transfer an overlap to an adjacent car.
-	for iteration in 5:
+	# A correction travels down a queue and back when the first car can't
+	# move. Leave enough passes for a six-car squeeze. Normal pairs settle
+	# in one or two passes. Preserve the original limit in existing seasons.
+	var classic := course.performance == Course.CarSpec.Mode.LEGACY
+	for iteration in LEGACY_PASSES if classic else MAX_PASSES:
 		var changed := false
 		for k in range(0, pairs.size(), 2):
 			var a := pairs[k]

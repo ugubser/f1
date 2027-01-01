@@ -115,7 +115,13 @@ static func briefing(ui, p: Vector2, desk: Desk):
 	ui.box(Rect2(p, Vector2(673, 425)), PLATE, 16)
 	ui.draw_rect(Rect2(p + Vector2(27, 28), Vector2(5, 46)), accent)
 	ui.label(p + Vector2(48, 44), field.driver_name(w.player), 22, ui.PAPER, true)
-	ui.label(p + Vector2(48, 72), field.team(w.player), 16, accent, true)
+	ui.label(
+		p + Vector2(48, 72),
+		field.team(w.player) + "    /    " + CarSpec.NAMES[w.performance],
+		16,
+		accent,
+		true
+	)
 	right(ui, p + Vector2(515, 68), str(w.player), 129, 47, accent)
 	ui.draw_rect(Rect2(p + Vector2(28, 98), Vector2(615, 1)), BORDER)
 	var label := "UP NEXT" if w.stage else "FINAL RESULT"

@@ -48,7 +48,7 @@ static func new_season(ui, p: Vector2, menu: Menu, c: Campaign):
 	)
 	for i in c.FIELDS.size():
 		var key: String = c.FIELDS[i]
-		var pos := p + Vector2(0, 85 + 51 * i)
+		var pos := p + Vector2(0, 80 + 49 * i)
 		field_row(ui, pos, key, c.label(menu, key, c.value(key)), ui.PAPER)
 	var note := "Keep this seat for every round. Other seats follow"
 	var detail := "the starting line-up at each race."
@@ -70,13 +70,16 @@ static func new_season(ui, p: Vector2, menu: Menu, c: Campaign):
 			if c.draft.weekends
 			else "Choose Race weekends to set your own grid."
 		)
-	ui.label(p + Vector2(2, 406), note, 16, ui.MUTED)
-	ui.label(p + Vector2(2, 429), detail, 16, ui.MUTED)
+	if menu.focus == "performance":
+		note = "Compare team cars at the season opener in Miami."
+		detail = "This setting stays fixed across all six rounds."
+	ui.label(p + Vector2(2, 443), note, 15, ui.MUTED)
+	ui.label(p + Vector2(2, 464), detail, 15, ui.MUTED)
 	var replacing := c.store.slots[c.slot] != null
 	button(
 		ui,
-		p + Vector2(0, 457),
-		Vector2(451, 59),
+		p + Vector2(0, 478),
+		Vector2(451, 48),
 		"create",
 		"Review replacement" if replacing else "Create season",
 		true
@@ -93,6 +96,9 @@ static func new_season(ui, p: Vector2, menu: Menu, c: Campaign):
 
 
 static func options(ui, p: Vector2, menu: Menu, c: Campaign):
+	if c.field == "performance":
+		performance_picker(ui, p, menu)
+		return
 	var drivers := c.field == "driver"
 	var origin := p + Vector2(0 if drivers else 237, 0)
 	var w := 1176 if drivers else 702
@@ -180,7 +186,13 @@ static func slots(ui, p: Vector2, menu: Menu, c: Campaign):
 		ui.draw_rect(Rect2(pos + Vector2(111, 23), Vector2(4, 90)), ink)
 		ui.label(pos + Vector2(23, 93), "#%d" % s.player, 23, ink, true)
 		ui.label(pos + Vector2(137, 39), info.name, 23, ui.PAPER, true)
-		ui.label(pos + Vector2(137, 70), info.team, 17, ink, true)
+		ui.label(
+			pos + Vector2(137, 70),
+			info.team + "    /    " + CarSpec.NAMES[s.performance],
+			17,
+			ink,
+			true
+		)
 		ui.label(pos + Vector2(137, 106), settings_text(s), 15, ui.MUTED)
 		var status := (
 			"Season complete" if s.finished else "Next    /    " + s.calendar.circuit(s.next)
@@ -271,7 +283,13 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 	button(ui, p + Vector2(348, 0), Vector2(118, 42), "back", "‹  Saves")
 	ui.box(Rect2(p + Vector2(0, 59), Vector2(466, 137)), PLATE, 14)
 	ui.draw_rect(Rect2(p + Vector2(21, 79), Vector2(4, 61)), color)
-	ui.label(p + Vector2(40, 97), info.team.to_upper(), 15, color, true)
+	ui.label(
+		p + Vector2(40, 97),
+		info.team.to_upper() + "    /    " + CarSpec.NAMES[s.performance].to_upper(),
+		15,
+		color,
+		true
+	)
 	ui.label(p + Vector2(38, 139), info.name, 26, ui.PAPER, true)
 	right(ui, p + Vector2(342, 135), str(s.player), 99, 51, color)
 	ui.label(p + Vector2(40, 174), settings_text(s), 15, ui.MUTED)

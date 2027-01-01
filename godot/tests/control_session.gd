@@ -9,11 +9,11 @@ const Ruling = preload("res://drive/racing/ruling.gd")
 const Messages = preload("res://drive/racing/messages.gd")
 
 
-func step(live: bool, focus_escort := false):
+func step(live: bool, focus_escort := false, steer := 0.):
 	var sim := event.sim
-	drive.controls.value = Vector3.UP
+	drive.controls.value = Vector3(steer, 1., 0.)
 	drive.controls.lever_demand = 1.
-	drive.advance(1. / 60. if live else .125, Vector3.UP, false)
+	drive.advance(1. / 60. if live else .125, drive.controls.value, false)
 	if not live:
 		return
 	viewer.scenery.present(sim.time)
@@ -93,7 +93,9 @@ func penalty(stop: bool):
 		var t := sim.time
 		var focus := stop and pit.in_lane and pit.index >= 237. and pit.index < 334.
 		var live := (t >= 7.5 and t < 16.) or focus
-		await step(live)
+		# Follow Norris into the braking zone and stay on the throttle.
+		# The revised field leaves a clear lane on the centre line.
+		await step(live, false, -.705 if sim.tick >= 900 and sim.tick < 1500 else 0.)
 		if t >= 7.5 and not shots.has("late"):
 			frame_label("Contact at Rettifilo")
 			shots.late = true
@@ -225,13 +227,16 @@ func suspension():
 	for i in 16000:
 		var t := sim.time
 		var service := pit.in_lane and pit.index > 262. and pit.index < 323.
+		var final_straight := (
+			sim.player.row.laps == 9 and sim.player.station > sim.course.length - 510
+		)
 		var live := (
 			(t >= 15. and t < 30.)
 			or (t >= 87. and t < 91.)
 			or (t >= 125. and t < 131.)
 			or (t >= 153. and t < 166.)
 			or service
-			or t >= 1097.
+			or final_straight
 		)
 		if t >= 87. and not shots.has("detail"):
 			shots.detail = true
@@ -245,7 +250,7 @@ func suspension():
 		if service and not shots.has("service"):
 			frame_label("Lap four · Second dry compound")
 			shots.service = true
-		if t >= 1097. and not shots.has("flag"):
+		if final_straight and not shots.has("flag"):
 			frame_label("Chequered flag")
 			shots.flag = true
 		if (t >= 87. and t < 91.) != drive.clean:
