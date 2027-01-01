@@ -35,6 +35,7 @@ var row: Result
 var spec: Dictionary
 var number: int
 var human: bool
+var sprint := false
 var lap_length: int
 var on_track: bool:
 	get:
@@ -94,12 +95,13 @@ func _init(
 	spec = source
 	number = int(spec.number)
 	human = local
+	sprint = track.roster.sprint_laps > 0
 	lap_length = track.length
 	row = Result.new(number, "YOU" if human else spec.code, Color(spec.color))
 	stint = Stint.new(lap_length, laps, spec.compound, track.full_laps)
 	# A lap-one service (Stroll at Baku) must not leak into the short
 	# practice races. A wet strategy can still call its own tyre changes.
-	if not human and laps >= Stint.SHORT:
+	if not sprint and not human and laps >= Stint.SHORT:
 		plan = sprint_plan() if laps == Stint.SHORT else spec.strategy
 	position = Track.flat(start.origin)
 	axis = Track.flat(start.basis.x).normalized()
@@ -131,7 +133,7 @@ func _init(
 
 
 func set_rules(level: int, laps: int, grid: Array):
-	row.ruling.configure(level, laps, compound)
+	row.ruling.configure(level, laps, compound, sprint)
 	if human or not spec.strategy.is_empty():
 		return
 	# #22 retired before a service was recorded. A simulated finisher

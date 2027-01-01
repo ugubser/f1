@@ -79,7 +79,7 @@ func handle(drive, event: InputEvent) -> bool:
 
 func _press(drive, c: Controls, button: int) -> bool:
 	if drive.paused and not c.wizard and button == c.auxiliary("pit_button"):
-		drive.action("return_grid" if drive.warmup else "start")
+		drive.action("weekend" if drive.weekend else ("return_grid" if drive.warmup else "start"))
 		return true
 	for key in PADDLES:
 		if button == c.auxiliary(key):
@@ -94,7 +94,9 @@ func _press(drive, c: Controls, button: int) -> bool:
 		return false
 	if button == c.auxiliary("pause_button"):
 		# A wheel switch must never discard a run or restart from a result.
-		if drive.championship and drive.finished:
+		if drive.weekend and drive.finished:
+			drive.action("weekend")
+		elif drive.championship and drive.finished:
 			drive.action("campaign")
 		elif drive.paused:
 			drive.resume()

@@ -29,6 +29,14 @@ func _remember(line: String):
 
 
 static func mode(d) -> String:
+	if d.weekend:
+		var stage: String = (
+			d.timing.stage if d.timing else ("Sprint" if d.interactive.sim.sprint else "GP")
+		)
+		return (
+			"%s %s #%d"
+			% ["R%d" % (d.round_index + 1) if d.championship else "Weekend", stage, d.number]
+		)
 	if d.championship:
 		return "Campaign R%d #%d%s" % [d.round_index + 1, d.number, " warm-up" if d.warmup else ""]
 	if d.interactive:

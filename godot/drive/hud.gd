@@ -3,6 +3,8 @@ extends "res://panel.gd"
 const Controls = preload("res://drive/controls.gd")
 const Track = preload("res://drive/track.gd")
 const StartHUD = preload("res://drive/start_hud.gd")
+const WeekendHUD = preload("res://drive/weekend/hud.gd")
+const RunHUD = preload("res://drive/weekend/run_hud.gd")
 const CampaignHUD = preload("res://drive/campaign/hud.gd")
 const RaceHUD = preload("res://drive/race_hud.gd")
 const GameHUD = preload("res://drive/racing/hud.gd")
@@ -82,13 +84,17 @@ func _draw():
 		ViewsHUD.editor(self, view.views)
 		return
 	if view.menu.opened:
-		if view.menu.page == "campaign":
+		if view.menu.page == "weekend":
+			WeekendHUD.draw_weekend(self, view.menu)
+		elif view.menu.page == "campaign":
 			CampaignHUD.draw_campaign(self, view.menu)
 		else:
 			StartHUD.draw(self, view.menu)
 		return
 	if view.choosing:
 		PracticeHUD.picker(self, view.trial)
+	elif view.timing and view.timing.finished:
+		RunHUD.results(self, view.timing)
 	elif view.practice and view.practice.finished:
 		PracticeHUD.results(self, view.practice)
 	elif view.gp and view.gp.finished:
@@ -125,6 +131,8 @@ func _draw():
 			GameHUD.proximity(self, view.interactive)
 	if view.trial and not view.paused:
 		TrialHUD.start(self, view.trial)
+	if view.timing and not view.paused and view.timing.countdown > 0.:
+		TrialHUD.countdown(self, view.timing.countdown, view.track.rolling_kmh)
 	if view.practice and not view.paused and view.practice.countdown > 0.:
 		TrialHUD.countdown(self, view.practice.countdown, view.practice.section.kmh)
 
@@ -133,7 +141,11 @@ func setup_screen():
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, .018, .05, .15))
 	if not view.controls.wizard:
 		chip("start", Rect2(42, 30, 80, 40), "Start  F3")
-		if view.championship:
+		if view.weekend:
+			chip("weekend", Rect2(129, 30, 209, 40), "Race weekend    Esc", true)
+			box(Rect2(347, 30, 175, 40), DARK, 7)
+			caption(Rect2(347, 30, 175, 40), view.weekend.title(view.weekend.stage), 14, PAPER)
+		elif view.championship:
 			chip("campaign", Rect2(129, 30, 209, 40), "Season overview    Esc", true)
 			var title := (
 				"Round %d of %d" % [view.round_index + 1, view.championship.calendar.events.size()]
@@ -155,6 +167,8 @@ func setup_screen():
 			RaceHUD.event_card(self, view.gp)
 		elif view.interactive:
 			GameHUD.setup(self, view.interactive)
+		elif view.timing:
+			RunHUD.setup(self, view.timing)
 		elif view.trial:
 			TrialHUD.setup(self, view.trial)
 		else:
@@ -164,12 +178,16 @@ func setup_screen():
 	chip(
 		"mute", Rect2(x - 140, 30, 130, 40), "Sound off   M" if view.sound.muted else "Sound on   M"
 	)
-	if view.championship:
+	if view.championship or view.weekend:
 		if not view.controls.wizard:
 			box(Rect2(x, 30, 232, 40), DARK, 7)
 			caption(
 				Rect2(x, 30, 232, 40),
-				"Season slot %d    ·    2024" % (view.championship.slot + 1),
+				(
+					"Season slot %d    ·    2024" % (view.championship.slot + 1)
+					if view.championship
+					else "Single Race   ·   2024"
+				),
 				14,
 				PAPER
 			)
@@ -186,7 +204,7 @@ func setup_screen():
 		box(cause, DARK, 8)
 		caption(cause, "Paused    ·    " + view.history.cause, 14, AMBER)
 	box(Rect2(at, Vector2(480, 568)), PANEL, 18)
-	if c.wizard or view.championship:
+	if c.wizard or view.championship or view.weekend:
 		label(at + Vector2(26, 33), str(view.track.roster.year), 13, MUTED, true)
 		label(at + Vector2(108, 33), view.track.title, 13, PAPER, true)
 	else:
@@ -204,6 +222,8 @@ func setup_screen():
 	var title := roster.driver_name(view.number)
 	if view.started:
 		title = "Race paused" if view.event_race else "Practice paused"
+		if view.timing:
+			title = view.timing.stage + " paused"
 		if view.trial:
 			title = "Trial paused"
 		if view.car.stopped:
@@ -228,7 +248,12 @@ func setup_screen():
 			30,
 			color
 		)
-		if (view.interactive or view.warmup) and not c.wizard and not view.championship:
+		if (
+			(view.interactive or view.warmup)
+			and not c.wizard
+			and not view.championship
+			and not view.weekend
+		):
 			button("edit_driver", Rect2(at + Vector2(21, 44), Vector2(437, 49)))
 	var select := Rect2(at + Vector2(28, 100), Vector2(424, 43))
 	box(select, SURFACE, 7)
@@ -286,6 +311,10 @@ func setup_screen():
 		keys = "C   Camera      P   Corners      R   Retry      Space   Pause      Esc   Tour"
 	if view.championship:
 		keys = "C   Camera       R   Recover       Space   Pause       Esc   Season"
+	if view.weekend:
+		keys = "C   Camera     R   Recover     Space   Pause     Esc   Weekend"
+		if view.timing:
+			keys = "C   Camera     R   End run     Space   Pause     Esc   Weekend"
 	if c.wizard:
 		keys = "Esc   Cancel calibration and keep the previous controls"
 	if view.pending_circuit:
@@ -415,7 +444,7 @@ func primary(at: Vector2, c: Controls):
 	var disabled := false
 	if view.event_race and not view.started:
 		title = "Start race"
-	if view.trial and not view.started:
+	if (view.trial or view.timing) and not view.started:
 		title = "Start flying lap"
 	if view.practice and not view.started:
 		title = "Start corner practice"
@@ -474,6 +503,12 @@ func primary(at: Vector2, c: Controls):
 		)
 		if not view.started and view.interactive and view.interactive.sim.pit.launching:
 			note = "Pit start. Wait for release before applying the throttle."
+	elif note.is_empty() and view.timing:
+		note = (
+			"Timing starts at the stripe. Accelerate at the countdown."
+			if not view.started
+			else "The session clock is paused."
+		)
 	elif note.is_empty() and view.trial:
 		note = (
 			"Timing starts at the stripe after the countdown."
@@ -490,7 +525,7 @@ func primary(at: Vector2, c: Controls):
 	var rect := Rect2(at + Vector2(28, 470), Vector2(424, 54))
 	if view.started and c.ready() and not view.event_race and not view.trial:
 		rect.size.x = 268
-		var restart := "Restart" if view.practice else "New run"
+		var restart := "End run" if view.timing else ("Restart" if view.practice else "New run")
 		chip("restart", Rect2(at + Vector2(306, 470), Vector2(146, 54)), restart)
 	if disabled:
 		box(rect, SURFACE, 8)
@@ -559,6 +594,8 @@ func driving():
 		RaceHUD.tower(self, view.gp)
 	elif view.interactive:
 		GameHUD.timing(self, view.interactive)
+	elif view.timing:
+		RunHUD.live(self, view.timing)
 	elif view.trial:
 		TrialHUD.timing(self, view.trial)
 	elif view.practice:
@@ -600,6 +637,7 @@ func driving():
 			)
 		)
 		and (not view.trial or view.trial.countdown <= 0.)
+		and (not view.timing or view.timing.countdown <= 0.)
 		and (not view.practice or view.practice.countdown <= 0.)
 	):
 		corner(Vector2(mid - 164., 26))
@@ -642,7 +680,7 @@ func warning():
 			("Wrong way" if view.car.wrong_way else "Off track")
 			+ (
 				"     /     R to retry"
-				if view.trial or view.practice
+				if view.trial or view.practice or view.timing
 				else "     /     R to recover"
 			)
 		),

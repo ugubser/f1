@@ -132,6 +132,8 @@ static func on_track(d) -> bool:
 		var sim = d.interactive.sim
 		if sim.pit.locked or sim.pit.in_lane or sim.control.suspended or flag_is_red(sim.control):
 			return false
+	if "timing" in d and d.timing and (d.timing.countdown > 0. or d.timing.finished):
+		return false
 	if d.trial and (d.trial.finished or d.trial.countdown > 0.):
 		return false
 	# In corner practice the same physics step that hits a wall also

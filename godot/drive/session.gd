@@ -10,6 +10,7 @@ const GrandPrix = preload("res://drive/grand_prix.gd")
 const Interactive = preload("res://drive/racing/event.gd")
 const SingleRace = preload("res://drive/single_race.gd")
 const Saves = preload("res://drive/campaign/saves.gd")
+const TimingRun = preload("res://drive/weekend/run.gd")
 const Roster = preload("res://drive/racing/roster.gd")
 const Trial = preload("res://drive/trial.gd")
 const CornerPractice = preload("res://drive/corner_practice.gd")
@@ -33,16 +34,14 @@ var warmup: SingleRace
 var campaigns: Saves
 var championship: Saves.Championship
 var round_index := -1
+var weekend: SingleRace.Weekend
+var timing: TimingRun
+var posted := false
 var save_error := ""
 var discard_prompt := false
 var pending_result: bool:
 	get:
-		return (
-			championship
-			and interactive
-			and interactive.finished
-			and championship.next == round_index
-		)
+		return not posted and (championship or weekend) and finished
 var camera: Camera3D
 var panel := preload("res://drive/hud.gd").new()
 var cue := preload("res://drive/brake_cue.gd").new()
@@ -64,6 +63,8 @@ var gp: GrandPrix
 var interactive: Interactive
 var rubber: Color:
 	get:
+		if timing:
+			return Interactive.TYRES[timing.compound]
 		if gp and gp.grid_loaded:
 			return gp.opponents.starting_rubber
 		return Interactive.TYRES[interactive.sim.player.compound] if interactive else MEDIUM
@@ -79,12 +80,13 @@ var pending_circuit := 0
 var selected_corner := 0
 var aids_locked: bool:
 	get:
-		return started and (trial != null or practice != null)
+		return started and (trial != null or practice != null or timing != null)
 var finished: bool:
 	get:
 		return (
 			(event_race and event_race.finished)
 			or (trial and trial.finished)
+			or (timing and timing.finished)
 			or (practice and practice.finished)
 		)
 
@@ -173,6 +175,7 @@ func close():
 	views.release()
 	choosing = false
 	practice = null
+	timing = null
 	cue.reset()
 	if trial:
 		trial.close()
@@ -205,10 +208,16 @@ func select_car(value: int):
 
 
 func race_choices(preview_season := false) -> SingleRace:
-	if championship and not preview_season:
+	if weekend or (championship and not preview_season):
 		# A season-long substitution belongs only to that campaign.
 		var field := track.event_roster
-		return SingleRace.new(field, number if field.drivers.has(number) else Roster.DEFAULT)
+		var choice := SingleRace.new(field, number if field.drivers.has(number) else Roster.DEFAULT)
+		if weekend and not championship:
+			choice.distance = weekend.distance
+			choice.pace = weekend.pace
+			choice.rules = weekend.rules as SingleRace.Ruling.Level
+			choice.weather = weekend.weather as SingleRace.Weather.Mode
+		return choice
 	var choice := SingleRace.new(track.roster, number)
 	if interactive:
 		choice.read_race(interactive.sim)
@@ -234,6 +243,8 @@ func prepare_race(settings: SingleRace, practice_laps := false):
 		return
 	if dashboard.stopping or dashboard.locked or dashboard.base.pending:
 		return
+	if settings.weekend:
+		practice_laps = settings.weekend.timed
 	if track.id != settings.roster.id:
 		parent_view.open_drive(settings.roster.id, settings, practice_laps)
 	else:
@@ -252,7 +263,14 @@ func change_mode(mode: String, settings: SingleRace = null, fresh := false):
 		current = "interactive"
 	if not paused or controls.wizard:
 		return
-	if current == mode and mode != "corner" and not settings and not fresh and not warmup:
+	if (
+		current == mode
+		and mode != "corner"
+		and not settings
+		and not fresh
+		and not warmup
+		and not weekend
+	):
 		return
 	if (
 		settings
@@ -266,10 +284,12 @@ func change_mode(mode: String, settings: SingleRace = null, fresh := false):
 	close()
 	championship = settings.championship if settings else null
 	round_index = settings.round_index if settings else -1
-	track.roster = settings.roster if championship else track.event_roster
+	weekend = settings.weekend if settings else null
+	posted = false
+	track.roster = settings.roster if championship or weekend else track.event_roster
 	save_error = ""
 	discard_prompt = false
-	warmup = settings if mode == "solo" else null
+	warmup = settings if mode == "solo" and not weekend else null
 	select_car(settings.number if settings else Roster.DEFAULT)
 	started = false
 	reason = ""
@@ -278,7 +298,9 @@ func change_mode(mode: String, settings: SingleRace = null, fresh := false):
 	car.restart()
 	if mode not in ["gp", "interactive"]:
 		car.monitor_practice()
-	if mode == "gp":
+	if weekend and weekend.timed:
+		timing = TimingRun.new(weekend, car)
+	elif mode == "gp":
 		gp = GrandPrix.new(parent_view.race, track)
 	elif mode == "interactive":
 		interactive = Interactive.new()
@@ -302,6 +324,7 @@ func choose_corner():
 		not paused
 		or event_race
 		or warmup
+		or weekend
 		or controls.wizard
 		or (trial and not trial.finished and trial.fault_section < 0)
 	):
@@ -400,7 +423,7 @@ func resume():
 		return
 	if trial and (trial.finished or not trial.available):
 		return
-	if practice and practice.finished:
+	if (practice and practice.finished) or (timing and timing.finished):
 		return
 	controls.poll(0.)
 	if not controls.neutral():
@@ -413,7 +436,7 @@ func resume():
 		car.assist.reset(car.lateral)
 	car.assist.steering = controls.steering_help
 	car.assist.braking = controls.braking_help
-	if trial or practice:
+	if trial or practice or timing:
 		# Keep timed runs in one comparison group even after a hotplug
 		# or a change of device. Leave each device's preference intact.
 		controls.locked_transmission = controls.transmission
@@ -437,7 +460,13 @@ func resume():
 
 
 func reset(fresh: bool):
-	if controls.wizard or (championship and finished):
+	if controls.wizard or ((championship or weekend) and finished):
+		return
+	if timing:
+		if started:
+			timing.abandon(car)
+			pause("", "Run abandoned")
+			save_round()
 		return
 	choosing = false
 	var cause := "Restart" if fresh else "Recovery requested"
@@ -500,6 +529,7 @@ func reset(fresh: bool):
 func switch_circuit(id: int):
 	if (
 		championship
+		or weekend
 		or not paused
 		or choosing
 		or views.editing
@@ -551,6 +581,7 @@ func setup_option(key: String) -> bool:
 	if (
 		aid == "distance"
 		and not championship
+		and not weekend
 		and not started
 		and key.get_slice("/", 1).is_valid_int()
 	):
@@ -579,23 +610,48 @@ func toggle_sound():
 # Wait for all cars and the steward decisions. Publishing replaces the
 # immutable snapshot. Keep round_index pointing at the race on screen.
 func save_round():
-	if not pending_result or not interactive.sim.finished:
+	if not pending_result or (interactive and not interactive.sim.finished):
 		return
 	discard_prompt = false
-	if campaigns.finish(championship, round_index, interactive.sim):
-		championship = campaigns.slots[championship.slot]
-		save_error = ""
+	var ok := false
+	if championship:
+		if timing:
+			ok = campaigns.progress(championship, round_index, timing.action)
+		else:
+			ok = campaigns.finish(championship, round_index, interactive.sim)
+		if ok:
+			championship = campaigns.slots[championship.slot]
+			if weekend:
+				weekend = championship.meetings[round_index]
+	elif timing:
+		ok = weekend.accept(timing.action)
 	else:
-		save_error = campaigns.message
+		ok = weekend.complete_single(interactive.sim)
+	if ok:
+		posted = true
+		save_error = ""
+		if timing:
+			timing.report = weekend.current.duplicate(true)
+	else:
+		save_error = campaigns.message if championship else "Could not verify the session result."
 	panel.queue_redraw()
 
 
 func can_quit() -> bool:
 	if pending_result:
 		# The window can close between the player's flag and the next frame.
-		interactive.sim.complete(320 * 120)
+		if interactive:
+			interactive.sim.complete(320 * 120)
 		save_round()
 	return not pending_result
+
+
+func show_weekend():
+	if not weekend or pending_result or not paused:
+		return
+	menu.open(self)
+	if menu.opened:
+		menu.weekend.open(menu, self, weekend, championship, round_index)
 
 
 func show_campaign():
@@ -616,18 +672,19 @@ func action(key: String):
 		menu.action(self, key.trim_prefix("start/"))
 		return
 	if pending_result:
-		if key in ["pause", "confirm", "campaign"]:
+		if key in ["pause", "confirm", "campaign", "weekend"]:
 			save_round()
 		elif save_error and key in ["discard", "tour"]:
 			if discard_prompt:
 				# Only an explicit, repeated discard can leave a failed save.
 				# The last good snapshot still starts this round on the grid.
-				var slot := championship.slot
-				campaigns.reload_slot(slot)
-				championship = null
+				var slot := championship.slot if championship else -1
+				if slot >= 0:
+					campaigns.reload_slot(slot)
+				posted = true
 				change_mode("solo", null, true)
 				menu.open(self)
-				if menu.opened:
+				if menu.opened and slot >= 0:
 					menu.campaign.open(menu, self, slot)
 			else:
 				discard_prompt = true
@@ -635,7 +692,7 @@ func action(key: String):
 		if key not in ["results", "best_laps", "earlier", "later", "fullscreen"]:
 			return
 	if (
-		championship
+		(championship or weekend)
 		and (
 			key.get_slice("/", 0)
 			in [
@@ -655,6 +712,9 @@ func action(key: String):
 			]
 		)
 	):
+		return
+	if key == "weekend" or (weekend and finished and key in ["pause", "confirm"]):
+		show_weekend()
 		return
 	if key == "campaign" or (championship and finished and key in ["pause", "confirm"]):
 		show_campaign()
@@ -817,6 +877,7 @@ func shift(direction: int):
 		or (event_race and event_race.waiting())
 		or (trial and trial.countdown > 0.)
 		or (practice and practice.countdown > 0.)
+		or (timing and timing.countdown > 0.)
 		or (interactive and (interactive.sim.pit.in_lane or interactive.sim.control.suspended))
 	):
 		return
@@ -872,6 +933,8 @@ func handle(event: InputEvent):
 					reset(true)
 				elif not paused:
 					pause("", "Keyboard pause")
+				elif weekend and not pending_result:
+					action("weekend")
 				elif championship and not pending_result:
 					action("campaign")
 				else:
@@ -986,7 +1049,7 @@ func advance(delta: float, input: Vector3, digital: bool):
 	if paused:
 		return
 	car.gearbox.clutch = controls.clutch
-	if practice and practice.waiting(delta):
+	if (practice and practice.waiting(delta)) or (timing and timing.waiting(delta)):
 		return
 	var previous_lap := car.lap.number
 	var before_speed := car.speed
@@ -1021,7 +1084,19 @@ func advance(delta: float, input: Vector3, digital: bool):
 		gp.update(car, camera, previous_lap)
 	if trial:
 		trial.update(camera, previous_lap)
-	if (event_race and event_race.finished) or (trial and trial.finished):
+	if timing:
+		timing.observe(car)
+	if timing and timing.finished:
+		pause(
+			"",
+			timing.Weekend.CAUSES[timing.action.cause] if timing.action.cause else "Flying lap",
+			before_speed,
+			car.crashed
+		)
+		if car.crashed and not sound.muted:
+			sound.road.hit_wall()
+		save_round()
+	elif (event_race and event_race.finished) or (trial and trial.finished):
 		pause("", "Finish")
 		save_round()
 	elif car.stopped:

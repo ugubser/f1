@@ -48,7 +48,7 @@ static func new_season(ui, p: Vector2, menu: Menu, c: Campaign):
 	)
 	for i in c.FIELDS.size():
 		var key: String = c.FIELDS[i]
-		var pos := p + Vector2(0, 92 + 58 * i)
+		var pos := p + Vector2(0, 85 + 51 * i)
 		field_row(ui, pos, key, c.label(menu, key, c.value(key)), ui.PAPER)
 	var note := "Keep this seat for every round. Other seats follow"
 	var detail := "the starting line-up at each race."
@@ -59,6 +59,17 @@ static func new_season(ui, p: Vector2, menu: Menu, c: Campaign):
 	if menu.focus == "weather" and c.draft.weather == Championship.MIXED:
 		note = "Showers at Monza and rain in Singapore."
 		detail = "The other four rounds stay dry."
+	if menu.focus == "weekends" or (menu.focus == "create" and c.draft.weekends):
+		note = (
+			"Drive practice, qualifying and the Miami Sprint."
+			if c.draft.weekends
+			else "Start on each event’s 2024 grid."
+		)
+		detail = (
+			"You can skip sessions between races."
+			if c.draft.weekends
+			else "Choose Race weekends to set your own grid."
+		)
 	ui.label(p + Vector2(2, 406), note, 16, ui.MUTED)
 	ui.label(p + Vector2(2, 429), detail, 16, ui.MUTED)
 	var replacing := c.store.slots[c.slot] != null
@@ -108,6 +119,12 @@ static func options(ui, p: Vector2, menu: Menu, c: Campaign):
 		else:
 			var detail: String
 			match c.field:
+				"weekends":
+					detail = (
+						"Practice, qualifying, Miami Sprint and six Grands Prix."
+						if number
+						else "Six races on their 2024 grids, with optional warm-ups."
+					)
 				"distance":
 					detail = DISTANCE[number]
 				"pace":
@@ -129,9 +146,10 @@ static func settings_text(s: Championship) -> String:
 	var weather: String = (
 		"Mixed" if s.weather == Championship.MIXED else Menu.Weather.NAMES[s.weather]
 	)
-	return "   ·   ".join(
-		[length, Menu.Course.LEVELS[s.pace], Menu.Ruling.LEVELS[s.rules], weather]
-	)
+	var tags: Array = [length, Menu.Course.LEVELS[s.pace], Menu.Ruling.LEVELS[s.rules], weather]
+	if s.weekends:
+		tags.push_front("Weekends")
+	return "  ·  ".join(tags)
 
 
 static func slots(ui, p: Vector2, menu: Menu, c: Campaign):
@@ -167,10 +185,12 @@ static func slots(ui, p: Vector2, menu: Menu, c: Campaign):
 		var status := (
 			"Season complete" if s.finished else "Next    /    " + s.calendar.circuit(s.next)
 		)
+		if s.current:
+			status = "%s    /    %s" % [s.calendar.circuit(s.next), s.current.stage]
 		ui.label(pos + Vector2(565, 39), status, 20, ui.PAPER, true)
 		var place: String = (
 			"Ready to race"
-			if not s.next
+			if not s.scored
 			else (
 				"P%d    ·    %s"
 				% [
@@ -202,7 +222,7 @@ static func slots(ui, p: Vector2, menu: Menu, c: Campaign):
 			(
 				c.message
 				if c.message
-				else "Autosaves after each result. If you leave mid-race, you’ll restart that round from the grid."
+				else "Results save automatically. Leave mid-session to restart from the last saved lap or grid."
 			),
 			16,
 			ui.AMBER if c.message else ui.MUTED
@@ -264,13 +284,13 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 		var pos := p + Vector2(0, 210 + i * 116)
 		item(ui, key, Rect2(pos, Vector2(466, 103)), menu.focus == key)
 		ui.label(pos + Vector2(21, 31), "CONSTRUCTORS" if i else "DRIVERS", 14, ui.MUTED, true)
-		var place := "P%d" % row.rank if s.next else "—"
+		var place := "P%d" % row.rank if s.scored else "—"
 		ui.label(pos + Vector2(19, 80), place, 32, ui.PAPER, true)
 		var points := RaceHUD.points_text(row.points)
 		ui.label(pos + Vector2(115, 78), points, 25, ui.GREEN, true)
 		var gap: int = order[0].points - row.points
 		var leader := "Full standings"
-		if s.next:
+		if s.scored:
 			leader = (
 				"%d off lead" % gap if gap else ("Level on points" if row.rank != 1 else "Leading")
 			)
@@ -284,16 +304,23 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 		ui.label(p + Vector2(0, 544), winners(s.table.team_order), 20, ui.MUTED, true)
 	else:
 		var lineup := s.calendar.lineup(s.next, s.player)
-		var start := Roster.start_label(lineup.drivers[s.player])
+		var stage := Roster.start_label(lineup.drivers[s.player])
+		var length := laps(s, s.next)
+		var sky: String = Menu.Weather.NAMES[s.sky(s.next)]
+		if s.current:
+			var w := s.current
+			stage = w.stage
+			if w.timed:
+				length = "%d min" % w.Timing.MINUTES[stage]
+				sky = "Dry"
+			elif stage == "Sprint":
+				length = "1 lap" if w.sprint_laps == 1 else "%d laps" % w.sprint_laps
 		var title := "ROUND %02d    /    %s" % [s.next + 1, s.calendar.circuit(s.next).to_upper()]
 		ui.label(p + Vector2(0, 469), title, 15, BLUE, true)
 		outline(ui, p + Vector2(374, 500), menu.routes[lineup.id], color)
 		ui.label(
 			p + Vector2(0, 505),
-			(
-				"%s    ·    %s    ·    %s"
-				% [start, laps(s, s.next), Menu.Weather.NAMES[s.sky(s.next)]]
-			),
+			"%s    ·    %s    ·    %s" % [stage, length, sky],
 			18,
 			ui.PAPER,
 			true
@@ -339,12 +366,16 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 				if race.winner
 				else "No winner"
 			)
+			var score: int = you.points
+			if s.weekends and s.meetings[i].sprint:
+				score += s.meetings[i].sprint.player.points
+				who = "Sprint + GP"
 			ui.label(pos + Vector2(316, 38), who, 15, ui.MUTED)
 			ui.label(pos + Vector2(466, 38), place_text(you), 18, ui.PAPER, true)
 			right(
 				ui,
 				pos + Vector2(519, 38),
-				"+" + RaceHUD.points_text(you.points),
+				"+" + RaceHUD.points_text(score),
 				99,
 				16,
 				PURPLE if you.bonus else ui.GREEN
@@ -354,6 +385,8 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 			ui.label(pos + Vector2(316, 38), Menu.Weather.NAMES[s.sky(i)], 15, ink)
 			ui.label(pos + Vector2(434, 38), laps(s, i), 15, ink)
 			var start := Roster.start_label(s.calendar.lineup(i, s.player).drivers[s.player])
+			if s.weekends:
+				start = s.current.stage if now else "Weekend"
 			right(ui, pos + Vector2(524, 38), ("Next   /   " if now else "") + start, 125, 15, ink)
 	if s.finished:
 		ui.label(
@@ -370,6 +403,11 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 			if returning and not ui.view.warmup
 			else "Race    /    " + s.calendar.circuit(s.next)
 		)
+		if s.current:
+			title = (
+				"Weekend    /    %s    /    %s"
+				% [s.calendar.circuit(s.next), s.current.title(s.current.stage)]
+			)
 		var practice := "warmup" in menu.actions
 		button(
 			ui, point + Vector2(0, 495), Vector2(435 if practice else 675, 60), "grid", title, true
@@ -399,6 +437,8 @@ static func tables(ui, p: Vector2, c: Campaign):
 	var teams := c.screen == "teams"
 	var order := s.table.team_order if teams else s.table.driver_order
 	var label := "2024    /    %d of %d rounds" % [s.next, Calendar.SESSIONS.size()]
+	if s.current and s.scored and not s.next:
+		label = "2024    /    After the Miami Sprint"
 	if s.finished:
 		label = (
 			"2024    /    "
@@ -439,7 +479,7 @@ static func tables(ui, p: Vector2, c: Campaign):
 				right(ui, col + Vector2(offset + field[0], 77), field[2], field[1], 13, ui.MUTED)
 		ui.box(Rect2(pos, size), HIGHLIGHT if you else (SURFACE if i % 2 == 0 else PLATE), 6)
 		var y := floori(size.y * .5) + 6
-		right(ui, pos + Vector2(0, y), "—" if not s.next else str(row.rank), 39, 16, ink)
+		right(ui, pos + Vector2(0, y), "—" if not s.scored else str(row.rank), 39, 16, ink)
 		ui.draw_rect(Rect2(pos + Vector2(53, 7), Vector2(4, size.y - 14)), color)
 		ui.label(pos + Vector2(69, y), row.name, 17 if teams else 15, ink, true)
 		if teams:
@@ -473,7 +513,7 @@ static func tables(ui, p: Vector2, c: Campaign):
 		ui
 		. label(
 			p + Vector2(0, 571),
-			"Equal points are decided by wins, then seconds, thirds and so on. Identical records share a rank.",
+			"Grand Prix wins, then seconds, thirds and so on break ties on points. Identical records share a rank.",
 			14,
 			ui.MUTED
 		)
@@ -507,11 +547,17 @@ static func history(ui, p: Vector2, c: Campaign):
 			"Next  ›"
 		)
 	button(ui, p + Vector2(998, 0), Vector2(178, 42), "back", "‹  Overview")
+	classification(ui, p, race, field, Menu.Weather.NAMES[s.sky(index)])
+
+
+static func classification(
+	ui, p: Vector2, race: Dictionary, field: Roster, weather: String, sprint := false
+):
 	for i in race.rows.size():
 		var row: Dictionary = race.rows[i]
 		var col := p + Vector2(598 * (i / 10), 0)
 		var pos := col + Vector2(0, 93 + 41 * (i % 10))
-		var you: bool = row.number == s.player
+		var you: bool = row.number == race.player.number
 		var ink: Color = ui.GREEN if you else ui.PAPER
 		if not i % 10:
 			for item in [
@@ -556,6 +602,8 @@ static func history(ui, p: Vector2, c: Campaign):
 	var subtitle := "No valid fastest lap"
 	if best:
 		var bonus := "1 bonus point" if best.bonus else "Outside top ten    ·    No bonus"
+		if sprint:
+			bonus = "Sprint    ·    No bonus"
 		subtitle = (
 			"Fastest lap    /    %s    ·    %s    ·    Lap %d    ·    %s"
 			% [field.driver_name(best.number), ui.clock(best.best * .001), best.lap, bonus]
@@ -570,11 +618,11 @@ static func history(ui, p: Vector2, c: Campaign):
 			ui.MUTED
 		)
 	)
-	right(ui, p + Vector2(921, 534), Menu.Weather.NAMES[s.sky(index)], 254, 16, ui.PAPER)
+	right(ui, p + Vector2(921, 534), weather, 254, 16, ui.PAPER)
 
 
 static func scoring(ui, p: Vector2, s: Championship):
-	ui.label(p + Vector2(0, 32), "2024 race points", 28, ui.PAPER, true)
+	ui.label(p + Vector2(0, 32), "2024 Grand Prix points", 28, ui.PAPER, true)
 	button(ui, p + Vector2(999, 0), Vector2(177, 42), "back", "‹  Standings")
 	var last: Dictionary = s.results.back() if s.next else {}
 	var place: int = last.player.place if last else 0
@@ -607,6 +655,13 @@ static func scoring(ui, p: Vector2, s: Championship):
 			"We compare wins first, then second places, third places and so on. Identical records share a rank or the title."
 		]
 	]
+	if s.weekends:
+		items[0] = [
+			"Miami Sprint    /    Top eight",
+			"8, 7, 6, 5, 4, 3, 2 and 1 points count towards both championships. No fastest-lap bonus. The Grand Prix has a separate grid."
+		]
+		items[1][0] = "Grand Prix fastest lap    /    +1"
+		items[3][1] = "Only Grand Prix finishes count for wins and podiums. Wins, seconds, thirds and so on break ties. Identical records share a rank."
 	for i in items.size():
 		var pos := p + Vector2((i % 2) * 597, 199 + 145 * (i / 2))
 		ui.label(pos + Vector2(0, 27), items[i][0], 20, PURPLE if i == 1 else BLUE, true)
@@ -621,6 +676,18 @@ static func scoring(ui, p: Vector2, s: Championship):
 			ui.MUTED
 		)
 	var note := "Six races count towards both titles. Open any completed round on the calendar to see the points for every car."
+	if s.weekends:
+		note = "Six Grands Prix and the Miami Sprint. Each race pays full points at every distance."
+		if s.scored:
+			var sprint: Dictionary = s.meetings[0].sprint
+			note = (
+				"Miami Sprint    /    %s    ·    %s    ·    %s"
+				% [
+					s.info.code,
+					place_text(sprint.player),
+					RaceHUD.points_text(sprint.player.points)
+				]
+			)
 	if last:
 		var mate := s.calendar.lineup(s.next - 1, s.player).teammate(s.player)
 		var teammate := 0
@@ -631,7 +698,7 @@ static func scoring(ui, p: Vector2, s: Championship):
 		note = (
 			"%s    /    %s    ·    %s    ·    %s%s      +      %s    ·    %s      =      %s    ·    %s"
 			% [
-				s.calendar.circuit(s.next - 1),
+				s.calendar.circuit(s.next - 1) + (" GP" if s.weekends else ""),
 				s.info.code,
 				place_text(last.player),
 				RaceHUD.points_text(last.player.points),

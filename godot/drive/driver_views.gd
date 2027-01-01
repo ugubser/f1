@@ -64,7 +64,10 @@ func show_mirror() -> bool:
 		return not hidden
 	if drive.paused or drive.clean or (drive.interactive and drive.interactive.crew.closeup):
 		return false
-	if drive.practice and drive.practice.countdown > 0.:
+	if (
+		(drive.practice and drive.practice.countdown > 0.)
+		or (drive.timing and drive.timing.countdown > 0.)
+	):
 		return false
 	if drive.trial and (drive.trial.countdown > 0. or not drive.car.lap.number):
 		return false
@@ -142,9 +145,7 @@ func bookmark(slot: int) -> Dictionary:
 func open():
 	if drive.choosing or drive.controls.wizard or drive.car.stopped:
 		return
-	if (drive.practice and drive.practice.finished) or (drive.trial and drive.trial.finished):
-		return
-	if drive.event_race and drive.event_race.finished:
+	if drive.finished:
 		return
 	if not drive.paused:
 		drive.pause("", "Driver views")

@@ -91,6 +91,7 @@ class Table:
 var course: Course
 var car: Car
 var player_number: int
+var sprint := false
 var player: Entry
 var cars: Array[Entry] = []
 var rivals: Array[Entry] = []
@@ -118,14 +119,21 @@ func _init(vehicle: Car, number := Roster.DEFAULT, laps := 1):
 	course = Course.new(car)
 	assert(number in course.track.roster.drivers)
 	player_number = number
+	sprint = car.track.roster.sprint_laps > 0
 	restart(laps)
 
 
 func restart(laps: int):
-	assert(laps in course.track.distances)
+	assert(
+		(
+			laps in [1, 3, course.track.roster.sprint_laps]
+			if sprint
+			else laps in course.track.distances
+		)
+	)
 	board = Table.new()
 	board.distance = laps
-	board.full = course.track.full_laps
+	board.full = course.track.roster.sprint_laps if sprint else course.track.full_laps
 	var drill := control.drill if control else Director.Drill.OFF
 	weather = Weather.new(preset, laps, course.track.widths, course.track.tunnel)
 	if weather.wet:
@@ -182,7 +190,7 @@ func select_rules(level: int):
 	for entry in cars:
 		if strategy and not entry.human:
 			strategy.prepare(entry)
-			entry.row.ruling.configure(level, board.distance, entry.compound)
+			entry.row.ruling.configure(level, board.distance, entry.compound, sprint)
 			continue
 		entry.set_rules(level, board.distance, course.grid)
 		if not entry.human:
@@ -221,7 +229,7 @@ func choose_start(rubber: String):
 	if tick == 0 and rubber in pit.compounds:
 		start_tyre = rubber
 		player.stint.fit(rubber, true)
-		player.row.ruling.configure(rules, board.distance, rubber)
+		player.row.ruling.configure(rules, board.distance, rubber, sprint)
 		player.stint.apply_patch(car.tyres)
 
 
@@ -327,6 +335,7 @@ func update_field():
 		if (
 			not board.chequered_ms
 			and not strategy
+			and not sprint
 			and mark.y == board.distance - 3
 			and board.distance >= Stint.SHORT
 		):

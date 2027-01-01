@@ -31,9 +31,9 @@ var need_change: bool:
 		return compulsory and compounds.size() < 2 and not used_rain_tyres
 
 
-func configure(setting: int, laps: int, start: String):
+func configure(setting: int, laps: int, start: String, sprint := false):
 	level = setting
-	compulsory = level != Level.RELAXED and laps >= STINT.SHORT
+	compulsory = not sprint and level != Level.RELAXED and laps >= STINT.SHORT
 	compounds = PackedStringArray([start])
 
 

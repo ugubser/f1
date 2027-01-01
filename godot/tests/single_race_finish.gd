@@ -74,7 +74,11 @@ func setup(number: int):
 	await mark("countdown")
 
 
-func race_to_flag():
+func after_classification():
+	pass
+
+
+func race_to_flag(expect_stop := true):
 	var command := Vector3.UP
 	var window := ""
 	var box_time := -1.
@@ -134,7 +138,13 @@ func race_to_flag():
 		if live:
 			await process_frame
 	check(event.finished and drive.paused and not car.stopped, "Crossed the line")
-	check(shots.has("service") and sim.player.visits == 1 and sim.player.compound == "HARD", "Stop")
+	if expect_stop:
+		check(
+			shots.has("service") and sim.player.visits == 1 and sim.player.compound == "HARD",
+			"Stop"
+		)
+	else:
+		check(not sim.player.visits and not sim.player.row.ruling.disqualified, "Optional service")
 	var elapsed := car.running_time
 	for i in 350:
 		if sim.finished:
@@ -142,6 +152,7 @@ func race_to_flag():
 		drive.update(1. / 60.)
 	check(sim.finished and elapsed == car.running_time and sim.board.classified == 20, "Classify")
 	check(sim.board.fastest() != null and sim.board.player.road_place > 0, "Result details")
+	await after_classification()
 	await mark("classification", 3.8)
 	await choose("best_laps")
 	check(event.report == event.Report.BEST_LAPS, "Personal bests")

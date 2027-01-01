@@ -7,6 +7,8 @@ const Race = preload("res://drive/racing/race.gd")
 const Weather = preload("res://drive/racing/weather.gd")
 const Ruling = preload("res://drive/racing/ruling.gd")
 const Championship = preload("res://drive/campaign/championship.gd")
+const Weekend = Championship.Weekend
+var weekend: Weekend
 var championship: Championship
 var round_index := -1
 var roster: Roster
@@ -21,7 +23,7 @@ var full: int:
 var lineups := {}
 var laps: int:
 	get:
-		return [1, 3, 10, full][distance]
+		return roster.sprint_laps if roster.sprint_laps else [1, 3, 10, full][distance]
 var pace := 0
 var rules := Ruling.Level.STANDARD
 var weather := Weather.Mode.DRY
@@ -35,6 +37,21 @@ func _init(field: Roster, driver := Roster.DEFAULT):
 	roster = field
 	lineups[field.id] = field
 	code = field.drivers[driver].code
+
+
+func enter_weekend(w: Weekend):
+	weekend = w
+	roster = w.field if w.timed else w.grid_for_race()
+	code = roster.drivers[w.player].code
+	distance = w.distance
+	pace = w.pace
+	weather = w.weather as Weather.Mode
+	rules = w.rules as Ruling.Level
+	# A booked stop and tyre plan belong to one race, never to both grids.
+	if w.stage != "GP":
+		starting = ""
+		change = ""
+		stop = 0
 
 
 func copy_settings(other):

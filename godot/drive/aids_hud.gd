@@ -35,7 +35,11 @@ static func settings(ui):
 	ui.label(at + Vector2(22, 28), "DRIVER AIDS", 14, ui.PAPER, true)
 	var note := "Hold the brake to cut power. Release it to return to your throttle setting."
 	if locked:
-		note = "Restart to change aids. Each combination has its own record."
+		note = (
+			"You can change the aids before your next run."
+			if ui.view.timing
+			else "Restart to change aids. Each combination has its own record."
+		)
 	var hint := "Locked during a timed run" if locked else "Point to a setting to see what it does"
 	ui.draw_string(
 		ui.font, at + Vector2(240, 28), hint, HORIZONTAL_ALIGNMENT_RIGHT, 396, 14, ui.MUTED

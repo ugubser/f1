@@ -5,7 +5,7 @@ const Saves = preload("res://drive/campaign/saves.gd")
 const Championship = Saves.Championship
 const Calendar = Saves.Calendar
 const SingleRace = Saves.SingleRace
-const FIELDS := ["driver", "distance", "pace", "rules", "weather"]
+const FIELDS := ["driver", "weekends", "distance", "pace", "rules", "weather"]
 const PAGES := {
 	"slots": "Saved seasons",
 	"new": "New season",
@@ -80,18 +80,22 @@ func setup(menu, selected: String):
 func choices(menu, key: String) -> Array:
 	if key == "driver":
 		return store.calendar.numbers
+	if key == "weekends":
+		return [0, 1]
 	if key == "weather":
 		return range(Championship.MIXED + 1)
 	return menu.choices(key)
 
 
 func value(key: String) -> int:
-	return draft.player if key == "driver" else draft.get(key)
+	return draft.player if key == "driver" else int(draft.get(key))
 
 
 func label(menu, key: String, option: int) -> String:
 	if key == "driver":
 		return store.calendar.drivers[option].name
+	if key == "weekends":
+		return "Race weekends" if option else "Grands Prix only"
 	if key == "distance" and option == 3:
 		return "Full distance"
 	if key == "weather" and option == Championship.MIXED:
@@ -107,7 +111,10 @@ func pick(menu, key: String):
 
 
 func assign(menu, key: String, option: int):
-	draft.set("player" if key == "driver" else key, option)
+	if key == "weekends":
+		draft.weekends = bool(option)
+	else:
+		draft.set("player" if key == "driver" else key, option)
 	setup(menu, key)
 
 
@@ -137,7 +144,7 @@ func hub(menu, drive, selected := ""):
 	if not season.finished:
 		menu.cache_route(Calendar.SESSIONS[season.next])
 		keys.append("grid")
-		if not active(drive) or drive.warmup or not drive.started:
+		if not season.weekends and (not active(drive) or drive.warmup or not drive.started):
 			keys.append("warmup")
 	keys.append_array(["drivers", "teams"])
 	for i in season.next:
@@ -147,6 +154,9 @@ func hub(menu, drive, selected := ""):
 
 
 func launch(menu, drive, key: String):
+	if season.current:
+		menu.weekend.open(menu, drive, season.current, season, season.next)
+		return
 	var warmup := key == "warmup"
 	if active(drive) and (drive.warmup != null) == warmup:
 		menu.close(drive)
@@ -240,7 +250,10 @@ func action(menu, drive, key: String):
 				previous_table = screen
 				show(menu, "scoring", ["back"])
 			"race":
-				result(menu, index)
+				if season.weekends:
+					menu.weekend.open(menu, drive, season.meetings[index], season, index)
+				else:
+					result(menu, index)
 			_:
 				if key in FIELDS:
 					pick(menu, key)

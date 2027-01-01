@@ -83,6 +83,11 @@ static func header(ui, at: Vector2, menu: Menu):
 		title = "Leave session"
 	elif menu.page == "settings":
 		title = "Settings"
+	elif menu.page == "weekend":
+		title = (
+			("Campaign     /     " if menu.weekend.season else "Single Race     /     ")
+			+ "Race weekend"
+		)
 	elif menu.page == "campaign":
 		var campaign := menu.campaign
 		var page: String = campaign.PAGES.get(campaign.screen, "")
@@ -114,7 +119,7 @@ static func home(ui, at: Vector2, menu: Menu):
 	var single := at + Vector2(0, 62)
 	item(ui, "single", Rect2(single, Vector2(451, 101)), menu.focus == "single", true)
 	ui.label(single + Vector2(23, 42), "Single Race", 27, ui.PAPER, true)
-	ui.label(single + Vector2(23, 74), "Your driver, circuit and race strategy", 16, ui.PAPER)
+	ui.label(single + Vector2(23, 74), "Choose a grid start or a race weekend", 16, ui.PAPER)
 	ui.label(single + Vector2(405, 63), "›", 37, ui.PAPER, true)
 	var next := at + Vector2(0, 173)
 	item(ui, "campaign", Rect2(next, Vector2(451, 84)), menu.focus == "campaign")
@@ -128,7 +133,11 @@ static func home(ui, at: Vector2, menu: Menu):
 		description = (
 			"Season complete   ·   View standings"
 			if season.finished
-			else ("Next race    /    " + season.calendar.circuit(season.next))
+			else (
+				"Next    /    "
+				+ season.calendar.circuit(season.next)
+				+ ("    ·    " + season.current.stage if season.current else "")
+			)
 		)
 	ui.label(next + Vector2(23, 35), "Campaign", 23, ui.PAPER, true)
 	ui.label(next + Vector2(23, 62), description, 15, ui.MUTED)
@@ -235,13 +244,14 @@ static func setup(ui, at: Vector2, menu: Menu):
 			ui, point, key, menu.label(key, menu.value(key)), ink, menu.choices(key).size() > 1
 		)
 	var ready := menu.draft.number != 0
-	var text := "Review tyres, assists and controls on the grid."
+	var text := "Go straight to the race or qualify for your place."
 	if not ready:
 		text = "Select a driver from this event before continuing."
 	ui.label(at + Vector2(2, 439), text, 15, ui.MUTED if ready else ui.AMBER)
 	if ready:
-		button(ui, at + Vector2(0, 462), Vector2(266, 61), "grid", "Go to grid     ›", true)
-		button(ui, at + Vector2(278, 462), Vector2(173, 61), "warmup", "Warm-up")
+		button(ui, at + Vector2(0, 462), Vector2(145, 61), "grid", "Go to grid    ›", true)
+		button(ui, at + Vector2(155, 462), Vector2(169, 61), "weekend", "Race weekend")
+		button(ui, at + Vector2(334, 462), Vector2(117, 61), "warmup", "Warm-up")
 	else:
 		button(ui, at + Vector2(0, 462), Vector2(451, 61), "choose", "Choose driver     ›", true)
 	ui.label(at + Vector2(1, 554), "OFFLINE     /     CONTACT ON", 13, ui.GREEN, true)

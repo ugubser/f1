@@ -3,6 +3,7 @@ extends RefCounted
 ## derived every time, so loading a save never awards a round twice.
 const Calendar = preload("res://drive/campaign/calendar.gd")
 const POINTS := [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+const SPRINT := [8, 7, 6, 5, 4, 3, 2, 1]
 const FIELD := 20
 
 
@@ -54,7 +55,7 @@ var driver_order := []
 var team_order := []
 
 
-func _init(calendar: Calendar, player: int, results: Array):
+func _init(calendar: Calendar, player: int, results: Array, sprints := []):
 	# Include substitutes only when their seat features in this season.
 	# The first grid is visible before any scores have been posted.
 	for n in calendar.lineup(0, player).drivers:
@@ -65,6 +66,14 @@ func _init(calendar: Calendar, player: int, results: Array):
 			enter(row.number, info)
 			drivers[row.number].add(row)
 			teams[info.team].add(row)
+	# Sprint points count for both titles. Grand Prix results alone
+	# determine starts, wins, podiums and sporting countback.
+	for sprint in sprints:
+		for row in sprint.rows:
+			var info: Dictionary = calendar.drivers[row.number]
+			enter(row.number, info)
+			drivers[row.number].points += row.points
+			teams[info.team].points += row.points
 	driver_order = rank(drivers)
 	team_order = rank(teams)
 
@@ -91,10 +100,11 @@ static func leaders(order: Array) -> Array:
 	return order.filter(func(row): return row.rank == 1)
 
 
-static func classify(rows: Array, session: int, player: int) -> Dictionary:
+static func classify(rows: Array, session: int, player: int, sprint := false) -> Dictionary:
 	# The simulation has settled the time penalties and disqualifications.
 	# Every selected game distance is a complete scheduled race.
 	var result := {"session": session, "rows": rows, "player": {}, "fastest": {}, "winner": {}}
+	var awards := SPRINT if sprint else POINTS
 	var place := 0
 	for row in rows:
 		row.place = 0
@@ -108,8 +118,8 @@ static func classify(rows: Array, session: int, player: int) -> Dictionary:
 		row.place = place
 		if place == 1:
 			result.winner = row
-		if place <= POINTS.size():
-			row.points = POINTS[place - 1]
+		if place <= awards.size():
+			row.points = awards[place - 1]
 		var best: Dictionary = result.fastest
 		if (
 			row.best
@@ -118,7 +128,7 @@ static func classify(rows: Array, session: int, player: int) -> Dictionary:
 			result.fastest = row
 	var fastest: Dictionary = result.fastest
 	# A fastest lap outside the top ten earns no point for anyone.
-	if fastest and fastest.place <= POINTS.size():
+	if not sprint and fastest and fastest.place <= POINTS.size():
 		fastest.bonus = true
 		fastest.points += 1
 	return result

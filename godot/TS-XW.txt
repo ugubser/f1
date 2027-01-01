@@ -17,7 +17,7 @@ Go to grid. Review your tyres and plan a stop for a ten-lap dry race.
 Release the pedals and press Return. Space pauses. SF1000 shows the
 tyres and feedback setting. All effects and Firm are selected by default.
 
-START   /   DRIVE 0.55.0
+START   /   DRIVE 0.56.0
 
 F3 opens Start and pauses a run. Arrows move or change a value.
 Return selects and Esc goes back. In Settings choose Controls, cameras
@@ -48,7 +48,9 @@ Mixed calendar. Check the forecast and plan your tyres on each grid.
 
 Every season opens in Miami, then moves to Monaco, Monza, Baku,
 Singapore and Las Vegas. Your driver keeps the same seat all season.
-The 2024 grids include pit starts. Practice in Warm-up or select Race.
+Grands Prix only uses the 2024 grids, including pit starts. Choose
+Warm-up or Race. To qualify, pick Race weekends before creating a
+season. Earlier saves keep their original format.
 
 Wait for ROUND SAVED after the flag. Press Start / pause or Return for
 the season overview. Select Drivers or Constructors for the points
@@ -57,9 +59,31 @@ to continue. Paddles still select best laps and stewards at the flag.
 
 Reopen Campaign and choose a slot to resume. The game saves finished
 rounds and settings on this computer. Quitting mid-race restarts that
-round on the grid. A failed save offers Retry before you leave.
+race on its grid. A failed save offers Retry before you leave.
 
-MIAMI   /   FULL DRIVE 0.55.0
+RACE WEEKENDS   /   FULL DRIVE
+
+Choose Single Race, Miami, Race weekend for a one-off. To save your
+progress use Campaign, Format, Race weekends. The ten-lap setting
+gives you a three-lap Sprint, then qualifying for the ten-lap race.
+
+Start a flying lap and cross the line to start timing. My laps shows
+your sectors and gap to the target. Press Start / pause at the result.
+Choose another run or end the session. The clock stops in the garage.
+When paused, Pit request opens the weekend schedule. Use the paddles
+to move, Start / pause to select, and Camera to go back.
+
+Miami has one practice, Sprint Qualifying, the Sprint, Grand Prix
+qualifying and the race. Elsewhere you have three practice sessions
+and Grand Prix qualifying. The best 15 advance, then the best ten.
+Open Starting grid to see penalties. Skip practice or use a 2024
+grid before the first qualifying run if you want a quicker start.
+
+The Sprint scores eight places, from eight points to one. No stop
+is required. The campaign saves each timed result and advances after
+each race. Open a completed round to review its timing and results.
+
+MIAMI   /   FULL DRIVE 0.56.0
 
 Start in Practice. Press P to choose Turnpike for Turns 13 to 16.
 Use Shift+C for the TV pod. For a short race choose Single Race, 3 laps
@@ -143,7 +167,7 @@ Start with Practice, Guided, Early and Smooth. Release all pedals,
 then press Enter. Space pauses. For the Copilot or keyboard open
 Drive Miami.command or the equivalent shortcut for another track.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.55.0 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.56.0 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the

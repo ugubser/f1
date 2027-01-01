@@ -162,12 +162,18 @@ func track_lap(d):
 		best = 0.
 		best_lap = 0
 		best_splits.clear()
+		# A weekend creates a fresh car clock for each flying attempt.
+		# Keep the previous best and its real splits within this phase only.
+		if "timing" in d and d.timing and d.timing.personal:
+			best_splits = PackedInt32Array(d.timing.personal)
+			best = best_splits[2] * .001
+			best_lap = d.timing.best_run
 		refresh = true
 	timestamp = d.car.running_time
 	if lap.number != last_lap:
 		if lap.last_valid and lap.last_time > 0. and (best == 0. or lap.last_time < best):
 			best = lap.last_time
-			best_lap = lap.number - 1
+			best_lap = d.timing.ordinal if "timing" in d and d.timing else lap.number - 1
 			best_splits = lap.last_splits.duplicate()
 		last_lap = lap.number
 
@@ -210,6 +216,13 @@ func session(d) -> PackedByteArray:
 	p[H + 3] = d.event_race.board.distance if d.event_race else 0
 	p.encode_u16(H + 4, d.track.length)
 	p[H + 6] = 10 if d.event_race else (12 if d.trial else 1)
+	# The 2020 protocol predates Sprints. Use Q1–Q3 for both
+	# qualifying sequences, and a race packet for both grid starts.
+	if "timing" in d and d.timing:
+		var stage: String = d.timing.stage
+		p[H + 6] = int(stage.right(1)) + (0 if stage.begins_with("FP") else 4)
+		p.encode_u16(H + 9, ceili(d.timing.left(d.car) * .001))
+		p.encode_u16(H + 11, d.timing.Timing.MINUTES[stage] * 60)
 	p[H + 7] = Catalog.track_id_2020(d.track.id)
 	p[H + 13] = d.track.pit_kmh
 	return p
@@ -271,6 +284,10 @@ func laps(d) -> PackedByteArray:
 	p[H + 47] = clampi(lap.sector - 1, 0, 2)
 	p[H + 48] = int(not lap.valid)
 	p[H + 51] = 1 if d.trial else 4
+	if "timing" in d and d.timing:
+		p[H + 44] = d.timing.position
+		p[H + 45] = d.timing.ordinal
+		p[H + 51] = 1 if lap.number else 3
 	p[H + 52] = 2
 	return p
 

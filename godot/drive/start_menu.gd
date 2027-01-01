@@ -17,7 +17,8 @@ const TITLES := {
 	"distance": "Distance",
 	"pace": "Rival pace",
 	"rules": "Race rules",
-	"weather": "Weather"
+	"weather": "Weather",
+	"weekends": "Format"
 }
 const WHEEL := {
 	"down_button": "previous",
@@ -26,6 +27,7 @@ const WHEEL := {
 	"camera_button": "back"
 }
 var page := ""
+var weekend := preload("res://drive/weekend/menu.gd").new()
 var campaign := preload("res://drive/campaign/menu.gd").new()
 var opened: bool:
 	get:
@@ -100,6 +102,7 @@ func close(drive):
 		garage.queue_free()
 		garage = null
 	page = ""
+	weekend.preview = null
 	draft = null
 	pending = ""
 	held.clear()
@@ -174,7 +177,7 @@ func configure(selected: String):
 	field = ""
 	actions = FIELDS.duplicate()
 	if draft.number:
-		actions.append_array(["grid", "warmup"])
+		actions.append_array(["grid", "weekend", "warmup"])
 	actions.append("back")
 	focus = selected if selected in actions else "driver"
 
@@ -326,7 +329,9 @@ func action(drive, key: String):
 	if not opened:
 		return
 	redraw(drive)
-	if page == "campaign":
+	if page == "weekend":
+		weekend.action(self, drive, key)
+	elif page == "campaign":
 		campaign.action(self, drive, key)
 	elif key == "back":
 		back(drive)
@@ -366,6 +371,8 @@ func action(drive, key: String):
 				configure("grid")
 			"campaign":
 				campaign.open(self, drive)
+			"weekend":
+				weekend.single(self, drive)
 			"end":
 				commit(drive, pending)
 			"settings":

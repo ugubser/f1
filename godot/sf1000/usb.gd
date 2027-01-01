@@ -231,6 +231,15 @@ func packets(d) -> Array:
 		p.encode_u32(24, d.trial.best.duration)
 		if is_finite(d.trial.gap_ms):
 			p.encode_s32(52, roundi(d.trial.gap_ms))
+	if "timing" in d and d.timing:
+		var run = d.timing
+		p.encode_u16(14, run.ordinal)
+		p.encode_u16(16, run.position)
+		p.encode_u16(18, run.entrants)
+		# Only update the personal delta at a real timing gate.
+		var split: int = lap.splits.size() - 1
+		if run.personal and lap.valid and split >= 0 and split < run.personal.size():
+			p.encode_s32(52, lap.splits[split] - run.personal[split])
 	p.encode_u16(56, clampi(roundi(car.throttle * 10000.), 0, 10000))
 	p.encode_u16(58, clampi(roundi(car.brake * 10000.), 0, 10000))
 	var tyre = displayed_set(d)

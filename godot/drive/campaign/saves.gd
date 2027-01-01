@@ -4,7 +4,9 @@ extends RefCounted
 const Calendar = preload("res://drive/campaign/calendar.gd")
 const Championship = preload("res://drive/campaign/championship.gd")
 const SingleRace = preload("res://drive/single_race.gd")
-const FORMAT := 1
+const Finish = Championship.Finish
+const GP_FORMAT := 1
+const FORMAT := 2
 const COUNT := 3
 const LIMIT := 1024 * 1024
 var calendar := Calendar.new()
@@ -69,11 +71,13 @@ func decode(file: String) -> Dictionary:
 
 func restore(data: Dictionary, slot: int) -> Championship:
 	if (
-		not Championship.equal_id(data.get("format"), FORMAT)
-		or not Championship.equal_id(data.get("slot"), slot)
+		not Finish.equal_id(
+			data.get("format"), FORMAT if data.get("weekends", false) else GP_FORMAT
+		)
+		or not Finish.equal_id(data.get("slot"), slot)
 	):
 		return null
-	if not Championship.integer(data.get("revision"), 1, 9007199254740991):
+	if not Finish.integer(data.get("revision"), 1, 9007199254740991):
 		return null
 	var season := Championship.new(calendar, slot)
 	season.revision = int(data.revision)
@@ -93,7 +97,7 @@ func scan(slot: int) -> Dictionary:
 		var data := decode(file)
 		# An earlier release must not roll back a newer campaign just
 		# because its backup happens to use a format we can still read.
-		if Championship.integer(data.get("format"), FORMAT + 1, 2147483647):
+		if Finish.integer(data.get("format"), FORMAT + 1, 2147483647):
 			return {
 				"season": null,
 				"side": -1,
@@ -124,7 +128,7 @@ func write_snapshot(season: Championship, side: int) -> bool:
 	if not output:
 		return false
 	var data := season.serialize()
-	data.format = FORMAT
+	data.format = FORMAT if season.weekends else GP_FORMAT
 	data.slot = season.slot
 	data.revision = season.revision
 	var text := JSON.stringify(data)
@@ -143,7 +147,7 @@ func write_snapshot(season: Championship, side: int) -> bool:
 	return false
 
 
-func publish(season: Championship) -> bool:
+func publish(season: Championship, creating := false) -> bool:
 	var slot := season.slot
 	var side := 1 if sides[slot] == 0 else 0
 	var current := slots[slot]
@@ -163,7 +167,7 @@ func publish(season: Championship) -> bool:
 			return false
 		# Seed the backup with the new season too, so a later recovery
 		# cannot revive a different driver from a replaced slot.
-		if not season.next:
+		if creating:
 			write_snapshot(season, 1 - side)
 	sides[slot] = side
 	notices[slot] = ""
@@ -179,11 +183,13 @@ func create(slot: int, options: Dictionary, replace := false) -> bool:
 	var season := Championship.new(calendar, slot)
 	var data := season.serialize()
 	for key in season.options():
-		data[key] = options.get(key)
+		data[key] = options.get(key, false if key == "weekends" else null)
+	if data.weekends:
+		data.meetings = [[]]
 	if not season.restore(data):
 		message = "Check the driver and race settings."
 		return false
-	return publish(season)
+	return publish(season, true)
 
 
 func plan(season: Championship) -> SingleRace:
@@ -191,19 +197,37 @@ func plan(season: Championship) -> SingleRace:
 		return null
 	var grid := calendar.lineup(season.next, season.player)
 	var settings := SingleRace.new(grid, season.player)
-	settings.distance = season.distance
-	settings.rules = season.rules
-	settings.pace = season.pace
-	settings.weather = season.sky(season.next)
+	if season.current:
+		settings.enter_weekend(season.current)
+	else:
+		settings.distance = season.distance
+		settings.rules = season.rules
+		settings.pace = season.pace
+		settings.weather = season.sky(season.next)
 	settings.championship = season
 	settings.round_index = season.next
 	return settings
+
+
+func progress(season: Championship, index: int, action: Dictionary) -> bool:
+	if slots[season.slot] != season or not season.current or index != season.next:
+		message = "This season has already changed."
+		return false
+	var data := season.serialize()
+	data.meetings[index].append(action)
+	var updated := Championship.new(calendar, season.slot)
+	if not updated.restore(data):
+		message = "Could not verify the session. Check the current stage."
+		return false
+	return publish(updated)
 
 
 func finish(season: Championship, index: int, sim: Championship.Race) -> bool:
 	if slots[season.slot] != season:
 		message = "This season has already changed."
 		return false
+	if sim.sprint and season.current:
+		return progress(season, index, season.current.sprint_action(sim))
 	var result := season.result(sim, index)
 	var updated := Championship.new(calendar, season.slot)
 	if not result or not updated.restore(season.serialize(result)):

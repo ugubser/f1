@@ -32,6 +32,7 @@ const NAMES := {
 var id: int
 var year: int
 var full_laps: int
+var sprint_laps := 0
 var corners: int
 var grid: Array
 var drivers := {}
