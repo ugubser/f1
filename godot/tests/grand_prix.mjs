@@ -24,7 +24,7 @@ async function run(suite, env, input) {
   args.push(venue);
   const child = spawn(env.GODOT || 'godot', args, {
     stdio: [input ? 'pipe' : 'ignore', 'inherit', 'pipe'],
-    timeout: Number(env.F1_GP_LAPS) >= 50 ? 8800000 : 550000,
+    timeout: Number(env.F1_GP_LAPS) > 3 ? 12000000 : 550000,
     env,
   });
   let failed = false;
@@ -50,8 +50,9 @@ async function* fieldWindows() {
     const {id, history} = views.create({source: 'history', raceId: session});
     await history.task;
     assert.equal(history.status, 'ready', history.message);
-    const start = venue === 'monaco' ? 1716731224470 : history.start;
-    if (venue === 'monaco') views.playback(id, {action: 'seek', time: start});
+    const restart = {monaco: 1716731224470, suzuka: 1712468140382};
+    const start = restart[venue] ?? history.start;
+    if (start !== history.start) views.playback(id, {action: 'seek', time: start});
     views.patch(id, {cameras: []});
     views.playback(id, {action: 'speed', speed: 1});
     views.playback(id, {action: 'play'});

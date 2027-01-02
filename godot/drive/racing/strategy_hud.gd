@@ -191,7 +191,7 @@ static func running(ui, event: Event):
 static func exit_instruction(pit: Pit) -> String:
 	if pit.driver.limit < 50.:
 		return "Giving way to traffic"
-	var side := "left" if pit.course.track.pit_side < 0. else "right"
+	var side := "left" if pit.course.track.merge_lane < 0. else "right"
 	return "Stay %s    ·    Steering returns at merge" % side
 
 

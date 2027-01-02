@@ -30,7 +30,13 @@ func _initialize():
 			path.append(Vector3(p[0], p[1], p[2]))
 		track = Catalog.create(id, Road.new(path, survey.pit, survey))
 		var before := track.roster.grid.duplicate(true)
-		check(track.roster.drivers.size() == 20 and track.roster.teams.size() == 10, "Grid")
+		check(
+			(
+				track.roster.drivers.size() == (19 if id == V.MELBOURNE else 20)
+				and track.roster.teams.size() == 10
+			),
+			"Grid"
+		)
 		car = Car.new(track)
 		car.assist.steering = 2
 		car.assist.braking = 2
@@ -45,7 +51,7 @@ func _initialize():
 		check(track.roster.grid == before, "Race edited the source grid")
 	check(seats > 0, "No match")
 	if circuit == "all" and number == "all":
-		check(seats == 120 and entrants.size() == 23 and pit_starts == 3, "2024 release coverage")
+		check(seats == 479 and entrants.size() == 24 and pit_starts == 16, "2024 release coverage")
 	print(
 		(
 			"Single Race • %d seats • %d pit starts • %d stops • %d checks • %d failures"
@@ -63,7 +69,10 @@ func play(setup: SingleRace):
 	var label := "%s %s #%d" % [track.title, setup.code, n]
 	var seat: Dictionary = track.roster.drivers[n]
 	var mate := track.roster.teammate(n)
-	check(mate and mate.chassis == seat.chassis and mate.number != n, label + " teammate")
+	if track.id == V.MELBOURNE and n == 23:
+		check(not mate, "Second Williams in Melbourne")
+	else:
+		check(mate and mate.chassis == seat.chassis and mate.number != n, label + " teammate")
 	var pit_start: bool = seat.box.has("pitIndex")
 	pit_starts += int(pit_start)
 	if laps > 1:
@@ -76,7 +85,13 @@ func play(setup: SingleRace):
 	check(row == human.row and row.number == n and row.code == "YOU", label + " player")
 	check(row.color == Color(seat.color) and human.spec.code == seat.code, label + " team")
 	check(sim.board.position == slot + 1 and sim.board.order[slot] == row, label + " slot")
-	check(sim.rivals.size() == 19 and sim.board.field.size() == 20, label + " occupants")
+	check(
+		(
+			sim.rivals.size() == track.roster.grid.size() - 1
+			and sim.board.field.size() == track.roster.grid.size()
+		),
+		label + " occupants"
+	)
 	for entry in sim.rivals:
 		check(not entry.human and entry.number != n, label + " duplicate")
 		check(entry.row.code == track.roster.drivers[entry.number].code, label + " rival")
@@ -113,7 +128,10 @@ func play(setup: SingleRace):
 		return
 	var locked := row.end_ms
 	sim.complete(300 * 120)
-	check(sim.finished and sim.board.classified == 20, label + " missing finishers")
+	check(
+		sim.finished and sim.board.classified == track.roster.grid.size(),
+		label + " missing finishers"
+	)
 	check(row.done and row.end_ms == locked and row.road_place >= 1, label + " timing")
 	check(row.score_ms == locked + row.ruling.outstanding * 1000, label + " penalty")
 	check(not row.ruling.disqualified, label + " tyre rule")

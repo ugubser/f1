@@ -304,6 +304,9 @@ func wheel_weekend():
 	var before: Dictionary = c.binding.save()
 	var menu: Menu = drive.menu
 	tap(PIT)
+	# Exercise the original Miami Sprint and its saved transition to Monaco.
+	# Full calendar transitions are checked by weekend_season.gd.
+	drive.campaigns.calendar = preload("res://drive/campaign/calendar.gd").new(true)
 	pointer("campaign")
 	pointer("weekends")
 	pointer("pick/1")

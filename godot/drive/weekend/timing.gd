@@ -7,41 +7,6 @@ const FILE := "res://art/weekends.json"
 const LAPS := "res://art/performance_laps.json"
 static var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 static var laps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAPS))
-# Cumulative crossing times (ms) from clean laps through Drive's gates.
-# Each compound (Medium, Soft) has both Guided/Early and Guided/Light
-# references. The weekend tests drive all 24 combinations to check these.
-const BENCH := {
-	9507:
-	[
-		[[43195, 85224, 115582], [36014, 72477, 99401]],
-		[[42679, 84282, 114369], [35705, 71924, 98731]]
-	],
-	9523:
-	[
-		[[26789, 70952, 98947], [22235, 59526, 82927]],
-		[[26463, 70093, 97752], [22030, 59119, 82351]]
-	],
-	9590:
-	[
-		[[29884, 64684, 100753], [27444, 57358, 88810]],
-		[[29692, 64135, 99862], [27358, 57069, 88342]]
-	],
-	9598:
-	[
-		[[45762, 102471, 134752], [39014, 86502, 115409]],
-		[[45254, 101278, 133302], [38799, 85931, 114741]]
-	],
-	9606:
-	[
-		[[32650, 81915, 116859], [28358, 69784, 99248]],
-		[[32314, 80983, 115514], [28217, 69330, 98593]]
-	],
-	9644:
-	[
-		[[35263, 76547, 118260], [30243, 64624, 102630]],
-		[[34889, 75678, 117101], [30024, 64120, 101979]]
-	]
-}
 const MINUTES := {
 	"FP1": 60, "FP2": 60, "FP3": 60, "SQ1": 12, "SQ2": 10, "SQ3": 8, "Q1": 18, "Q2": 15, "Q3": 12
 }
@@ -93,14 +58,17 @@ func times(code: String) -> Dictionary:
 func recorded_ms(code: String, n: int) -> int:
 	var rows := times(code)
 	var seat: int = originals[n]
-	# Antonelli drove Russell's car in Monza FP1.
-	if field.id == 9590 and code == "FP1" and seat == 63:
-		seat = 12
-	return int(rows[str(seat)])
+	# Follow the seat through a practice substitution. An absent driver
+	# or one who set no time gets no recorded lap.
+	if code.begins_with("FP"):
+		var session_data: Dictionary = source.practice[int(code.right(1)) - 1]
+		seat = int(session_data.get("drivers", {}).get(str(seat), seat))
+	return int(rows.get(str(seat), 0))
 
 
 func baseline(code: String) -> Array:
-	return BENCH[field.id][int(compound(code) == "SOFT")][mini(pace, 1)]
+	var times_ms: Array = laps[str(field.id)].equal[int(compound(code) == "SOFT")][mini(pace, 1)]
+	return times_ms.map(func(t): return int(t))
 
 
 func sectors(code: String, target_ms: int) -> Array:
@@ -114,14 +82,15 @@ static func reference_ms(id: int, chassis: String, mode: int, level: int, soft :
 	var assist := mini(level, 1)
 	if mode == CarSpec.Mode.TEAMS:
 		return int(laps[str(id)][chassis][2 * int(soft) + assist])
-	return BENCH[id][int(soft)][assist][2]
+	return int(laps[str(id)].equal[int(soft)][assist][2])
 
 
 func simulated_ms(code: String, n: int, fastest: float, ms: int) -> int:
 	var car: Dictionary = field.drivers[n]
 	# Isolate form from team pace. A quicker recorded lap than the other
 	# car in the same garage counts, a faster chassis does not count twice.
-	var mate := recorded_ms(code, int(field.teammate(n).number))
+	var other := field.teammate(n)
+	var mate := recorded_ms(code, int(other.number)) if other else 0
 	var form := 0.
 	if mate and recorded_ms(code, n):
 		form = clampf(float(ms - mate) / fastest * .25, -.003, .003)

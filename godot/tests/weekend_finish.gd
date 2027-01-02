@@ -36,6 +36,9 @@ func run():
 		return
 	if "--ten" not in OS.get_cmdline_user_args() and "--three" not in OS.get_cmdline_user_args():
 		laps = 1
+	# Exercise the original Miami Sprint and its saved transition to Monaco.
+	# Full calendar transitions are checked by weekend_season.gd.
+	drive.campaigns.calendar = preload("res://drive/campaign/calendar.gd").new(true)
 	await choose("start/campaign")
 	await choose("start/weekends")
 	await page("01-format", 1.5)
@@ -136,15 +139,7 @@ func run():
 		await page("48-monaco-garage")
 		await reopen(1)
 		check(drive.menu.campaign.season.current.stage == "GP", "Skipped sessions lost")
-	var saves: Saves = drive.campaigns
-	await stop()
-	for side in 2:
-		if FileAccess.file_exists(saves.path(0, side)):
-			DirAccess.remove_absolute(saves.path(0, side))
-	DirAccess.remove_absolute(saves.directory)
-	for name in DirAccess.get_files_at(root_dir):
-		DirAccess.remove_absolute(root_dir.path_join(name))
-	DirAccess.remove_absolute(root_dir)
+	await close_sandbox()
 	print(
 		(
 			"Weekend playthrough • %d races • %d pts • %d checks • %d failures"

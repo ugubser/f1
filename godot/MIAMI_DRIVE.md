@@ -1,6 +1,6 @@
 # Miami Drive · 2024
 
-**Drive 0.57.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
+**Drive 0.58.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
 
 Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Lando Norris in McLaren #4 from P5. With ten laps, Mediums and Standard rules, select Hard and plan a lap-four stop. Practice, Time Trial and Historical Challenge use Ferrari #16.
 

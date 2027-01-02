@@ -173,7 +173,7 @@ static func round_setup(ui, at: Vector2, event: Event):
 	var number := sim.player.number
 	var title := "Season opener" if s else field.driver_name(number)
 	var details := (
-		"%s    /    %s" % [field.team(number), field.driver_name(field.teammate(number).number)]
+		"%s    /    %s" % [field.team(number), field.teammate_name(number)]
 	)
 	if s and s.scored:
 		var driver = s.table.drivers[s.player]

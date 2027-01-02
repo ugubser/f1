@@ -162,8 +162,11 @@ func schedule(driver: Entry, distance: int):
 	if driver.human or driver.stop_index >= driver.plan.size():
 		return
 	var visit: Dictionary = driver.plan[driver.stop_index]
-	if visit.lap < distance:
-		driver.pit_start = (visit.lap - 1) * length + track.pit_in
+	# A blocked fork can move the previous call onto the lap of this
+	# stop. Never route a car back to a pit entry it has already passed.
+	var lap := maxi(int(visit.lap), driver.row.laps + 1)
+	if lap < distance:
+		driver.pit_start = (lap - 1) * length + track.pit_in
 		driver.box = visit.bay
 
 
@@ -305,7 +308,14 @@ func move(driver: Entry, time: float, distance: int):
 		driver.row.queued = false
 		driver.requested = minf(driver.requested, pit_speed(pit_index(driver)))
 	elif driver.row.progress >= driver.pit_start:
-		plan_stop(driver, time)
+		# Missing the entry costs a lap. Keep the planned service and
+		# tyre rules intact, even if there is no legal stop left.
+		if not driver.row.pit and driver.entry_blocked:
+			driver.pit_start += length
+			if driver.row.laps + 2 >= distance:
+				driver.pit_start = INF
+		else:
+			plan_stop(driver, time)
 	elif driver.pit_start - driver.row.progress < 275.:
 		# Slow enough to reach the lane speed before the garages.
 		var cap := approach_speed(driver.pit_start - driver.row.progress, 12.)

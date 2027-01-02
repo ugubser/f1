@@ -1,0 +1,175 @@
+{
+  "session": 9488,
+  "start": 1711252992429,
+  "targets": {
+    "1": {
+      "first": 87921,
+      "third": 255098,
+      "laps": 3,
+      "end": 255098,
+      "score": null,
+      "place": null
+    },
+    "3": {
+      "first": 98082,
+      "third": 266753,
+      "laps": 57,
+      "end": 4838696,
+      "score": null,
+      "place": 12
+    },
+    "4": {
+      "first": 90272,
+      "third": 256135,
+      "laps": 58,
+      "end": 4833123,
+      "score": 4832747,
+      "place": 3
+    },
+    "10": {
+      "first": 97711,
+      "third": 266280,
+      "laps": 57,
+      "end": 4863136,
+      "score": null,
+      "place": 13
+    },
+    "11": {
+      "first": 92972,
+      "third": 259464,
+      "laps": 58,
+      "end": 4883509,
+      "score": 4883152,
+      "place": 5
+    },
+    "14": {
+      "first": 94906,
+      "third": 262279,
+      "laps": 58,
+      "end": 4908298,
+      "score": 4927835,
+      "place": 8
+    },
+    "16": {
+      "first": 90991,
+      "third": 256725,
+      "laps": 58,
+      "end": 4829645,
+      "score": 4829209,
+      "place": 2
+    },
+    "18": {
+      "first": 93299,
+      "third": 259982,
+      "laps": 58,
+      "end": 4920395,
+      "score": 4920065,
+      "place": 6
+    },
+    "20": {
+      "first": 95899,
+      "third": 263687,
+      "laps": 57,
+      "end": 4831444,
+      "score": null,
+      "place": 10
+    },
+    "22": {
+      "first": 93776,
+      "third": 260727,
+      "laps": 58,
+      "end": 4922787,
+      "score": 4922444,
+      "place": 7
+    },
+    "23": {
+      "first": 96232,
+      "third": 264491,
+      "laps": 57,
+      "end": 4832272,
+      "score": null,
+      "place": 11
+    },
+    "24": {
+      "first": 99169,
+      "third": 267431,
+      "laps": 57,
+      "end": 4871605,
+      "score": null,
+      "place": 15,
+      "pitStart": {
+        "pitIndex": 384,
+        "firstFixMs": -169,
+        "releaseMs": 7371
+      }
+    },
+    "27": {
+      "first": 97395,
+      "third": 265693,
+      "laps": 58,
+      "end": 4931779,
+      "score": 4931396,
+      "place": 9
+    },
+    "31": {
+      "first": 96704,
+      "third": 265061,
+      "laps": 57,
+      "end": 4881322,
+      "score": null,
+      "place": 16
+    },
+    "44": {
+      "first": 94121,
+      "third": 261213,
+      "laps": 15,
+      "end": 1278917,
+      "score": null,
+      "place": null
+    },
+    "55": {
+      "first": 88702,
+      "third": 254598,
+      "laps": 58,
+      "end": 4827298,
+      "score": 4826843,
+      "place": 1
+    },
+    "63": {
+      "first": 92293,
+      "third": 258744,
+      "laps": 56,
+      "end": 4685174,
+      "score": null,
+      "place": 17
+    },
+    "77": {
+      "first": 95196,
+      "third": 262866,
+      "laps": 57,
+      "end": 4869505,
+      "score": null,
+      "place": 14
+    },
+    "81": {
+      "first": 91500,
+      "third": 257313,
+      "laps": 58,
+      "end": 4863001,
+      "score": 4862613,
+      "place": 4
+    }
+  },
+  "reference": {
+    "sessionKey": 9488,
+    "driverNumber": 16,
+    "lap": 56,
+    "start": 1711257551454,
+    "durationMs": 79813,
+    "sectorsMs": [
+      28044,
+      17572,
+      34197
+    ]
+  }
+}

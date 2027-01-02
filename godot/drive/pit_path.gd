@@ -14,21 +14,42 @@ var last: int
 var uniform: bool
 
 
-func _init(road: Road, entry: int, exit: int, uniform_stations: bool):
+func _init(road: Road, entry: int, exit: int, uniform_stations: bool, blend := 0):
 	to_line = road.main_size - entry
 	span = to_line + exit
 	uniform = uniform_stations
-	for i in range(road.main_size, road.line.size()):
-		var p := road.line[i]
+	var lane := road.line.slice(road.main_size)
+	if blend:
+		# Some open pit traces begin a car width across the apron. Ease
+		# just the guided path into the main road. Leave replay fixes,
+		# service stations, timing and the shared road mesh untouched.
+		assert(2 * blend < lane.size())
+		var from := road.line[entry] - lane[0]
+		var to := road.line[exit] - lane[-1]
+		for i in blend:
+			var weight := 1. - smoothstep(0., float(blend), float(i))
+			lane[i] += from * weight
+			lane[-1 - i] += to * weight
+	for i in lane.size():
+		var p := lane[i]
 		points.append(Vector2(p.x, p.z))
-		if i > road.main_size:
-			length += road.line[i - 1].distance_to(p)
+		if i:
+			length += lane[i - 1].distance_to(p)
 		metres.append(length)
 	last = points.size() - 1
 	for i in points.size():
 		tangents.append(points[maxi(0, i - 3)].direction_to(points[mini(last, i + 3)]))
-	assert(road.line[road.main_size].distance_to(road.line[entry]) < .1)
-	assert(road.line[-1].distance_to(road.line[exit]) < .1)
+	if blend:
+		# A car rejoining off-centre must use the main road's lateral
+		# frame too. At Albert Park the unblended normals differ by 17°.
+		for j in [0, last]:
+			var axis := road.tangent(exit if j else entry)
+			var direction := Vector2(axis.x, axis.z).normalized()
+			for i in blend:
+				var k: int = last - i if j else i
+				tangents[k] = direction.slerp(tangents[k], smoothstep(0., float(blend), i))
+	assert(lane[0].distance_to(road.line[entry]) < .1)
+	assert(lane[-1].distance_to(road.line[exit]) < .1)
 	if uniform:
 		# Monza's original race odometer uses one unit per main-road
 		# station. Keep that convention for saved strategies and timings.
@@ -38,9 +59,9 @@ func _init(road: Road, entry: int, exit: int, uniform_stations: bool):
 	# Intersect a plane through the chequered stripe. A nearest-road
 	# search can jump to the other side of the harbour or across a hairpin.
 	var normal := road.tangent(0)
-	var previous := normal.dot(road.line[road.main_size] - road.line[0])
+	var previous := normal.dot(lane[0] - road.line[0])
 	for i in range(1, points.size()):
-		var side := normal.dot(road.line[road.main_size + i] - road.line[0])
+		var side := normal.dot(lane[i] - road.line[0])
 		if previous < 0. and side >= 0.:
 			stripe = lerpf(metres[i - 1], metres[i], -previous / (side - previous))
 			break

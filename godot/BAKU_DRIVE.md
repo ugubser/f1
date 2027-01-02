@@ -1,6 +1,6 @@
 # Baku Drive · Azerbaijan 2024
 
-**Drive 0.57.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
+**Drive 0.58.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
 
 Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Oliver Bearman in Haas #50, or queue with Hamilton #44 and Ocon #31 in the pit lane. Wait for the release prompt before accelerating. Practice, Time Trial and Historical Challenge use Ferrari #16.
 

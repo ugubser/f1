@@ -7,10 +7,12 @@ const SingleRace = preload("res://drive/single_race.gd")
 const Finish = Championship.Finish
 const GP_FORMAT := 1
 const WEEKEND_FORMAT := 2
-const FORMAT := 3
+const SIX_ROUND_FORMAT := 3
+const FORMAT := 4
 const COUNT := 3
-const LIMIT := 1024 * 1024
+const LIMIT := 4 * 1024 * 1024
 var calendar := Calendar.new()
+var previous_calendar: Calendar
 var slots: Array[Championship] = []
 var notices := PackedStringArray()
 var sides := PackedInt32Array()
@@ -71,8 +73,10 @@ func decode(file: String) -> Dictionary:
 
 
 static func format_for(data: Dictionary) -> int:
-	if data.has("performance"):
+	if data.get("calendar") is Array and data.calendar.size() == Calendar.SESSIONS.size():
 		return FORMAT
+	if data.has("performance"):
+		return SIX_ROUND_FORMAT
 	return WEEKEND_FORMAT if data.get("weekends", false) else GP_FORMAT
 
 
@@ -84,7 +88,12 @@ func restore(data: Dictionary, slot: int) -> Championship:
 		return null
 	if not Finish.integer(data.get("revision"), 1, 9007199254740991):
 		return null
-	var season := Championship.new(calendar, slot)
+	var schedule := calendar
+	if data.format < FORMAT:
+		if not previous_calendar:
+			previous_calendar = Calendar.new(true)
+		schedule = previous_calendar
+	var season := Championship.new(schedule, slot)
 	season.revision = int(data.revision)
 	if not season.restore(data):
 		return null
@@ -202,7 +211,7 @@ func create(slot: int, options: Dictionary, replace := false) -> bool:
 func plan(season: Championship) -> SingleRace:
 	if season.finished or season != slots[season.slot]:
 		return null
-	var grid := calendar.lineup(season.next, season.player)
+	var grid := season.calendar.lineup(season.next, season.player)
 	var settings := SingleRace.new(grid, season.player)
 	if season.current:
 		settings.enter_weekend(season.current)
@@ -223,7 +232,7 @@ func progress(season: Championship, index: int, action: Dictionary) -> bool:
 		return false
 	var data := season.serialize()
 	data.meetings[index].append(action)
-	var updated := Championship.new(calendar, season.slot)
+	var updated := Championship.new(season.calendar, season.slot)
 	if not updated.restore(data):
 		message = "Could not verify the session. Check the current stage."
 		return false
@@ -237,7 +246,7 @@ func finish(season: Championship, index: int, sim: Championship.Race) -> bool:
 	if sim.sprint and season.current:
 		return progress(season, index, season.current.sprint_action(sim))
 	var result := season.result(sim, index)
-	var updated := Championship.new(calendar, season.slot)
+	var updated := Championship.new(season.calendar, season.slot)
 	if not result or not updated.restore(season.serialize(result)):
 		message = "The full classification is not available."
 		return false

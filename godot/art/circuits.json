@@ -34,6 +34,24 @@
     {"study": "Singapore", "label": "Singapore", "trackId2020": 12},
     {"study": "LasVegas", "label": "Las Vegas", "trackId2020": null},
     {"study": "Baku", "label": "Baku", "trackId2020": 20},
-    {"study": "Miami", "label": "Miami", "trackId2020": null}
+    {"study": "Miami", "label": "Miami", "trackId2020": null},
+    {"study": "Bahrain", "label": "Bahrain", "trackId2020": 3},
+    {"study": "Jeddah", "label": "Jeddah", "trackId2020": null},
+    {"study": "Melbourne", "label": "Melbourne", "trackId2020": 0},
+    {"study": "Suzuka", "label": "Suzuka", "trackId2020": 13},
+    {"study": "Shanghai", "label": "Shanghai", "trackId2020": 2},
+    {"study": "Imola", "label": "Imola", "trackId2020": null},
+    {"study": "Montreal", "label": "Montreal", "trackId2020": 6},
+    {"study": "Barcelona", "label": "Barcelona", "trackId2020": 4},
+    {"study": "Spielberg", "label": "Spielberg", "trackId2020": 17},
+    {"study": "Silverstone", "label": "Silverstone", "trackId2020": 7},
+    {"study": "Hungaroring", "label": "Hungaroring", "trackId2020": 9},
+    {"study": "Spa", "label": "Spa", "trackId2020": 10},
+    {"study": "Zandvoort", "label": "Zandvoort", "trackId2020": 26},
+    {"study": "Austin", "label": "Austin", "trackId2020": 15},
+    {"study": "Mexico", "label": "Mexico", "trackId2020": 19},
+    {"study": "Interlagos", "label": "Interlagos", "trackId2020": 16},
+    {"study": "Lusail", "label": "Lusail", "trackId2020": null},
+    {"study": "AbuDhabi", "label": "Abu Dhabi", "trackId2020": 14}
   ]
 }

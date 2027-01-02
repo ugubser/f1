@@ -163,9 +163,8 @@ func back(menu, drive, done := false):
 			hub(menu, drive, "stage/" + selected)
 		"hub":
 			if season:
-				menu.campaign.open(menu, drive, season.slot)
-				if not done and index < season.next:
-					menu.focus = "race/%d" % index
+				var key := "race/%d" % index if not done and index < season.next else ""
+				menu.campaign.open(menu, drive, season.slot, key)
 			else:
 				preview = meeting
 				menu.draft = SingleRace.new(meeting.field, meeting.player)

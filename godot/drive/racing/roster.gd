@@ -10,6 +10,7 @@ const NAMES := {
 	"BEA": "Oliver Bearman",
 	"BOT": "Valtteri Bottas",
 	"COL": "Franco Colapinto",
+	"DOO": "Jack Doohan",
 	"GAS": "Pierre Gasly",
 	"HAM": "Lewis Hamilton",
 	"HUL": "Nico Hülkenberg",
@@ -47,7 +48,8 @@ func _init(session: int, course: Dictionary = {}):
 		course = JSON.parse_string(FileAccess.get_file_as_string(directory + "course.json"))
 	assert(course.session == id and not course.has("draft"))
 	full_laps = int(course.full_laps)
-	corners = course.turns.size()
+	# The Hungaroring includes 1A and 12A as extra navigation markers.
+	corners = int(course.get("numbered_turns", course.turns.size()))
 	var data: Dictionary = JSON.parse_string(
 		FileAccess.get_file_as_string(directory + "opponents.json")
 	)
@@ -71,6 +73,15 @@ func teammate(number: int) -> Dictionary:
 		if entry.chassis == driver.chassis and entry.number != number:
 			return entry
 	return {}
+
+
+func teammate_name(number: int) -> String:
+	var other := teammate(number)
+	return driver_name(other.number) if other else "No teammate"
+
+
+func teammate_label(number: int) -> String:
+	return "Teammate    " + teammate_name(number) if teammate(number) else "Single entry"
 
 
 func team(number: int) -> String:

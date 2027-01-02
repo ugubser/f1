@@ -9,7 +9,9 @@ const Course = preload("res://drive/racing/course.gd")
 const CarSpec = Course.CarSpec
 const DISTANCES := [1, 3, 10, 0]
 const MIXED := 5
-const MIX := [0, 0, 1, 0, 2, 0]
+# A fixed game forecast for each event. Keep the original six forecasts
+# unchanged when loading a previous championship.
+const FORECAST := {9531: 2, 9558: 1, 9574: 1, 9582: 1, 9590: 1, 9606: 2, 9636: 2}
 const Finish = preload("res://drive/campaign/finish.gd")
 const Weekend = preload("res://drive/weekend/meeting.gd")
 var weekends := false
@@ -36,7 +38,7 @@ var next: int:
 		return results.size()
 var finished: bool:
 	get:
-		return next == Calendar.SESSIONS.size()
+		return next == calendar.sessions.size()
 var info: Dictionary:
 	get:
 		return calendar.drivers[player]
@@ -52,7 +54,7 @@ func laps(index: int) -> int:
 
 
 func sky(index: int) -> int:
-	return MIX[index] if weather == MIXED else weather
+	return FORECAST.get(calendar.sessions[index], 0) if weather == MIXED else weather
 
 
 func options() -> Dictionary:
@@ -68,9 +70,14 @@ func options() -> Dictionary:
 
 
 func result(sim: Race, index: int) -> Dictionary:
-	if finished or index != next or not sim.finished or sim.cars.size() != Standings.FIELD:
+	if (
+		finished
+		or index != next
+		or not sim.finished
+		or sim.cars.size() != calendar.events[index].grid.size()
+	):
 		return {}
-	if sim.course.track.id != Calendar.SESSIONS[index] or sim.player.number != player:
+	if sim.course.track.id != calendar.sessions[index] or sim.player.number != player:
 		return {}
 	if (
 		sim.board.distance != laps(index)
@@ -82,7 +89,7 @@ func result(sim: Race, index: int) -> Dictionary:
 		return {}
 	if sim.sprint or (weekends and not current.matches(sim)):
 		return {}
-	return Finish.record(sim, Calendar.SESSIONS[index])
+	return Finish.record(sim, calendar.sessions[index])
 
 
 func serialize(extra := {}) -> Dictionary:
@@ -90,7 +97,7 @@ func serialize(extra := {}) -> Dictionary:
 	if performance == CarSpec.Mode.LEGACY:
 		data.erase("performance")
 	data.year = Calendar.YEAR
-	data.calendar = Calendar.SESSIONS
+	data.calendar = calendar.sessions.duplicate()
 	data.results = []
 	for race in results:
 		data.results.append(Finish.facts(race))
@@ -100,7 +107,7 @@ func serialize(extra := {}) -> Dictionary:
 		data.meetings = []
 		for weekend in meetings:
 			data.meetings.append(weekend.log.duplicate(true))
-		if extra and data.results.size() < Calendar.SESSIONS.size():
+		if extra and data.results.size() < calendar.sessions.size():
 			data.meetings.append([])
 	else:
 		data.erase("weekends")
@@ -110,12 +117,12 @@ func serialize(extra := {}) -> Dictionary:
 func restore(data: Dictionary) -> bool:
 	if not Finish.equal_id(data.get("year"), Calendar.YEAR) or not data.get("calendar") is Array:
 		return false
-	if data.calendar.size() != Calendar.SESSIONS.size():
+	if data.calendar.size() != calendar.sessions.size():
 		return false
-	for i in Calendar.SESSIONS.size():
-		if not Finish.equal_id(data.calendar[i], Calendar.SESSIONS[i]):
+	for i in calendar.sessions.size():
+		if not Finish.equal_id(data.calendar[i], calendar.sessions[i]):
 			return false
-	if not data.get("results") is Array or data.results.size() > Calendar.SESSIONS.size():
+	if not data.get("results") is Array or data.results.size() > calendar.sessions.size():
 		return false
 	if not Finish.integer(data.get("player"), 1, 99) or not calendar.drivers.has(int(data.player)):
 		return false
@@ -136,6 +143,8 @@ func restore(data: Dictionary) -> bool:
 	weather = int(data.weather)
 	# Pre-G62 meetings derive their knockouts from the original targets.
 	# Replaying their logs under another set of rules can change the grid.
+	if calendar.sessions != Calendar.SHORT and not data.has("performance"):
+		return false
 	if (
 		data.has("performance")
 		and not Finish.integer(data.performance, 0, CarSpec.CHOICES.size() - 1)
@@ -150,7 +159,7 @@ func restore(data: Dictionary) -> bool:
 	for race in data.results:
 		if (
 			not race is Dictionary
-			or not Finish.equal_id(race.get("session"), Calendar.SESSIONS[next])
+			or not Finish.equal_id(race.get("session"), calendar.sessions[next])
 		):
 			return false
 		if (
@@ -163,7 +172,7 @@ func restore(data: Dictionary) -> bool:
 	var sprints := []
 	if weekends:
 		# One log per Grand Prix, plus the current meeting until the finale.
-		var count := mini(next + 1, Calendar.SESSIONS.size())
+		var count := mini(next + 1, calendar.sessions.size())
 		if not data.get("meetings") is Array or data.meetings.size() != count:
 			return false
 		for i in count:

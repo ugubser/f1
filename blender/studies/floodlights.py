@@ -63,6 +63,7 @@ def towers(v, runs, *, spacing=35, height=21.6, setback=1.9, paired=False):
     """Follow the fence by its own length so one bend cannot bunch the lights."""
     s.group("10   /   Floodlights" if paired else "08   /   Floodlights")
     r = v.road
+    r.floodlight_masts = []
     feet = []
     for start, end, side in runs:
         previous = None
@@ -81,6 +82,7 @@ def towers(v, runs, *, spacing=35, height=21.6, setback=1.9, paired=False):
             feet.append(p)
             h = height + (1.6 if len(feet) % 4 == 0 else 0.0)
             head = p + Z * h
+            r.floodlight_masts.append((k % s.N, head))
             u = s.unit(s.line[k] - p)
             s.box(p + Z * 0.48, 1.17, 1.14, 1.17, s.concrete, wall)
             s.rod(p + Z * 0.92, head + Z * 0.32, 0.254, MOUNT, 9, 0.144)

@@ -100,9 +100,10 @@ func grid_start(slot: Transform3D, index: int):
 
 
 func pit_start(at: float, position_on_lane: Vector2, axis: Vector2, offset: float):
-	# The queue is already beyond the stripe and behind the first gate.
-	# Its index belongs to the pit survey, never the main road.
-	assert(at >= 0. and at < track.gates[0])
+	# The Montréal queue waits just before the timing stripe. The first
+	# crossing starts lap one, as for a grid box behind the line.
+	var before_stripe := track.grid_progress(at) < 0.
+	assert(at >= 0. and (at < track.gates[0] or (before_stripe and at >= track.pit_in)))
 	practice_set = null
 	lap = Lap.new(track.gates, track.sectors)
 	running_time = 0.
@@ -111,7 +112,7 @@ func pit_start(at: float, position_on_lane: Vector2, axis: Vector2, offset: floa
 	station = at
 	lateral = offset
 	heading = axis.angle()
-	lap.start_grid()
+	lap.start_grid(before_stripe)
 	tyres.pit_surface()
 
 

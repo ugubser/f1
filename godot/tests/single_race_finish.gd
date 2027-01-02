@@ -83,6 +83,8 @@ func race_to_flag(expect_stop := true):
 	var window := ""
 	var box_time := -1.
 	var last_lap := 1
+	var survey := folder and "--corners" in OS.get_cmdline_user_args()
+	var turn := 0
 	for frame in 55000:
 		if drive.paused or event.finished:
 			break
@@ -90,6 +92,13 @@ func race_to_flag(expect_stop := true):
 			box_time = sim.time - sim.pit.visit.work_time
 		if car.lap.number != last_lap:
 			last_lap = car.lap.number
+		# Capture the second flying lap from the driver's seat. The pit
+		# route can bypass the first corner on the service lap.
+		if survey and last_lap == 3 and turn < track.turns.size():
+			if car.station >= track.turns[turn][0] - 50. and not car.lap.opening:
+				viewer.scenery.present(sim.time)
+				await mark("turn-%02d" % (turn + 1))
+				turn += 1
 		var shot := ""
 		if event.waiting():
 			shot = "lights"
@@ -137,6 +146,8 @@ func race_to_flag(expect_stop := true):
 			await mark(shot)
 		if live:
 			await process_frame
+	if survey:
+		check(turn == track.turns.size(), "Missed corner inspection")
 	check(event.finished and drive.paused and not car.stopped, "Crossed the line")
 	if expect_stop:
 		check(
@@ -150,7 +161,14 @@ func race_to_flag(expect_stop := true):
 		if sim.finished:
 			break
 		drive.update(1. / 60.)
-	check(sim.finished and elapsed == car.running_time and sim.board.classified == 20, "Classify")
+	check(
+		(
+			sim.finished
+			and elapsed == car.running_time
+			and sim.board.classified == track.roster.grid.size()
+		),
+		"Classify"
+	)
 	check(sim.board.fastest() != null and sim.board.player.road_place > 0, "Result details")
 	await after_classification()
 	await mark("classification", 3.8)
@@ -204,7 +222,9 @@ func run():
 	check(not sim.board.fastest() and not event.decisions and not sim.player.visits, "Stale result")
 	await choose("single_race")
 	await choose("start/driver")
-	var mate := int(track.roster.teammate(number).number)
+	# Melbourne has only one Williams. Choose a different team in that case.
+	var other: Dictionary = track.roster.teammate(number)
+	var mate := int(other.number) if other else 16
 	await choose("start/pick/%d" % mate)
 	await choose("start/grid")
 	check(drive.number == mate and drive.interactive.models.has(number), "Former seat missing")

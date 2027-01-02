@@ -89,7 +89,10 @@ func play_round(i: int, player: int):
 	check(
 		sim.performance == season.performance and car.tune == sim.player.tune, label + " race car"
 	)
-	check(sim.board.player.number == player and sim.board.field.size() == 20, label + " seat")
+	check(
+		sim.board.player.number == player and sim.board.field.size() == settings.roster.grid.size(),
+		label + " seat"
+	)
 	check(sim.preset == season.sky(i) and sim.board.distance == laps, label + " options")
 	check(
 		sim.board.player.queued == settings.roster.drivers[player].box.has("pitIndex"),
@@ -109,11 +112,35 @@ func play_round(i: int, player: int):
 				sim.pit.book(sim.pit.available_lap())
 		input.z = brake_for_traffic()
 		sim.advance(.1, input, false)
+	if car.stopped or not sim.player.row.done:
+		print(
+			label,
+			" lap ",
+			car.lap.number,
+			" station ",
+			car.station,
+			" offset ",
+			car.lateral,
+			" crash ",
+			car.crashed,
+			" contact ",
+			sim.contact.last_code,
+			" closing ",
+			sim.contact.closing_speed,
+			" age ",
+			sim.time - sim.contact.last_time,
+			" pit ",
+			sim.pit.in_lane,
+			" tyre wear ",
+			sim.player.stint.wear
+		)
 	check(sim.player.row.done and not car.stopped, label + " finish")
 	if not sim.player.row.done:
 		return
 	sim.complete(320 * 120)
-	check(sim.finished and sim.board.classified == 20, label + " provisional")
+	check(
+		sim.finished and sim.board.classified == settings.roster.grid.size(), label + " provisional"
+	)
 	check(not store.finish(season, i + 1, sim), label + " future result")
 	check(store.finish(season, i, sim), label + " save " + store.message)
 	if failures:
@@ -143,7 +170,7 @@ func play_round(i: int, player: int):
 			expected += row.points
 	check(expected == team_points and expected == driver_points, label + " points differ")
 	check(after.table.drivers[player].starts == i + 1, label + " lost driver")
-	for j in 20:
+	for j in settings.roster.grid.size():
 		var actual: Dictionary = race.rows[j]
 		var source = sim.board.order[j]
 		check(

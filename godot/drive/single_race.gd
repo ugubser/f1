@@ -79,7 +79,7 @@ func years() -> Array:
 
 
 func events(year: int) -> Array:
-	return Catalog.entries.keys().filter(func(id): return Catalog.entries[id].year == year)
+	return Championship.Calendar.SESSIONS if year == Championship.Calendar.YEAR else []
 
 
 func lineup(id: int) -> Roster:

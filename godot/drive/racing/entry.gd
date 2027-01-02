@@ -79,6 +79,7 @@ var touching_until := 0.
 var player_touch_until := 0.
 var stop_index := 0
 var pit_start := INF
+var entry_blocked := false
 var box := 0.
 var service_until := 0.
 var held := false

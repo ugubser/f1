@@ -17,6 +17,7 @@ var car: Car
 var sim: Race
 var checks := 0
 var failures := 0
+var watch_traffic := false
 
 
 func check(ok: bool, label: String):
@@ -59,7 +60,7 @@ func lane_checks(garage_side := -1.):
 	# Start just shy of the speed line. A pre-step-only check used to
 	# admit a one-tick overspeed when rivals entered in a close group.
 	var course := sim.course
-	var side := "left" if track.pit_side < 0. else "right"
+	var side := "left" if track.merge_lane < 0. else "right"
 	check(StrategyHUD.exit_instruction(sim.pit).begins_with("Stay " + side), "Wrong merge advice")
 	var free := sim.player.limit
 	sim.player.limit = 0.
@@ -158,9 +159,12 @@ func brake_for_traffic() -> float:
 	var narrow := car.station >= zone.x and car.station <= zone.y
 	if sim.player.protected or sim.player.row.pit:
 		return 0.
+	# A pit-lane starter can catch a queue at full speed. Look at least
+	# one stopping distance ahead before assessing relative speed.
+	var horizon := maxf(80., car.braking_distance(0.))
 	for other in sim.rivals:
 		var gap := sim.traffic.gap(sim.player, other)
-		if gap <= 0. or gap > 80. or not other.on_track:
+		if gap <= 0. or gap > horizon or not other.on_track:
 			continue
 		if other.row.pit:
 			var j := sim.course.pit_index(other)
@@ -205,13 +209,25 @@ func race(laps: int, level: int, box: int, sky := MODE.DRY, drill := DRILL.OFF):
 		var valid := car.lap.valid
 		var pit := sim.pit
 		var was_in := pit.in_lane
-		if laps == track.full_laps and i % 12 == 0:
+		if (watch_traffic or laps == track.full_laps) and i % 12 == 0:
 			input.z = brake_for_traffic()
 		sim.advance(Car.STEP, input, false)
 		if car.lap.number > old:
 			check(gates == track.gates.size(), "Lap %d missed a timing gate" % old)
 		if valid and not car.lap.valid:
-			check(false, "Lap %d invalid at station %.1f" % [old, car.station])
+			check(
+				false,
+				(
+					"Lap %d invalid at station %.1f • contact %s %.1f m/s • offset %.1f"
+					% [
+						old,
+						car.station,
+						sim.contact.last_code,
+						sim.contact.closing_speed,
+						car.lateral
+					]
+				)
+			)
 		if pit.in_lane:
 			if not was_in:
 				pit_tick = sim.tick
@@ -264,7 +280,10 @@ func race(laps: int, level: int, box: int, sky := MODE.DRY, drill := DRILL.OFF):
 	check(not sim.board.invalid_laps and not sim.board.recoveries, "Unclean assisted race")
 	if player.row.done:
 		sim.complete(240 * 120)
-	check(sim.finished and sim.board.classified == 20, "Incomplete classification")
+	check(
+		sim.finished and sim.board.classified == track.roster.grid.size(),
+		"Incomplete classification"
+	)
 	check(not player.row.ruling.disqualified, "Incorrect strategy")
 	check(wall < .002 and overlap < .01, "Wall %.3f m or overlapping cars %.3f m" % [wall, overlap])
 	check(
@@ -283,12 +302,13 @@ func race(laps: int, level: int, box: int, sky := MODE.DRY, drill := DRILL.OFF):
 		check(sim.control.rehearsed and sim.control.history.size() >= 3, "Skipped flag drill")
 	if laps >= 10 and sky == MODE.DRY:
 		for rival in sim.rivals:
+			# A lapped car can cross the finish before its final optional
+			# service (Silverstone, lap 50). Every earlier call must be met.
+			var complete := rival.visits == rival.plan.size()
+			if not complete and rival.visits < rival.plan.size():
+				complete = rival.row.done and rival.row.laps <= rival.plan[rival.visits].lap
 			check(
-				(
-					rival.visits == rival.plan.size()
-					and rival.visits > 0
-					and not rival.row.ruling.disqualified
-				),
+				complete and rival.visits > 0 and not rival.row.ruling.disqualified,
 				"Strategy " + rival.row.code
 			)
 	print(

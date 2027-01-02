@@ -32,6 +32,8 @@ def check_course(q, course):
         len(turns) == len(q.turns) and order([turn[0] for turn in turns]),
         "Missing or unordered turns",
     )
+    numbered = course.get("numbered_turns", len(turns))
+    require(type(numbered) is int and 0 < numbered <= len(turns), "Invalid turn count")
     for i, side, name, speed in turns:
         require(side in (-1, 1) and name and 0 < speed <= 400, f"Invalid turn at {i}")
     sections = course["sections"]
@@ -87,10 +89,36 @@ def check_course(q, course):
         "Missing race information",
     )
     pit = course["pit"]
-    require(
-        q.pit and max(q.pit["join_error_m"]) < 0.1,
-        "Pit does not join the road continuously",
-    )
+    require(q.pit, "Pit survey missing")
+    if "blend" in pit:
+        # Match PitPath's local trajectory. Limit corrections to the open
+        # apron, with no skipped, reversed or duplicate pit samples.
+        import numpy as np
+        from drive_survey import pit_metrics
+        from drive_data import read
+
+        count = pit["blend"]
+        low, high = q.pit["service_bounds"]
+        require(
+            type(count) is int and 12 <= count < min(low, len(q.lane) - high)
+            and max(q.pit["join_error_m"]) <= 2.5,
+            "Unsafe pit taper",
+        )
+        lane = q.lane.copy()
+        t = np.arange(count) / count
+        weight = (1 - t * t * (3 - 2 * t))[:, None]
+        for end, key in [(lane, "pit_in"), (lane[::-1], "pit_out")]:
+            end[:count] += (q.line[pit[key]] - end[0]) * weight
+        before, after = np.diff(q.lane, axis=0), np.diff(lane, axis=0)
+        require(np.all((before * after).sum(axis=1) > 0), "Reversed pit sample")
+        result = pit_metrics(q.line, lane, read(q.folder / "pit.json"))
+        require(
+            max(result["join_error_m"]) < 0.1
+            and result["stripe_index"] == q.pit["stripe_index"],
+            "Pit taper changed timing or missed the road",
+        )
+    else:
+        require(max(q.pit["join_error_m"]) < 0.1, "Pit does not join the road continuously")
     for name in ("pit_in", "pit_out", "pit_side", "service_offset"):
         require(pit[name] == q.pit[name], "Pit survey mismatch at " + name)
     require(course["gates"][-1] < pit["pit_in"], "Timing gate on a pit bypass")
@@ -135,12 +163,13 @@ def check_event(q, course, gp, opponents):
         "Invalid reference lap",
     )
     grid = opponents["grid"]
-    require([r["slot"] for r in grid] == list(range(1, 21)), "Missing grid slot")
+    size = 19 if q.session == 9488 else 20  # Williams entered one car in Melbourne.
+    require([r["slot"] for r in grid] == list(range(1, size + 1)), "Missing grid slot")
     numbers = {r["number"] for r in grid}
     targets = {int(k): v for k, v in gp["targets"].items()}
     withdrawn = set(gp.get("withdrawn", []))
     require(
-        len(numbers) == 20
+        len(numbers) == size
         and set(targets) | withdrawn == numbers
         and not withdrawn.intersection(targets),
         "Historical starters and interactive roster disagree",
@@ -153,9 +182,24 @@ def check_event(q, course, gp, opponents):
     winners = [r for r in targets.values() if r["place"] == 1]
     completed = course["full_laps"] - gp.get("skipped", 0)
     require(
-        len(winners) == 1 and winners[0]["laps"] == targets[16]["laps"] == completed,
+        len(winners) == 1 and winners[0]["laps"] == completed
+        and targets[16]["laps"] >= ref["lap"] - gp.get("skipped", 0),
         "Incorrect race distance",
     )
+    for n, target in targets.items():
+        require(
+            0 <= target["laps"] <= completed and target["end"] > 0
+            and (target["place"] is None or 1 <= target["place"] <= size)
+            and (not target.get("dsq") or target["place"] is None),
+            f"Invalid classification for #{n}",
+        )
+        for key, distance in [("first", 1), ("third", 3)]:
+            elapsed = target[key]
+            require(
+                (elapsed is None and target["laps"] < distance)
+                or (target["laps"] >= distance and elapsed is not None and 0 < elapsed <= target["end"]),
+                f"Invalid {key} crossing for #{n}",
+            )
     if gp.get("skipped"):
         require(
             set(gp["restart"]) == set(targets)
@@ -175,8 +219,16 @@ def check_event(q, course, gp, opponents):
             f"Incorrect start type for #{n}",
         )
         if "pitIndex" in box:
-            for key in ("pitIndex", "releaseMs"):
-                require(box[key] == target["pitStart"][key], "Pit release mismatch")
+            if box.get("estimated"):
+                launch = target["pitStart"]
+                require(
+                    0 <= launch["pitIndex"] < q.shape["pit"] and launch["firstFixMs"] <= 0
+                    and 0 <= launch["releaseMs"] < box["releaseMs"],
+                    "Invalid recorded queue",
+                )
+            else:
+                for key in ("pitIndex", "releaseMs"):
+                    require(box[key] == target["pitStart"][key], "Pit release mismatch")
             require(
                 course["pit"]["limit_end"] <= box["pitIndex"] < q.shape["pit"] - 1
                 and box["releaseMs"] > 0,
@@ -223,8 +275,8 @@ def check_study(q, events):
         q.check_limits(limits)
         require(
             all(
-                0 <= index < len(q.line) and offset
-                for index, offset in limits["led_banks"]
+                0 <= index < len(q.line) and offset and (not height or len(height) == 1 and height[0] > 0)
+                for index, offset, *height in limits["led_banks"]
             ),
             "Invalid lighting station",
         )
@@ -237,5 +289,7 @@ def check_study(q, events):
     if events:
         for part in ["race", "opponents"] if q.slug == "monza" else ["race"]:
             script = Path(__file__).with_name(f"{q.slug}_{part}.mjs")
-            subprocess.run(["node", script, "--check"], cwd=ROOT, check=True)
-    print(q.name, "verified", len(q.turns), "turns,", course["full_laps"], "laps")
+            command = [script] if script.is_file() else [script.with_name("season_races.mjs"), q.name]
+            subprocess.run(["node", *command, "--check"], cwd=ROOT, check=True)
+    numbered = course.get("numbered_turns", len(q.turns))
+    print(q.name, "verified", numbered, "turns,", course["full_laps"], "laps")

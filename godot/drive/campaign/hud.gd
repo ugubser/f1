@@ -6,7 +6,7 @@ const Calendar = Campaign.Calendar
 const Standings = Championship.Standings
 const PURPLE := Color("d5afff")
 const HIGHLIGHT := Color("19363e")
-const MIXED_NOTE := "Showers at Monza, rain in Singapore, dry everywhere else."
+const MIXED_NOTE := "17 dry rounds, four with showers and three with rain."
 
 
 static func draw_campaign(ui, menu: Menu):
@@ -41,7 +41,7 @@ static func new_season(ui, p: Vector2, menu: Menu, c: Campaign):
 	button(ui, p + Vector2(340, 0), Vector2(111, 42), "back", "‹  Saves")
 	ui.label(
 		p + Vector2(1, 69),
-		"Six rounds    /    Miami to Las Vegas    /    Slot %d" % (c.slot + 1),
+		"24 rounds    /    Bahrain to Abu Dhabi    /    Slot %d" % (c.slot + 1),
 		16,
 		BLUE,
 		true
@@ -57,11 +57,11 @@ static func new_season(ui, p: Vector2, menu: Menu, c: Campaign):
 		note = "You keep this seat for the season, including races"
 		detail = "where %s started for the team." % other.name
 	if menu.focus == "weather" and c.draft.weather == Championship.MIXED:
-		note = "Showers at Monza and rain in Singapore."
-		detail = "The other four rounds stay dry."
+		note = "Showers at four circuits and rain at three."
+		detail = "The calendar shows the forecast for each race."
 	if menu.focus == "weekends" or (menu.focus == "create" and c.draft.weekends):
 		note = (
-			"Drive practice, qualifying and the Miami Sprint."
+			"Drive practice, qualifying and all six Sprints."
 			if c.draft.weekends
 			else "Start on each event’s 2024 grid."
 		)
@@ -71,8 +71,8 @@ static func new_season(ui, p: Vector2, menu: Menu, c: Campaign):
 			else "Choose Race weekends to set your own grid."
 		)
 	if menu.focus == "performance":
-		note = "Compare team cars at the season opener in Miami."
-		detail = "This setting stays fixed across all six rounds."
+		note = "Compare team cars at the Bahrain season opener."
+		detail = "This setting stays fixed across all 24 rounds."
 	ui.label(p + Vector2(2, 443), note, 15, ui.MUTED)
 	ui.label(p + Vector2(2, 464), detail, 15, ui.MUTED)
 	var replacing := c.store.slots[c.slot] != null
@@ -102,7 +102,9 @@ static func options(ui, p: Vector2, menu: Menu, c: Campaign):
 	var drivers := c.field == "driver"
 	var origin := p + Vector2(0 if drivers else 237, 0)
 	var w := 1176 if drivers else 702
-	var title: String = "2024 drivers    /    10 teams" if drivers else Menu.TITLES[c.field]
+	var title: String = (
+		"2024 drivers    /    25 seats    /    10 teams" if drivers else Menu.TITLES[c.field]
+	)
 	ui.label(origin + Vector2(0, 29), title, 26, ui.PAPER, true)
 	button(ui, origin + Vector2(w - 110, -2), Vector2(110, 42), "back", "‹  Back")
 	var values := c.choices(menu, c.field)
@@ -127,9 +129,9 @@ static func options(ui, p: Vector2, menu: Menu, c: Campaign):
 			match c.field:
 				"weekends":
 					detail = (
-						"Practice, qualifying, Miami Sprint and six Grands Prix."
+						"Practice, qualifying, six Sprints and 24 Grands Prix."
 						if number
-						else "Six races on their 2024 grids, with optional warm-ups."
+						else "24 races on their 2024 grids with optional warm-ups."
 					)
 				"distance":
 					detail = DISTANCE[number]
@@ -216,6 +218,12 @@ static func slots(ui, p: Vector2, menu: Menu, c: Campaign):
 			ui.label(pos + Vector2(565, 106), notice, 14, ui.AMBER)
 		else:
 			progress(ui, pos + Vector2(565, 96), s)
+			ui.label(
+				pos + Vector2(793, 105),
+				"%d / %d" % [s.next, s.calendar.sessions.size()],
+				14,
+				ui.MUTED
+			)
 		right(
 			ui,
 			pos + Vector2(813, 41),
@@ -243,9 +251,10 @@ static func slots(ui, p: Vector2, menu: Menu, c: Campaign):
 
 
 static func progress(ui, p: Vector2, s: Championship):
-	for j in Calendar.SESSIONS.size():
+	var step := 216. / s.calendar.sessions.size()
+	for j in s.calendar.sessions.size():
 		var ink: Color = ui.GREEN if j < s.next else (BLUE if j == s.next else BORDER)
-		ui.box(Rect2(p + Vector2(j * 38, 0), Vector2(32, 6)), ink, 3)
+		ui.box(Rect2(p + Vector2(j * step, 0), Vector2(step - 2, 6)), ink, 2)
 
 
 static func confirmation(ui, p: Vector2, c: Campaign):
@@ -261,7 +270,7 @@ static func confirmation(ui, p: Vector2, c: Campaign):
 		title = "Replace season in slot %d?" % (c.slot + 1)
 		note = (
 			"%s    ·    %s    ·    %d of %d races complete"
-			% [old.info.name, old.info.team, old.next, Calendar.SESSIONS.size()]
+			% [old.info.name, old.info.team, old.next, old.calendar.sessions.size()]
 		)
 		details = "Its results will be replaced by a new season with %s." % c.draft.info.name
 		action = "overwrite"
@@ -343,25 +352,29 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 			ui.PAPER,
 			true
 		)
-		ui.label(
-			p + Vector2(0, 537),
-			"Teammate    " + lineup.driver_name(lineup.teammate(s.player).number),
-			15,
-			ui.MUTED
-		)
+		ui.label(p + Vector2(0, 537), lineup.teammate_label(s.player), 15, ui.MUTED)
 	var point := p + Vector2(501, 0)
 	ui.label(point + Vector2(0, 30), "Calendar", 25, ui.PAPER, true)
+	if c.pages > 1:
+		button(ui, point + Vector2(136, 0), Vector2(39, 40), "earlier", "‹")
+		ui.caption(
+			Rect2(point + Vector2(175, 0), Vector2(62, 40)),
+			"%d / %d" % [1 + c.offset / Campaign.PER_PAGE, c.pages],
+			15,
+			BLUE
+		)
+		button(ui, point + Vector2(237, 0), Vector2(39, 40), "later", "›")
 	progress(ui, point + Vector2(290, 17), s)
 	right(
 		ui,
 		point + Vector2(506, 28),
-		"%d / %d  complete" % [s.next, Calendar.SESSIONS.size()],
+		"%d / %d  complete" % [s.next, s.calendar.sessions.size()],
 		169,
 		16,
 		ui.MUTED
 	)
-	for i in Calendar.SESSIONS.size():
-		var pos := point + Vector2(0, 59 + 70 * i)
+	for i in range(c.offset, c.end):
+		var pos := point + Vector2(0, 59 + 70 * (i - c.offset))
 		var rect := Rect2(pos, Vector2(675, 62))
 		var key := "race/%d" % i
 		var past := i < s.next
@@ -375,7 +388,7 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 		var ink: Color = ui.GREEN if now else ui.MUTED
 		ui.label(pos + Vector2(18, 38), "%02d" % (i + 1), 17, ink, true)
 		ui.label(pos + Vector2(65, 38), s.calendar.circuit(i), 19, ui.PAPER, true)
-		ui.label(pos + Vector2(218, 38), Calendar.DATES[i], 15, ink)
+		ui.label(pos + Vector2(218, 38), s.calendar.date(i), 15, ink)
 		if past:
 			var race: Dictionary = s.results[i]
 			var you: Dictionary = race.player
@@ -404,7 +417,11 @@ static func overview(ui, p: Vector2, menu: Menu, c: Campaign):
 			ui.label(pos + Vector2(434, 38), laps(s, i), 15, ink)
 			var start := Roster.start_label(s.calendar.lineup(i, s.player).drivers[s.player])
 			if s.weekends:
-				start = s.current.stage if now else "Weekend"
+				start = (
+					s.current.stage
+					if now
+					else ("Sprint + GP" if s.calendar.has_sprint(i) else "Weekend")
+				)
 			right(ui, pos + Vector2(524, 38), ("Next   /   " if now else "") + start, 125, 15, ink)
 	if s.finished:
 		ui.label(
@@ -454,9 +471,9 @@ static func tables(ui, p: Vector2, c: Campaign):
 	var s := c.season
 	var teams := c.screen == "teams"
 	var order := s.table.team_order if teams else s.table.driver_order
-	var label := "2024    /    %d of %d rounds" % [s.next, Calendar.SESSIONS.size()]
-	if s.current and s.scored and not s.next:
-		label = "2024    /    After the Miami Sprint"
+	var label := "2024    /    %d of %d rounds" % [s.next, s.calendar.sessions.size()]
+	if s.current and s.current.sprint:
+		label = "2024    /    After the %s Sprint" % s.calendar.circuit(s.next)
 	if s.finished:
 		label = (
 			"2024    /    "
@@ -501,11 +518,7 @@ static func tables(ui, p: Vector2, c: Campaign):
 		ui.draw_rect(Rect2(pos + Vector2(53, 7), Vector2(4, size.y - 14)), color)
 		ui.label(pos + Vector2(69, y), row.name, 17 if teams else 15, ink, true)
 		if teams:
-			var names := PackedStringArray()
-			for driver in s.table.drivers.values():
-				if driver.team == row.team:
-					names.append(s.calendar.drivers[driver.key].code)
-			ui.label(pos + Vector2(275, y), "   /   ".join(names), 16, ui.MUTED)
+			ui.label(pos + Vector2(275, y), "   /   ".join(row.members), 16, ui.MUTED)
 			ui.box(Rect2(pos + Vector2(501, y - 10), Vector2(310, 7)), BORDER, 3)
 			if row.points:
 				ui.box(
@@ -666,7 +679,7 @@ static func scoring(ui, p: Vector2, s: Championship):
 		],
 		[
 			"Constructors",
-			"Both cars contribute to the team total. If the driver changes between rounds, the team keeps its points and each driver keeps their own score."
+			"Each team keeps the points its cars earn. A driver who switches teams keeps their personal score across both cars."
 		],
 		[
 			"Equal points",
@@ -675,7 +688,7 @@ static func scoring(ui, p: Vector2, s: Championship):
 	]
 	if s.weekends:
 		items[0] = [
-			"Miami Sprint    /    Top eight",
+			"Sprint    /    Top eight",
 			"8, 7, 6, 5, 4, 3, 2 and 1 points count towards both championships. No fastest-lap bonus. The Grand Prix has a separate grid."
 		]
 		items[1][0] = "Grand Prix fastest lap    /    +1"
@@ -693,36 +706,32 @@ static func scoring(ui, p: Vector2, s: Championship):
 			-1,
 			ui.MUTED
 		)
-	var note := "Six races count towards both titles. Open any completed round on the calendar to see the points for every car."
-	if s.weekends:
-		note = "Six Grands Prix and the Miami Sprint. Each race pays full points at every distance."
-		if s.scored:
-			var sprint: Dictionary = s.meetings[0].sprint
-			note = (
-				"Miami Sprint    /    %s    ·    %s    ·    %s"
-				% [
-					s.info.code,
-					place_text(sprint.player),
-					RaceHUD.points_text(sprint.player.points)
-				]
-			)
+	var note := "Select a completed round on the calendar to review the points for each car."
+	var index := s.next - 1
+	var stage := " GP" if s.weekends else ""
+	if s.current and s.current.sprint:
+		last = s.current.sprint
+		index = s.next
+		stage = " Sprint"
 	if last:
-		var mate := s.calendar.lineup(s.next - 1, s.player).teammate(s.player)
+		var mate := s.calendar.lineup(index, s.player).teammate(s.player)
 		var teammate := 0
-		for row in last.rows:
-			if row.number == mate.number:
-				teammate = row.points
+		var addition := ""
+		if mate:
+			for row in last.rows:
+				if row.number == mate.number:
+					teammate = row.points
+			addition = "      +      %s    ·    %s" % [mate.code, RaceHUD.points_text(teammate)]
 		var bonus := " including fastest lap" if last.player.bonus else ""
 		note = (
-			"%s    /    %s    ·    %s    ·    %s%s      +      %s    ·    %s      =      %s    ·    %s"
+			"%s    /    %s    ·    %s    ·    %s%s%s      =      %s    ·    %s"
 			% [
-				s.calendar.circuit(s.next - 1) + (" GP" if s.weekends else ""),
+				s.calendar.circuit(index) + stage,
 				s.info.code,
 				place_text(last.player),
 				RaceHUD.points_text(last.player.points),
 				bonus,
-				mate.code,
-				RaceHUD.points_text(teammate),
+				addition,
 				s.info.team,
 				RaceHUD.points_text(last.player.points + teammate)
 			]

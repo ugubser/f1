@@ -47,7 +47,7 @@ func check_campaign():
 	await inspect("02-setup")
 	await click("start/value/driver")
 	await inspect("03-drivers")
-	check(menu.actions.size() == 24 and menu.focus == "pick/16", "All six grids")
+	check(menu.actions.size() == 26 and menu.focus == "pick/16", "All 25 seats")
 	key(KEY_RIGHT)
 	check(menu.focus != "pick/16", "Right column")
 	key(KEY_LEFT)
@@ -57,7 +57,7 @@ func check_campaign():
 	check(menu.draft.roster.number_for("COL") == 43, "No season car")
 	check(
 		store.calendar.events[0].drivers.has(2) and not store.calendar.events[0].drivers.has(43),
-		"Altered Miami"
+		"Altered Bahrain"
 	)
 	check(
 		drive == original and drive.number == 16 and drive.track.id == V.MONZA,
@@ -92,6 +92,15 @@ func check_campaign():
 	check(first.performance == 1, "Saved equal cars")
 	check(first.next == 0 and first.table.drivers[43].points == 0, "Unplayed points")
 	await inspect("06-overview")
+	for i in range(1, 4):
+		await click("start/later")
+		check(page.offset == 6 * i and page.end == 6 * (i + 1), "Calendar page")
+		await inspect("06-page-%d" % (i + 1))
+	key(KEY_RIGHT)
+	check(not page.offset and page.season.next == 0, "Calendar wraparound")
+	key(KEY_LEFT)
+	check(page.offset == 18, "Previous page")
+	await click("start/later")
 	await click("start/drivers")
 	await inspect("07-drivers")
 	await click("start/scoring")
@@ -129,7 +138,8 @@ func check_campaign():
 	drive = viewer.drive
 	await process_frame
 	check(
-		drive.track.id == V.MIAMI and drive.number == 43 and drive.warmup, "Cross-circuit practice"
+		drive.track.id == V.BAHRAIN and drive.number == 43 and drive.warmup,
+		"Cross-circuit practice"
 	)
 	check(
 		drive.championship == first and drive.dashboard == dash and drive.controls == c,
@@ -167,7 +177,7 @@ func check_campaign():
 		drive.action(option)
 	key(KEY_BRACKETRIGHT)
 	check(
-		not drive.menu.opened and drive.track.id == V.MIAMI and drive.interactive.sim == sim,
+		not drive.menu.opened and drive.track.id == V.BAHRAIN and drive.interactive.sim == sim,
 		"Changed round"
 	)
 	check(
@@ -267,6 +277,15 @@ func campaign_wheel():
 	tap(CONFIRM)
 	check(menu.campaign.screen == "drivers", "Paddles to standings")
 	tap(BACK)
+	tap(UP)
+	tap(UP)
+	tap(CONFIRM)
+	check(menu.campaign.offset == 18, "Wheel calendar back")
+	tap(UP)
+	tap(CONFIRM)
+	check(menu.campaign.offset == 0, "Wheel calendar forward")
+	for i in 3:
+		tap(DOWN)
 	tap(DOWN)
 	tap(CONFIRM)
 	check(drive.warmup and drive.number == 4 and drive.championship.slot == 1, "Paddles to warm-up")
@@ -279,7 +298,7 @@ func campaign_wheel():
 	check(drive.started and drive.paused, "Wheel start and pause")
 	var dash = drive.dashboard
 	# Isolate mapped buttons at the flag. campaign_finish.gd separately
-	# runs all six rounds through the last tick of the simulation.
+	# runs all 24 rounds through the last tick of the simulation.
 	complete_grid()
 	var store: Saves = drive.campaigns
 	var saved := store.slots[1]
@@ -304,8 +323,8 @@ func campaign_wheel():
 	drive = viewer.drive
 	await process_frame
 	check(
-		drive.track.id == V.MONACO and drive.round_index == 1 and drive.championship == saved,
-		"Wheel to Monaco"
+		drive.track.id == V.JEDDAH and drive.round_index == 1 and drive.championship == saved,
+		"Wheel to Jeddah"
 	)
 	check(
 		drive.dashboard == dash and drive.controls == c and c.binding.save() == before,

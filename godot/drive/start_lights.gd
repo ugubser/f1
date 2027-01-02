@@ -27,7 +27,7 @@ func _init(track: Track):
 	for column in 5:
 		var pair := Node3D.new()
 		pair.visible = false
-		pair.position = c + right * ((column - 2) * (.74 if street else .76))
+		pair.position = c + right * ((column - 2) * (.74 if street else track.gantry_pitch) + track.gantry_shift)
 		add_child(pair)
 		for row in 2:
 			var lamp := MeshInstance3D.new()

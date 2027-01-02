@@ -69,7 +69,10 @@ func traffic_run(mode: int, level: int) -> int:
 		sim.advance(.1, input, false)
 	check(sim.player.row.done and not car.stopped, label + " failed to reach the flag")
 	sim.complete(320 * 120)
-	check(sim.finished and sim.board.classified == 20, label + " incomplete classification")
+	check(
+		sim.finished and sim.board.classified == track.roster.grid.size(),
+		label + " incomplete classification"
+	)
 	check(sim.performance == mode and sim.course.level == level, label + " settings")
 	print(
 		(
@@ -177,7 +180,7 @@ func field(i: int, reference: Array, variants: Dictionary):
 
 
 func physics():
-	track.roster = calendar.events[2]
+	track.roster = calendar.events[calendar.sessions.find(track.id)]
 	sim = Race.new(car, 4, 3)
 	var mclaren := car.tune
 	var sauber := CarSpec.new(track.id, track.roster.drivers[77].chassis, Mode.TEAMS)

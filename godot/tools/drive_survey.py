@@ -177,7 +177,15 @@ class Survey:
             walls.shape == self.widths.shape and np.all(np.isfinite(walls)),
             "Wrong wall count",
         )
-        available = walls - self.widths
+        widths = self.widths.copy()
+        for station, side, mm in limits.get("paint_caps", []):
+            require(
+                0 <= station < len(widths) and side in (-1, 1)
+                and 1350 < mm < 1000 * widths[station, int(side > 0)],
+                "Invalid inset paint line",
+            )
+            widths[station, int(side > 0)] = mm / 1000
+        available = walls - widths
         if available.min() <= 0:
             station = int(available.min(axis=1).argmin())
             raise GeometryIssue(f"Wall inside the road at {station}", [station])
@@ -216,8 +224,10 @@ class Survey:
         limits = {
             "walls_mm": profile["walls_mm"],
             "kerbs": profile["kerbs"],
-            "led_banks": [],
+            "led_banks": profile.get("led_banks", []),
         }
+        if profile.get("paint_caps"):
+            limits["paint_caps"] = profile["paint_caps"]
         result = {
             "deck_error_mm": round(error * 1000, 3),
             "kerbs": len(limits["kerbs"]),

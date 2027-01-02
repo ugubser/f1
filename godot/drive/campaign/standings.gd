@@ -15,6 +15,7 @@ class Standing:
 	var rank := 0
 	var points := 0
 	var starts := 0
+	var members := PackedStringArray()
 	var results := PackedInt32Array()
 	var wins: int:
 		get:
@@ -49,6 +50,9 @@ class Standing:
 		return name.naturalnocasecmp_to(other.name) < 0
 
 
+# Car numbers address race rows. The same person can score for two
+# constructors under two numbers, but has only one championship rank.
+var people := {}
 var drivers := {}
 var teams := {}
 var driver_order := []
@@ -74,15 +78,19 @@ func _init(calendar: Calendar, player: int, results: Array, sprints := []):
 			enter(row.number, info)
 			drivers[row.number].points += row.points
 			teams[info.team].points += row.points
-	driver_order = rank(drivers)
+	driver_order = rank(people)
 	team_order = rank(teams)
 
 
 func enter(number: int, info: Dictionary):
-	if not drivers.has(number):
-		drivers[number] = Standing.new(number, info.name, info)
+	if drivers.has(number):
+		return
+	if not people.has(info.code):
+		people[info.code] = Standing.new(number, info.name, info)
+	drivers[number] = people[info.code]
 	if not teams.has(info.team):
 		teams[info.team] = Standing.new(info.team, info.team, info)
+	teams[info.team].members.append(info.code)
 
 
 static func rank(table: Dictionary) -> Array:

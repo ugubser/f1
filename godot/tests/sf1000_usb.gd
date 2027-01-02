@@ -102,7 +102,8 @@ func handoff():
 		drive.resume()
 		frame = await read_sample()
 		expect(frame[7] == 0 and frame.decode_u16(78) != generation, "Stale display session")
-		expect(frame[60] == 2 and frame.decode_u16(18) == 20, "Interactive tyres and grid")
+		var starters := 19 if id == drive.Venues.MELBOURNE else 20
+		expect(frame[60] == 2 and frame.decode_u16(18) == starters, "Interactive tyres and grid")
 		expect(frame.decode_u16(28) == drive.track.full_laps, "Wrong USB lap count")
 		expect(frame.decode_u16(16) == drive.track.recorded_slot, "Wrong USB grid position")
 		generation = frame.decode_u16(78)

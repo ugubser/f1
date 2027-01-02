@@ -6,6 +6,8 @@ const Session = preload("res://drive/session.gd")
 const Road = preload("res://replay/road.gd")
 const Car = preload("res://drive/car.gd")
 const Course = preload("res://drive/racing/course.gd")
+const Race = preload("res://drive/racing/race.gd")
+const Contact = preload("res://drive/racing/contact.gd")
 const Board = preload("res://drive/standings.gd")
 var checks := 0
 var failures := 0
@@ -66,19 +68,37 @@ func check_course(id: int, survey: Dictionary):
 		track.length == path.size() and track.turns.size() == survey.landmarks.size(),
 		name + " corners"
 	)
+	var numbered := 14 if id == Venues.HUNGARORING else track.turns.size()
+	check(track.event_roster.corners == numbered, name + " numbered turns")
 	check(track.sectors.size() == 2 and track.gates[-1] < track.pit_in, name + " gates")
 	for i in track.sectors:
 		check(i is int and track.gates.has(i), name + " integer sector gate")
+	if Venues.RACES[id].has("crossing"):
+		crossing_check(track, Venues.RACES[id].crossing)
 	var recorded := Board.new(track)
 	var local := Course.new(Car.new(track))
 	check(recorded.full + recorded.skipped == track.full_laps, name + " race distance")
 	check(recorded.course.reference.sessionKey == id, name + " reference lap")
-	check(local.slots.size() == 20 and local.grid[recorded.slot - 1].number == 16, name + " player")
+	var size := 19 if id == Venues.MELBOURNE else 20
+	check(
+		local.slots.size() == size and local.grid[recorded.slot - 1].number == 16, name + " player"
+	)
 	for i in local.indices:
 		check(
 			track.on_grid(i) or i >= track.length and i < track.road.line.size(),
 			name + " starting position"
 		)
+	# The measured coordinates can put two cars in contact before
+	# the lights change. Test the actual local starting transforms.
+	for i in local.slots.size():
+		for j in i:
+			var a: Transform3D = local.slots[i]
+			var b: Transform3D = local.slots[j]
+			var delta := a.basis.inverse() * (a.origin - b.origin)
+			check(
+				absf(delta.x) >= 5.65 or absf(delta.z) > 2.1,
+				name + " grid clearance %d / %d" % [j + 1, i + 1]
+			)
 	var pit := track.pit_path
 	check(
 		is_equal_approx(pit.progress(pit.stripe), float(track.length - track.pit_in)),
@@ -96,3 +116,38 @@ func check_course(id: int, survey: Dictionary):
 			is_equal_approx(pit.stripe, 304.179) and track.recorded_slot == 2,
 			"Miami start and stripe"
 		)
+
+
+func crossing_check(track, crossing: Vector2i):
+	var sim := Race.new(Car.new(track))
+	var low := sim.player
+	var high := sim.rivals[0]
+	var pair: Array[Race.Entry] = [low, high]
+	for driver in pair:
+		driver.lane = 0.
+		driver.speed = 54.
+		driver.pit_start = INF
+	if crossing.x < track.length:
+		low.row.progress = crossing.x
+	else:
+		low.row.pit = true
+		low.pit_start = track.pit_in
+		var path = track.pit_path
+		low.row.progress = track.pit_in + path.progress(path.distance_at(crossing.x - track.length))
+	high.row.progress = crossing.y
+	sim.course.sample(low)
+	sim.course.sample(high)
+	check(low.position.distance_to(high.position) < 1., "Survey decks must cross")
+	check(Contact.overlap(low, high) != Vector3.ZERO, "Expected overlap in plan view")
+	sim.traffic.plan(pair, 0.)
+	check(sim.traffic.pairs.is_empty(), "Collision through the bridge")
+	check(low.wake == 0. and high.wake == 0., "Slipstream through the bridge")
+	# An ordinary rear-end collision on the upper deck must still be detected.
+	low.row.pit = false
+	low.pit_start = INF
+	low.row.progress = high.row.progress - 3.
+	low.lane = 0.
+	sim.course.sample(low)
+	sim.traffic.plan(pair, 0.)
+	check(sim.traffic.pairs.size() == 2, "Lost traffic on same deck")
+	check(Contact.overlap(low, high) != Vector3.ZERO, "Lost contact on same deck")

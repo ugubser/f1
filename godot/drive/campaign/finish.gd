@@ -8,7 +8,7 @@ const FIELDS := ["number", "laps", "road", "time", "added", "served", "best", "l
 
 
 static func record(sim: Race, session: int) -> Dictionary:
-	if not sim.finished or sim.cars.size() != Standings.FIELD:
+	if not sim.finished or sim.cars.size() != sim.course.track.roster.grid.size():
 		return {}
 	var rows := []
 	var stops := {}
@@ -59,7 +59,7 @@ static func equal_id(value, expected: int) -> bool:
 
 
 static func valid_rows(rows: Array, field: Roster, total: int) -> bool:
-	if rows.size() != Standings.FIELD:
+	if rows.size() != field.grid.size():
 		return false
 	var seen := {}
 	var road := {}

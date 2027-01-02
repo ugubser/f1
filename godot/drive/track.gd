@@ -33,9 +33,12 @@ var passing_zones: Array[Vector2i] = []
 var queue_zone := Vector2i.ZERO
 var gantry: int
 var gantry_height := 6.226
+var gantry_shift := 0.
+var gantry_pitch := .76
 var panels: Array
 var pit_path: PitPath
 var uniform_pit := false
+var pit_blend := 0
 var pit_side := 1.
 var pit_in: int
 var pit_out: int
@@ -78,7 +81,7 @@ func _init(survey: Road, session: int):
 	for i in length:
 		points.append(flat(road.line[i]))
 	build_surface(faces)
-	pit_path = PitPath.new(road, pit_in, pit_out, uniform_pit)
+	pit_path = PitPath.new(road, pit_in, pit_out, uniform_pit, pit_blend)
 	# The guided target and rival planner need room to turn away before
 	# reaching a wall. Look back from the narrowest point, including wrap.
 	for i in length:
@@ -127,6 +130,8 @@ func load_course():
 	tunnel = station_pair(course.tunnel)
 	gantry = int(course.gantry)
 	gantry_height = course.gantry_height
+	gantry_shift = course.get("gantry_shift", 0.)
+	gantry_pitch = course.get("gantry_pitch", .76)
 
 	var pit: Dictionary = course.pit
 	pit_in = int(pit.pit_in)
@@ -145,6 +150,7 @@ func load_course():
 	safety_bay = pit.safety_bay
 	safety_offset = pit.safety_offset
 	uniform_pit = pit.uniform_pit
+	pit_blend = int(pit.get("blend", 0))
 
 
 static func indices(data: Array) -> Array:
@@ -187,6 +193,14 @@ func build_surface(faces: Array):
 		)
 		edges.append(pair)
 		widths.append(minf(pair.x, pair.y))
+	# The Shanghai separator narrows the painted road over a continuous
+	# deck. The triangles still supply the tyre height on either side.
+	for cap in data.get("paint_caps", []):
+		var i := int(cap[0])
+		var edge := edges[i]
+		edge[int(cap[1] > 0)] = cap[2] * .001
+		edges[i] = edge
+		widths[i] = minf(edge.x, edge.y)
 	surface = Surface.new(widths)
 	surface.street = true
 	surface.edges = edges

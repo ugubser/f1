@@ -134,6 +134,8 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
             ("performance", ["circuits", "9590", frame], {"pace": 0}),
             ("performance_laps", ["9590", frame], [100000] * 3),
             ("performance_laps", ["9590", frame], [100000, 0, 99000, 90000]),
+            ("performance_laps", ["9590", "equal"], []),
+            ("performance_laps", ["9590", "equal", 1, 1], [30000, 10000, 90000]),
         ]:
             target = art / (file + ".json")
             source = target.read_text()
@@ -142,8 +144,44 @@ if [ -n "${PLAY:-}" ]; then exit 30; fi
                 obj = obj[key]
             obj[path[-1]] = bad
             target.write_text(json.dumps(data))
-            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "performance"):
+            with (
+                self.subTest(path=path),
+                self.assertRaisesRegex(ValueError, "performance"),
+            ):
                 check_performance(art, {9590: grid})
+            target.write_text(source)
+
+    def test_season_release_checks(self):
+        from drive_data import check_calendar, registry
+
+        art = self.folder / "art"
+        art.mkdir()
+        studies, drive = registry()
+        grids = {}
+        for item in drive:
+            study = studies[item["study"]]
+            path = ROOT / "art" / study["slug"] / "opponents.json"
+            grids[study["session"]] = json.loads(path.read_text())["grid"]
+        for name in ("season_2024.json", "weekends.json"):
+            shutil.copy2(ROOT / "art" / name, art)
+        check_calendar(art, grids)
+        for name, path, bad in [
+            ("season_2024", [0, "session"], 9480),
+            ("season_2024", [2, "date"], "1 Mar"),
+            ("weekends", ["9472", "practice"], []),
+            ("weekends", ["9673", "sprint"], 9506),
+            ("weekends", ["9488", "qualifying", "grid"], list(range(20))),
+            ("weekends", ["9662", "qualifying", "times", 0], {}),
+        ]:
+            target = art / (name + ".json")
+            source = target.read_text()
+            data = obj = json.loads(source)
+            for key in path[:-1]:
+                obj = obj[key]
+            obj[path[-1]] = bad
+            target.write_text(json.dumps(data))
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                check_calendar(art, grids)
             target.write_text(source)
 
     def test_packaged_helpers_follow_arm64_game_target(self):

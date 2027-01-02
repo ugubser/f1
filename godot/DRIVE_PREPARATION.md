@@ -1,6 +1,13 @@
 # Preparing another Drive circuit
 
-**G58 · 0.53.0** brings the six playable circuits onto a shared loader. The [registry](art/circuits.json) lists 27 surveys of 26 venues. Shanghai has two layouts. Only the six entries in `drive` appear in the driving menu. Other surveys remain available to Tour and historical replay.
+**G63 · 0.58.0** enables [all 24 meetings of 2024](DRIVE.md#2024-calendar). The [registry](art/circuits.json) contains 27 surveys of 26 venues. Shanghai has two layouts. Madrid, Sepang and Shanghai2026 remain survey studies outside Drive.
+
+## What changed for 2024
+
+- The [calendar](art/season_2024.json) binds the race sessions to local dates, practice, qualifying and six Sprint weekends. The original six venues retain their specialist bakes. The [season bake](tools/season_races.mjs) reproduces the other 18 fields and recorded challenges. Run it with `--check` to compare the installed data. Omitting the flag writes the selected files.
+- The [Blender exporter](../blender/studies/drive_profile.py) measures kerb strips, barriers and the head of each permanent floodlight. The renderer uses the individual mast heights in Bahrain, Jeddah, Lusail and Abu Dhabi. Shanghai uses its existing 2024 deck. The Drive pit paths blend to the road at Melbourne, Shanghai and Spielberg. The source surveys and API poses are preserved.
+- The original timing samples determine the recorded challenge, even when a retirement, a pit start or a delayed restart leaves fewer opponents. In the offline game, a grid is fitted to evenly spaced boxes if mapped cars are out of order or too close in the same lane. That affects Melbourne, Imola, Barcelona, Spielberg, Spa and Zandvoort. Estimated game boxes and substitute dry plans are marked in the opponent files. Missing service positions are estimated from adjacent garages. The [calendar guide](DRIVE.md#2024-calendar) explains Melbourne’s 19 entries and the two restart challenges.
+- The [course tests](tests/drive_catalog.gd) check the starting footprints and distinguish two road levels at Suzuka and Abu Dhabi. A car on the other level must have no effect on contact, avoidance or slipstream. A car on the same level still affects the player.
 
 ## First review
 
@@ -9,13 +16,13 @@ For a quick inventory run only the first two commands from the repository root. 
 ```sh
 work=$(mktemp -d)
 python3 godot/tools/prepare_drive.py inventory --out "$work/inventory"
-python3 godot/tools/prepare_drive.py draft Melbourne --out "$work/melbourne"
+python3 godot/tools/prepare_drive.py draft Sepang --out "$work/sepang"
 ```
 
 To measure the authored walls and check recorded timing, use the [Blender build environment](../blender/INSPECTION.md) and Node 22+ with `npm ci`. Set `BLENDER` to the Blender 4.5 executable if needed. On a fresh checkout the Blender pass recreates the ignored survey and land inputs when missing. That step and the event pass can contact the historical providers. They use the existing caches and never open live timing.
 
 ```sh
-python3 godot/tools/prepare_drive.py draft Bahrain --blender --event --out "$work/bahrain"
+python3 godot/tools/prepare_drive.py draft Madrid --blender --event --out "$work/madrid"
 python3 godot/tools/prepare_drive.py batch --blender --event --out "$work/review"
 ```
 
@@ -35,9 +42,9 @@ Each output directory must be empty and outside `godot/art`. The batch produces 
 
 The [historical pass](tools/drive_event.mjs) projects samples into the survey’s own frame. It rejects a position more than 15 m from the route and interpolation across a gap over 1.1 s. It retains timed laps with three matching sectors and excludes opening laps and laps around service. The split and pace estimates use at least 20 valid laps within 10% of the fastest. Speeds require five usable readings near a landmark. An unsupported measurement stays unresolved. Personal bests, raw trajectories and API credentials are absent from the report.
 
-## How close are the estimates?
+## Comparison with the original six
 
-The same batch runs against the six released courses as a control. It records the comparison in `inventory.json` and displays it in the map. It leaves the approved files in place. These comparisons measure agreement with the existing driving model. They cannot establish survey accuracy against the real circuit.
+The batch compares estimates for playable courses and shows the results in the map and `inventory.json`. It leaves the approved files in place. The following measurements and draft queue describe the original six-course G58 run. These comparisons measure agreement with the existing driving model. They cannot establish survey accuracy against the real circuit.
 
 The timing pass used 4,646 laps from the five courses with a shared coordinate transform. Nine of the ten estimated gates matched their approved road stations exactly. Each pair below gives the end of sectors 1 and 2.
 
@@ -55,9 +62,9 @@ The estimator picks the quickest clean race lap with complete position coverage 
 
 The Blender pass recovered all 113 kerb strips on Singapore, Las Vegas, Baku and Miami. The largest wall difference was one millimetre after rounding. Monza and Monaco have their own barrier models. Use the [course checks](tools/drive_check.py) and the dedicated driving tests for those two layouts.
 
-## Review queue
+## G58 review queue
 
-The full pass produced **20 course drafts**, **18 wall profiles** and **one complete set of preliminary race files**. The table shows the first item to investigate on each survey. A grid count is the number of boxes that could be mapped, independent of the number of starters. Listed laps are candidates from the timing feed. Check the choice against the event before release.
+Before adding the 18 new courses the full pass produced **20 course drafts**, **18 wall profiles** and **one complete set of preliminary race files**. The table shows the first item to investigate on each survey. A grid count is the number of boxes that could be mapped, independent of the number of starters. Listed laps are candidates from the timing feed. Check the choice against the event before release.
 
 | Survey | Session | Turns | Grid boxes | #16 lap | First review |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -83,15 +90,17 @@ The full pass produced **20 course drafts**, **18 wall profiles** and **one comp
 | Suzuka | 9496 | 18 | 0 | 53 | Reconcile the restart, grid and short runs by #3 and #23. |
 | Zandvoort | 9582 | 14 | 19 | 62 | Review the start of #20 and the displaced barriers. |
 
-**Bahrain is the best next driving candidate.** Both pit joins measured 11 mm. For session 9472, 1,017 laps support split stations 1,750 and 3,923. The trial candidate is Leclerc’s lap 36 in 1:34.090. The event pass found 20 starters, P2 for #16, 43 pit visits and a 57-lap race. Inspect the wall spans and floodlights before timing an actual drive.
+**Bahrain was the first G63 course.** Both pit joins measured 11 mm. For session 9472, 1,017 laps support split stations 1,750 and 3,923. The trial candidate is Leclerc’s lap 36 in 1:34.090. The event pass found 20 starters, P2 for #16, 43 pit visits and a 57-lap race. The installed profile includes the reviewed wall spans and floodlights.
 
-**Melbourne is a useful failure case.** The study yields 14 turns, 24 kerb strips, 857 timed samples and a reference lap. The pit endpoints miss the deck by 2.408 and 2.403 m. Only 18 boxes map to the 19 starters. The tool surfaces those differences without moving the recorded positions or adding a car.
+**Hungaroring has 14 numbered turns.** The [FIA map](https://www.fia.com/sites/default/files/decision-document/2024%20Budapest%20Event%20-%20Circuit%20Map%20-%20Budapest%202024.pdf#page=2) also marks 1A and 12A. Keep those markers in navigation and practice. The circuit picker uses `numbered_turns` for the displayed count.
+
+**Melbourne exposed two gaps in the survey.** The study yields 14 turns, 24 kerb strips, 857 timed samples and a reference lap. The pit endpoints miss the deck by 2.408 and 2.403 m. Only 18 boxes map to the 19 starters. The game now joins the pit lane to the racing surface and provides 19 local boxes. The recording remains unchanged.
 
 ## Enabling a reviewed course
 
 1. Reconcile the study, pit drawing and actual event. Keep a separate survey for a layout revision. Compare the painted edges against the installed road to within 1 cm and each pit join to within 10 cm.
 2. Finalise the settings using [Miami’s course](art/miami/course.json) as an example. Use integer road stations, with `−1` reserved for the player’s view marker. Check the pit exit against the opening timing gates and leave the final gate before pit entry. Decide which side of the timing line contains the player’s garage.
-3. Handle event exceptions in a reproducible bake using the [shared race tools](tools/standing_race.mjs). Add `tools/<slug>_race.mjs` with a `--check` mode. An example is the [Miami race bake](tools/miami_race.mjs). Preserve the real retirement and tyre histories. Settle any roster or restart changes in the driving logic before using a different season.
+3. Handle event exceptions in a reproducible bake using the [shared race tools](tools/standing_race.mjs). Use a season bake with a `--check` mode or a dedicated script like the [Miami race bake](tools/miami_race.mjs). Preserve the real retirement and tyre histories. Settle any roster or restart changes in the driving logic before using a different season.
 4. Only after review, remove the `draft` field from each of the four approved files and install them alongside the survey. Add a `drive` row with `study`, `label` and `trackId2020`. A venue absent from the F1 2020 protocol uses `null`. The [catalog](drive/catalog.gd) supplies the common [track loader](drive/track.gd). Monza and Monaco retain their specialist surfaces. Each playable survey needs its own art directory.
 5. Prepare the session timing and neutral sector references in [Weekend timing](drive/weekend/timing.gd). Regenerate [team data](tools/performance.mjs) with the new circuit registered. After reviewing the handling, run [the controlled lap tool](tools/performance_laps.gd) with `-- --write` and repeat the [performance checks](DRIVE.md#performance-checks). This supplies four reference laps for each chassis. The packager checks every seat for a driver rating, team settings and a complete lap table.
 6. Regenerate Finder shortcuts with `python3 godot/tools/package_mac.py --sync-launchers`. Keep the root Monza launcher for compatibility. Verify all three launch paths, wheel paging, the confirm prompt and a return to the previous course. The [Mac package builder](tools/package_mac.py) rejects a draft marker, unresolved settings, missing surface data, a mismatched session or stale shortcuts.
@@ -103,7 +112,8 @@ The full pass produced **20 course drafts**, **18 wall profiles** and **one comp
 python3 godot/tests/test_drive_preparation.py
 node --test test/drive-event.test.mjs
 python3 godot/tools/prepare_drive.py check
-python3 godot/tools/prepare_drive.py check Miami --events
+node godot/tools/season_races.mjs Bahrain --check
+python3 godot/tools/prepare_drive.py check Bahrain --events
 python3 godot/tools/prepare_drive.py check --events
 godot --headless --path godot --script tests/drive_catalog.gd
 godot --path godot --script tests/circuit_tabs.gd -- --drive Miami
@@ -111,4 +121,4 @@ godot --path godot --script tests/driver_views.gd -- --drive Miami
 python3 godot/tests/wheel_launchers.py
 ```
 
-The six-course migration compared 39 settings and 14 binary arrays per circuit, covering 31,369 road stations. The captured values were identical before and after migration. The Godot catalog and menu tests exercised the exported data, including the 27 survey registrations, all six playable circuits and a 26-name paging fixture. The [Miami checks](MIAMI_DRIVE.md#verification) include both the recorded service and local racing paths.
+The G58 six-course migration compared 39 settings and 14 binary arrays per circuit, covering 31,369 road stations. The captured values were identical before and after migration. The Godot catalog and menu tests exercised the exported data, including the 27 survey registrations, all six playable circuits and a 26-name paging fixture. The [Miami checks](MIAMI_DRIVE.md#verification) include both the recorded service and local racing paths.

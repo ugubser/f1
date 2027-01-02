@@ -38,7 +38,7 @@ func check_menu():
 	var menu: Menu = drive.menu
 	check(menu.page == "home" and menu.focus == "single", "Default page")
 	check("campaign" in menu.actions and menu.draft.years() == [2024], "Unreviewed content")
-	check(menu.draft.events(2024).size() == 6 and menu.draft.events(2023).is_empty(), "Events")
+	check(menu.draft.events(2024).size() == 24 and menu.draft.events(2023).is_empty(), "Events")
 	drive.resume()
 	check(drive.paused and not drive.started, "Start bypassed")
 	await inspect("01-start")
@@ -75,6 +75,20 @@ func check_menu():
 	await click("start/pick/2")
 	await click("start/circuit")
 	await inspect("04-circuits")
+	check(
+		(
+			menu.actions.size() == 25
+			and menu.actions[0] == "pick/9472"
+			and menu.actions[23] == "pick/9662"
+		),
+		"2024 circuit order"
+	)
+	for i in 4:
+		key(KEY_RIGHT)
+		check(menu.focus == menu.actions[(5 + 6 * (i + 1)) % 24], "Circuit column")
+	key(KEY_LEFT)
+	check(menu.focus == "pick/9662", "Previous circuit column")
+	key(KEY_RIGHT)
 	await click("start/pick/%d" % V.BAKU)
 	check(menu.draft.number == 0 and not menu.actions.has("grid"), "Substitute chosen for player")
 	check(menu.draft.code == "SAR" and drive.track.id == V.MIAMI, "Draft leaked into session")
@@ -233,7 +247,8 @@ func check_wheel():
 		tap(DOWN)
 	check(menu.focus == "circuit", "Wheel circuit field")
 	tap(CONFIRM)
-	tap(DOWN)
+	for i in 11:
+		tap(UP)
 	tap(CONFIRM)
 	check(menu.draft.roster.id == V.BAKU, "Wheel circuit choice")
 	tap(UP)

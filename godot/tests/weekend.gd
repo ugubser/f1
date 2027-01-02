@@ -280,7 +280,7 @@ func fields():
 
 
 func performance_modes():
-	for i in Calendar.SESSIONS.size():
+	for i in calendar.sessions.size():
 		var field := calendar.events[i]
 		for code in ["Q1", "Q2", "Q3", "SQ1", "SQ2", "SQ3", "FP1"]:
 			if i and code.begins_with("S"):
@@ -579,13 +579,14 @@ func full_archive(store: Saves):
 func checkpoint():
 	var profile := root_dir.path_join("viewer.cfg")
 	var store := Saves.new(profile)
+	store.calendar = calendar
 	var setup := options.duplicate()
 	setup.weekends = true
 	check(store.create(0, setup) and store.create(1, options), "GP and weekend saves coexist")
 	check(
 		(
-			store.decode(store.path(0, 0)).format == Saves.FORMAT
-			and store.decode(store.path(1, 0)).format == Saves.FORMAT
+			store.decode(store.path(0, 0)).format == Saves.SIX_ROUND_FORMAT
+			and store.decode(store.path(1, 0)).format == Saves.SIX_ROUND_FORMAT
 		),
 		"Version mismatch"
 	)

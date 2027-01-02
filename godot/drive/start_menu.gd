@@ -9,6 +9,7 @@ const Controls = preload("res://drive/controls.gd")
 const Garage = preload("res://drive/garage.gd")
 const Aids = preload("res://drive/aids_hud.gd")
 const HOME := ["single", "campaign", "solo", "trial", "gp", "race", "tour", "settings"]
+const CIRCUIT_ROWS := 6
 const FIELDS := ["year", "circuit", "driver", "distance", "pace", "rules", "weather", "performance"]
 const TITLES := {
 	"year": "Season",
@@ -241,10 +242,9 @@ func label(key: String, item: int) -> String:
 func picker(key: String):
 	field = key
 	page = "picker"
-	if key in ["circuit", "year"]:
+	if key == "circuit":
 		for id in choices("circuit"):
-			if key == "circuit":
-				draft.lineup(id)
+			draft.lineup(id)
 			cache_route(id)
 	actions = choices(key).map(func(item): return "pick/%d" % item)
 	focus = "pick/%d" % value(key)
@@ -350,9 +350,11 @@ func action(drive, key: String):
 			adjust(drive, focus, step)
 		elif page == "picker" and field in ["driver", "circuit"] and focus != "back":
 			var count := actions.size() - 1
-			var rows := ceili(count / 2.)
+			var rows := CIRCUIT_ROWS if field == "circuit" else ceili(count / 2.)
 			var i := actions.find(focus)
-			focus = actions[mini(count - 1, i + rows) if i < rows else i - rows]
+			var columns := ceili(float(count) / rows)
+			var column := posmod(i / rows + step, columns)
+			focus = actions[mini(count - 1, column * rows + i % rows)]
 		else:
 			move(step)
 	elif key == "select":

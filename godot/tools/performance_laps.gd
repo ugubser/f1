@@ -25,6 +25,27 @@ func _initialize():
 		car.assist.steering = 2
 		car.monitor_practice()
 		var measured := {}
+		# Record the three cumulative crossings for the equal-car timing
+		# baseline. Timing scales these to each entrant's target lap.
+		var baseline := []
+		for compound in ["MEDIUM", "SOFT"]:
+			var levels := []
+			for braking in [2, 1]:
+				measure(car, compound, braking)
+				levels.append(Array(car.lap.last_splits))
+			baseline.append(levels)
+		if not write:
+			var ref: Array = book.get(str(id), {}).get("equal", [])
+			if ref.size() != 2:
+				failures += 1
+				push_error("Missing equal-car reference %d" % id)
+			else:
+				for c in 2:
+					for level in 2:
+						for i in baseline[c][level].size():
+							if absi(int(ref[c][level][i]) - baseline[c][level][i]) > 35:
+								failures += 1
+								push_error("Different sector %d %d %d %d" % [id, c, level, i])
 		for frame in track.roster.teams:
 			car.tune = CarSpec.new(id, frame, CarSpec.Mode.TEAMS)
 			var times := []
@@ -40,8 +61,9 @@ func _initialize():
 						push_error("Different lap %d %s %d" % [id, frame, index])
 		if measured.size() != 10:
 			failures += 1
+		measured.equal = baseline
 		book[str(id)] = measured
-		print("%s • %d teams • %d laps" % [track.title, measured.size(), count])
+		print("%s • %d teams • %d laps" % [track.title, track.roster.teams.size(), count])
 	if write and not failures:
 		var out := FileAccess.open(FILE, FileAccess.WRITE)
 		if not out or not out.store_string(JSON.stringify(book, "  ") + "\n"):

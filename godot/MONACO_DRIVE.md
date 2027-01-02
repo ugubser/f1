@@ -1,6 +1,6 @@
 # Monaco Drive · G52
 
-**Drive 0.57.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
+**Drive 0.58.0 · 2024**   ·   [Compare the ten teams or select Equal cars](DRIVE.md#car-performance)
 
 Choose [**Single Race**](DRIVE.md#single-race) in Start to select any of the 20 drivers and their car. Try Charles Leclerc from pole or Oscar Piastri alongside him. The original 20-car grid is separate from the 16-car restart in Recorded GP. Practice, Time Trial and Historical Challenge use Ferrari #16.
 

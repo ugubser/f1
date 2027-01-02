@@ -14,6 +14,7 @@ class Entry:
 	var score_ms: int
 	var place := 0
 	var retired := false
+	var status := ""
 	var progress := -INF
 	var done := false
 	var missing := false
@@ -55,8 +56,10 @@ func _init(track: Track):
 	course = JSON.parse_string(FileAccess.get_file_as_string(track.directory + "grand_prix.json"))
 	title = track.title
 	event = track.event
-	full = int(course.targets[str(SEAT)].laps)
 	skipped = int(course.get("skipped", 0))
+	# The race distance belongs to the winner. The reference driver
+	# retired in Montréal and was lapped at Silverstone.
+	full = track.full_laps - skipped
 	withdrawn = course.get("withdrawn", [])
 	slot = track.recorded_slot
 	assert(not skipped or course.restart[slot - 1] == SEAT)
@@ -111,15 +114,18 @@ func setup(cars: Dictionary, laps: int):
 			# original result once the full-distance challenge is over.
 			if laps == full:
 				row.retired = true
-				row.place = cars.size() + withdrawn.find(float(n))
+				row.status = "DNF" if skipped else "DNS"
+				row.place = cars.size() + 2 + withdrawn.find(float(n))
 				recorded.append(row)
 			continue
 		var target: Dictionary = course.targets[str(n)]
 		row.pit_launch = target.get("pitStart", {})
-		if laps == full:
+		if laps == full or target.laps < laps:
 			row.laps = int(target.laps)
 			row.end_ms = int(target.end)
-			row.retired = target.place == null
+			row.retired = target.place == null or laps != full
+			if row.retired:
+				row.status = "DSQ" if laps == full and target.get("dsq", false) else "DNF"
 			row.place = int(target.place) if not row.retired else cars.size() + 1
 			row.score_ms = int(target.score) if target.score != null else row.end_ms
 		else:
@@ -133,12 +139,14 @@ func setup(cars: Dictionary, laps: int):
 			original.laps = row.laps + skipped
 			original.score_ms = int(target.official) if target.official != null else 0
 			original.place = row.place
+			original.retired = row.retired
+			original.status = row.status
 			recorded.append(original)
 		else:
 			recorded.append(row)
 		if n != SEAT:
 			order.append(row)
-			if row.laps == laps and (not chequered_ms or row.score_ms < chequered_ms):
+			if not row.retired and row.laps == laps and (not chequered_ms or row.score_ms < chequered_ms):
 				chequered_ms = row.score_ms
 	# At rest the recorded grid outranks a projection onto the racing
 	# line. Miami's third and fourth fixes overlap in longitudinal distance.

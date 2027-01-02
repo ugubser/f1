@@ -11,7 +11,13 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from drive_data import check_performance, check_settings, read_reviewed, registry
+from drive_data import (
+    check_calendar,
+    check_performance,
+    check_settings,
+    read_reviewed,
+    registry,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 GODOT = os.getenv("GODOT", "godot")
@@ -199,6 +205,7 @@ def game_launchers(sync=False):
                 )
             files.append(name)
     if not sync:
+        check_calendar(ROOT / "art", grids)
         check_performance(ROOT / "art", grids)
     return files
 

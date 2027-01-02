@@ -1,0 +1,492 @@
+{
+  "session": 9617,
+  "grid": [
+    {
+      "slot": 1,
+      "number": 4,
+      "code": "NOR",
+      "color": "FF8000",
+      "chassis": "4-81",
+      "box": {
+        "x": 883,
+        "y": -2089,
+        "offset": 2.75
+      },
+      "median": 99474,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 31,
+          "compound": "HARD",
+          "lane": 23731,
+          "stationary": 2580,
+          "bay": 478
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "number": 1,
+      "code": "VER",
+      "color": "3671C6",
+      "chassis": "1-11",
+      "box": {
+        "x": 820,
+        "y": -2041,
+        "offset": -2.75
+      },
+      "median": 99105,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 25,
+          "compound": "HARD",
+          "lane": 24228,
+          "stationary": 2899,
+          "bay": 402
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "number": 55,
+      "code": "SAI",
+      "color": "E80020",
+      "chassis": "16-55",
+      "box": {
+        "x": 789,
+        "y": -2017,
+        "offset": 2.75
+      },
+      "median": 99009,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 21,
+          "compound": "HARD",
+          "lane": 23963,
+          "stationary": 2921,
+          "bay": 453
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "number": 16,
+      "code": "LEC",
+      "color": "E80020",
+      "chassis": "16-55",
+      "box": {
+        "x": 720,
+        "y": -1964,
+        "offset": -2.75
+      },
+      "median": 99032,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 26,
+          "compound": "HARD",
+          "lane": 23817,
+          "stationary": 2641,
+          "bay": 453
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "number": 81,
+      "code": "PIA",
+      "color": "FF8000",
+      "chassis": "4-81",
+      "box": {
+        "x": 638,
+        "y": -1901,
+        "offset": 2.75
+      },
+      "median": 99409,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 32,
+          "compound": "HARD",
+          "lane": 24107,
+          "stationary": 3000,
+          "bay": 478
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "number": 10,
+      "code": "GAS",
+      "color": "0093cc",
+      "chassis": "10-31",
+      "box": {
+        "x": 580,
+        "y": -1857,
+        "offset": -2.75
+      },
+      "median": 100698,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 18,
+          "compound": "HARD",
+          "lane": 28228,
+          "stationary": 7039,
+          "bay": 527
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "number": 14,
+      "code": "ALO",
+      "color": "229971",
+      "chassis": "14-18",
+      "box": {
+        "x": 518,
+        "y": -1810,
+        "offset": 2.75
+      },
+      "median": 100610,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 26,
+          "compound": "HARD",
+          "lane": 24247,
+          "stationary": 2841,
+          "bay": 503
+        }
+      ]
+    },
+    {
+      "slot": 8,
+      "number": 20,
+      "code": "MAG",
+      "color": "B6BABD",
+      "chassis": "20-27",
+      "box": {
+        "x": 459,
+        "y": -1765,
+        "offset": -2.75
+      },
+      "median": 100292,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 17,
+          "compound": "HARD",
+          "lane": 23966,
+          "stationary": 2440,
+          "bay": 627
+        },
+        {
+          "lap": 38,
+          "compound": "MEDIUM",
+          "lane": 24087,
+          "stationary": 2920,
+          "bay": 627
+        }
+      ]
+    },
+    {
+      "slot": 9,
+      "number": 11,
+      "code": "PER",
+      "color": "3671C6",
+      "chassis": "1-11",
+      "box": {
+        "x": 384,
+        "y": -1707,
+        "offset": 2.75
+      },
+      "median": 99987,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 26,
+          "compound": "HARD",
+          "lane": 23580,
+          "stationary": 2379,
+          "bay": 402
+        }
+      ]
+    },
+    {
+      "slot": 10,
+      "number": 22,
+      "code": "TSU",
+      "color": "6692FF",
+      "chassis": "3-22",
+      "box": {
+        "x": 323,
+        "y": -1660,
+        "offset": -2.75
+      },
+      "median": 100927,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 18,
+          "compound": "HARD",
+          "lane": 24193,
+          "stationary": 2380,
+          "bay": 573
+        }
+      ]
+    },
+    {
+      "slot": 11,
+      "number": 27,
+      "code": "HUL",
+      "color": "B6BABD",
+      "chassis": "20-27",
+      "box": {
+        "x": 264,
+        "y": -1615,
+        "offset": 2.75
+      },
+      "median": 100269,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 27,
+          "compound": "HARD",
+          "lane": 24500,
+          "stationary": 3300,
+          "bay": 627
+        }
+      ]
+    },
+    {
+      "slot": 12,
+      "number": 31,
+      "code": "OCO",
+      "color": "0093cc",
+      "chassis": "10-31",
+      "box": {
+        "x": 210,
+        "y": -1574,
+        "offset": -2.75
+      },
+      "median": 101361,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 31,
+          "compound": "HARD",
+          "lane": 24156,
+          "stationary": 2780,
+          "bay": 527
+        },
+        {
+          "lap": 51,
+          "compound": "SOFT",
+          "lane": 26175,
+          "stationary": 4980,
+          "bay": 527
+        }
+      ]
+    },
+    {
+      "slot": 13,
+      "number": 18,
+      "code": "STR",
+      "color": "229971",
+      "chassis": "14-18",
+      "box": {
+        "x": 130,
+        "y": -1513,
+        "offset": 2.75
+      },
+      "median": 101173,
+      "compound": "HARD",
+      "strategy": [
+        {
+          "lap": 27,
+          "compound": "MEDIUM",
+          "lane": 26399,
+          "stationary": 5160,
+          "bay": 503
+        }
+      ]
+    },
+    {
+      "slot": 14,
+      "number": 23,
+      "code": "ALB",
+      "color": "64C4FF",
+      "chassis": "2-23",
+      "box": {
+        "x": 80,
+        "y": -1475,
+        "offset": -2.75
+      },
+      "median": 101432,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 3,
+          "compound": "MEDIUM",
+          "lane": 34983,
+          "stationary": 8820,
+          "bay": 553
+        },
+        {
+          "lap": 33,
+          "compound": "HARD",
+          "lane": 24391,
+          "stationary": 3120,
+          "bay": 553
+        }
+      ]
+    },
+    {
+      "slot": 15,
+      "number": 43,
+      "code": "COL",
+      "color": "64C4FF",
+      "chassis": "2-23",
+      "box": {
+        "x": 32,
+        "y": -1438,
+        "offset": 2.75
+      },
+      "median": 100535,
+      "compound": "HARD",
+      "strategy": [
+        {
+          "lap": 39,
+          "compound": "MEDIUM",
+          "lane": 23971,
+          "stationary": 3400,
+          "bay": 553
+        }
+      ]
+    },
+    {
+      "slot": 16,
+      "number": 77,
+      "code": "BOT",
+      "color": "52e252",
+      "chassis": "24-77",
+      "box": {
+        "x": -47,
+        "y": -1376,
+        "offset": -2.75
+      },
+      "median": 101138,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 15,
+          "compound": "HARD",
+          "lane": 24439,
+          "stationary": 3320,
+          "bay": 603
+        }
+      ]
+    },
+    {
+      "slot": 17,
+      "number": 44,
+      "code": "HAM",
+      "color": "27F4D2",
+      "chassis": "44-63",
+      "box": {
+        "x": -115,
+        "y": -1324,
+        "offset": 2.75
+      },
+      "median": 100160,
+      "compound": "HARD",
+      "strategy": [
+        {
+          "lap": 33,
+          "compound": "MEDIUM",
+          "stationary": 2800,
+          "bay": 429,
+          "estimated": true
+        }
+      ]
+    },
+    {
+      "slot": 18,
+      "number": 24,
+      "code": "ZHO",
+      "color": "52e252",
+      "chassis": "24-77",
+      "box": {
+        "x": -142,
+        "y": -1303,
+        "offset": -2.75
+      },
+      "median": 101376,
+      "compound": "MEDIUM",
+      "strategy": [
+        {
+          "lap": 13,
+          "compound": "MEDIUM",
+          "lane": 24433,
+          "stationary": 2840,
+          "bay": 603
+        },
+        {
+          "lap": 35,
+          "compound": "HARD",
+          "lane": 24890,
+          "stationary": 3640,
+          "bay": 603
+        }
+      ]
+    },
+    {
+      "slot": 19,
+      "number": 30,
+      "code": "LAW",
+      "color": "6692FF",
+      "chassis": "3-22",
+      "box": {
+        "x": -241,
+        "y": -1227,
+        "offset": 2.75
+      },
+      "median": 100523,
+      "compound": "HARD",
+      "strategy": [
+        {
+          "lap": 36,
+          "compound": "MEDIUM",
+          "lane": 23839,
+          "stationary": 2820,
+          "bay": 573
+        }
+      ]
+    },
+    {
+      "slot": 20,
+      "number": 63,
+      "code": "RUS",
+      "color": "27F4D2",
+      "chassis": "44-63",
+      "box": {
+        "pitIndex": 710,
+        "releaseMs": 6613
+      },
+      "median": 99889,
+      "compound": "HARD",
+      "strategy": [
+        {
+          "lap": 40,
+          "compound": "MEDIUM",
+          "lane": 29327,
+          "stationary": 8459,
+          "bay": 429
+        }
+      ]
+    }
+  ]
+}

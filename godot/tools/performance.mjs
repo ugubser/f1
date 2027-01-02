@@ -4,17 +4,10 @@ import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import {upstream} from '../../providers.mjs';
 
-// 2024 qualifying and Grand Prix session keys in calendar order. A
-// Sprint weekend has other sessions between these keys.
-const rounds = [
-  [9468, 9472], [9476, 9480], [9484, 9488], [9492, 9496], [9664, 9673], [9498, 9507],
-  [9511, 9515], [9519, 9523], [9527, 9531], [9535, 9539], [9541, 9550], [9554, 9558],
-  [9562, 9566], [9570, 9574], [9578, 9582], [9586, 9590], [9594, 9598], [9602, 9606],
-  [9608, 9617], [9621, 9625], [9627, 9636], [9640, 9644], [9646, 9655], [9658, 9662],
-];
 const art = new URL('../art/', import.meta.url);
 const json = async path => JSON.parse(await readFile(new URL(path, art)));
 const venues = await json('circuits.json');
+const rounds = (await json('season_2024.json')).map(r => [r.qualifying, r.session]);
 const cars = await json('cars/catalog.json');
 const teams = Object.fromEntries(Object.entries(cars).filter(([name]) => name.startsWith('2024/'))
   .map(([name, car]) => [name.slice(5), car.chassis]));

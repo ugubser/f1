@@ -51,7 +51,8 @@ const TEAMS := {
 }
 var checks := 0
 var failures := 0
-var calendar := Calendar.new()
+# These fixed scoring and save fixtures cover the original six meetings.
+var calendar := Calendar.new(true)
 var options := {"player": 16, "distance": 2, "pace": 0, "rules": 1, "weather": 0}
 var root_dir := "user://campaign-test-%d" % OS.get_process_id()
 
@@ -75,9 +76,9 @@ func _initialize():
 
 func lineups():
 	check(calendar.numbers.size() == 23, "Driver list")
-	check(Calendar.SESSIONS == [9507, 9523, 9590, 9598, 9606, 9644], "Chronological calendar")
+	check(calendar.sessions == [9507, 9523, 9590, 9598, 9606, 9644], "Chronological calendar")
 	var changes := 0
-	for i in Calendar.SESSIONS.size():
+	for i in calendar.sessions.size():
 		var actual := calendar.events[i]
 		var initial := JSON.stringify(actual.grid)
 		for player in calendar.numbers:
@@ -123,6 +124,7 @@ func lineups():
 	check(changes == 18, "Expected 120 original and 18 substitute seats")
 	check(calendar.lineup(5, 2).drivers[2].box.has("pitIndex"), "Vegas substitute pit start")
 	var test := Saves.new()
+	test.calendar = calendar
 	for distance in 4:
 		var choices := options.duplicate()
 		choices.distance = distance
@@ -161,7 +163,7 @@ func race(index: int) -> Dictionary:
 				"stops": 1
 			}
 		)
-	return {"session": Calendar.SESSIONS[index], "rows": rows}
+	return {"session": calendar.sessions[index], "rows": rows}
 
 
 func fixture(count: int) -> Dictionary:
@@ -336,6 +338,7 @@ func saving():
 		return
 	write(profile, "Keep my controls")
 	var store := Saves.new(profile)
+	store.calendar = calendar
 	check(
 		store.latest() == -1 and not store.create(3, options) and not store.create(-1, options),
 		"Slot bounds"

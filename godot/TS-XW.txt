@@ -8,7 +8,7 @@ The wheel setup worked on an M3 MacBook Air with Drive 0.48.0.
 QUICK START   /   FULL DRIVE WITH AN SF1000
 
 Secure the base. Switch off Wi-Fi on the rim, close other wheel tools
-and open Drive Miami with SF1000 USB.command. Each course has a
+and open Drive Bahrain with SF1000 USB.command. Each course has a
 shortcut with its name. Stay clear during calibration.
 Drive checks for startup mode and switches the base to wheel mode if
 needed. Wait until it stops moving. There is no Terminal step.
@@ -17,7 +17,7 @@ Go to grid. Review your tyres and plan a stop for a ten-lap dry race.
 Release the pedals and press Return. Space pauses. SF1000 shows the
 tyres and feedback setting. All effects and Firm are selected by default.
 
-START   /   DRIVE 0.57.0
+START   /   DRIVE 0.58.0
 
 F3 opens Start and pauses a run. Arrows move or change a value.
 Return selects and Esc goes back. In Settings choose Controls, cameras
@@ -48,7 +48,7 @@ and start a Warm-up on the same tyres.
 2024 teams is the default. Power, drag, corner grip and braking vary
 by team and circuit. The comparison shows simulated laps on dry Soft
 tyres. Equal cars gives everyone the same equipment. Your choice lasts
-the whole season. Older seasons keep their original handling as Classic.
+the whole season. Saved seasons keep the handling they started with.
 
 On a straight, stay in the slipstream of the car ahead before moving
 out to pass. Watch the green TOW bar to see how much help you get.
@@ -61,11 +61,12 @@ rules and weather. Create season saves your choices in a local slot.
 For a quick drive, try 1 lap and Club. For strategy, try 10 laps and
 Mixed calendar. Check the forecast and plan your tyres on each grid.
 
-Every season opens in Miami, then moves to Monaco, Monza, Baku,
-Singapore and Las Vegas. Your driver keeps the same seat all season.
-Grands Prix only uses the 2024 grids, including pit starts. Choose
-Warm-up or Race. To qualify, pick Race weekends before creating a
-season. Earlier saves keep their original format.
+A new season opens in Bahrain and ends at Abu Dhabi. The calendar has
+four pages of six rounds. Your driver keeps the same seat throughout.
+Choose Grands Prix only for 24 direct starts, including pit starts.
+Choose Race weekends for practice, qualifying and six Sprints as well.
+For a previous six-round season, continue from its existing save slot.
+Choose a spare slot to start a 24-round season.
 
 Wait for ROUND SAVED after the flag. Press Start / pause or Return for
 the season overview. Select Drivers or Constructors for the points
@@ -88,8 +89,9 @@ Choose another run or end the session. The clock stops in the garage.
 When paused, Pit request opens the weekend schedule. Use the paddles
 to move, Start / pause to select, and Camera to go back.
 
-Miami has one practice, Sprint Qualifying, the Sprint, Grand Prix
-qualifying and the race. Elsewhere you have three practice sessions
+Shanghai, Miami, Spielberg, Austin, Interlagos and Lusail have one
+practice, Sprint Qualifying, the Sprint, Grand Prix qualifying and
+the race. At other circuits you have three practice sessions
 and Grand Prix qualifying. The best 15 advance, then the best ten.
 Open Starting grid to see penalties. Skip practice or use a 2024
 grid before the first qualifying run if you want a quicker start.
@@ -98,7 +100,7 @@ The Sprint scores eight places, from eight points to one. No stop
 is required. The campaign saves each timed result and advances after
 each race. Open a completed round to review its timing and results.
 
-MIAMI   /   FULL DRIVE 0.57.0
+MIAMI   /   FULL DRIVE 0.58.0
 
 Start in Practice. Press P to choose Turnpike for Turns 13 to 16.
 Use Shift+C for the TV pod. For a short race choose Single Race, 3 laps
@@ -182,7 +184,7 @@ Start with Practice, Guided, Early and Smooth. Release all pedals,
 then press Enter. Space pauses. For the Copilot or keyboard open
 Drive Miami.command or the equivalent shortcut for another track.
 
-GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.57.0 DOWNLOAD
+GEARS AND SF1000 DISPLAY   /   FULL DRIVE 0.58.0 DOWNLOAD
 
 Automatic is the default. Open Gears or Wheel buttons while paused.
 Select Assisted manual to try the paddles. Choose Downshift and pull the

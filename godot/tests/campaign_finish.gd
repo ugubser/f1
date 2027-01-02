@@ -4,16 +4,9 @@ extends "single_race_finish.gd"
 ## revisit every result. The sandbox is separate from normal player saves.
 const Saves = preload("res://drive/campaign/saves.gd")
 const Calendar = Saves.Calendar
-# Short real-time camera windows in the optional movie. Outside them the
-# same run uses the standard accelerated test clock. No race teleports.
-const WINDOWS := [
-	Vector2i(0, 0),
-	Vector2i(1055, 1234),
-	Vector2i(3690, 4045),
-	Vector2i(2595, 2760),
-	Vector2i(2570, 2792),
-	Vector2i(1560, 1880)
-]
+# One turn marker per round, in calendar order. The optional movie runs
+# these corners in real time. The rest of the lap uses the usual test clock.
+const TURN := [1, 13, 9, 8, 2, 14, 2, 6, 14, 3, 3, 11, 5, 3, 3, 8, 8, 11, 1, 13, 1, 8, 13, 13]
 var root_dir := "user://campaign-play-%d" % OS.get_process_id()
 var preferences := root_dir.path_join("viewer.cfg")
 var number := 16
@@ -88,6 +81,7 @@ func run():
 			"Last race repeatable"
 		)
 		check(season.table.drivers[number].points == tally, "Incorrect return total")
+		await choose("start/later")
 		await choose("start/race/0")
 		for index in Calendar.SESSIONS.size():
 			check(drive.menu.campaign.round_index == index, "History navigation")
@@ -101,6 +95,17 @@ func run():
 		check(
 			drive.campaigns.slots[0] == season and season.finished, "Single Race replaced campaign"
 		)
+	await close_sandbox()
+	print(
+		(
+			"Campaign playthrough #%d • %d rounds • %d points • %d checks • %d failures"
+			% [number, settled, tally, checks, failures]
+		)
+	)
+	quit(int(failures != 0))
+
+
+func close_sandbox():
 	var saves: Saves = drive.campaigns
 	await stop()
 	for side in 2:
@@ -111,13 +116,6 @@ func run():
 	for name in DirAccess.get_files_at(root_dir):
 		DirAccess.remove_absolute(root_dir.path_join(name))
 	DirAccess.remove_absolute(root_dir)
-	print(
-		(
-			"Campaign playthrough #%d • %d rounds • %d points • %d checks • %d failures"
-			% [number, settled, tally, checks, failures]
-		)
-	)
-	quit(int(failures != 0))
 
 
 func reopen(count: int):
@@ -165,7 +163,9 @@ func race_week(index: int):
 	if failures:
 		return
 	var current := ""
-	var window: Vector2i = WINDOWS[index]
+	var marker: int = track.turns[TURN[index] - 1][0]
+	var window := Vector2i(marker - 190, marker + 126)
+	var view := "pod" if index % 2 else "chase"
 	for step in (laps * 250 + 120) * 10:
 		if drive.paused or event.finished:
 			break
@@ -176,15 +176,14 @@ func race_week(index: int):
 		elif not index and sim.time < 4.:
 			segment = "start"
 		elif (
-			index
-			and not car.lap.opening
+			not car.lap.opening
 			and car.lap.number == (2 if index == 2 and laps > 1 else 1)
 			and car.station >= window.x
 			and car.station < window.y
 		):
-			segment = "onboard" if index in [1, 3, 5] else "chase"
+			segment = view
 		elif (
-			index == 5
+			index == Calendar.SESSIONS.size() - 1
 			and not car.lap.opening
 			and car.station > track.length - 220.
 			and car.lap.number == laps
@@ -193,7 +192,9 @@ func race_week(index: int):
 		elif event.crew.closeup and not index:
 			segment = "pit"
 		if current != segment:
-			if segment == "onboard" or current == "onboard":
+			if film and current:
+				print("End • ", Engine.get_process_frames(), " • ", tag, current)
+			if segment == "pod" or current == "pod":
 				drive.action("toggle_pod")
 			current = segment
 			if film and segment:
@@ -213,6 +214,8 @@ func race_week(index: int):
 				and (segment != "start" or sim.time > 2.)
 			):
 				await mark(tag + segment)
+	if film and current:
+		print("End • ", Engine.get_process_frames(), " • ", tag, current)
 	check(drive.paused and event.finished and not car.stopped, "Stopped on " + track.title)
 	if not event.finished:
 		return
@@ -271,7 +274,7 @@ func race_week(index: int):
 		drive.interactive == event and event.finished and store.slots[0] == updated,
 		"Result replayed"
 	)
-	await mark(tag + "result", 2.9 if index in [0, 5] else 1.6)
+	await mark(tag + "result", 2.9 if index in [0, Calendar.SESSIONS.size() - 1] else 1.6)
 	await choose("best_laps")
 	check(event.report == event.Report.BEST_LAPS, "Best laps unavailable")
 	await choose("results")
@@ -282,16 +285,18 @@ func race_week(index: int):
 	else:
 		await choose("campaign")
 	check(drive.menu.campaign.screen == "hub" and drive.menu.opened, "Result to season")
-	await mark(tag + "overview", 3.2 if index in [0, 5] else 2.)
+	await mark(tag + "overview", 3.2 if index in [0, Calendar.SESSIONS.size() - 1] else 2.)
 	await choose("start/drivers")
-	await mark(tag + "drivers", 2.4 if index == 5 else 0.)
+	await mark(tag + "drivers", 2.4 if updated.finished else 0.)
 	if index == 0:
 		await choose("start/scoring")
 		await mark(tag + "points", 3.)
 		await choose("start/back")
 	await choose("start/teams")
-	await mark(tag + "teams", 2.4 if index == 5 else 0.)
+	await mark(tag + "teams", 2.4 if updated.finished else 0.)
 	await choose("start/back")
+	if index < drive.menu.campaign.offset:
+		await choose("start/earlier")
 	await choose("start/race/%d" % index)
 	await mark(tag + "history", 1.9 if index == 0 else 0.)
 	await choose("start/back")

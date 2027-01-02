@@ -6,7 +6,9 @@ const Course = preload("res://drive/racing/course.gd")
 const CarSpec = Course.CarSpec
 const CLEAR := 2.67
 const LENGTH := 6.35
+const ALONGSIDE := 9.6
 var course: Course
+var has_bridge := false
 var pairs: Array[Entry] = []
 var passes := 0
 var defences := 0
@@ -15,6 +17,19 @@ var yields := 0
 
 func _init(route: Course):
 	course = route
+	has_bridge = route.track.Venues.RACES[route.track.id].has("crossing")
+
+
+func different_decks(a: Entry, b: Entry) -> bool:
+	# At Suzuka the circuit crosses itself. At Yas Marina the pit exit
+	# passes under Turn 1. Plan-view proximity alone can cause a crash
+	# through six metres of concrete. Keep neighbours on a hill together.
+	if a.row.pit == b.row.pit and absf(gap(a, b)) < 45.:
+		return false
+	var road := course.track.road
+	var y1 := a.pit_y if a.row.pit else road.line[int(a.station)].y
+	var y2 := b.pit_y if b.row.pit else road.line[int(b.station)].y
+	return absf(y1 - y2) > 2.
 
 
 func gap(a: Entry, b: Entry) -> float:
@@ -58,6 +73,8 @@ func plan(cars: Array[Entry], time: float):
 			if not other.on_track:
 				continue
 			var separation := driver.position.distance_squared_to(other.position)
+			if has_bridge and separation < 78. * 78. and different_decks(driver, other):
+				continue
 			if not classic and separation < 78. * 78.:
 				tow(driver, other)
 			if separation < 22. * 22.:
@@ -239,8 +256,20 @@ func threatened(driver: Entry, rear: Entry, behind: float) -> bool:
 	)
 
 
+func converging(driver: Entry, other: Entry, gap_m: float) -> bool:
+	# An exiting car still several lanes away can reach the racing line
+	# ahead of us. Reserve braking room before it crosses the blend line.
+	# A car that will clear the exit first can continue at racing speed.
+	var remaining := course.track.pit_path.length - course.pit_metres(other)
+	var exit_speed := course.lane_pace[-1]
+	var seconds := remaining / maxf(1., .5 * (other.speed + exit_speed))
+	var to_merge := gap_m + course.span - (other.row.progress - other.pit_start)
+	return driver.speed * seconds < to_merge + LENGTH + .17 * driver.speed
+
+
 func choose(driver: Entry, cars: Array[Entry], time: float):
 	var station := int(driver.station)
+	driver.entry_blocked = false
 	var entering := driver.pit_start - driver.row.progress < course.track.pit_approach_distance
 	var room := minf(course.track.widths[station] - 1.42, 4.85)
 	var band := course.track.lanes[station]
@@ -274,10 +303,22 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		var d := gap(driver, other)
 		if d < -54. or d > 135.:
 			continue
-		if other.row.pit and course.track.surface.street:
+		var blending := false
+		if other.row.pit:
 			var j := course.pit_index(other)
-			if j > course.track.shared_entry_end and j < course.track.merge_start:
+			if (
+				course.track.surface.street
+				and j > course.track.shared_entry_end
+				and j < course.track.merge_start
+			):
 				continue
+			if (
+				not classic
+				and d > 0.
+				and j >= course.track.merge_start
+				and not course.lane_pace.is_empty()
+			):
+				blending = converging(driver, other, d)
 		var lateral := other.lane - driver.lane
 		if absf(other.pit_start - other.row.progress) < 170. and d > -15. and d < 100.:
 			if driver.pit_start - driver.row.progress > 230.:
@@ -289,7 +330,7 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 		# during our lane change, including when giving up a defence.
 		var closing_fast := d < -9.6 and absf(lateral) > 1.5 and other.speed > driver.speed + 3.
 		var clearance := CLEAR
-		var alongside := absf(d) < 9.6
+		var alongside := absf(d) < ALONGSIDE
 		# After drawing ahead, allow the following driver a reaction gap.
 		# Returning immediately can force a sudden stop across their nose
 		# when our original lane contains slower traffic.
@@ -301,23 +342,38 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 			clearance += .46
 			if d < 0. and -d < 11. + 1.15 * (other.speed - driver.speed):
 				alongside = true
-		if alongside or (closing_fast and -d < 9.6 + 1.55 * (other.speed - driver.speed)):
+		if alongside or (closing_fast and -d < ALONGSIDE + 1.55 * (other.speed - driver.speed)):
 			if lateral > .2:
 				right = minf(right, other.lane - clearance)
 			elif lateral < -.2:
 				left = maxf(left, other.lane + clearance)
-		# Stay behind traffic occupying the side we need to cross to pit.
-		var crossing := (
-			entering
-			and not other.row.pit
-			and lateral * course.track.pit_side > 0.
-			and other.speed > 3.
+		# An entrant can be ahead on timing but still alongside a car
+		# between it and the pits. Brake until the through car is clear.
+		# Two cars pitting together already have an ordered queue.
+		var pit_side := entering and not other.row.pit and lateral * course.track.pit_side > 0.
+		var crossing := pit_side and other.speed > 3.
+		var through := (
+			not classic
+			and pit_side
+			and absf(lateral) > 1.5
+			and other.pit_start - other.row.progress > course.track.pit_approach_distance
 		)
+		var give_way := false
+		if through:
+			var closing := other.speed - driver.speed
+			give_way = crossing and -d < LENGTH + .6 * maxf(0., closing)
+			# Check the first part of the turn as well as this instant.
+			var ahead_at_turn := d + .35 * closing
+			if minf(d, ahead_at_turn) < LENGTH and maxf(d, ahead_at_turn) > -LENGTH:
+				driver.entry_blocked = true
 		var merging := squeeze and d > LENGTH and absf(lateral) < 4.
 		if (
-			d > 0.
+			(d > 0. or give_way)
 			and (
-				absf(lateral) < clearance or crossing or ((narrow or merging) and other.speed > 1.)
+				absf(lateral) < clearance
+				or crossing
+				or blending
+				or ((narrow or merging) and other.speed > 1.)
 			)
 		):
 			var buffer := LENGTH + minf(6., .067 * driver.speed)
@@ -325,8 +381,11 @@ func choose(driver: Entry, cars: Array[Entry], time: float):
 				buffer += 2.4
 			elif merging:
 				buffer += 1.5
+			# Allow room to change lanes before the fork.
+			if give_way:
+				buffer = maxf(buffer, ALONGSIDE + 2.)
 			var free := maxf(0., d - buffer)
-			var lead_speed := other.speed
+			var lead_speed := minf(other.speed, course.lane_pace[-1]) if blending else other.speed
 			if not classic and other.protected and not driver.protected:
 				# The leader can be braking for a local yellow while the
 				# follower is still outside the zone. Allow a third of a

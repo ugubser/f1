@@ -90,7 +90,7 @@ func check_rim(d, spec: Dictionary):
 	check(laps[h + 46] == (2 if spec.box.has("pitIndex") else 0), "UDP pit status")
 	var usb: PackedByteArray = USB.new().packets(d)[0]
 	check(usb.size() == 80 and usb.slice(0, 4).get_string_from_ascii() == "DRV2", "USB layout")
-	check(usb.decode_u16(16) == spec.slot and usb.decode_u16(18) == 20, "USB order")
+	check(usb.decode_u16(16) == spec.slot and usb.decode_u16(18) == roster.grid.size(), "USB order")
 	check(usb.decode_u16(28) == d.event_race.board.distance, "USB distance")
 	check(bool(usb[61] & 1) == spec.box.has("pitIndex"), "USB pit status")
 
@@ -106,11 +106,22 @@ func check_grid(d, spec: Dictionary):
 	check(event.crew.name == "Box_%d" % n, "Garage")
 	check(event.crew.operators[0].kit.number == str(n), "Mechanic number")
 	check(event.crew.operators[0].suit.get_child_count() == str(n).length(), "Missing number mesh")
-	check(event.models.size() == 19 and not event.models.has(n), "Duplicate player")
-	check(event.models.has(int(roster.teammate(n).number)), "Missing teammate")
-	check(event.dots.size() == 19 and not event.dots.has(n), "Map field")
 	check(
-		d.track.vehicle.axles.size() == 20 and d.track.vehicle.projections.size() == 20, "Stale car"
+		event.models.size() == roster.grid.size() - 1 and not event.models.has(n),
+		"Duplicate player"
+	)
+	var teammate := roster.teammate(n)
+	if teammate:
+		check(event.models.has(int(teammate.number)), "Missing teammate")
+	else:
+		check(n == 23 and roster.id == 9488, "Unexpected solo entry")
+	check(event.dots.size() == roster.grid.size() - 1 and not event.dots.has(n), "Map field")
+	check(
+		(
+			d.track.vehicle.axles.size() == roster.grid.size()
+			and d.track.vehicle.projections.size() == roster.grid.size()
+		),
+		"Stale car"
 	)
 	check_art(d.model, spec)
 	for other in event.models:
@@ -118,7 +129,10 @@ func check_grid(d, spec: Dictionary):
 	check_rim(d, spec)
 	d.action("weather/2")
 	var wet := event.weather_view
-	check(wet.field.models.size() == 20 and wet.field.models[n] == d.model, "Wet player")
+	check(
+		wet.field.models.size() == roster.grid.size() and wet.field.models[n] == d.model,
+		"Wet player"
+	)
 	if n != Roster.DEFAULT:
 		check(wet.field.models[16] == event.models[16], "Wet Ferrari disappeared")
 	d.action("restart")
@@ -169,7 +183,7 @@ func run():
 			check_grid(d, spec)
 			await process_frame
 		check(d.track.roster.grid == roster.grid, "Modified roster")
-		print("Checked all 20 seats in ", d.track.title)
+		print("Checked all ", roster.grid.size(), " seats in ", d.track.title)
 	d.action("start")
 	d.action("start/trial")
 	check(d.trial != null and not d.interactive and d.number == 16, "Historical seat")

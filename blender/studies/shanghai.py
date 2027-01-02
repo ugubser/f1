@@ -87,6 +87,11 @@ def roadbed(r):
     pit = [s.pt(*p) for p in s.data["pit"]]
     s.scene["pit_line"] = [v for p in pit for v in (p.x, p.z, -p.y)]
     lane = r.asphalt(pit, 3.52)
+    # Save the installed deck before clipping the verge against the pit
+    # separator. Drive checks the asphalt and the final wall independently.
+    r.deck_edges = [
+        [r.at(i, side * r.limit(i, side)) for side in (-1, 1)] for i in range(s.N)
+    ]
 
     # The temporary separator follows the actual pit road rather than the
     # shifting driving line. The wider rear apron is also used for service.

@@ -289,7 +289,7 @@ static func results_table(ui, at: Vector2, field: Array[Standings.Entry], pendin
 		if pending and not row.done:
 			value = "Running"
 		elif row.retired:
-			value = "DNF"
+			value = row.status if row.status else "DNF"
 		elif row.laps < field[0].laps:
 			var lost := field[0].laps - row.laps
 			value = "+%d LAP%s" % [lost, "S" if lost > 1 else ""]

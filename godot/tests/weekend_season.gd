@@ -22,7 +22,7 @@ func _initialize():
 	var distance := ["1", "3", "10", "full"].find(args[1] if args.size() > 1 else "1")
 	var sky := int(args[2]) if args.size() > 2 else 0
 	var level := int(args[3]) if args.size() > 3 else 0
-	var count := int(args[4]) if args.size() > 4 else 6
+	var count := int(args[4]) if args.size() > 4 else Saves.Calendar.SESSIONS.size()
 	var rules := int(args[5]) if args.size() > 5 else 1
 	performance = int(args[6]) if args.size() > 6 else 0
 	if count < 1 or count > Saves.Calendar.SESSIONS.size():
@@ -52,11 +52,18 @@ func _initialize():
 			if failures:
 				break
 	if not failures:
-		check(season.next == count and season.finished == (count == 6), "Last race")
-		check(season.meetings[0].sprint.rows.size() == 20, "Sprint history")
+		check(
+			season.next == count and season.finished == (count == Saves.Calendar.SESSIONS.size()),
+			"Last race"
+		)
+		for i in count:
+			var sprint: Dictionary = season.meetings[i].sprint
+			check((not sprint.is_empty()) == season.calendar.has_sprint(i), "Sprint calendar")
+			if sprint:
+				check(sprint.rows.size() == season.calendar.events[i].grid.size(), "Sprint history")
 		check(season.table.drivers[number].starts == count, "Grand Prix starts")
 		check(season.table.drivers[number].points == pts, "Missing player points")
-		if count == 6:
+		if count == Saves.Calendar.SESSIONS.size():
 			check(season.current == null and not store.plan(season), "Continued past finale")
 	for side in 2:
 		if FileAccess.file_exists(store.path(0, side)):
@@ -162,7 +169,7 @@ func race_session(w: Weekend, options: Saves.SingleRace, label: String):
 	check(
 		(
 			sim.board.player.queued
-			== (w.player in [23] if sprint else w.field.drivers[w.player].box.has("pitIndex"))
+			== (w.grids[w.stage].rules.get(w.player, [0])[0] == Weekend.Grid.PIT)
 		),
 		label + " pit start"
 	)
@@ -188,11 +195,35 @@ func race_session(w: Weekend, options: Saves.SingleRace, label: String):
 			sim.pit.book(sim.pit.available_lap())
 		input.z = brake_for_traffic()
 		sim.advance(.1, input, false)
+	if car.stopped or not sim.player.row.done:
+		print(
+			label,
+			" lap ",
+			car.lap.number,
+			" station ",
+			car.station,
+			" offset ",
+			car.lateral,
+			" crash ",
+			car.crashed,
+			" contact ",
+			sim.contact.last_code,
+			" closing ",
+			sim.contact.closing_speed,
+			" age ",
+			sim.time - sim.contact.last_time,
+			" pit ",
+			sim.pit.in_lane,
+			" tyre wear ",
+			sim.player.stint.wear
+		)
 	check(sim.player.row.done and not car.stopped, label + " stopped at " + str(car.station))
 	if failures:
 		return
 	sim.complete(320 * 120)
-	check(sim.finished and sim.board.classified == 20, label + " missing finishers")
+	check(
+		sim.finished and sim.board.classified == w.field.grid.size(), label + " missing finishers"
+	)
 	check(not store.finish(season, season.next + 1, sim), label + " wrong round")
 	check(store.finish(season, season.next, sim), label + " score " + store.message)
 	if failures:
@@ -204,7 +235,7 @@ func race_session(w: Weekend, options: Saves.SingleRace, label: String):
 	check(after.next == season.next + int(not sprint), label + " round number")
 	check(event.stage == ("Q1" if sprint else ""), label + " next stage")
 	var sum := 0
-	for j in 20:
+	for j in w.field.grid.size():
 		var row: Dictionary = result.rows[j]
 		check(row.number == sim.board.order[j].number, label + " order")
 		sum += row.points
@@ -213,9 +244,19 @@ func race_session(w: Weekend, options: Saves.SingleRace, label: String):
 			if not sim.weather.wet:
 				check(row.stops == 0, label + " tyre stop")
 	if sprint:
-		check(after.scored and sum == 36 and not after.results, label + " preliminary standings")
+		check(
+			after.scored and sum == 36 and after.next == season.next,
+			label + " preliminary standings"
+		)
 		for d in after.table.driver_order:
-			check(not d.starts and not d.wins, label + " Sprint counted as GP")
+			var before = season.table.people.get(after.calendar.drivers[d.key].code)
+			check(
+				(
+					d.starts == (before.starts if before else 0)
+					and d.wins == (before.wins if before else 0)
+				),
+				label + " Sprint counted as GP"
+			)
 	race_laps += result.player.laps
 	pts += result.player.points
 	var total := 0

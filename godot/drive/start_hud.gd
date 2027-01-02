@@ -1,6 +1,6 @@
 extends RefCounted
 ## Front door to Drive. Hit targets share the same IDs as the keyboard
-## and wheel focus order, including in the twenty-driver chooser.
+## and wheel focus order, including in the driver chooser.
 const Menu = preload("res://drive/start_menu.gd")
 const Roster = preload("res://drive/racing/roster.gd")
 const Catalog = preload("res://drive/catalog.gd")
@@ -127,7 +127,7 @@ static func home(ui, at: Vector2, menu: Menu):
 	item(ui, "campaign", Rect2(next, Vector2(451, 84)), menu.focus == "campaign")
 	var store = ui.view.campaigns
 	var latest: int = store.latest()
-	var description := "Six races for the driver and constructor titles"
+	var description := "24 rounds for the driver and constructor titles"
 	var tag := "2024"
 	if latest >= 0:
 		var season = store.slots[latest]
@@ -309,14 +309,7 @@ static func car(ui, at: Vector2, menu: Menu):
 		ui.MUTED
 	)
 	if number:
-		var mate := roster.teammate(number)
-		ui.label(
-			nameplate + Vector2(0, 520),
-			"Teammate    " + roster.driver_name(mate.number),
-			16,
-			ui.PAPER,
-			true
-		)
+		ui.label(nameplate + Vector2(0, 520), roster.teammate_label(number), 16, ui.PAPER, true)
 		var box := Rect2(at + Vector2(552, 442), Vector2(113, 52))
 		ui.box(box, SURFACE, 9)
 		ui.caption(box, Roster.start_label(driver), 19, ui.GREEN)
@@ -330,30 +323,35 @@ static func outline(ui, at: Vector2, path: PackedVector2Array, tint: Color):
 
 
 static func circuits(ui, origin: Vector2, menu: Menu, options: Array):
-	var rows := ceili(options.size() / 2.)
-	var height := minf(175., 525. / rows)
+	# Read down each column in calendar order, just like the paddles.
 	var code := menu.draft.code
 	for i in options.size():
 		var id: int = options[i]
 		var grid := menu.draft.lineup(id)
 		var number := grid.number_for(code)
 		var key := "pick/%d" % id
-		var p := origin + Vector2((i / rows) * 598, 57 + i % rows * height)
-		var size := Vector2(578, height - 12)
-		item(ui, key, Rect2(p, size), menu.focus == key)
-		var tint: Color = Color(grid.drivers[number].color).lightened(.2) if number else ui.AMBER
-		outline(ui, p + Vector2(113, size.y * .5), menu.routes[id], tint)
-		var info := p + Vector2(228, size.y * .5)
-		ui.label(info + Vector2(0, -29), Catalog.entries[id].label, 24, ui.PAPER, true)
+		var p := origin + Vector2((i / Menu.CIRCUIT_ROWS) * 297, 54 + i % Menu.CIRCUIT_ROWS * 88)
+		item(ui, key, Rect2(p, Vector2(285, 80)), menu.focus == key)
+		var tint: Color = Color(grid.drivers[number].color).lightened(.25) if number else ui.AMBER
+		ui.label(p + Vector2(12, 19), "%02d" % (i + 1), 12, ui.MUTED, true)
+		ui.draw_set_transform(p + Vector2(52, 46), 0., Vector2(.47, .47))
+		var path: PackedVector2Array = menu.routes[id]
+		ui.draw_polyline(path, ui.PAPER, 4., true)
+		ui.draw_circle(path[0], 6., tint, true, -1, true)
+		ui.draw_set_transform(Vector2.ZERO)
+		var info := p + Vector2(104, 0)
+		ui.label(info + Vector2(0, 24), Catalog.entries[id].label, 17, ui.PAPER, true)
 		var time := "Night" if Catalog.Venues.RACES[id].night else "Day"
-		var detail := "%d turns   ·   %d laps   ·   %s" % [grid.corners, grid.full_laps, time]
-		ui.label(info + Vector2(0, 2), detail, 15, ui.MUTED)
-		var start := "Choose another driver"
+		var detail := "%d turns · %d laps · %s" % [grid.corners, grid.full_laps, time]
+		ui.label(info + Vector2(0, 45), detail, 13, ui.MUTED)
+		var start := "Change driver"
 		if number:
-			start = "%s   ·   %s" % [grid.team(number), Roster.start_label(grid.drivers[number])]
-		ui.label(info + Vector2(0, 43), code + "   /   " + start, 16, tint, true)
+			start = "%s   ·   %s" % [code, Roster.start_label(grid.drivers[number])]
+		ui.label(info + Vector2(0, 66), start, 14, tint, true)
+		if Menu.SingleRace.Championship.Calendar.schedule[id].has("sprint"):
+			right(ui, p + Vector2(210, 66), "Sprint", 62, 13, BLUE)
 		if menu.draft.roster.id == id:
-			right(ui, p + Vector2(519, 38), "✓", 39, 19, ui.GREEN)
+			right(ui, p + Vector2(244, 24), "✓", 29, 17, ui.GREEN)
 
 
 static func performance_picker(ui, p: Vector2, menu: Menu):
@@ -406,7 +404,7 @@ static func picker(ui, at: Vector2, menu: Menu):
 	if grid:
 		title = "Starting order    /    %s  %d" % [Catalog.entries[roster.id].label, roster.year]
 	elif circuit:
-		title = "%d circuits    /    %s" % [roster.year, Roster.NAMES[menu.draft.code]]
+		title = "%d calendar    /    %s" % [roster.year, Roster.NAMES[menu.draft.code]]
 	ui.label(origin + Vector2(0, 28), title, 26, ui.PAPER, true)
 	button(ui, origin + Vector2(width - 113, -4), Vector2(113, 41), "back", "‹  Back")
 	if circuit:
@@ -436,8 +434,8 @@ static func picker(ui, at: Vector2, menu: Menu):
 			match menu.field:
 				"year":
 					detail = (
-						"%d circuits    ·    %d teams    ·    %d cars per race"
-						% [menu.draft.events(value).size(), roster.teams.size(), roster.grid.size()]
+						"%d circuits    ·    %d teams    ·    6 Sprint weekends"
+						% [menu.draft.events(value).size(), roster.teams.size()]
 					)
 				"distance":
 					detail = DISTANCE[value]
@@ -453,15 +451,10 @@ static func picker(ui, at: Vector2, menu: Menu):
 			right(ui, p + Vector2(size.x - 59, 29 if grid else 39), "✓", 39, 19, ui.GREEN)
 	if menu.field == "year" and options.size() == 1:
 		var events := menu.draft.events(roster.year)
-		if events.size() <= 6:
-			for i in events.size():
-				var p := origin + Vector2(110 + 220 * (i % 3), 233 + 151 * (i / 3))
-				outline(ui, p, menu.routes[events[i]], BLUE)
-				ui.caption(
-					Rect2(p + Vector2(-105, 55), Vector2(210, 31)),
-					Catalog.entries[events[i]].label,
-					15
-				)
+		for i in events.size():
+			var p := origin + Vector2(220 * (i / 8), 196 + 38 * (i % 8))
+			ui.label(p, "%02d" % (i + 1), 14, ui.MUTED, true)
+			ui.label(p + Vector2(38, 0), Catalog.entries[events[i]].label, 16, ui.PAPER)
 		ui.label(
 			origin + Vector2(1, 530),
 			"Single Race includes the %d grids for these circuits." % roster.year,

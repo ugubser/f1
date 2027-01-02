@@ -283,12 +283,30 @@ func recorded():
 	var feed = trial.feed
 	check(trial.online and api.active and feed.verified, "Unchecked reference")
 	var reference: Array = {
+		9472: [36, [30063, 70713, 94090]],
+		9480: [50, [33750, 62418, 91632]],
+		9488: [56, [28044, 45616, 79813]],
+		9496: [53, [34141, 76646, 95044]],
 		9507: [56, [30383, 65400, 91084]],
+		9515: [27, [25221, 53011, 79935]],
 		9523: [71, [19719, 55220, 75162]],
+		9531: [39, [25534, 52874, 86012]],
+		9539: [53, [22828, 54290, 77956]],
+		9550: [55, [17565, 48555, 69584]],
+		9558: [43, [28997, 65103, 89748]],
+		9566: [29, [29667, 58818, 82182]],
+		9574: [33, [31115, 77965, 107013]],
+		9582: [62, [25279, 52335, 74585]],
 		9590: [29, [27336, 55637, 83229]],
 		9598: [44, [38405, 81926, 107067]],
 		9606: [46, [28214, 68583, 95371]],
+		9617: [39, [26334, 65354, 97834]],
+		9625: [61, [28197, 59417, 80156]],
+		9636: [60, [20831, 63833, 81631]],
 		9644: [40, [27381, 59635, 95674]],
+		9655: [53, [31086, 59338, 83242]],
+		9662: [51, [17701, 55695, 88018]],
+		9673: [33, [26529, 56358, 99384]],
 	}[drive.track.id]
 	var expected: Array = reference[1]
 	check(trial.target == PackedInt32Array(expected), "Reference splits")
@@ -300,7 +318,7 @@ func recorded():
 		await rejoin()
 	await start()
 	var previous := Time.get_ticks_usec()
-	var limit := Time.get_ticks_msec() + 140000
+	var limit := Time.get_ticks_msec() + 2 * int(expected[-1]) + 30000
 	var after_finish: float = expected[-1] * .001 + 2.
 	var checkpoints := [3., 12., 31., 60., after_finish]
 	var paused_once := false
@@ -336,8 +354,12 @@ func recorded():
 			)
 			await capture("lec-%02d" % int(when))
 			if when == after_finish:
+				# Leclerc finished only six seconds ahead in Montréal. At a
+				# point short of the stripe the gap must exceed the time
+				# elapsed since his finish, whatever the reference pace.
+				var since_flag: float = t * 1000. - expected[-1]
 				check(
-					is_finite(trial.gap_ms) and trial.gap_ms > 10000.,
+					is_finite(trial.gap_ms) and trial.gap_ms > since_flag,
 					"Delta reset after #16 finished"
 				)
 				check(
@@ -379,7 +401,7 @@ func steps(count: int):
 		drive.update(1. / 60.)
 
 
-# The five flying starts have different approach speeds and distances.
+# The flying starts have different approach speeds and distances.
 # Bound the wait, and check each split just after the actual track crossing.
 func reach(station: float):
 	for i in 60 * 180:
@@ -506,7 +528,10 @@ func offline():
 	await review("local")
 	await choose("restart")
 	await start()
-	var miss: Array = MISSED[drive.track.id]
+	var miss: Array = MISSED.get(drive.track.id, [])
+	if not miss:
+		var section: Dictionary = drive.track.sections[1]
+		miss = [1, section.name, roundi((section.start + section.finish) * .5)]
 	reach(miss[2])
 	check(drive.car.station < miss[2] + 3., "Wrong invalidation station")
 	drive.car.lap.invalidate()

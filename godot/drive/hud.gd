@@ -694,7 +694,13 @@ func corner(at: Vector2):
 		return
 	var c: Controls = view.controls
 	var key := "S" if c.keyboard else ("PEDAL" if c.wheel else "B%d" % c.binding.brake)
-	if view.practice and not view.practice.includes_turn(cue.turn):
+	# Keep the brake instruction visible if the navigation arrow has
+	# already advanced beyond the last corner of this practice section.
+	if (
+		view.practice
+		and not view.practice.includes_turn(cue.turn)
+		and cue.stage not in [BrakeCue.Stage.BRAKE, BrakeCue.Stage.HOLD]
+	):
 		var release := key if cue.stage == BrakeCue.Stage.RELEASE and view.car.manual_brake else ""
 		PracticeHUD.finish_card(self, view.practice, at, release)
 		return
@@ -731,17 +737,23 @@ func corner(at: Vector2):
 	draw_polyline(
 		[p + Vector2(4 * s, -15), p + Vector2(13 * s, -6), p + Vector2(4 * s, 3)], PAPER, 4, true
 	)
-	label(at + Vector2(78, 30), cue.turn[2], 17, PAPER, true)
-	label(at + Vector2(78, 55), instruction, 15, color, true)
-	draw_string(
-		bold,
-		at + Vector2(227, 30),
-		"%d m" % (roundi(maxf(0., cue.distance) / 5.) * 5),
-		HORIZONTAL_ALIGNMENT_RIGHT,
-		84,
-		16,
-		PAPER
+	var metres := "%d m" % (roundi(maxf(0., cue.distance) / 5.) * 5)
+	# Keep long names such as Michael Schumacher clear of the distance.
+	var name_size := 17
+	var available := (
+		311. - 78. - 10. - bold.get_string_size(metres, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	)
+	while (
+		name_size > 12
+		and (
+			bold.get_string_size(cue.turn[2], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
+			> available
+		)
+	):
+		name_size -= 1
+	label(at + Vector2(78, 30), cue.turn[2], name_size, PAPER, true)
+	label(at + Vector2(78, 55), instruction, 15, color, true)
+	draw_string(bold, at + Vector2(227, 30), metres, HORIZONTAL_ALIGNMENT_RIGHT, 84, 16, PAPER)
 	draw_string(
 		font,
 		at + Vector2(227, 55),

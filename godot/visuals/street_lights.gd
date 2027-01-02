@@ -24,7 +24,10 @@ static func fixtures(road: Road, id: int, height: float) -> ImageTexture:
 	for row in survey.led_banks:
 		var i := int(row[0])
 		var right := road.tangent(i).cross(Vector3.UP).normalized()
-		var point := road.line[i] + right * (.001 * float(row[1])) + Vector3.UP * height
+		# Permanent floodlights have individual mast heights. Street
+		# circuits use their original constant-height overhead trusses.
+		var h := float(row[2]) * .001 if row.size() > 2 else height
+		var point := road.line[i] + right * (.001 * float(row[1])) + Vector3.UP * h
 		lights[i] = Color(point.x, point.y, point.z, 1.)
 	# The road is sampled every metre, the lamps roughly every three.
 	# Never interpolate between opposite sides of the circuit.

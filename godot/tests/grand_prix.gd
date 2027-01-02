@@ -16,6 +16,29 @@ var stops := 0
 var was_in_pit := false
 var retired := false
 
+# Ferrari's recorded grid position, starters and recorded grid markings at lights out.
+# Includes pit starters and excludes withdrawals and non-starters.
+const SEASON := {
+	9472: [2, 20, 20],
+	9480: [2, 20, 20],
+	9488: [4, 19, 17],
+	9496: [8, 18, 0],
+	9673: [6, 20, 19],
+	9515: [3, 20, 18],
+	9531: [11, 20, 18],
+	9539: [5, 20, 19],
+	9550: [6, 20, 19],
+	9558: [11, 19, 18],
+	9566: [6, 20, 19],
+	9574: [1, 20, 20],
+	9582: [6, 20, 19],
+	9617: [4, 20, 19],
+	9625: [4, 20, 19],
+	9636: [6, 18, 17],
+	9655: [5, 20, 20],
+	9662: [19, 20, 20],
+}
+
 
 func _initialize():
 	run.call_deferred()
@@ -92,7 +115,8 @@ func check_pause():
 
 func grid_views():
 	var grid: Transform3D = drive.model.transform
-	var following: Transform3D = replay.models[55].transform
+	var rival_number := 55 if replay.models.has(55) else 38
+	var following: Transform3D = replay.models[rival_number].transform
 	drive.action("views")
 	drive.action("onboard")
 	await capture("grid-views")
@@ -104,7 +128,10 @@ func grid_views():
 			var rival = replay.models[n]
 			if rival.visible and mirror.eye.is_position_in_frustum(rival.position):
 				inside += 1
-		check(inside >= 8, "Missing recorded cars behind the player")
+		check(
+			inside >= mini(8, gp.board.order.size() - gp.board.position - 1),
+			"Missing recorded cars behind the player"
+		)
 		print("Grid mirror • ", inside, " recorded cars behind")
 	drive.action("mirror/2")
 	await capture("grid-split")
@@ -123,7 +150,10 @@ func grid_views():
 	drive.action("views")
 	check(drive.paused and drive.model.transform == grid, "Grid preview did not restore player")
 	check(
-		replay.models[55].transform == following and not api.motion.state.playback.playing,
+		(
+			replay.models[rival_number].transform == following
+			and not api.motion.state.playback.playing
+		),
 		"Viewfinder advanced the recording"
 	)
 
@@ -161,7 +191,10 @@ func run():
 	var baku: bool = drive.track.id == 9598
 	var miami: bool = drive.track.id == 9507
 	var pole: int = {9523: 1, 9598: 1, 9606: 9, 9507: 2}.get(drive.track.id, 4)
-	if drive.track.surface.street and not push:
+	var season: Array = SEASON.get(drive.track.id, [])
+	if season:
+		pole = season[0]
+	if (drive.track.surface.street or season) and not push:
 		guided = true
 	if not guided:
 		drive.action("steering_help/0")
@@ -182,10 +215,25 @@ func run():
 	check(gp.board.distance == laps, "Wrong race distance")
 	drive.panel.queue_redraw()
 	check(
-		gp.opponents.visible_count == (15 if monaco else (18 if vegas else 19)), "Incomplete grid"
+		(
+			gp.opponents.visible_count
+			== (season[1] - 1 if season else (15 if monaco else (18 if vegas else 19)))
+		),
+		"Incomplete grid"
 	)
 	check(gp.board.position == pole and gp.board.order[pole - 1].code == "YOU", "Wrong position")
-	if monaco:
+	if season:
+		check(gp.board.order.size() == season[1], "Recorded grid size")
+		check(drive.track.on_grid(gp.opponents.station), "Grid outside reviewed range")
+		check(gp.feed.origin == gp.board.course.start, "Wrong session clock")
+		for n in gp.board.withdrawn:
+			check(not replay.models.has(int(n)), "Withdrawn driver on grid")
+		for n in gp.board.field:
+			var row = gp.board.field[n]
+			if row.pit_launch:
+				check(row.pit and replay.models[n].visible, "Missing launch in lane #%d" % n)
+		check(replay.starting_grid.count == season[2], "Painted an unrecorded grid box")
+	elif monaco:
 		check(gp.board.full == 76 and gp.feed.origin == 1716731224470, "Wrong restart")
 		check(not replay.models.has(31) and not replay.models.has(11), "Missing cars resurrected")
 		check(gp.board.recorded.size() == (20 if laps == 76 else 16), "Results")
@@ -236,7 +284,7 @@ func run():
 			drive.car.position - Vector2(fix.x, fix.z)
 		)
 		check(absf(offset - 2.75) < .001, "Baku pole side")
-	else:
+	elif not season:
 		check(absf(drive.car.lateral - (-2.75 if vegas else 2.75)) < .1, "Wrong side of the grid")
 	check(
 		api.motion.state.playback.speed == 1 and not api.motion.state.playback.playing, "Grid clock"
@@ -269,7 +317,7 @@ func run():
 	var cockpit := false
 	var paused_once := false
 	var lap := 1
-	var limit := Time.get_ticks_msec() + (8500000 if laps >= 50 else 510000)
+	var limit := Time.get_ticks_msec() + (11700000 if laps == gp.board.full else 510000)
 	while not drive.paused and Time.get_ticks_msec() < limit:
 		await process_frame
 		var now := Time.get_ticks_usec()
@@ -307,7 +355,7 @@ func run():
 			paused_once = true
 			await check_pause()
 			previous = Time.get_ticks_usec()
-		if laps == 53:
+		if laps == 53 and drive.track.id == 9590:
 			monitor_race()
 		if lap != drive.car.lap.number:
 			print("Lap ", lap, " • ", drive.car.lap.last_time, " s • P", gp.board.position)
@@ -329,11 +377,26 @@ func run():
 	print("Finish • ", drive.car.running_time, " • ", drive.reason, " • P", gp.board.position)
 	check(gp.finished and drive.car.lap.last_valid, "Did not complete the race")
 	check(not gp.board.interrupted and not gp.board.invalid_laps, "Missing samples or invalid laps")
-	if laps == 53:
+	if laps == 53 and drive.track.id == 9590:
 		check(retired and stops == 2, "Retirement or McLaren pit cycles missing")
 	if push:
 		check(gp.board.player.laps == laps and gp.board.position == 1, "Wrong lead finish")
 		check(not gp.board.field[81].done, "Missed the flag while the field was still running")
+	elif season and laps == gp.board.full:
+		check(
+			(
+				gp.board.player.laps == laps
+				or (
+					gp.board.player.laps < laps
+					and gp.board.player.score_ms >= gp.board.chequered_ms
+				)
+			),
+			"Wrong flag"
+		)
+		check(
+			gp.board.recorded.size() == season[1] + gp.board.withdrawn.size(),
+			"Lost original classification"
+		)
 	elif laps == 76:
 		check(gp.board.player.laps < 76 and gp.board.position == 16, "Wrong lapped finish")
 		check(
@@ -366,7 +429,7 @@ func run():
 		)
 		check(gp.board.recorded[4].score_ms == 6115001, "Ferrari result")
 		check(gp.board.recorded[18].laps == 57 and gp.board.recorded[19].laps == 15, "Retirements")
-	elif laps == 53:
+	elif laps == 53 and drive.track.id == 9590:
 		var expected := 45 if guided else 46
 		check(gp.board.player.laps == expected and gp.board.position == 19, "Wrong lapped finish")
 	else:

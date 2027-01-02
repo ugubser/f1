@@ -31,7 +31,12 @@ def godot(point):
 # of a hairpin. Mark such sections for review in the driving draft.
 edges, walls, shifted = [], [], []
 for i, point in enumerate(studio.line):
-    edges.append([godot(road.at(i, side * road.limit(i, side))) for side in (-1, 1)])
+    edge = (
+        road.deck_edges[i]
+        if hasattr(road, "deck_edges")
+        else [road.at(i, side * road.limit(i, side)) for side in (-1, 1)]
+    )
+    edges.append([godot(p) for p in edge])
     margins = [road.barrier(i, side) for side in (-1, 1)]
     for side, width in zip((-1, 1), margins):
         delta = road.roadside(i, side) - point - road.right[i] * (side * width)
@@ -46,6 +51,18 @@ profile = {
     "kerbs": road.kerb_ranges,
     "shifted": shifted,
     "night": studio.night,
+    # Where a temporary pit wall crosses the asphalt, keep the physical
+    # deck for the mesh check and the inside paint for driving limits.
+    "paint_caps": [
+        [i, side, round(1000 * road.limit(i, side))]
+        for i, edge in enumerate(getattr(road, "deck_edges", []))
+        for side, point in zip((-1, 1), edge)
+        if (point - studio.line[i]).xy.length > road.limit(i, side) + 0.001
+    ],
+    "led_banks": [
+        [i, round(1000 * (p - studio.line[i]).dot(road.right[i])), round(1000 * (p.z - studio.line[i].z))]
+        for i, p in getattr(road, "floodlight_masts", [])
+    ],
 }
 (directory / "profile.json").write_text(
     json.dumps(profile, allow_nan=False, separators=(",", ":"))

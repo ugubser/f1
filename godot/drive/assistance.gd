@@ -36,17 +36,17 @@ func _init(course: Track):
 		var i := j % track.length
 		var v := pace[posmod(i - 1, track.length)]
 		pace[i] = minf(pace[i], sqrt(v * v + 16.))
-	# An assisted driver sees the planned speed through the next turn.
-	# The manual cue uses the circuit's conservative practice advice.
+	# Show the slowest planned speed at and just after the marker.
+	# A turn can run through the timing line.
 	for turn in track.turns:
 		var slowest := 97.
 		for i in range(turn[0], turn[0] + 46):
-			slowest = minf(slowest, pace[i])
+			slowest = minf(slowest, pace[i % track.length])
 		apex_speed[turn[0]] = slowest
 
 
 func advice(turn: Array) -> int:
-	if braking == 0:
+	if braking == 0 and track.id == Track.Venues.MONZA:
 		return turn[3]
 	var scale := LIGHT_SCALE if braking == 1 else 1.
 	return 5 * roundi(apex_speed[turn[0]] * scale * 3.6 / 5.)

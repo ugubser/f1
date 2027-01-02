@@ -5,6 +5,24 @@ const Standings = preload("res://drive/standings.gd")
 const Opponents = preload("res://drive/opponents.gd")
 
 const Car = preload("res://drive/car.gd")
+# Whole seconds bracketing the recorded merge. The last clean pit fix
+# and first road fix differ by a few hundred ms on the shared tarmac.
+const PIT_EXIT := {
+	9488: [13, 15],  # Melbourne
+	9673: [13, 15],  # Shanghai
+	9515: [18, 20],  # Imola
+	9531: [21, 25],  # Montréal, two cars
+	9539: [16, 18],  # Barcelona
+	9550: [20, 22],  # Spielberg
+	9558: [19, 21],  # Silverstone
+	9566: [14, 17],  # Hungaroring
+	9582: [21, 23],  # Zandvoort
+	9598: [16, 21],  # Baku, two cars
+	9617: [12, 14],  # Austin
+	9625: [13, 16],  # Mexico
+	9636: [31, 34],  # Interlagos
+	9644: [18, 20],  # Las Vegas
+}
 var viewer
 var board: Standings
 var field: Opponents
@@ -100,12 +118,13 @@ func inspect_field() -> String:
 	var error := sample_frame(false)
 	if error:
 		return error
-	if crossings != board.field.size() or max_error > 100.:
-		return "Incorrect final lap count or crossing"
+	var completed := board.field.values().filter(func(row): return row.laps > 0)
+	if crossings != completed.size() or max_error > 100.:
+		return "Incorrect final lap count or crossing (%d, %.1f m)" % [crossings, max_error]
 	# The timing feed and the road projection update at different instants.
 	# A one-place difference near a pass or a pit stop is expected.
 	if checked < 40000 or close < .99 * checked or not pit_samples:
-		return "Insufficient coverage or inaccurate running order"
+		return "Insufficient coverage or inaccurate running order (%d/%d)" % [close, checked]
 	return check_finish()
 
 
@@ -118,8 +137,17 @@ func check_finish() -> String:
 		advance_player(.1)
 	if not board.player.done or board.invalid_laps or board.interrupted:
 		return "No clean player finish"
-	if not board.player.laps < board.full or board.player.score_ms < board.chequered_ms:
-		return "Wrong lapped finish"
+	# At Interlagos, the player can cover all 69 laps before a
+	# recorded field delayed by the red flag. Only the challenge
+	# continues driving while the recording is stationary.
+	if board.course.session == 9636:
+		if board.player.laps != 69 or board.player.score_ms >= board.chequered_ms:
+			return "Wrong finish ahead of the red-flagged field"
+	elif not board.player.laps < board.full or board.player.score_ms < board.chequered_ms:
+		return (
+			"Wrong lapped finish %d/%d %d vs %d"
+			% [board.player.laps, board.full, board.player.score_ms, board.chequered_ms]
+		)
 	print(
 		(
 			"Guided driver • %d laps • P%d • %d ms"
@@ -206,7 +234,8 @@ func sample_frame(compare: bool) -> String:
 		rank += 1
 		var n: int = row.number
 		if row.done:
-			if last.has(n):
+			# A first-lap retirement has no finish-line crossing to measure.
+			if last.has(n) and row.laps > 0:
 				var offset := absf(float(last[n]) - row.laps * drive.track.length)
 				max_error = maxf(max_error, offset)
 				crossings += 1
@@ -246,6 +275,10 @@ func check_pit_launch(row: Standings.Entry) -> String:
 		var car: MeshInstance3D = viewer.race.models[row.number]
 		if car.visible or is_finite(row.progress) or not row.pit:
 			return "Showing the old Sands fix before car 43 reaches the pit lane"
-	elif elapsed < (16000 if board.course.session == 9598 else 18000) and not row.pit:
-		return "Pit start came from main road"
+	else:
+		var bounds: Array = PIT_EXIT[int(board.course.session)]
+		if elapsed < 1000 * bounds[0] and not row.pit:
+			return "Pit start came from main road " + row.code
+		if elapsed >= 1000 * bounds[1] and elapsed < 40000 and row.pit:
+			return "Pit starter never joined the road " + row.code
 	return ""

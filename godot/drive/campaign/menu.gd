@@ -5,6 +5,7 @@ const Saves = preload("res://drive/campaign/saves.gd")
 const Championship = Saves.Championship
 const Calendar = Saves.Calendar
 const SingleRace = Saves.SingleRace
+const PER_PAGE := 6
 const FIELDS := ["driver", "weekends", "distance", "pace", "rules", "weather", "performance"]
 const PAGES := {
 	"slots": "Saved seasons",
@@ -24,18 +25,25 @@ var season: Championship
 var draft: Championship
 var field := ""
 var round_index := -1
+var offset := 0
+var pages: int:
+	get:
+		return ceili(float(season.calendar.sessions.size()) / PER_PAGE)
+var end: int:
+	get:
+		return mini(offset + PER_PAGE, season.calendar.sessions.size())
 var message := ""
 var pending := ""
 var previous_table := ""
 
 
-func open(menu, drive, position := -1):
+func open(menu, drive, position := -1, selected := ""):
 	store = drive.campaigns
 	menu.page = "campaign"
 	message = ""
 	if position >= 0 and store.slots[position]:
 		slot = position
-		hub(menu, drive)
+		hub(menu, drive, selected)
 	elif store.latest() < 0 and store.notices.count("") == Saves.COUNT:
 		create(menu, drive, 0)
 	else:
@@ -140,16 +148,24 @@ func active(drive) -> bool:
 	return drive.championship == season and not drive.finished
 
 
-func hub(menu, drive, selected := ""):
+func hub(menu, drive, selected := "", page := -1):
 	season = store.slots[slot]
+	if page < 0:
+		var index := mini(season.next, season.calendar.sessions.size() - 1)
+		if selected.begins_with("race/"):
+			index = int(selected.get_slice("/", 1))
+		page = index / PER_PAGE
+	offset = posmod(page, pages) * PER_PAGE
 	var keys := []
 	if not season.finished:
-		menu.cache_route(Calendar.SESSIONS[season.next])
+		menu.cache_route(season.calendar.sessions[season.next])
 		keys.append("grid")
 		if not season.weekends and (not active(drive) or drive.warmup or not drive.started):
 			keys.append("warmup")
 	keys.append_array(["drivers", "teams"])
-	for i in season.next:
+	if pages > 1:
+		keys.append_array(["earlier", "later"])
+	for i in range(offset, mini(end, season.next)):
 		keys.append("race/%d" % i)
 	keys.append("back")
 	show(menu, "hub", keys, selected)
@@ -192,7 +208,7 @@ func back(menu, drive):
 		"leave":
 			hub(menu, drive, pending)
 		"drivers", "teams":
-			hub(menu, drive, screen)
+			hub(menu, drive, screen, offset / PER_PAGE)
 		"scoring":
 			show_table(menu, previous_table)
 			menu.focus = "scoring"
@@ -215,6 +231,8 @@ func action(menu, drive, key: String):
 			var rows := ceili(n / 2.)
 			var i: int = menu.actions.find(menu.focus)
 			menu.focus = menu.actions[mini(n - 1, i + rows) if i < rows else i - rows]
+		elif screen == "hub" and pages > 1:
+			browse(menu, drive, step)
 		elif screen in ["drivers", "teams"]:
 			show_table(menu, "drivers" if screen == "teams" else "teams")
 		elif screen == "race":
@@ -244,6 +262,8 @@ func action(menu, drive, key: String):
 				assign(menu, field, index)
 			"create", "overwrite":
 				save(menu, drive)
+			"earlier", "later":
+				browse(menu, drive, 1 if key == "later" else -1)
 			"grid", "warmup", "leave":
 				launch(menu, drive, pending if key == "leave" else key)
 			"drivers", "teams":
@@ -259,6 +279,17 @@ func action(menu, drive, key: String):
 			_:
 				if key in FIELDS:
 					pick(menu, key)
+
+
+func browse(menu, drive, step: int):
+	var page := posmod(offset / PER_PAGE + step, pages)
+	var selected := "later" if step > 0 else "earlier"
+	if menu.focus.begins_with("race/"):
+		var row := int(menu.focus.get_slice("/", 1)) % PER_PAGE
+		var index := page * PER_PAGE + row
+		if index < season.next:
+			selected = "race/%d" % index
+	hub(menu, drive, selected, page)
 
 
 func show_table(menu, which: String):

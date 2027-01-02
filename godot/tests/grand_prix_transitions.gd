@@ -4,6 +4,33 @@ extends SceneTree
 const Track = preload("res://drive/track.gd")
 const Racer = preload("res://drive/racing/entry.gd")
 const Contact = preload("res://drive/racing/contact.gd")
+const GP = preload("grand_prix.gd")
+const Field = preload("res://replay/field.gd")
+# Test fixtures from the recorded event. Local standing boxes, remaining
+# GP distance, last recorded car, starting tyre of #16 and a stationary
+# service sample [driver, seconds since start, measured pit station].
+const WEEKENDS := {
+	9472: [20, 57, 18, "SOFT", [4, 1290.478, 451]],  # Bahrain
+	9480: [20, 50, 23, "MEDIUM", [44, 3587.545, 365]],  # Jeddah
+	9488: [18, 58, 27, "MEDIUM", [81, 761.331, 405]],  # Melbourne
+	9496: [20, 51, 2, "MEDIUM", [18, 3211.164, 423]],  # Suzuka
+	9515: [19, 63, 18, "MEDIUM", [22, 1009.802, 486]],  # Imola
+	9531: [18, 70, 24, "INTERMEDIATE", [4, 2387.393, 347]],  # Montreal
+	9539: [19, 66, 27, "SOFT", [10, 3125.254, 486]],  # Barcelona
+	9550: [19, 71, 31, "MEDIUM", [3, 737.037, 540]],  # Spielberg
+	9558: [19, 52, 20, "MEDIUM", [55, 4807.862, 694]],  # Silverstone
+	9566: [19, 70, 14, "MEDIUM", [31, 541.541, 634]],  # Hungaroring
+	9574: [20, 44, 27, "MEDIUM", [4, 3197.278, 372]],  # Spa
+	9582: [19, 72, 20, "MEDIUM", [14, 2419.095, 349]],  # Zandvoort
+	9617: [19, 56, 10, "MEDIUM", [4, 3254.824, 478]],  # Austin
+	9625: [19, 71, 11, "MEDIUM", [44, 2597.397, 330]],  # Mexico
+	9636: [19, 69, 24, "INTERMEDIATE", [14, 2337.271, 502]],  # Interlagos
+	9655: [20, 57, 30, "MEDIUM", [4, 3208.233, 787]],  # Lusail
+	9662: [20, 58, 81, "MEDIUM", [30, 2143.653, 527]],  # AbuDhabi
+	9673: [19, 56, 2, "MEDIUM", [1, 2416.321, 449]],  # Shanghai
+}
+var season: Array
+var meeting: Array
 var viewer
 var drive
 var gp
@@ -75,7 +102,10 @@ func test_loading(origin: String):
 	await until(ready, "retry and load circuit", 140000)
 	check(gp.board.distance == 3 and gp.board.position == slot, "Selection lost during loading")
 	check(not gp.board.interrupted, "A fresh run inherited a connection issue")
-	check(drive.rubber == (Color.WHITE if monaco else drive.MEDIUM), "Starting tyre sidewall")
+	var compound: Color = (
+		Color(Field.RUBBER[meeting[3]]) if meeting else (Color.WHITE if monaco else drive.MEDIUM)
+	)
+	check(drive.rubber == compound, "Starting tyre sidewall")
 	print("API rejection, manual retry and grid load passed")
 
 
@@ -89,7 +119,11 @@ func test_countdown():
 	press(KEY_ENTER)
 	await until(func(): return gp.signals.lit == 2, "two illuminated columns")
 	check(gp.opponents.fades[81] == 0., "Piastri missing on the starting grid")
-	check(drive.sound.motor.playing and drive.sound.rivals[81].playing, "Silent grid")
+	# At some meetings Piastri starts outside the 60 m audio radius.
+	var voices: Array = gp.opponents.nearby.keys()
+	check(not voices.is_empty(), "No nearby engine on the grid")
+	var sound_car: int = voices.front() if meeting and voices else 81
+	check(drive.sound.motor.playing and drive.sound.rivals[sound_car].playing, "Silent grid")
 	check(drive.sound.rivals.size() < 19 and not drive.sound.rivals.has(16), "Extra engine")
 	press(KEY_SPACE)
 	var red: float = gp.countdown
@@ -99,7 +133,10 @@ func test_countdown():
 	check(gp.signals.lit == 2 and gp.signals.get_child(1).visible, "Lost the paused lights")
 	check(not gp.signals.get_child(2).visible, "A column lit too early")
 	check(not api.motion.state.playback.playing, "Recording rolled before lights out")
-	check(not drive.sound.motor.playing and not drive.sound.rivals[81].playing, "Noise on pause")
+	check(
+		not drive.sound.motor.playing and not drive.sound.rivals[sound_car].playing,
+		"Noise on pause"
+	)
 	press(KEY_SPACE)
 	key(KEY_W, true)
 	await create_timer(.1).timeout
@@ -108,7 +145,10 @@ func test_countdown():
 	check(gp.signals.lit == 0, "Red at launch")
 	check(drive.car.speed > 12., "No keyboard drive")
 	check(
-		gp.opponents.visible_count == (15 if monaco else 19) and not gp.board.missing,
+		(
+			gp.opponents.visible_count == (season[1] - 1 if season else (15 if monaco else 19))
+			and not gp.board.missing
+		),
 		"Lost a starter"
 	)
 	check(replay.models[81].visible and not replay.models[16].visible, "Incorrect field")
@@ -116,11 +156,16 @@ func test_countdown():
 	await until(func(): return replay.models[16].visible, "reference on")
 	check(gp.board.field[16] not in gp.board.order, "Extra scored car")
 	check(not drive.sound.rivals.has(16), "Reference should be silent")
-	check(drive.sound.rivals[81].position == replay.models[81].position, "Opponent audio lag")
+	if meeting and gp.opponents.nearby:
+		sound_car = gp.opponents.nearby.keys().front()
+	check(
+		drive.sound.rivals[sound_car].position == replay.models[sound_car].position,
+		"Opponent audio lag"
+	)
 	press(KEY_M)
-	check(not drive.sound.rivals[81].playing and not drive.sound.motor.playing, "Mute grid")
+	check(not drive.sound.rivals[sound_car].playing and not drive.sound.motor.playing, "Mute grid")
 	press(KEY_M)
-	await until(func(): return drive.sound.rivals[81].playing, "unmute field")
+	await until(func(): return drive.sound.rivals[sound_car].playing, "unmute field")
 	press(KEY_L)
 	await until(func(): return not replay.models[16].visible, "reference off")
 	press(KEY_C)
@@ -205,13 +250,20 @@ func test_exhausted_window():
 func test_recovery():
 	var before: float = drive.car.running_time
 	var point: int = drive.track.recovery(drive.car.station)
-	if point == drive.track.approach:
+	var opening: bool = drive.car.lap.opening
+	# Some grids are entirely behind the stripe. Until the car crosses
+	# it, the approach is a valid place to resume the standing lap.
+	if point == drive.track.approach and not opening:
 		point = 0
 	press(KEY_R)
 	await until(ready, "recovery")
 	check(drive.car.running_time == before and drive.car.speed == 0., "Recovery reset time")
 	check(gp.board.recoveries == 1 and not drive.car.lap.valid, "Recovery scored")
-	check(drive.car.station == point and drive.car.lap.number == 1, "Recovery added a lap")
+	check(drive.car.station == point, "Wrong recovery checkpoint")
+	check(
+		drive.car.lap.number == 1 and drive.car.lap.opening == opening,
+		"Recovery crossed the timing line"
+	)
 	press(KEY_R, true)
 	await until(ready, "restart")
 	check(drive.car.running_time == 0. and gp.countdown == gp.LIGHTS, "Grid reset")
@@ -222,7 +274,11 @@ func test_recovery():
 	check(
 		(
 			gp.board.distance
-			== {9507: 57, 9523: 76, 9590: 53, 9598: 51, 9606: 62, 9644: 50}[drive.track.id]
+			== (
+				meeting[1]
+				if meeting
+				else {9507: 57, 9523: 76, 9590: 53, 9598: 51, 9606: 62, 9644: 50}[drive.track.id]
+			)
 		),
 		"Cannot select full distance"
 	)
@@ -506,10 +562,17 @@ func test_recording():
 		await _baku_stops()
 	elif drive.track.id == 9507:
 		await _miami_stops()
+	elif meeting:
+		await check_stops([meeting[4]])
 	else:
 		await _monza_stops()
-	await checkpoint(gp.board.last_ms * .001 - .65)
-	var last_car: int = {9507: 23, 9523: 10, 9590: 43, 9598: 24, 9606: 55, 9644: 30}[drive.track.id]
+	# Only 649 ms separated the last two finishers at Zandvoort.
+	await checkpoint(gp.board.last_ms * .001 - .45)
+	var last_car: int = (
+		meeting[2]
+		if meeting
+		else {9507: 23, 9523: 10, 9590: 43, 9598: 24, 9606: 55, 9644: 30}[drive.track.id]
+	)
 	check(gp.opponents.visible_count == 1 and replay.models[last_car].visible, "Last recorded car")
 	drive.started = true
 	gp.countdown = 0.
@@ -582,7 +645,13 @@ func test_interaction():
 	await until(ready, "return to recorded grid", 30000)
 	check(not is_instance_valid(old) and not drive.interactive, "Simulated car leaked")
 	check(
-		gp.board.position == slot and replay.starting_grid.count == (0 if monaco else grid_count),
+		(
+			gp.board.position == slot
+			and (
+				replay.starting_grid.count
+				== (season[2] if season else (0 if monaco else grid_count))
+			)
+		),
 		"Did not restore recorded grid"
 	)
 	check_pose()
@@ -593,7 +662,10 @@ func test_leave():
 	var player = drive.model
 	drive.action("race")
 	await until(
-		func(): return replay.native and replay.shown >= (16 if monaco else 20),
+		func():
+			return (
+				replay.native and replay.shown >= (season[1] if season else (16 if monaco else 20))
+			),
 		"switch to replay",
 		30000
 	)
@@ -626,6 +698,7 @@ func run():
 	viewer.preferences = ""
 	root.add_child(viewer)
 	drive = viewer.drive
+	drive.action("start/solo")
 	monaco = drive.track.id == 9523
 	singapore = drive.track.id == 9606
 	vegas = drive.track.id == 9644
@@ -633,6 +706,11 @@ func run():
 	grid_count = 18 if baku else (19 if vegas else 20)
 	original_session = drive.track.id
 	slot = {9523: 1, 9598: 1, 9606: 9, 9507: 2}.get(drive.track.id, 4)
+	season = GP.SEASON.get(original_session, [])
+	meeting = WEEKENDS.get(original_session, [])
+	if meeting:
+		slot = season[0]
+		grid_count = meeting[0]
 	drive.controls.select(-1)
 	replay = viewer.race
 	api = replay.api
